@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — local unsigned build provenance snapshot and validation (2026-12-19)
+
+- generator + JSON/MD with 9 input and 21 output SHA-256 hashes, toolchain, revision e877ffc and explicit non-attestation limits. RAG-ARCH-015 Partial. Python642. See Phase4.174.
+
 ### Tests — HTTP transport boundary contracts without network (2026-12-19)
 
 - tests/test_http_contracts.py: pre-read size refusal, deadline/oversize, network wrap, form encoding, non-object JSON, naive retry-after, redacted message, require_success. Python641; coverage87% miss874 partial416. See Phase4.173.

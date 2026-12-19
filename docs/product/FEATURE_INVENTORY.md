@@ -13,7 +13,7 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 | Total registry items | 221 |
 | By MoSCoW | Must: 94, Should: 90, Could: 31, Won't: 6 |
 | By baseline status | Broken: 42, Implemented; live verification blocked: 2, Missing: 56, Needs improvement: 35, Partial: 9, Verified: 77 |
-| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 30, Needs improvement: 7, Partial: 8, Remediated and verified in this program: 57, Verified: 104 |
+| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 29, Needs improvement: 7, Partial: 9, Remediated and verified in this program: 57, Verified: 104 |
 | By domain | Retrieval metrics: 24, Statistical analysis: 16, Generation, grounding and judging: 22, Provider adapters: 32, Datasets and provenance: 20, Benchmark execution: 16, Persistence and reproducibility: 13, Security and privacy: 23, CLI, API and automation: 12, Product experience: 24, Architecture, performance and engineering: 19 |
 
 The seed audit brief requires at least 150 non-fabricated items. This registry contains **221** distinct, evidence-linked entries, plus the separate defect ledger in [REMEDIATION_TRACKER.md](../planning/REMEDIATION_TRACKER.md). Entries are generated from one source to keep status, dependencies, acceptance and scores consistent.
@@ -299,7 +299,7 @@ The seed audit brief requires at least 150 non-fabricated items. This registry c
 | RAG-ARCH-009 | Remove or integrate reset_failed_items helper | Needs improvement | Remediated and verified in this program | Should | 8 | S | 63.5 |
 | RAG-ARCH-008 | Remove dead RunConfig.metrics knob | Needs improvement | Verified | Should | 8 | S | 62.5 |
 | RAG-ARCH-017 | Competitive research refresh and integration map | Needs improvement | Needs improvement | Could | 8 | M | 61.5 |
-| RAG-ARCH-015 | Third-party notices and build provenance | Missing | Missing | Should | 9 | M | 60.0 |
+| RAG-ARCH-015 | Third-party notices and build provenance | Missing | Partial | Should | 9 | M | 60.0 |
 | RAG-ARCH-004 | Tauri 2 desktop scaffold and launcher | Partial | Partial | Could | 8 | L | 59.5 |
 | RAG-ARCH-005 | Signed installers, bundled sidecar and clean-machine verification | Missing | Missing | Could | 9 | XL | 57.5 |
 | RAG-ARCH-018 | Multi-tenant cloud SaaS backend and account system | Missing | Won't have for now | Won't | 9 | XL | 45.5 |
@@ -5189,13 +5189,13 @@ Each record includes every evaluation field requested by the program: stable ID,
 ### RAG-ARCH-015 — Third-party notices and build provenance
 
 - **Product domain:** Architecture, performance and engineering (`architecture`)
-- **Baseline → current status:** Missing → Missing
+- **Baseline → current status:** Missing → Partial
 - **MoSCoW / phase:** Should · Phase 9
-- **Description:** Third-party notices and build provenance. Root MIT licence exists, but transitive Python/Node notices, build hashes and release provenance are not packaged.
+- **Description:** Third-party notices and build provenance. Root MIT licence exists. Added a local, unsigned build provenance snapshot (BUILD_PROVENANCE_2026-12-19.json/.md) from clean HEAD e877ffc: SHA-256/bytes for9 input files (lockfiles/config/LICENSE),21 build outputs (wheel, sdist,19 UI dist files), observed toolchain and build commands via scripts/generate_build_provenance.py; validation test checks schema, source revision, input hashes and non-attestation limits. Third-party licence texts/full transitive NOTICE packaging and signed/release provenance remain open; local hashes are not an authenticated attestation.
 - **User problem:** The platform needs maintainable boundaries, measurable performance and current documentation without unnecessary infrastructure.
-- **Current implementation status:** Missing. Root MIT licence exists, but transitive Python/Node notices, build hashes and release provenance are not packaged.
-- **Repository evidence:** `LICENSE; pyproject.toml; apps/app/package.json`
-- **Proposed improvement / technical approach:** Root MIT licence exists, but transitive Python/Node notices, build hashes and release provenance are not packaged. Incremental module boundaries, shared engine, deterministic probes, explicit debt tracking and evidence-backed release gates.
+- **Current implementation status:** Partial. Root MIT licence exists. Added a local, unsigned build provenance snapshot (BUILD_PROVENANCE_2026-12-19.json/.md) from clean HEAD e877ffc: SHA-256/bytes for9 input files (lockfiles/config/LICENSE),21 build outputs (wheel, sdist,19 UI dist files), observed toolchain and build commands via scripts/generate_build_provenance.py; validation test checks schema, source revision, input hashes and non-attestation limits. Third-party licence texts/full transitive NOTICE packaging and signed/release provenance remain open; local hashes are not an authenticated attestation.
+- **Repository evidence:** `docs/audit/BUILD_PROVENANCE_2026-12-19.json; docs/audit/BUILD_PROVENANCE_2026-12-19.md; scripts/generate_build_provenance.py; tests/test_build_provenance.py; docs/audit/sboms/python-3.11.cdx.json; docs/audit/licenses`
+- **Proposed improvement / technical approach:** Root MIT licence exists. Added a local, unsigned build provenance snapshot (BUILD_PROVENANCE_2026-12-19.json/.md) from clean HEAD e877ffc: SHA-256/bytes for9 input files (lockfiles/config/LICENSE),21 build outputs (wheel, sdist,19 UI dist files), observed toolchain and build commands via scripts/generate_build_provenance.py; validation test checks schema, source revision, input hashes and non-attestation limits. Third-party licence texts/full transitive NOTICE packaging and signed/release provenance remain open; local hashes are not an authenticated attestation. Incremental module boundaries, shared engine, deterministic probes, explicit debt tracking and evidence-backed release gates.
 - **Mathematical / scientific considerations:** Performance changes are reported only through repeated measured runs; complexity claims are labelled asymptotic or measured.
 - **Provider dependencies:** Incremental module boundaries, shared engine, deterministic probes, explicit debt tracking and evidence-backed release gates.; provider-specific constraints are tracked in the linked provider capabilities review.
 - **Data requirements:** Source modules, tests, locks, CI workflows, probe results and documentation evidence.
@@ -5203,11 +5203,11 @@ Each record includes every evaluation field requested by the program: stable ID,
 - **UI/UX requirements:** Documentation and diagnostics should reflect actual shipped behavior and limitations.
 - **Dependencies:** RAG-SEC-016
 - **Acceptance criteria:** Third-party notices and build provenance meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide.
-- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `LICENSE; pyproject.toml; apps/app/package.json`.
+- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `docs/audit/BUILD_PROVENANCE_2026-12-19.json; docs/audit/BUILD_PROVENANCE_2026-12-19.md; scripts/generate_build_provenance.py; tests/test_build_provenance.py; docs/audit/sboms/python-3.11.cdx.json; docs/audit/licenses`.
 - **Complexity:** M (3–7 days planning range).
-- **Value / feasibility / confidence:** scientific=4, user=5, reliability=7, feasibility=9, strategic=6, productivity=6, efficiency=8; implementation confidence 5/10.
+- **Value / feasibility / confidence:** scientific=4, user=5, reliability=7, feasibility=9, strategic=6, productivity=6, efficiency=8; implementation confidence 7/10.
 - **Priority rationale:** Weighted priority 60.0/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
-- **Supporting references:** Repository evidence `LICENSE; pyproject.toml; apps/app/package.json`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
+- **Supporting references:** Repository evidence `docs/audit/BUILD_PROVENANCE_2026-12-19.json; docs/audit/BUILD_PROVENANCE_2026-12-19.md; scripts/generate_build_provenance.py; tests/test_build_provenance.py; docs/audit/sboms/python-3.11.cdx.json; docs/audit/licenses`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
 
 ### RAG-ARCH-016 — In-process Python engine boundary
 

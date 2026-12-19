@@ -1,0 +1,224 @@
+{
+  "schema": "copilot-rag-benchmark-local-build-provenance-v1",
+  "recorded_at_utc": "2026-12-19T15:56:54.483360+00:00",
+  "project": {
+    "name": "copilot-rag-benchmark",
+    "version": "0.1.0"
+  },
+  "release_status": {
+    "kind": "local-unpublished-unsigned-build",
+    "published": false,
+    "signed": false,
+    "attestation": "none: hashes alone are not an authenticated build provenance claim"
+  },
+  "source_revision": {
+    "git_head": "e877ffcd237ae94e150b94f389a37da88385016a",
+    "git_tree": "36534c9a57a60801c806f99953f4aa7cbaa2e24f",
+    "note": "Revision observed at record time. The Python/UI artifacts were built from the clean HEAD before this provenance/documentation change; docs and scripts added after the build are not inside those artifacts."
+  },
+  "build_commands": [
+    "uv build",
+    "pnpm --dir apps/app build"
+  ],
+  "toolchain": {
+    "host_python": "3.13.7",
+    "project_python": "Python 3.11.15",
+    "node": "v22.23.2",
+    "pnpm": "12.29.0",
+    "uv": "uv 0.9.28 (0e1351e40 2026-01-29)",
+    "rustc": "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+    "cargo": "cargo 1.98.0 (797e8a9bc 2026-08-05)",
+    "os": "Darwin",
+    "architecture": "arm64"
+  },
+  "inputs": [
+    {
+      "path": "pyproject.toml",
+      "kind": "input",
+      "bytes": 1775,
+      "sha256": "8beb67164cdcd1a708fe12e10a05b3ad7a3d79ef73532ac13859feb3f63e018c"
+    },
+    {
+      "path": "uv.lock",
+      "kind": "input",
+      "bytes": 536036,
+      "sha256": "21150337a8b1058fa1e4f8be7cd387340bcae7c3b475457f1145844bac647efe"
+    },
+    {
+      "path": "apps/app/package.json",
+      "kind": "input",
+      "bytes": 1112,
+      "sha256": "72bcefd70bd32d51caef5d9a63c4e7abdf706cb4814ed0396a3ab4b72f4cfd6a"
+    },
+    {
+      "path": "apps/app/tsconfig.json",
+      "kind": "input",
+      "bytes": 650,
+      "sha256": "d9b12265b04b5fa33087619ec27765cd65e4045c365ccd87d4c8e5e9d8c412b8"
+    },
+    {
+      "path": "apps/app/vite.config.ts",
+      "kind": "input",
+      "bytes": 1088,
+      "sha256": "b3fd5b12ba580555aa3f5e67c249f9b145cfffd0a4ed8779f3db59261eae94d7"
+    },
+    {
+      "path": "apps/app/pnpm-lock.yaml",
+      "kind": "input",
+      "bytes": 164164,
+      "sha256": "12e9aa92e15c59a10ed1eed20bc06fadc281d330c6628dd0f3afbf91e936be87"
+    },
+    {
+      "path": "apps/desktop/src-tauri/Cargo.toml",
+      "kind": "input",
+      "bytes": 575,
+      "sha256": "a9cc5c9bbd17dc777b529ad84ca24f0675af7c782226528c7fa7c1150ea92866"
+    },
+    {
+      "path": "apps/desktop/src-tauri/Cargo.lock",
+      "kind": "input",
+      "bytes": 95850,
+      "sha256": "2f212edcb3d0a0ec6c1baa1ddb15edee6c532e7dbed325c8afe246a9b0aeedb8"
+    },
+    {
+      "path": "LICENSE",
+      "kind": "input",
+      "bytes": 1091,
+      "sha256": "d281cdf04293f342c6c12029ce2acf40add611efc5a174ac09ef5219ef10ecf6"
+    }
+  ],
+  "build_outputs": [
+    {
+      "path": "dist/copilot_rag_benchmark-0.1.0-py3-none-any.whl",
+      "kind": "build_output",
+      "bytes": 231607,
+      "sha256": "aaa67dad2ab0020bb41c59b02c624f706be2374701ffc2fa7a237678f9050dcb"
+    },
+    {
+      "path": "dist/copilot_rag_benchmark-0.1.0.tar.gz",
+      "kind": "build_output",
+      "bytes": 2502814,
+      "sha256": "51292ce143df6edfcc2f7792a8e5a19ff15081c23b3dc5f8ec2e7604144f078a"
+    },
+    {
+      "path": "apps/app/dist/assets/BenchmarkBuilder-DtPdzKAn.js",
+      "kind": "build_output",
+      "bytes": 22080,
+      "sha256": "c6eaba3c5d346760924e20c00f6368fc8752bb9ebfd48a8ff95f8515d56e51e5"
+    },
+    {
+      "path": "apps/app/dist/assets/ComparabilityPanel-BfliqhPZ.js",
+      "kind": "build_output",
+      "bytes": 2236,
+      "sha256": "e26c9d94f966cf85dc0edc916dbf90de5ad737dd51e65bd2ae224bc9aab4515d"
+    },
+    {
+      "path": "apps/app/dist/assets/Compare-KPj__u3y.js",
+      "kind": "build_output",
+      "bytes": 33856,
+      "sha256": "1c80d3ee7136d03b82743a37382c4a1627ef00d241f6fdfa45e2c7420cc88086"
+    },
+    {
+      "path": "apps/app/dist/assets/Datasets-Ru7H0RE2.js",
+      "kind": "build_output",
+      "bytes": 33188,
+      "sha256": "dc1eb6838a792b52934871769782b8014d73a51bb7a7a9e54e7f1951b838c5f4"
+    },
+    {
+      "path": "apps/app/dist/assets/EvaluationLab-D4-0lC-0.js",
+      "kind": "build_output",
+      "bytes": 47112,
+      "sha256": "c6f1b9a5d4db43cd2cda9ea38d7b59e653ef7c4035d683fe9f01906b015629e8"
+    },
+    {
+      "path": "apps/app/dist/assets/Overview-DE9He0TP.js",
+      "kind": "build_output",
+      "bytes": 18755,
+      "sha256": "1f80fb295211b2160a478d076473de22170782850092114a029c47b601cbcdb1"
+    },
+    {
+      "path": "apps/app/dist/assets/ProgressBar-BMMoJeh7.js",
+      "kind": "build_output",
+      "bytes": 4543,
+      "sha256": "df36e3126e2aa867bec08d0a5ba8d79f083c172b2b26d602b9be033ecd4f160c"
+    },
+    {
+      "path": "apps/app/dist/assets/Providers-DYw6UAMA.js",
+      "kind": "build_output",
+      "bytes": 7460,
+      "sha256": "1134d34333b23a93cf6479db93f2f2b4b4496fe0315e878571798343ec176318"
+    },
+    {
+      "path": "apps/app/dist/assets/Reports-D2ubuTkX.js",
+      "kind": "build_output",
+      "bytes": 8469,
+      "sha256": "90a5c5d49e688fcd4a78a5181436791d4d09a114c5898bd808f4331c442f4269"
+    },
+    {
+      "path": "apps/app/dist/assets/ResultsRedirect-uoSgmxEi.js",
+      "kind": "build_output",
+      "bytes": 1627,
+      "sha256": "d08f064b2ecfe6d9464f2e35f4529d2cb8754eb3ba03f28180f6c327b43b1dc8"
+    },
+    {
+      "path": "apps/app/dist/assets/RunDashboard-BXjACpF7.js",
+      "kind": "build_output",
+      "bytes": 69957,
+      "sha256": "80d13fbb63fdc709f0d2423624a8c73ba001d43556a21ff92af0774419fce352"
+    },
+    {
+      "path": "apps/app/dist/assets/Runs-DQUhh14v.js",
+      "kind": "build_output",
+      "bytes": 5654,
+      "sha256": "85a0dc6dfa482fec8b673a8c914e4e140dd0e4ea55512b4c583cd9494e2d32ed"
+    },
+    {
+      "path": "apps/app/dist/assets/Settings-DDJWh0-m.js",
+      "kind": "build_output",
+      "bytes": 21197,
+      "sha256": "deaed9438a0ce8c5b3f7082b4b92242baaac85b04266a523cc280ad21764c78a"
+    },
+    {
+      "path": "apps/app/dist/assets/Switch-q-igz2yG.js",
+      "kind": "build_output",
+      "bytes": 12911,
+      "sha256": "1dedd240033e9eace2e4bce261cfc03d4bf0a004331a2df454f908a845e3235a"
+    },
+    {
+      "path": "apps/app/dist/assets/Tab-D0GOhnNI.js",
+      "kind": "build_output",
+      "bytes": 44157,
+      "sha256": "56bca48c0d7953b14368040d1692ace6bb485ff04b57ffd30217822719259620"
+    },
+    {
+      "path": "apps/app/dist/assets/charts-B-288X_b.js",
+      "kind": "build_output",
+      "bytes": 417541,
+      "sha256": "18910d7e72297dd77b6d38d6532497a23e7383c20bb4b1fc376e949cb5f7c774"
+    },
+    {
+      "path": "apps/app/dist/assets/index-C_wx050y.css",
+      "kind": "build_output",
+      "bytes": 47275,
+      "sha256": "0c8470fbc368c8c2a141e8936c0fe21e6234f06dcd7d17fa8880e4aa903715e3"
+    },
+    {
+      "path": "apps/app/dist/assets/index-CjZJ1GsA.js",
+      "kind": "build_output",
+      "bytes": 530471,
+      "sha256": "44cb1c2913104f0f9b9b3322aa8c9ba9351f38a1b2aa5887810c5a99a78b7a3f"
+    },
+    {
+      "path": "apps/app/dist/index.html",
+      "kind": "build_output",
+      "bytes": 593,
+      "sha256": "2b6a457ed4753ac7a08f34cf436367f99dbe18427b207f42a891316161324569"
+    }
+  ],
+  "limitations": [
+    "This is a local point-in-time hash record, not a signed attestation or SLSA provenance.",
+    "No installer/updater, clean-machine verification, package publication or signing is claimed.",
+    "Artifact hashes are not a reproducibility claim; rebuilds may differ in metadata/order/timestamps.",
+    "Dependency licence texts and full third-party NOTICE packaging remain separate open work."
+  ]
+}
