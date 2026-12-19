@@ -1905,9 +1905,9 @@ The Python package is the single behavioral authority. CLI and API delegate to t
 ## Remaining architectural risks
 
 1. **External state cannot be frozen.** Microsoft 365 index/permission state, hosted model snapshots and throttling vary. Manifest captures declared binding/freshness but cannot attest remote content.
-2. **HTTP transport cancellation is incomplete.** Response body is capped and deadlines are checked between chunks, but blocking socket I/O is not cooperatively cancellable and retries can still abandon slow calls at their per-attempt timeout.
+2. **HTTP transport cancellation is incomplete at DNS resolution.** Response bodies are capped, deadlines are checked between chunks, and blocked TCP connect/socket I/O is cooperatively cancelled via socket hooks; platform DNS name resolution remains uninterruptible.
 3. **Plugin trust equals workspace trust at import time.** Top-level plugin import/registration executes in the parent; optional subprocess isolation and macOS sandbox confine only factory construction/query execution. Disclose this remaining boundary.
-4. **API idempotency absent.** Network retries of create/retry POST can start duplicate paid work until idempotency keys exist.
+4. **API idempotency is opt-in and route-scoped.** Supported run-creating POST routes honor durable Idempotency-Key claims, and the first-party client reuses keys on retryable submissions; callers that omit a key or use unsupported routes can still duplicate work after ambiguous network failures.
 5. **Tauri packaging not evidenced.** Rust offline build was blocked in baseline by unavailable crates; clean-machine signed installer flow remains unverified.
 6. **Representative data/calibration gap dominates scientific validity.** No architecture refactor substitutes for a consented enterprise dataset and human calibration.
 
