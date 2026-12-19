@@ -260,6 +260,7 @@ try {
   assert(scorecard.includes("## Phase 4.169 progress — RAG-STATS-014 verified: Compare UI adds category-clustered bootstrap switch and diagnostics (2026-12-19)"), "scorecard is missing the Compare UI cluster bootstrap closure section");
   assert(scorecard.includes("## Phase 4.170 progress — RAG-METRIC-016 verified: capped recall@K normalized to its attainable ceiling (2026-12-19)"), "scorecard is missing the capped recall closure section");
   assert(scorecard.includes("## Phase 4.171 progress — utility branch tests raise Python coverage to 87% (2026-12-19)"), "scorecard is missing the utility coverage progress section");
+  assert(scorecard.includes("## Phase 4.172 progress — no-live auth contract tests further harden coverage (2026-12-19)"), "scorecard is missing the auth contract coverage section");
   assert(scorecard.includes("the dev launcher starts/stops a source-checkout engine"), "scorecard must distinguish the development launcher from packaged desktop distribution");
   assert(!scorecard.includes("no Python sidecar/runtime, signing, installer, updater, or clean-VM run"), "scorecard must not retain the stale Tauri runtime limitation");
   assert(scorecard.includes("## Limited live tenant smoke — 2026-12-19"), "scorecard is missing the limited live-tenant smoke section");
@@ -284,7 +285,7 @@ try {
 
   const evidence = scorecard.split("## Measured verification evidence")[1]?.split("### What the 289 Python tests include")[0] ?? "";
   assert((evidence.match(/^\|.*\|$/gm) ?? []).length >= 8, "measured-evidence table is missing rows");
-  assert(/630 passed/.test(evidence), "scorecard must record the observed Python test count");
+  assert(/635 passed/.test(evidence), "scorecard must record the observed Python test count");
   assert(/113 tests passed|113 passed/.test(evidence), "scorecard must record the observed Vitest count");
   assert(/4 passed/.test(evidence), "scorecard must record the observed Playwright pass count");
   assert(/86%/.test(evidence), "scorecard must record the measured Python coverage");

@@ -34,7 +34,7 @@ It is deliberately local-first:
 | Local API/UI server | Bearer-protected loopback API, Host/Origin checks, CSP, path traversal protection, static SPA serving |
 | Fluent 2 UI | React 18 + Fluent UI React v9, twelve routes, command palette, Query Inspector, compare view, reports, settings |
 | Reports | Self-contained script-free HTML, Markdown, JSON, CSV; escaping and CSV formula mitigation |
-| Tests | 630 Python tests (including 250 randomized metric-oracle cases), 113 Vitest tests across 17 files, 4 Playwright flows with accessibility smoke checks; 87% Python statement/branch coverage |
+| Tests | 635 Python tests (including 250 randomized metric-oracle cases), 113 Vitest tests across 17 files, 4 Playwright flows with accessibility smoke checks; 87% Python statement/branch coverage |
 
 ### Deliberately not claimed
 
@@ -230,7 +230,7 @@ Measured verification on 2026-12-18, updated for the **post-remediation snapshot
 
 | Check | Command | Result |
 |---|---|---|
-| Python suites | `uv run pytest -q` | 630 passed (289 baseline); 87% statement/branch coverage (83% baseline) |
+| Python suites | `uv run pytest -q` | 635 passed (289 baseline); 87% statement/branch coverage (83% baseline) |
 | Python static lint | `uv run ruff check . --no-cache` | All checks passed; zero findings (gate G12; CI runs `ruff check`) |
 | UI unit/component | `pnpm --dir apps/app test` | 113 passed across 17 files (81 baseline) |
 | UI typecheck / production build | `pnpm --dir apps/app typecheck`; `pnpm --dir apps/app build` | both passed |

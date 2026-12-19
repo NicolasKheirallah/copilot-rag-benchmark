@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Tests — no-live auth failure-path contracts and coverage hardening (2026-12-19)
+
+- tests/test_auth_contracts.py covers scope/provider rejection, malformed/missing token exchange, loopback bind/timeout/state/error/missing-code, keyring fallback/malformed values. Python635; coverage87% miss894 partial420. See Phase4.172.
+
 ### Tests — utility branch coverage and live count corrections (2026-12-19)
 
 - tests/test_util.py: streaming hash, UTC parse, path escape, atomic write mode/cleanup, chunks, tuple redaction. Python630; coverage87% (was86%). Fixed stale live scorecard/README counts. See Phase4.171.
