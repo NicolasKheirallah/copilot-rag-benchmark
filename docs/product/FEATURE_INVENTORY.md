@@ -13,7 +13,7 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 | Total registry items | 221 |
 | By MoSCoW | Must: 94, Should: 90, Could: 31, Won't: 6 |
 | By baseline status | Broken: 42, Implemented; live verification blocked: 2, Missing: 56, Needs improvement: 35, Partial: 9, Verified: 77 |
-| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 37, Needs improvement: 10, Partial: 10, Remediated and verified in this program: 57, Verified: 92 |
+| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 37, Needs improvement: 9, Partial: 10, Remediated and verified in this program: 57, Verified: 93 |
 | By domain | Retrieval metrics: 24, Statistical analysis: 16, Generation, grounding and judging: 22, Provider adapters: 32, Datasets and provenance: 20, Benchmark execution: 16, Persistence and reproducibility: 13, Security and privacy: 23, CLI, API and automation: 12, Product experience: 24, Architecture, performance and engineering: 19 |
 
 The seed audit brief requires at least 150 non-fabricated items. This registry contains **221** distinct, evidence-linked entries, plus the separate defect ledger in [REMEDIATION_TRACKER.md](../planning/REMEDIATION_TRACKER.md). Entries are generated from one source to keep status, dependencies, acceptance and scores consistent.
@@ -297,7 +297,7 @@ The seed audit brief requires at least 150 non-fabricated items. This registry c
 | RAG-ARCH-007 | Measured before/after performance comparison | Verified | Verified | Should | 6 | S | 64.0 |
 | RAG-ARCH-014 | Workspace backup/restore runbook and integrity audit command | Missing | Missing | Could | 9 | M | 64.0 |
 | RAG-ARCH-009 | Remove or integrate reset_failed_items helper | Needs improvement | Remediated and verified in this program | Should | 8 | S | 63.5 |
-| RAG-ARCH-008 | Remove dead RunConfig.metrics knob | Needs improvement | Needs improvement | Should | 8 | S | 62.5 |
+| RAG-ARCH-008 | Remove dead RunConfig.metrics knob | Needs improvement | Verified | Should | 8 | S | 62.5 |
 | RAG-ARCH-017 | Competitive research refresh and integration map | Needs improvement | Needs improvement | Could | 8 | M | 61.5 |
 | RAG-ARCH-015 | Third-party notices and build provenance | Missing | Missing | Should | 9 | M | 60.0 |
 | RAG-ARCH-004 | Tauri 2 desktop scaffold and launcher | Partial | Partial | Could | 8 | L | 59.5 |
@@ -5028,25 +5028,25 @@ Each record includes every evaluation field requested by the program: stable ID,
 ### RAG-ARCH-008 — Remove dead RunConfig.metrics knob
 
 - **Product domain:** Architecture, performance and engineering (`architecture`)
-- **Baseline → current status:** Needs improvement → Needs improvement
+- **Baseline → current status:** Needs improvement → Verified
 - **MoSCoW / phase:** Should · Phase 8
-- **Description:** Remove dead RunConfig.metrics knob. metrics is accepted in config but never changes computation; either validate/implement metric selection or remove it with migration notes.
+- **Description:** Remove dead RunConfig.metrics knob. Removed the dead RunConfig.metrics field from the current schema and JSON Schema. Legacy stored configs or JSON payloads containing metrics are accepted by a model before-validator that strips the field before validation; current model dumps omit it and no stored rows are rewritten. Metric computation is unchanged (all evaluated metrics always computed), with migration notes in SCHEMA_COMPATIBILITY and regression tests for removed schema/legacy reads.
 - **User problem:** The platform needs maintainable boundaries, measurable performance and current documentation without unnecessary infrastructure.
-- **Current implementation status:** Needs improvement. metrics is accepted in config but never changes computation; either validate/implement metric selection or remove it with migration notes.
-- **Repository evidence:** `src/copilot_rag_benchmark/models.py:RunConfig.metrics`
-- **Proposed improvement / technical approach:** metrics is accepted in config but never changes computation; either validate/implement metric selection or remove it with migration notes. Incremental module boundaries, shared engine, deterministic probes, explicit debt tracking and evidence-backed release gates.
+- **Current implementation status:** Verified. Removed the dead RunConfig.metrics field from the current schema and JSON Schema. Legacy stored configs or JSON payloads containing metrics are accepted by a model before-validator that strips the field before validation; current model dumps omit it and no stored rows are rewritten. Metric computation is unchanged (all evaluated metrics always computed), with migration notes in SCHEMA_COMPATIBILITY and regression tests for removed schema/legacy reads.
+- **Repository evidence:** `src/copilot_rag_benchmark/models.py:RunConfig; tests/test_runner.py; docs/SCHEMA_COMPATIBILITY.md`
+- **Proposed improvement / technical approach:** Removed the dead RunConfig.metrics field from the current schema and JSON Schema. Legacy stored configs or JSON payloads containing metrics are accepted by a model before-validator that strips the field before validation; current model dumps omit it and no stored rows are rewritten. Metric computation is unchanged (all evaluated metrics always computed), with migration notes in SCHEMA_COMPATIBILITY and regression tests for removed schema/legacy reads. Incremental module boundaries, shared engine, deterministic probes, explicit debt tracking and evidence-backed release gates.
 - **Mathematical / scientific considerations:** Performance changes are reported only through repeated measured runs; complexity claims are labelled asymptotic or measured.
 - **Provider dependencies:** Incremental module boundaries, shared engine, deterministic probes, explicit debt tracking and evidence-backed release gates.; provider-specific constraints are tracked in the linked provider capabilities review.
 - **Data requirements:** Source modules, tests, locks, CI workflows, probe results and documentation evidence.
 - **Security implications:** Local-first by default; no secret values enter reports. Outbound model calls require workspace opt-in for non-loopback endpoints, per-request consent and content-protection screening. Imported content and provider responses are untrusted.
 - **UI/UX requirements:** Documentation and diagnostics should reflect actual shipped behavior and limitations.
 - **Dependencies:** RAG-ARCH-002
-- **Acceptance criteria:** Remove dead RunConfig.metrics knob meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide.
-- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `src/copilot_rag_benchmark/models.py:RunConfig.metrics`.
+- **Acceptance criteria:** RunConfig.model_dump and model_json_schema omit metrics; a legacy payload with metrics validates to the same config without the field and the full suite passes.
+- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `src/copilot_rag_benchmark/models.py:RunConfig; tests/test_runner.py; docs/SCHEMA_COMPATIBILITY.md`.
 - **Complexity:** S (0.5–2 days planning range).
-- **Value / feasibility / confidence:** scientific=5, user=5, reliability=7, feasibility=10, strategic=4, productivity=6, efficiency=9; implementation confidence 7/10.
+- **Value / feasibility / confidence:** scientific=5, user=5, reliability=7, feasibility=10, strategic=4, productivity=6, efficiency=9; implementation confidence 9/10.
 - **Priority rationale:** Weighted priority 62.5/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
-- **Supporting references:** Repository evidence `src/copilot_rag_benchmark/models.py:RunConfig.metrics`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
+- **Supporting references:** Repository evidence `src/copilot_rag_benchmark/models.py:RunConfig; tests/test_runner.py; docs/SCHEMA_COMPATIBILITY.md`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
 
 ### RAG-ARCH-009 — Remove or integrate reset_failed_items helper
 

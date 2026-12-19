@@ -43,6 +43,10 @@ The current contract families use explicit `schema_version` fields. Contract mod
 
 Run configuration additionally records `metric_version` (current `2.0`) and `dataset_manifest_sha256`; explicit unsupported metric versions are rejected, and provenance mismatch fails closed on resume/analysis. Generated report, comparison and command-output objects embed provenance/identities where applicable but are outputs rather than accepted input contracts; they are not all revalidated on read. Contract changes require a version bump and a written migration note; never mutate an existing stored result in place. This policy does not claim bidirectional compatibility, a complete schema registry system or a JSON Schema publication.
 
+### RunConfig.metrics removal (2026-12-19)
+
+`RunConfig.metrics` was persisted but never affected evaluation. It is removed from the current model and JSON Schema. Legacy stored configs or JSON payloads containing `metrics` are accepted by a pre-validation compatibility step that strips the field before validation; current model dumps omit it. No stored rows are rewritten. Metric computation is unchanged: all evaluated metrics are always computed, and views may filter their presentation.
+
 ## Evidence
 
 The guard and policy were added in the 2026-12-19 schema-compatibility review. `tests/test_sqlite_schema_version.py` covers fresh/current/unversioned/future versions; `tests/test_dataset_schema_version.py` covers manifest default, direct rejection and the loader path. Gate G23 runs both suites. See [ARCHITECTURE.md](ARCHITECTURE.md) and [QUALITY_SCORECARD.md](QUALITY_SCORECARD.md).

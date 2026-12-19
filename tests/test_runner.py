@@ -1035,3 +1035,16 @@ def test_comparison_blocks_different_relevance_thresholds(workspace, config_fact
     assert "threshold=1" in checks["same_relevance_threshold"]["detail"]
     assert "threshold=2" in checks["same_relevance_threshold"]["detail"]
     assert "relevance threshold" in checks["same_relevance_threshold"]["remediation"].lower()
+
+
+def test_run_config_removes_dead_metrics_knob_but_reads_legacy_payloads(config_factory) -> None:
+    from copilot_rag_benchmark.models import RunConfig
+
+    config = config_factory()
+    dumped = config.model_dump(mode="json")
+    assert "metrics" not in dumped
+    assert "metrics" not in RunConfig.model_json_schema()["properties"]
+    legacy = {**dumped, "metrics": ["ndcg"]}
+    restored = RunConfig.model_validate(legacy)
+    assert restored == config
+    assert "metrics" not in restored.model_dump(mode="json")

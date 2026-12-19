@@ -304,6 +304,14 @@ class AnswerArtifactDocument(Contract):
 
 
 class RunConfig(Contract):
+    @model_validator(mode="before")
+    @classmethod
+    def drop_removed_metrics_knob(cls, data: Any) -> Any:
+        """Accept legacy persisted configs that still contain the removed no-op field."""
+        if isinstance(data, dict) and "metrics" in data:
+            data = {key: value for key, value in data.items() if key != "metrics"}
+        return data
+
     name: str = Field(min_length=1, max_length=180)
     dataset_id: str
     dataset_version: str
@@ -312,18 +320,6 @@ class RunConfig(Contract):
     metric_version: str | None = None
     providers: list[ProviderConfig] = Field(min_length=1)
     k: int = Field(default=10, ge=1, le=1000)
-    metrics: list[str] = Field(
-        default_factory=lambda: [
-            "precision",
-            "recall",
-            "hit_rate",
-            "mrr",
-            "map",
-            "ndcg",
-            "duplicate_rate",
-            "missing_source_rate",
-        ]
-    )
     query_ids: list[str] | None = None
     relevance_threshold: int = Field(default=1, ge=1)
     unjudged_relevance: int = Field(default=0, ge=0)

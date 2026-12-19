@@ -855,9 +855,9 @@ A("architecture", "Reproducible local performance probe", "verified", "verified"
 A("architecture", "Measured before/after performance comparison", "verified", "verified", "Should", 6,
   "Baseline 54-pair local median 0.0615 s and post-fix 0.0600 s (single-machine probe; difference within noise, no speedup claim).",
   "docs/engineering/PERFORMANCE_REVIEW.md; /tmp/copilot-rag-audit-baseline-20261219/perf-52.json", "S", (5, 5, 8, 10, 4, 6, 9), deps=("RAG-ARCH-006",))
-A("architecture", "Remove dead RunConfig.metrics knob", "needs", "needs", "Should", 8,
-  "metrics is accepted in config but never changes computation; either validate/implement metric selection or remove it with migration notes.",
-  "src/copilot_rag_benchmark/models.py:RunConfig.metrics", "S", (5, 5, 7, 10, 4, 6, 9), deps=("RAG-ARCH-002",))
+A("architecture", "Remove dead RunConfig.metrics knob", "needs", "verified", "Should", 8,
+  "Removed the dead RunConfig.metrics field from the current schema and JSON Schema. Legacy stored configs or JSON payloads containing metrics are accepted by a model before-validator that strips the field before validation; current model dumps omit it and no stored rows are rewritten. Metric computation is unchanged (all evaluated metrics always computed), with migration notes in SCHEMA_COMPATIBILITY and regression tests for removed schema/legacy reads.",
+  "src/copilot_rag_benchmark/models.py:RunConfig; tests/test_runner.py; docs/SCHEMA_COMPATIBILITY.md", "S", (5, 5, 7, 10, 4, 6, 9), deps=("RAG-ARCH-002",), acceptance="RunConfig.model_dump and model_json_schema omit metrics; a legacy payload with metrics validates to the same config without the field and the full suite passes.")
 A("architecture", "Remove or integrate reset_failed_items helper", "needs", "remediated", "Should", 8,
   "Removed the unused reset_failed_items helper that could reset failed items without repairing terminal run state or attempt semantics. Retrying failed queries remains the immutable new-run workflow.",
   "src/copilot_rag_benchmark/store.py; tests/test_hardening_regressions.py", "S", (6, 4, 8, 10, 4, 5, 9), deps=("RAG-ARCH-002",))
@@ -2404,7 +2404,7 @@ write(
 | Phase | Scope | Key deliverables | Acceptance / evidence | Status |
 |---|---|---|---|---|
 | 0 | Baseline & audit | Commit, environment/source manifest, test/coverage/E2E/perf baseline, defect catalog | Reproducible commit; artifacts saved; baseline numbers recorded | Complete |
-| 1 | Metrics & statistics | Metric v2.0, ITT/eligibility, three-outcome gate, sign-flip/d_z/Holm, tests/docs | 610 Python tests incl. worked hardening/statistical tests and 250 randomized metric-oracle cases; formulas documented | Complete for found defects; external library differential/power open |
+| 1 | Metrics & statistics | Metric v2.0, ITT/eligibility, three-outcome gate, sign-flip/d_z/Holm, tests/docs | 611 Python tests incl. worked hardening/statistical tests and 250 randomized metric-oracle cases; formulas documented | Complete for found defects; external library differential/power open |
 | 2 | Runner/store reliability | Lease/heartbeat, atomic finalization, orphan cancel, checkpoint error recovery, v2 schema migration | Race/fault-injection tests pass; migration tests pass | Complete for tested paths |
 | 3 | Provenance/data integrity | Manifest digest freeze, sidecars, empty ACL, typed errors, concurrent saves | Roundtrip/concurrency/rewrite rejection tests pass | Complete for offline interchange; representative data open |
 | 4 | Privacy/provider safety | Content-protection gate, workspace upload opt-in, loopback key omission, recursive/free-form redaction, provider-bound credentials, path containment | Security/policy tests; content withheld before model call; redaction and credential tests | Largely complete; total transport cancellation and Work IQ schema/probing gaps open |
@@ -2460,7 +2460,7 @@ score_dims = [
     ("Runner reliability and lifecycle", 8.3, 0.10, "Leases, atomic finalization, orphan recovery, checkpoint error handling tested; in-flight HTTP cancellation and load soak missing."),
     ("Provider correctness and honesty", 6.9, 0.10, "Fixture contracts/ranking/filter/content protection hardened; Graph pagination now declared unsupported; provider-bound credential env and HTTP-date Retry-After. Live Microsoft evidence limited, Copilot 403, Work IQ schema drift/cursor pagination unimplemented."),
     ("Security and privacy posture", 7.9, 0.10, "Loopback auth, upload gate, consent, contentProtection, recursive/free-form redaction (schemes/camelCase/quoted), provider-bound credentials, URL/CSV hardening; no fresh advisory scan/SBOM, encryption, or plugin sandbox."),
-    ("Test and verification quality", 8.4, 0.10, "610 Python tests including 250 randomized oracle cases, 108 UI tests across 17 files, 4 E2E flows, coverage 86% over 8,134 statements, ruff/typecheck/build; matrix breadth, mutation/fuzz and mobile axe missing."),
+    ("Test and verification quality", 8.4, 0.10, "611 Python tests including 250 randomized oracle cases, 108 UI tests across 17 files, 4 E2E flows, coverage 86% over 8,139 statements, ruff/typecheck/build; matrix breadth, mutation/fuzz and mobile axe missing."),
     ("UX and accessibility", 7.5, 0.08, "Trust-critical labeling/denominators/withholding/nav fixes and Lab stale-file-read race guard; long model-job progress/cancel, stale-refetch consistency closed with invalidate/reject tests and fail-closed WorkspaceGate exception; full WCAG audit open."),
     ("Performance and scalability", 6.9, 0.06, "Small deterministic probe shows no material regression; large corpus/concurrency/DB/API/frontend load unmeasured."),
     ("Architecture and maintainability", 8.0, 0.04, "Clear shared engine; unused reset helper removed; persisted RunConfig.metrics compatibility question, transport design and plugin trust boundary remain; Tauri scaffold unverified."),
@@ -2489,8 +2489,8 @@ Measurements on this working tree (macOS arm64, local machine) unless marked bas
 
 | Check | Result | Evidence / boundary |
 |---|---|---|
-| Python test suite | **610 passed** (baseline 289), 42 warnings from Typer deprecations, ~19.2 s with coverage | `uv run pytest`; includes statistical validity, content policy, hardening regressions and 250 randomized independent metric-oracle cases |
-| Python coverage | **86%** statements (`8134 stmts, 926 miss, 2914 branch, 425 partial`), baseline 83% | `uv run pytest --cov=copilot_rag_benchmark --cov-report=term-missing:skip-covered`; not all modules/branches exercised |
+| Python test suite | **611 passed** (baseline 289), 42 warnings from Typer deprecations, ~19.2 s with coverage | `uv run pytest`; includes statistical validity, content policy, hardening regressions and 250 randomized independent metric-oracle cases |
+| Python coverage | **86%** statements (`8139 stmts, 926 miss, 2916 branch, 425 partial`), baseline 83% | `uv run pytest --cov=copilot_rag_benchmark --cov-report=term-missing:skip-covered`; not all modules/branches exercised |
 | Python lint | **passed** | `uv run ruff check src tests --no-cache` |
 | UI component tests | **17 files / 108 tests passed** (baseline 16 files / 81) | `pnpm --dir apps/app test` |
 | UI typecheck | **passed** | `pnpm --dir apps/app typecheck` (`tsc --noEmit`) |

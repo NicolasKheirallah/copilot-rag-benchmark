@@ -40,11 +40,11 @@
       "partial": 9
     },
     "by_current_status": {
-      "verified": 92,
+      "verified": 93,
       "remediated": 57,
       "missing": 37,
       "hardened": 5,
-      "needs": 10,
+      "needs": 9,
       "live_blocked": 4,
       "partial": 10,
       "deferred": 6
@@ -6171,13 +6171,13 @@
       "name": "Remove dead RunConfig.metrics knob",
       "domain": "architecture",
       "baseline": "needs",
-      "current": "needs",
+      "current": "verified",
       "baseline_label": "Needs improvement",
-      "current_label": "Needs improvement",
+      "current_label": "Verified",
       "moscow": "Should",
       "phase": 8,
-      "change": "metrics is accepted in config but never changes computation; either validate/implement metric selection or remove it with migration notes.",
-      "evidence": "src/copilot_rag_benchmark/models.py:RunConfig.metrics",
+      "change": "Removed the dead RunConfig.metrics field from the current schema and JSON Schema. Legacy stored configs or JSON payloads containing metrics are accepted by a model before-validator that strips the field before validation; current model dumps omit it and no stored rows are rewritten. Metric computation is unchanged (all evaluated metrics always computed), with migration notes in SCHEMA_COMPATIBILITY and regression tests for removed schema/legacy reads.",
+      "evidence": "src/copilot_rag_benchmark/models.py:RunConfig; tests/test_runner.py; docs/SCHEMA_COMPATIBILITY.md",
       "effort": "S",
       "effort_days": "0.5–2 days",
       "scores": {
@@ -6193,8 +6193,8 @@
       "deps": [
         "RAG-ARCH-002"
       ],
-      "confidence": 7,
-      "acceptance": "Remove dead RunConfig.metrics knob meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
+      "confidence": 9,
+      "acceptance": "RunConfig.model_dump and model_json_schema omit metrics; a legacy payload with metrics validates to the same config without the field and the full suite passes."
     },
     {
       "id": "RAG-ARCH-009",

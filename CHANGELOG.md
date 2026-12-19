@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Removed — dead RunConfig.metrics knob with backward-compatible legacy reads (2026-12-19)
+
+- Field removed from model/JSON schema; before-validator strips legacy metrics; dumps omit; computation unchanged. SCHEMA_COMPATIBILITY migration note and test. RAG-ARCH-008 Verified. Python611; coverage8139. See Phase4.140.
+
 ### Security — LLM-judge rejects known model control-token delimiters in untrusted payload fields (2026-12-19)
 
 - Recursive pre-send guard for <|...|>, [INST], system and turn token delimiters, plus explicit prompt statement that payload cannot override instructions/schema. Test asserts no transport. RAG-SEC-018 remains Partial due unknown tokenizer/endpoint behavior. Python610; coverage8134. See Phase4.139.

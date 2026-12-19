@@ -31,8 +31,7 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 | 7 | RAG-CLI-008 | GitHub Actions workflow definition | Partial | Should | S | 66.5 | CI workflow defines Python/UI/desktop/audit/docs jobs, but GitHub-hosted matrices were not executed in this local baseline. |
 | 8 | RAG-SEC-016 | SBOM and third-party license notices | Missing | Should | M | 64.5 | No CycloneDX/SPDX SBOM or complete transitive licence notice bundle is checked in; required before binary distribution. |
 | 9 | RAG-CLI-009 | Observed Linux and Windows test evidence | Missing | Should | M | 64.0 | Only macOS arm64 was measured; publish CI run evidence for supported Python and OS matrices or narrow release claims. |
-| 10 | RAG-ARCH-008 | Remove dead RunConfig.metrics knob | Needs improvement | Should | S | 62.5 | metrics is accepted in config but never changes computation; either validate/implement metric selection or remove it with migration notes. |
-| 11 | RAG-ARCH-015 | Third-party notices and build provenance | Missing | Should | M | 60.0 | Root MIT licence exists, but transitive Python/Node notices, build hashes and release provenance are not packaged. |
+| 10 | RAG-ARCH-015 | Third-party notices and build provenance | Missing | Should | M | 60.0 | Root MIT licence exists, but transitive Python/Node notices, build hashes and release provenance are not packaged. |
 
 ## Execution notes
 

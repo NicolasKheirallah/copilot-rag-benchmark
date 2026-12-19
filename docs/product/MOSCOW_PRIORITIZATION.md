@@ -216,7 +216,7 @@ Registry: **221 items** · Must: **94** · Should: **90** · Could: **31** · Wo
 | RAG-ARCH-007 | Measured before/after performance comparison | Verified | 6 | S | RAG-ARCH-006 | Baseline 54-pair local median 0.0615 s and post-fix 0.0600 s (single-machine probe; difference within noise, no speedup claim). |
 | RAG-CLI-009 | Observed Linux and Windows test evidence | Missing | 9 | M | RAG-CLI-008 | Only macOS arm64 was measured; publish CI run evidence for supported Python and OS matrices or narrow release claims. |
 | RAG-ARCH-009 | Remove or integrate reset_failed_items helper | Remediated and verified in this program | 8 | S | RAG-ARCH-002 | Removed the unused reset_failed_items helper that could reset failed items without repairing terminal run state or attempt semantics. Retrying failed queries remains the immutable new-run workflow. |
-| RAG-ARCH-008 | Remove dead RunConfig.metrics knob | Needs improvement | 8 | S | RAG-ARCH-002 | metrics is accepted in config but never changes computation; either validate/implement metric selection or remove it with migration notes. |
+| RAG-ARCH-008 | Remove dead RunConfig.metrics knob | Verified | 8 | S | RAG-ARCH-002 | Removed the dead RunConfig.metrics field from the current schema and JSON Schema. Legacy stored configs or JSON payloads containing metrics are accepted by a model before-validator that strips the field before validation; current model dumps omit it and no stored rows are rewritten. Metric computation is unchanged (all evaluated metrics always computed), with migration notes in SCHEMA_COMPATIBILITY and regression tests for removed schema/legacy reads. |
 | RAG-SEC-023 | Provider plugin trust-boundary documentation and containment | Needs improvement | 9 | L | RAG-PROVIDER-022 | Plugins run trusted in-process Python code with workspace privileges; docs disclose this, but no subprocess/permission isolation exists. |
 | RAG-ARCH-015 | Third-party notices and build provenance | Missing | 9 | M | RAG-SEC-016 | Root MIT licence exists, but transitive Python/Node notices, build hashes and release provenance are not packaged. |
 
@@ -414,8 +414,7 @@ Small/medium effort, Must/Should items still open after the completed remediatio
 | 7 | RAG-CLI-008 | GitHub Actions workflow definition | Partial | Should | S | 66.5 | CI workflow defines Python/UI/desktop/audit/docs jobs, but GitHub-hosted matrices were not executed in this local baseline. |
 | 8 | RAG-SEC-016 | SBOM and third-party license notices | Missing | Should | M | 64.5 | No CycloneDX/SPDX SBOM or complete transitive licence notice bundle is checked in; required before binary distribution. |
 | 9 | RAG-CLI-009 | Observed Linux and Windows test evidence | Missing | Should | M | 64.0 | Only macOS arm64 was measured; publish CI run evidence for supported Python and OS matrices or narrow release claims. |
-| 10 | RAG-ARCH-008 | Remove dead RunConfig.metrics knob | Needs improvement | Should | S | 62.5 | metrics is accepted in config but never changes computation; either validate/implement metric selection or remove it with migration notes. |
-| 11 | RAG-ARCH-015 | Third-party notices and build provenance | Missing | Should | M | 60.0 | Root MIT licence exists, but transitive Python/Node notices, build hashes and release provenance are not packaged. |
+| 10 | RAG-ARCH-015 | Third-party notices and build provenance | Missing | Should | M | 60.0 | Root MIT licence exists, but transitive Python/Node notices, build hashes and release provenance are not packaged. |
 
 ## Strategic bets
 
