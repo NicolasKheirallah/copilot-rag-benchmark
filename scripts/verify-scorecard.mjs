@@ -221,6 +221,7 @@ try {
   assert(scorecard.includes("## Phase 4.130 progress — compare CLI exposes --power-simulation opt-in (2026-12-19)"), "scorecard is missing the compare CLI power-simulation section");
   assert(scorecard.includes("## Phase 4.131 progress — Compare page opt-in simulation-based power check (2026-12-19)"), "scorecard is missing the Compare page power simulation section");
   assert(scorecard.includes("## Phase 4.132 progress — RAG-STATS-013 verified: paired power guidance and deterministic simulation on dedicated Compare surfaces (2026-12-19)"), "scorecard is missing the RAG-STATS-013 closure section");
+  assert(scorecard.includes("## Phase 4.133 progress — RAG-METRIC-012 verified: explicit undefined-vs-zero representation audited (2026-12-19)"), "scorecard is missing the RAG-METRIC-012 closure section");
   assert(scorecard.includes("the dev launcher starts/stops a source-checkout engine"), "scorecard must distinguish the development launcher from packaged desktop distribution");
   assert(!scorecard.includes("no Python sidecar/runtime, signing, installer, updater, or clean-VM run"), "scorecard must not retain the stale Tauri runtime limitation");
   assert(scorecard.includes("## Limited live tenant smoke — 2026-12-19"), "scorecard is missing the limited live-tenant smoke section");

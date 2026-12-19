@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Verified — RAG-METRIC-012 undefined-versus-zero representation closure (2026-12-19)
+
+- RAG-METRIC-012 Verified via null/zero audit and latency-chart regression; no outstanding numeric-coercion defect. No code change. See Phase4.133.
+
 ### Verified — RAG-STATS-013 paired power guidance and simulation closure (2026-12-19)
 
 - RAG-STATS-013 Verified via helper/API/CLI/Compare UI paths and documented limits; dedicated Compare surfaces are the paired presentation. No code change. See Phase4.132.

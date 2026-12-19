@@ -13,7 +13,7 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 | Total registry items | 221 |
 | By MoSCoW | Must: 94, Should: 90, Could: 31, Won't: 6 |
 | By baseline status | Broken: 42, Implemented; live verification blocked: 2, Missing: 56, Needs improvement: 35, Partial: 9, Verified: 77 |
-| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 37, Needs improvement: 14, Partial: 10, Remediated and verified in this program: 57, Verified: 88 |
+| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 37, Needs improvement: 13, Partial: 10, Remediated and verified in this program: 57, Verified: 89 |
 | By domain | Retrieval metrics: 24, Statistical analysis: 16, Generation, grounding and judging: 22, Provider adapters: 32, Datasets and provenance: 20, Benchmark execution: 16, Persistence and reproducibility: 13, Security and privacy: 23, CLI, API and automation: 12, Product experience: 24, Architecture, performance and engineering: 19 |
 
 The seed audit brief requires at least 150 non-fabricated items. This registry contains **221** distinct, evidence-linked entries, plus the separate defect ledger in [REMEDIATION_TRACKER.md](../planning/REMEDIATION_TRACKER.md). Entries are generated from one source to keep status, dependencies, acceptance and scores consistent.
@@ -44,7 +44,7 @@ The seed audit brief requires at least 150 non-fabricated items. This registry c
 | RAG-METRIC-003 | Hit Rate@K | Verified | Verified | Should | 3 | S | 87.5 |
 | RAG-METRIC-008 | Unjudged documents treated as non-relevant | Verified | Verified | Must | 1 | S | 87.5 |
 | RAG-METRIC-007 | Duplicate mapped-hit slot semantics | Broken | Remediated and verified in this program | Must | 1 | M | 87.0 |
-| RAG-METRIC-012 | Explicit undefined-versus-zero representation | Needs improvement | Needs improvement | Must | 3 | M | 85.5 |
+| RAG-METRIC-012 | Explicit undefined-versus-zero representation | Needs improvement | Verified | Must | 3 | M | 85.5 |
 | RAG-METRIC-018 | Duplicate-rate diagnostic | Verified | Verified | Should | 1 | S | 85.5 |
 | RAG-METRIC-019 | Missing-source-rate diagnostic | Verified | Verified | Should | 1 | S | 85.5 |
 | RAG-METRIC-020 | Stable tie handling for derived Copilot ranking | Broken | Remediated and verified in this program | Must | 1 | M | 82.5 |
@@ -566,11 +566,11 @@ Each record includes every evaluation field requested by the program: stable ID,
 ### RAG-METRIC-012 — Explicit undefined-versus-zero representation
 
 - **Product domain:** Retrieval metrics (`metrics`)
-- **Baseline → current status:** Needs improvement → Needs improvement
+- **Baseline → current status:** Needs improvement → Verified
 - **MoSCoW / phase:** Must · Phase 3
 - **Description:** Explicit undefined-versus-zero representation. Null metrics, zero values, missing counts and valid n are preserved through API, UI and reports. Fixed ProviderLatencyChart, which coerced missing p50/p95 latencies to 0 when another provider had latency, drawing missing data as a zero-ms bar; buildLatencyChartData now retains null and a regression asserts null stays null while defined zero stays zero. A follow-up 2026-12-19 audit of remaining numeric ??0/or0 fallbacks in charts, Compare, Overview, Runs, Datasets and EvaluationLab found only safe contexts (post-null guards, count defaults, scale/domain calculations); no further defect was found.
 - **User problem:** Evaluators need per-query retrieval scores whose denominators, cutoffs, duplicates and undefined states are unambiguous.
-- **Current implementation status:** Needs improvement. Null metrics, zero values, missing counts and valid n are preserved through API, UI and reports. Fixed ProviderLatencyChart, which coerced missing p50/p95 latencies to 0 when another provider had latency, drawing missing data as a zero-ms bar; buildLatencyChartData now retains null and a regression asserts null stays null while defined zero stays zero. A follow-up 2026-12-19 audit of remaining numeric ??0/or0 fallbacks in charts, Compare, Overview, Runs, Datasets and EvaluationLab found only safe contexts (post-null guards, count defaults, scale/domain calculations); no further defect was found.
+- **Current implementation status:** Verified. Null metrics, zero values, missing counts and valid n are preserved through API, UI and reports. Fixed ProviderLatencyChart, which coerced missing p50/p95 latencies to 0 when another provider had latency, drawing missing data as a zero-ms bar; buildLatencyChartData now retains null and a regression asserts null stays null while defined zero stays zero. A follow-up 2026-12-19 audit of remaining numeric ??0/or0 fallbacks in charts, Compare, Overview, Runs, Datasets and EvaluationLab found only safe contexts (post-null guards, count defaults, scale/domain calculations); no further defect was found.
 - **Repository evidence:** `src/copilot_rag_benchmark/metrics.py; apps/app/src/pages/RunDashboard.tsx; tests/test_metrics.py`
 - **Proposed improvement / technical approach:** Null metrics, zero values, missing counts and valid n are preserved through API, UI and reports. Fixed ProviderLatencyChart, which coerced missing p50/p95 latencies to 0 when another provider had latency, drawing missing data as a zero-ms bar; buildLatencyChartData now retains null and a regression asserts null stays null while defined zero stays zero. A follow-up 2026-12-19 audit of remaining numeric ??0/or0 fallbacks in charts, Compare, Overview, Runs, Datasets and EvaluationLab found only safe contexts (post-null guards, count defaults, scale/domain calculations); no further defect was found. Pure functions over frozen qrels and returned rank slots; compare every rule with hand-computed and randomized independent reference calculations.
 - **Mathematical / scientific considerations:** Thresholded binary relevance for set metrics; exponential-gain graded nDCG from all positive grades; undefined values stay null. Duplicate/unmapped slots carry zero gain.
@@ -579,10 +579,10 @@ Each record includes every evaluation field requested by the program: stable ID,
 - **Security implications:** Local-first by default; no secret values enter reports. Outbound model calls require workspace opt-in for non-loopback endpoints, per-request consent and content-protection screening. Imported content and provider responses are untrusted.
 - **UI/UX requirements:** Show metric definition, valid n, missing count, CI and explicit unavailable states on run/compare surfaces.
 - **Dependencies:** RAG-METRIC-011
-- **Acceptance criteria:** Explicit undefined-versus-zero representation meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide.
+- **Acceptance criteria:** Tests and the 2026-12-19 audit cover null/zero preservation in metrics/API/UI/reports and latency-chart missing percentiles remain null while defined zero stays zero; remaining numeric fallback sites were reviewed with no unresolved defect.
 - **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `src/copilot_rag_benchmark/metrics.py; apps/app/src/pages/RunDashboard.tsx; tests/test_metrics.py`.
 - **Complexity:** M (3–7 days planning range).
-- **Value / feasibility / confidence:** scientific=9, user=9, reliability=9, feasibility=9, strategic=7, productivity=7, efficiency=8; implementation confidence 7/10.
+- **Value / feasibility / confidence:** scientific=9, user=9, reliability=9, feasibility=9, strategic=7, productivity=7, efficiency=8; implementation confidence 9/10.
 - **Priority rationale:** Weighted priority 85.5/100 under the declared 25/20/15/15/10/10/5 model. Mandatory correctness, privacy or release-integrity gate overrides numerical ordering.
 - **Supporting references:** Repository evidence `src/copilot_rag_benchmark/metrics.py; apps/app/src/pages/RunDashboard.tsx; tests/test_metrics.py`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
 

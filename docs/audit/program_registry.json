@@ -40,9 +40,9 @@
       "partial": 9
     },
     "by_current_status": {
-      "verified": 88,
+      "verified": 89,
       "remediated": 57,
-      "needs": 14,
+      "needs": 13,
       "missing": 37,
       "hardened": 5,
       "live_blocked": 4,
@@ -384,9 +384,9 @@
       "name": "Explicit undefined-versus-zero representation",
       "domain": "metrics",
       "baseline": "needs",
-      "current": "needs",
+      "current": "verified",
       "baseline_label": "Needs improvement",
-      "current_label": "Needs improvement",
+      "current_label": "Verified",
       "moscow": "Must",
       "phase": 3,
       "change": "Null metrics, zero values, missing counts and valid n are preserved through API, UI and reports. Fixed ProviderLatencyChart, which coerced missing p50/p95 latencies to 0 when another provider had latency, drawing missing data as a zero-ms bar; buildLatencyChartData now retains null and a regression asserts null stays null while defined zero stays zero. A follow-up 2026-12-19 audit of remaining numeric ??0/or0 fallbacks in charts, Compare, Overview, Runs, Datasets and EvaluationLab found only safe contexts (post-null guards, count defaults, scale/domain calculations); no further defect was found.",
@@ -406,8 +406,8 @@
       "deps": [
         "RAG-METRIC-011"
       ],
-      "confidence": 7,
-      "acceptance": "Explicit undefined-versus-zero representation meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
+      "confidence": 9,
+      "acceptance": "Tests and the 2026-12-19 audit cover null/zero preservation in metrics/API/UI/reports and latency-chart missing percentiles remain null while defined zero stays zero; remaining numeric fallback sites were reviewed with no unresolved defect."
     },
     {
       "id": "RAG-METRIC-013",

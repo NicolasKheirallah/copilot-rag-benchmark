@@ -20,7 +20,6 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 
 | ID | Gap | MoSCoW | Why it blocks the score target |
 |---|---|---|---|
-| RAG-METRIC-012 | Explicit undefined-versus-zero representation | Must | Null metrics, zero values, missing counts and valid n are preserved through API, UI and reports. Fixed ProviderLatencyChart, which coerced missing p50/p95 latencies to 0 when another provider had latency, drawing missing data as a zero-ms bar; buildLatencyChartData now retains null and a regression asserts null stays null while defined zero stays zero. A follow-up 2026-12-19 audit of remaining numeric ??0/or0 fallbacks in charts, Compare, Overview, Runs, Datasets and EvaluationLab found only safe contexts (post-null guards, count defaults, scale/domain calculations); no further defect was found. |
 | RAG-EVAL-010 | Human calibration packet workflow | Must | Calibration packet/scoring computes agreement, Spearman/Kendall and kappa when ratings exist, but no representative human calibration study has been executed. |
 | RAG-PROVIDER-002 | Capability declarations and honest discovery | Must | Capabilities are explicit, but static policy/limit fields can diverge from per-response behavior; observed-policy checks were added for runs yet provider metadata should be generated from tested contracts. |
 | RAG-PROVIDER-003 | Microsoft live-verification evidence boundary | Must | Live smoke is limited to delegated sign-in and Graph hits; Copilot returns HTTP 403 licence denial and Work IQ is not enabled. No broad live claims are allowed. |
@@ -44,6 +43,7 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 | RAG-STORE-008 | Atomic report generation and exports | Should | Report renderers are deterministic and raw responses excluded, but HTTP download generation/report size bounds and large-export streaming have not been load-tested. |
 | RAG-ARCH-012 | Raise and sustain automated test coverage | Should | Measured Python coverage is 86% statement/branch after hardening and randomized metric-oracle tests; continue with fuzzing, persistence fault-injection and UI long-request/cancellation tests. |
 | RAG-DATASET-019 | Structured datasheet, licence and consent metadata | Should | Manifest has name, description, source, licence, tags and synthetic flag, but no enforced datasheet sections for collection, consent, annotation protocol or limitations. |
+| RAG-METRIC-010 | Query-conditioned vs micro coverage labelling | Should | Recall already exposes per-query conditioning; coverage must remain explicitly labelled as set-union micro coverage so a swapped-retrieval example cannot look like perfection. |
 
 ## Capability maturity reasoning
 

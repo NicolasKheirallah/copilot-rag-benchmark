@@ -1225,6 +1225,14 @@ Registry RAG-STATS-013 is now Verified with explicit acceptance covering closed-
 
 **Scope:** RAG-STATS-013 registry status/acceptance wording and closure record.
 
+## Phase 4.133 progress — RAG-METRIC-012 verified: explicit undefined-vs-zero representation audited (2026-12-19)
+
+Registry RAG-METRIC-012 is now Verified with explicit acceptance covering null/zero preservation across metrics/API/UI/reports, the ProviderLatencyChart null-percentile regression (null remains null; defined zero remains zero), and the completed audit of remaining numeric ??0/or0 fallback sites in charts, Compare, Overview, Runs, Datasets and EvaluationLab where only safe contexts remained. No code change; closure record only.
+
+**Evidence for Phase 4.133:** docs verifiers and full31 gates reverified. Counts unchanged: Python607, coverage86% over8,082 statements (miss922, branch2880, partial421); UI107/17. Entry bundle unchanged530.34 kB raw /160.29 kB gate gzip (Vite reports160.58).
+
+**Scope:** RAG-METRIC-012 registry status/acceptance closure.
+
 ## Frontend bundle splitting and G15 — 2026-12-19
 
 The production UI previously shipped one JS entry chunk of 1,181.78 kB raw (328.24 kB Vite gzip). All twelve page routes are now loaded through `React.lazy` named-export adapters in `App.tsx`; a Suspense boundary around `AppShell`'s `Outlet` keeps the sidebar/command chrome mounted and shows the existing accessible `LoadingBlock` while a route chunk loads. Shared chart and UI dependencies remain in shared chunks (the `charts` chunk is 416.30 kB raw) and are loaded only by routes that import them; the first route's full network cost is not the entry alone.

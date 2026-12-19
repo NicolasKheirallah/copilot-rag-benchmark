@@ -253,9 +253,9 @@ A("metrics", "Query-conditioned vs micro coverage labelling", "needs", "needs", 
 A("metrics", "Intent-to-treat failure-penalized metric series", "broken", "remediated", "Must", 1,
   "Failed eligible calls score 0.0 for higher-is-better metrics and 1.0 for lower-is-better rates; structurally undefined completed metrics stay missing.",
   "src/copilot_rag_benchmark/statistics.py; tests/test_statistical_validity.py; RAG-DEF-002/006", "M", (10, 8, 10, 9, 8, 7, 9), deps=("RAG-METRIC-001",))
-A("metrics", "Explicit undefined-versus-zero representation", "needs", "needs", "Must", 3,
+A("metrics", "Explicit undefined-versus-zero representation", "needs", "verified", "Must", 3,
   "Null metrics, zero values, missing counts and valid n are preserved through API, UI and reports. Fixed ProviderLatencyChart, which coerced missing p50/p95 latencies to 0 when another provider had latency, drawing missing data as a zero-ms bar; buildLatencyChartData now retains null and a regression asserts null stays null while defined zero stays zero. A follow-up 2026-12-19 audit of remaining numeric ??0/or0 fallbacks in charts, Compare, Overview, Runs, Datasets and EvaluationLab found only safe contexts (post-null guards, count defaults, scale/domain calculations); no further defect was found.",
-  "src/copilot_rag_benchmark/metrics.py; apps/app/src/pages/RunDashboard.tsx; tests/test_metrics.py", "M", (9, 9, 9, 9, 7, 7, 8), deps=("RAG-METRIC-011",))
+  "src/copilot_rag_benchmark/metrics.py; apps/app/src/pages/RunDashboard.tsx; tests/test_metrics.py", "M", (9, 9, 9, 9, 7, 7, 8), deps=("RAG-METRIC-011",), acceptance="Tests and the 2026-12-19 audit cover null/zero preservation in metrics/API/UI/reports and latency-chart missing percentiles remain null while defined zero stays zero; remaining numeric fallback sites were reviewed with no unresolved defect.")
 A("metrics", "Rank-sensitive metrics withheld for unranked responses", "broken", "remediated", "Must", 1,
   "MRR, MAP and nDCG become null when the response ranking_policy is unranked; set metrics stay defined.",
   "src/copilot_rag_benchmark/metrics.py; tests/test_metrics.py; RAG-DEF-003", "S", (10, 9, 10, 10, 8, 7, 9), deps=())
