@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — opt-in Compare API power simulation summary (2026-12-19)
+
+- compare_runs power_simulation=False; ?power_simulation=1 adds per-metric deterministic paired_power_simulation summary without changing defaults/differences. API test confirms additive/repeatable. Not UI/CLI/report wired. Python607; coverage8082. See Phase4.129.
+
 ### Added — deterministic simulation-based paired power planning helper (2026-12-19)
 
 - statistics.paired_power_simulation seeded Monte Carlo over effect grid using observed paired SD, Wilson CI, analytic comparison and tolerance; tests for analytic agreement/reproducibility/invalid/degenerate. Not yet Compare/UI/report wired; RAG-STATS-013 Needs improvement. Python606; coverage8078. See Phase4.128.

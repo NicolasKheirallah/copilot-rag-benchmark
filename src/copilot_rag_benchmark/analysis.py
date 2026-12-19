@@ -16,6 +16,7 @@ from .statistics import (
     failure_penalized_metric_series,
     holm_adjust_p_values,
     paired_bootstrap_difference,
+    paired_power_simulation,
     summarize_provider,
 )
 from .store import RunStore
@@ -676,6 +677,7 @@ def compare_runs(
     right_run_id: str,
     right_provider_id: str,
     bootstrap_samples: int | None = None,
+    power_simulation: bool = False,
 ) -> dict[str, Any]:
     """Paired comparison of two run/provider results on the same frozen dataset."""
 
@@ -918,12 +920,22 @@ def compare_runs(
             for query_id in paired_query_ids
             if query_id in right_series_all[key]
         }
+        metric_seed = seed + sum(ord(char) for char in f"{left_provider_id}:{right_provider_id}:{key}")
         paired = paired_bootstrap_difference(
             left_series,
             right_series,
             samples=samples,
-            seed=seed + sum(ord(char) for char in f"{left_provider_id}:{right_provider_id}:{key}"),
+            seed=metric_seed,
         )
+        if power_simulation:
+            differences_for_sim = [
+                right_series[query_id] - left_series[query_id]
+                for query_id in paired_query_ids
+                if left_series.get(query_id) is not None and right_series.get(query_id) is not None
+            ]
+            paired["power_simulation"] = paired_power_simulation(
+                differences_for_sim, seed=metric_seed + 7907
+            )
         paired.update(
             {
                 "metric_key": key,

@@ -1162,6 +1162,8 @@ class LocalAPIHandler(BaseHTTPRequestHandler):
                 left_provider_id=query["left_provider"][0],
                 right_run_id=query["right_run"][0],
                 right_provider_id=query["right_provider"][0],
+                power_simulation=(query.get("power_simulation") or ["0"])[0].strip().lower()
+                in {"1", "true", "yes"},
             )
         gate_metric = (query.get("gate_metric") or [""])[0].strip()
         max_drop_text = (query.get("max_drop") or [""])[0].strip()

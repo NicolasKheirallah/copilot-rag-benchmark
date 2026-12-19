@@ -289,6 +289,31 @@ def test_static_serving_is_safe_and_spa_routes_fall_back(api) -> None:
         assert b"Test UI shell" not in body
 
 
+def test_compare_opt_in_power_simulation_is_additive_and_seeded(api, completed_run: str) -> None:
+    client: APIClient = api["client"]
+    params = urlencode(
+        {
+            "left_run": completed_run,
+            "left_provider": "local-bm25",
+            "right_run": completed_run,
+            "right_provider": "local-hybrid",
+        }
+    )
+    status, baseline, _ = client.json("GET", f"/api/compare?{params}")
+    assert status == 200
+    assert "power_simulation" not in baseline["metrics"]["ndcg@5"]
+    status, simulated, _ = client.json("GET", f"/api/compare?{params}&power_simulation=1")
+    assert status == 200
+    assert simulated["metrics"]["ndcg@5"]["difference"] == baseline["metrics"]["ndcg@5"]["difference"]
+    summary = simulated["metrics"]["ndcg@5"]["power_simulation"]
+    assert summary["available"] is True
+    assert summary["simulations"] == 1000 and isinstance(summary["seed"], int)
+    assert summary["effect_rows"] and summary["effect_rows"][0]["within_tolerance"] is True
+    status, repeated, _ = client.json("GET", f"/api/compare?{params}&power_simulation=true")
+    assert status == 200
+    assert repeated["metrics"]["ndcg@5"]["power_simulation"] == summary
+
+
 def test_run_threshold_sensitivity_reports_completed_only_recomputation(api, completed_run: str) -> None:
     client: APIClient = api["client"]
     path = f"/api/runs/{completed_run}/threshold-sensitivity?thresholds=1,2"
