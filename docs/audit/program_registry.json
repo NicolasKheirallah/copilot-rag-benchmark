@@ -6296,7 +6296,7 @@
       "current_label": "Needs improvement",
       "moscow": "Should",
       "phase": 6,
-      "change": "Measured Python coverage is 86% statement/branch after hardening and randomized metric-oracle tests; continue with fuzzing, persistence fault-injection and UI long-request/cancellation tests.",
+      "change": "Measured Python coverage is 87% statement/branch after hardening, randomized metric-oracle tests and utility branch tests (streaming file hashing, UTC parsing, path-escape refusal, atomic-write mode/cleanup, chunking, tuple redaction); continue with fuzzing, persistence fault-injection and UI long-request/cancellation tests.",
       "evidence": "tests/; docs/planning/QUALITY_SCORECARD.md",
       "effort": "L",
       "effort_days": "8–20 days",

@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Tests — utility branch coverage and live count corrections (2026-12-19)
+
+- tests/test_util.py: streaming hash, UTC parse, path escape, atomic write mode/cleanup, chunks, tuple redaction. Python630; coverage87% (was86%). Fixed stale live scorecard/README counts. See Phase4.171.
+
 ### Added — capped recall@K normalized to attainable ceiling plus RunDashboard chart (2026-12-19)
 
 - capped_recall@k = top-K relevant/min(R,K); undefined R=0; definitions/summary/report/failure eligibility and Capped recall chart tab/test. RAG-METRIC-016 Verified. Python623; UI113; Vite160.64. See Phase4.170.
