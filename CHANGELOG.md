@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — real-browser assertion for Compare power/MDE planning disclosure (2026-12-19)
+
+- Compare Playwright flow opens Power & MDE planning, asserts generated MDE text is visible and reruns axe smoke. Counts unchanged. See Phase4.92.
+
 ### Added — Compare page power/MDE planning disclosure with explicit caveats (2026-12-19)
 
 - PowerGuidance types; collapsed Power & MDE planning section in Compare displaying observed-n MDE, required pairs, implied power or unavailable reason; existing tests assert values. Coverage text notes gate decisions do not use this planning aid.

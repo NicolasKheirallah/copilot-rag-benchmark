@@ -288,6 +288,10 @@ test("builder → run → evidence inspection → compare → reports works with
       .getByRole("table", { name: /Paired metric differences with bootstrap confidence intervals/ })
       .getByRole("rowheader", { name: "nDCG@5", exact: true }),
   ).toBeVisible();
+  const powerDisclosure = page.getByText("Power & MDE planning", { exact: true });
+  await expect(powerDisclosure).toBeVisible();
+  await powerDisclosure.click();
+  await expect(page.getByText(/MDE at n=\d+ is/).first()).toBeVisible();
   await axeSmoke(page, "Compare");
   await page.screenshot({ path: "test-results/compare.png", fullPage: false });
 

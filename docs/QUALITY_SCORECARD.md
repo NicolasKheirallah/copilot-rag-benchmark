@@ -895,6 +895,14 @@ Added PowerGuidance TypeScript types for the additive comparison field and a col
 
 **Scope:** accessible comparison UI disclosure for existing planning metadata; simulation-based tolerance tables and report/export integration remain open.
 
+## Phase 4.92 progress — real browser Compare flow opens the power/MDE planning disclosure (2026-12-19)
+
+Extended the Compare Playwright flow to assert the Power & MDE planning summary is visible, open it, verify generated MDE text is visible after the real paired comparison, then rerun the Compare accessibility smoke. This covers the new disclosure against real API comparison data rather than component fixtures only. Test count unchanged.
+
+**Evidence for Phase 4.92:** Compare Playwright flow passes; full gates reverified; counts unchanged (598 Python at 86% over 7,861 statements, UI84/17, 4 Playwright). Bundle unchanged 529.14 kB raw /159.92 zlib-gzip (Vite 160.2 kB). Docs/changelog updated.
+
+**Scope:** browser assertion only; no behavior change.
+
 ## Frontend bundle splitting and G15 — 2026-12-19
 
 The production UI previously shipped one JS entry chunk of 1,181.78 kB raw (328.24 kB Vite gzip). All twelve page routes are now loaded through `React.lazy` named-export adapters in `App.tsx`; a Suspense boundary around `AppShell`'s `Outlet` keeps the sidebar/command chrome mounted and shows the existing accessible `LoadingBlock` while a route chunk loads. Shared chart and UI dependencies remain in shared chunks (the `charts` chunk is 416.30 kB raw) and are loaded only by routes that import them; the first route's full network cost is not the entry alone.
