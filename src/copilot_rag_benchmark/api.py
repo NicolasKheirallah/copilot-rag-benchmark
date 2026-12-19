@@ -32,6 +32,7 @@ from .analysis import (
     build_provider_summaries,
     build_query_detail,
     build_run_detail,
+    build_threshold_sensitivity,
     compare_runs,
     get_run_context,
     regression_gate,
@@ -989,6 +990,30 @@ class LocalAPIHandler(BaseHTTPRequestHandler):
                         record, bundle, store.items(run_id), segments[4], include_raw=True
                     )
                 self._json(200, {"ok": True, "run_id": run_id, **detail})
+                return
+            if len(segments) == 4 and segments[3] == "threshold-sensitivity":
+                raw_thresholds = query.get("thresholds", [None])[0]
+                thresholds: list[int] | None = None
+                if raw_thresholds:
+                    try:
+                        thresholds = [int(part.strip()) for part in raw_thresholds.split(",") if part.strip()]
+                    except ValueError:
+                        raise Abort(
+                            400,
+                            "INVALID_PARAMETER",
+                            "thresholds must be comma-separated positive integers.",
+                        ) from None
+                    if not thresholds or any(value < 1 for value in thresholds):
+                        raise Abort(
+                            400,
+                            "INVALID_PARAMETER",
+                            "thresholds must be comma-separated positive integers.",
+                        )
+                with RunStore(self.server.workspace) as store:
+                    sensitivity = build_threshold_sensitivity(
+                        store, self.server.workspace, run_id, thresholds=thresholds
+                    )
+                self._json(200, {"ok": True, **sensitivity})
                 return
             if len(segments) == 4 and segments[3] == "report":
                 self._get_report(run_id, query)

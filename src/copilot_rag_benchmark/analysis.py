@@ -8,7 +8,7 @@ from typing import Any
 from .comparability import evaluate_cross_run_checks
 from .datasets import DatasetStore, content_sha256, dataset_manifest_sha256, dataset_stats
 from .errors import ConfigError, NotFoundError, RunStateError
-from .metrics import LOWER_IS_BETTER_METRIC_BASES, METRIC_DEFINITIONS
+from .metrics import LOWER_IS_BETTER_METRIC_BASES, METRIC_DEFINITIONS, threshold_sensitivity_evaluations
 from .models import BenchmarkRunRecord
 from .providers import create_provider
 from .runner import preflight_config
@@ -574,6 +574,93 @@ def build_run_detail(
 
 def _metric_names(summary_metrics: dict[str, Any]) -> set[str]:
     return set(summary_metrics)
+
+
+def build_threshold_sensitivity(
+    store: RunStore,
+    workspace: Workspace,
+    run_id: str,
+    *,
+    thresholds: list[int] | None = None,
+) -> dict[str, Any]:
+    """Auxiliary completed-only threshold sensitivity for one run.
+
+    Recomputes each completed response at the requested binary relevance
+    thresholds. Failed calls are excluded, so this is not an intent-to-treat
+    primary metric and never changes stored evaluations or rankings.
+    """
+    record, bundle = get_run_context(store, workspace, run_id)
+    items = store.items(run_id)
+    if thresholds is None:
+        thresholds = sorted({judgment.grade for judgment in bundle.judgments if judgment.grade > 0})
+        if not thresholds:
+            thresholds = [record.config.relevance_threshold]
+    thresholds = sorted(set(thresholds))
+    if not thresholds or any(
+        isinstance(value, bool) or not isinstance(value, int) or value < 1 for value in thresholds
+    ):
+        raise ValueError("thresholds must be non-empty integers of at least 1")
+    rows = []
+    for threshold in thresholds:
+        provider_rows = []
+        for provider in record.config.providers:
+            evaluations = []
+            for item in items:
+                if item["provider_id"] != provider.id or item["status"] != "completed":
+                    continue
+                response = item.get("response")
+                if response is None:
+                    continue
+                evaluation = threshold_sensitivity_evaluations(
+                    query_id=item["query_id"],
+                    provider_id=provider.id,
+                    response=response,
+                    judgments=bundle.judgments,
+                    k=record.config.k,
+                    thresholds=[threshold],
+                )[threshold]
+                evaluations.append(evaluation)
+            summary = summarize_provider(
+                evaluations,
+                provider_id=provider.id,
+                k=record.config.k,
+                bootstrap_samples=record.config.bootstrap_samples,
+                seed=record.config.seed,
+            )
+            provider_rows.append(
+                {
+                    "provider_id": provider.id,
+                    "queries_completed": summary["queries_completed"],
+                    "metrics": {
+                        key: {
+                            "mean": value.get("mean"),
+                            "ci_low": value.get("ci_low"),
+                            "ci_high": value.get("ci_high"),
+                            "n": value.get("n"),
+                            "missing": value.get("missing"),
+                        }
+                        for key, value in summary["metrics"].items()
+                    },
+                }
+            )
+        rows.append(
+            {
+                "threshold": threshold,
+                "is_primary_threshold": threshold == record.config.relevance_threshold,
+                "providers": provider_rows,
+            }
+        )
+    return {
+        "run_id": run_id,
+        "primary_relevance_threshold": record.config.relevance_threshold,
+        "k": record.config.k,
+        "method": "completed-responses-only auxiliary recomputation",
+        "caveat": (
+            "Recomputed from persisted completed responses and judgments; failed calls are excluded. "
+            "This is not an intent-to-treat primary metric, does not change stored evaluations and must not replace rankings."
+        ),
+        "thresholds": rows,
+    }
 
 
 def compare_runs(

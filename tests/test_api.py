@@ -289,6 +289,30 @@ def test_static_serving_is_safe_and_spa_routes_fall_back(api) -> None:
         assert b"Test UI shell" not in body
 
 
+def test_run_threshold_sensitivity_reports_completed_only_recomputation(api, completed_run: str) -> None:
+    client: APIClient = api["client"]
+    path = f"/api/runs/{completed_run}/threshold-sensitivity?thresholds=1,2"
+    status, _, _ = client.request("GET", path, auth=False)
+    assert status == 401
+    status, payload, _ = client.json("GET", path)
+    assert status == 200 and payload["ok"] is True
+    assert payload["method"] == "completed-responses-only auxiliary recomputation"
+    assert "not an intent-to-treat" in payload["caveat"]
+    assert [row["threshold"] for row in payload["thresholds"]] == [1, 2]
+    assert sum(row["is_primary_threshold"] for row in payload["thresholds"]) == 1
+    first = next(row for row in payload["thresholds"] if not row["is_primary_threshold"])
+    primary = next(row for row in payload["thresholds"] if row["is_primary_threshold"])
+    assert first["providers"] and primary["providers"]
+    first_provider = first["providers"][0]
+    primary_provider = next(row for row in primary["providers"] if row["provider_id"] == first_provider["provider_id"])
+    ndcg_key = next(key for key in first_provider["metrics"] if key.startswith("ndcg@"))
+    assert first_provider["metrics"][ndcg_key]["mean"] == primary_provider["metrics"][ndcg_key]["mean"]
+    sensitivity = client.json("GET", f"/api/runs/{completed_run}/threshold-sensitivity?thresholds=0")[1]
+    assert sensitivity["ok"] is False and sensitivity["error"]["code"] == "INVALID_PARAMETER"
+    bad = client.json("GET", f"/api/runs/{completed_run}/threshold-sensitivity?thresholds=one")[1]
+    assert bad["ok"] is False and bad["error"]["code"] == "INVALID_PARAMETER"
+
+
 def test_completed_run_reads_query_detail_compare_and_reports(api, completed_run: str) -> None:
     client: APIClient = api["client"]
     run_id = completed_run
