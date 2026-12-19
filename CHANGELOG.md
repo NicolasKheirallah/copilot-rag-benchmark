@@ -4,6 +4,8 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Verified — Tauri scaffold offline debug build produces native binary (2026-12-19)
+
 ### Fixed — refresh stale Tauri offline-build claims with fresh desktop verifier evidence (2026-12-19)
 
 ### Fixed — architecture review cancellation and idempotency risks reflect delivered controls (2026-12-19)
