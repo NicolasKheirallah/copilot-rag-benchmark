@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — auxiliary threshold-sensitivity evaluator (2026-12-19)
+
+- metrics.threshold_sensitivity_evaluations validates/dedupes integer thresholds >=1 and returns QueryEvaluation per threshold via primary evaluator; tests show precision shift and nDCG stability, undefined empty sets. Not wired into primary runs/reports/UI; RAG-METRIC-014 still Needs improvement. Python600; UI87;31 gates. Phase4.97.
+
 ### Fixed — missing latency no longer drawn as zero-ms bar (2026-12-19)
 
 - ProviderLatencyChart's chart rows now preserve null p50/p95 via buildLatencyChartData instead of coercing them to 0; regression covers null stays null and defined 0 stays 0. UI87 across17 files; no Python count change. See Phase4.96.

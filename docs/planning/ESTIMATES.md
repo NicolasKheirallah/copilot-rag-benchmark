@@ -42,4 +42,4 @@ The registry spans 221 candidates, including completed baseline capabilities and
 
 ## Completed in this remediation snapshot
 
-The changes span 50+ files, including metric/statistics corrections, runner/store lease/finalization, data provenance, privacy normalization, UI trust fixes, randomized independent metric-oracle checks, and additional Python/UI regression tests. At the latest measured snapshot Python had 599 passing tests versus 289 at baseline, UI had 83 passing tests versus 81, and Playwright had 4 passing flows. This is a factual summary, not an estimate of effort or productivity.
+The changes span 50+ files, including metric/statistics corrections, runner/store lease/finalization, data provenance, privacy normalization, UI trust fixes, randomized independent metric-oracle checks, and additional Python/UI regression tests. At the latest measured snapshot Python had 600 passing tests versus 289 at baseline, UI had 83 passing tests versus 81, and Playwright had 4 passing flows. This is a factual summary, not an estimate of effort or productivity.

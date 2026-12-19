@@ -18,6 +18,7 @@ from copilot_rag_benchmark.metrics import (
     ranking_slot_ids,
     recall_at_k,
     reciprocal_rank_at_k,
+    threshold_sensitivity_evaluations,
 )
 from copilot_rag_benchmark.models import (
     ErrorRecord,
@@ -392,3 +393,28 @@ def test_latency_summary_uses_linear_interpolation() -> None:
     assert summary["p95_ms"] == pytest.approx(38.5)
     assert latency_summary([])["n"] == 0
     assert latency_summary([])["p95_ms"] is None
+
+
+def test_threshold_sensitivity_evaluations_show_set_metric_shift_and_stable_ndcg() -> None:
+    judgments = [
+        RelevanceJudgment(query_id="q", document_id="a", grade=2),
+        RelevanceJudgment(query_id="q", document_id="b", grade=1),
+        RelevanceJudgment(query_id="q", document_id="c", grade=0),
+    ]
+    response = _response([_hit(1, "a"), _hit(2, "b"), _hit(3, "c")])
+    results = threshold_sensitivity_evaluations(
+        query_id="q", provider_id="p", response=response, judgments=judgments, k=3, thresholds=[3, 1, 2, 1]
+    )
+    assert list(results) == [1, 2, 3]
+    assert results[1].relevant_ids == ["a", "b"]
+    assert results[2].relevant_ids == ["a"]
+    assert results[3].relevant_ids == []
+    assert results[1].metrics["precision@3"] == pytest.approx(2 / 3)
+    assert results[2].metrics["precision@3"] == pytest.approx(1 / 3)
+    assert results[3].metrics["precision@3"] == 0.0
+    assert results[3].metrics["recall@3"] is None and results[3].metrics["hit_rate@3"] is None
+    assert results[1].metrics["ndcg@3"] == results[2].metrics["ndcg@3"] == results[3].metrics["ndcg@3"]
+    with pytest.raises(ValueError, match="at least one"):
+        threshold_sensitivity_evaluations(query_id="q", provider_id="p", response=response, judgments=judgments, k=3, thresholds=[])
+    with pytest.raises(ValueError, match="integer of at least 1"):
+        threshold_sensitivity_evaluations(query_id="q", provider_id="p", response=response, judgments=judgments, k=3, thresholds=[0])

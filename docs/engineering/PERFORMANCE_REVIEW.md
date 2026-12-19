@@ -15,7 +15,7 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 | Metric | Baseline commit `73fe863` | Post-remediation working tree | Interpretation |
 |---|---|---|---|
 | Workload | 54 query/provider pairs, 52 documents, 27 queries, 99 judgments | Same synthetic workload | Synthetic local baseline only; not Microsoft 365 or large-corpus SLA |
-| Median `run_benchmark` seconds | 0.0615 s | 0.0599 s | Difference ≈0.0018 s (≈2.9%); within run-to-run noise at this scale — **no speedup claim** |
+| Median `run_benchmark` seconds | 0.0615 s | 0.0600 s | Difference ≈0.0018 s (≈2.9%); within run-to-run noise at this scale — **no speedup claim** |
 | Approximate pairs/second | ~878 | ~904 | Derived from medians; informational only |
 | Peak RSS | See probe payload (`process_peak_rss_mib`) | Measured in post-fix JSON | Includes probe process, not server/dashboard/desktop memory |
 

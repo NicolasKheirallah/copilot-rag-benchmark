@@ -35,6 +35,7 @@ Retrieval asks whether the right enterprise evidence was found and ordered. Gene
 ## Ambiguity and fairness
 
 - **Relevant** means `grade >= relevance_threshold`; grade 0 is explicitly non-relevant; unjudged is non-relevant for set metrics and zero gain. nDCG ideal uses all `grade>0` gains, so nondefault thresholds need sensitivity analysis.
+  `metrics.threshold_sensitivity_evaluations(...)` is an auxiliary helper to evaluate one response across multiple integer thresholds (>=1): it returns QueryEvaluation per sorted threshold using the primary evaluator, so binary set metrics move while nDCG stays grade-based/all-positive. It does not change a run's configured threshold or its primary metrics, and reports/UI do not yet surface sensitivity tables.
 - **Filters** must be expressible by every selected provider; mixed local/remote filter engines block filtered rankings because syntax acceptance does not prove case-folding/type/missing-field equivalence.
 - **ACL/permissions:** local corpus ACLs without query `access_context` block comparability; service-side trimming with a signed-in identity cannot be assumed equal to dataset context. Provider-truthful scope is mandatory.
 - **Result units:** document vs passage must match; passage-level evaluation needs passage judgments, not document qrels alone.

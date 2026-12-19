@@ -20,7 +20,7 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 | Runner reliability and lifecycle | 8.3 | 0.10 | 0.83 | Leases, atomic finalization, orphan recovery, checkpoint error handling tested; in-flight HTTP cancellation and load soak missing. |
 | Provider correctness and honesty | 6.9 | 0.10 | 0.69 | Fixture contracts/ranking/filter/content protection hardened; Graph pagination now declared unsupported; provider-bound credential env and HTTP-date Retry-After. Live Microsoft evidence limited, Copilot 403, Work IQ schema drift/cursor pagination unimplemented. |
 | Security and privacy posture | 7.9 | 0.10 | 0.79 | Loopback auth, upload gate, consent, contentProtection, recursive/free-form redaction (schemes/camelCase/quoted), provider-bound credentials, URL/CSV hardening; no fresh advisory scan/SBOM, encryption, or plugin sandbox. |
-| Test and verification quality | 8.4 | 0.10 | 0.84 | 599 Python tests including 250 randomized oracle cases, 87 UI tests across 17 files, 4 E2E flows, coverage 86% over 7,871 statements, ruff/typecheck/build; matrix breadth, mutation/fuzz and mobile axe missing. |
+| Test and verification quality | 8.4 | 0.10 | 0.84 | 600 Python tests including 250 randomized oracle cases, 87 UI tests across 17 files, 4 E2E flows, coverage 86% over 7,879 statements, ruff/typecheck/build; matrix breadth, mutation/fuzz and mobile axe missing. |
 | UX and accessibility | 7.5 | 0.08 | 0.60 | Trust-critical labeling/denominators/withholding/nav fixes and Lab stale-file-read race guard; long model-job progress/cancel, stale-refetch consistency and full WCAG audit open. |
 | Performance and scalability | 6.9 | 0.06 | 0.41 | Small deterministic probe shows no material regression; large corpus/concurrency/DB/API/frontend load unmeasured. |
 | Architecture and maintainability | 8.0 | 0.04 | 0.32 | Clear shared engine; unused reset helper removed; persisted RunConfig.metrics compatibility question, transport design and plugin trust boundary remain; Tauri scaffold unverified. |
@@ -32,14 +32,14 @@ Measurements on this working tree (macOS arm64, local machine) unless marked bas
 
 | Check | Result | Evidence / boundary |
 |---|---|---|
-| Python test suite | **599 passed** (baseline 289), 42 warnings from Typer deprecations, ~19.2 s with coverage | `uv run pytest`; includes statistical validity, content policy, hardening regressions and 250 randomized independent metric-oracle cases |
-| Python coverage | **86%** statements (`7871 stmts, 907 miss, 2778 branch, 409 partial`), baseline 83% | `uv run pytest --cov=copilot_rag_benchmark --cov-report=term-missing:skip-covered`; not all modules/branches exercised |
+| Python test suite | **600 passed** (baseline 289), 42 warnings from Typer deprecations, ~19.2 s with coverage | `uv run pytest`; includes statistical validity, content policy, hardening regressions and 250 randomized independent metric-oracle cases |
+| Python coverage | **86%** statements (`7879 stmts, 907 miss, 2784 branch, 409 partial`), baseline 83% | `uv run pytest --cov=copilot_rag_benchmark --cov-report=term-missing:skip-covered`; not all modules/branches exercised |
 | Python lint | **passed** | `uv run ruff check src tests --no-cache` |
 | UI component tests | **17 files / 87 tests passed** (baseline 16 files / 81) | `pnpm --dir apps/app test` |
 | UI typecheck | **passed** | `pnpm --dir apps/app typecheck` (`tsc --noEmit`) |
 | UI production build | **passed** | `pnpm --dir apps/app build`; production Vite bundle (baseline 20 chunks) |
 | Browser E2E + axe smoke | **4/4 passed** | `node scripts/verify-e2e.mjs`; updated 12 comparability checks; axe only desktop 1440×1000 |
-| Performance probe | median **0.0599 s** post vs **0.0615 s** baseline, 54 pairs, 52 docs/27 queries/99 judgments | `uv run python scripts/performance_probe.py --copies 1 --trials 3 --json`; small synthetic local workload; no speedup claim |
+| Performance probe | median **0.0600 s** post vs **0.0615 s** baseline, 54 pairs, 52 docs/27 queries/99 judgments | `uv run python scripts/performance_probe.py --copies 1 --trials 3 --json`; small synthetic local workload; no speedup claim |
 | Schema/security/regression gates | covered by Python suites and verifier scripts | `node scripts/verify-security.mjs`, `verify-regression-gate.mjs`, schema/docs/scorecard verifiers; exact final command results recorded in final handoff |
 | Rust/Tauri offline build | **not verified** | Offline Cargo resolution lacked cached crates (including `adler2`); not a code pass/fail. No installer/package claim |
 | Live Microsoft 365 provider validation | **limited/blocked** | Graph smoke only; Copilot Retrieval HTTP 403 licence; Work IQ not enabled. Not broad live validation |

@@ -303,6 +303,44 @@ def failed_query_evaluation(
         relevant_ids=relevant_ids,
         error=record,
     )
+
+def threshold_sensitivity_evaluations(
+    *,
+    query_id: str,
+    provider_id: str,
+    response: RetrievalResponse,
+    judgments: list[RelevanceJudgment],
+    k: int,
+    thresholds: Iterable[int],
+) -> dict[int, QueryEvaluation]:
+    """Evaluate one response at multiple binary relevance thresholds.
+
+    Returns ordered threshold -> QueryEvaluation using the same primary
+    evaluator (for example to compare a run's configured threshold 1 with a
+    stricter 2). nDCG remains grade-based/all-positive while set metrics move
+    with the threshold. This is an auxiliary analysis; it never changes the
+    primary run's recorded metrics.
+    """
+
+    cleaned = sorted(set(thresholds))
+    if not cleaned:
+        raise ValueError("thresholds must include at least one integer")
+    for threshold in cleaned:
+        if isinstance(threshold, bool) or not isinstance(threshold, int) or threshold < 1:
+            raise ValueError("each threshold must be an integer of at least 1")
+    return {
+        threshold: evaluate_retrieval(
+            query_id=query_id,
+            provider_id=provider_id,
+            response=response,
+            judgments=judgments,
+            k=k,
+            relevance_threshold=threshold,
+        )
+        for threshold in cleaned
+    }
+
+
 def micro_coverage(evaluations: Iterable[QueryEvaluation]) -> float | None:
     """Micro document coverage across completed query evaluations."""
 

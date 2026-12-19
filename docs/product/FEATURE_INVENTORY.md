@@ -614,11 +614,11 @@ Each record includes every evaluation field requested by the program: stable ID,
 - **Product domain:** Retrieval metrics (`metrics`)
 - **Baseline → current status:** Needs improvement → Needs improvement
 - **MoSCoW / phase:** Should · Phase 3
-- **Description:** Relevance-threshold consistency across metrics. Binary set metrics use grade>=threshold while nDCG uses all positive grades; sensitivity reporting for nondefault thresholds remains absent.
+- **Description:** Relevance-threshold consistency across metrics. Binary set metrics use grade>=threshold while nDCG uses all positive grades. Added auxiliary metrics.threshold_sensitivity_evaluations(...) to score one response across sorted validated integer thresholds >=1 and show set-metric shifts with nDCG stable; it is not wired into primary runs, reports or UI, where only the configured threshold is reported.
 - **User problem:** Evaluators need per-query retrieval scores whose denominators, cutoffs, duplicates and undefined states are unambiguous.
-- **Current implementation status:** Needs improvement. Binary set metrics use grade>=threshold while nDCG uses all positive grades; sensitivity reporting for nondefault thresholds remains absent.
-- **Repository evidence:** `src/copilot_rag_benchmark/metrics.py; EVALUATION_METHODOLOGY.md`
-- **Proposed improvement / technical approach:** Binary set metrics use grade>=threshold while nDCG uses all positive grades; sensitivity reporting for nondefault thresholds remains absent. Pure functions over frozen qrels and returned rank slots; compare every rule with hand-computed and randomized independent reference calculations.
+- **Current implementation status:** Needs improvement. Binary set metrics use grade>=threshold while nDCG uses all positive grades. Added auxiliary metrics.threshold_sensitivity_evaluations(...) to score one response across sorted validated integer thresholds >=1 and show set-metric shifts with nDCG stable; it is not wired into primary runs, reports or UI, where only the configured threshold is reported.
+- **Repository evidence:** `src/copilot_rag_benchmark/metrics.py; tests/test_metrics.py; EVALUATION_METHODOLOGY.md`
+- **Proposed improvement / technical approach:** Binary set metrics use grade>=threshold while nDCG uses all positive grades. Added auxiliary metrics.threshold_sensitivity_evaluations(...) to score one response across sorted validated integer thresholds >=1 and show set-metric shifts with nDCG stable; it is not wired into primary runs, reports or UI, where only the configured threshold is reported. Pure functions over frozen qrels and returned rank slots; compare every rule with hand-computed and randomized independent reference calculations.
 - **Mathematical / scientific considerations:** Thresholded binary relevance for set metrics; exponential-gain graded nDCG from all positive grades; undefined values stay null. Duplicate/unmapped slots carry zero gain.
 - **Provider dependencies:** Pure functions over frozen qrels and returned rank slots; provider-specific constraints are tracked in the linked provider capabilities review.
 - **Data requirements:** Query-document relevance judgments, top-K response identities and provider-declared ranking policy.
@@ -626,11 +626,11 @@ Each record includes every evaluation field requested by the program: stable ID,
 - **UI/UX requirements:** Show metric definition, valid n, missing count, CI and explicit unavailable states on run/compare surfaces.
 - **Dependencies:** None
 - **Acceptance criteria:** Relevance-threshold consistency across metrics meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide.
-- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `src/copilot_rag_benchmark/metrics.py; EVALUATION_METHODOLOGY.md`.
+- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `src/copilot_rag_benchmark/metrics.py; tests/test_metrics.py; EVALUATION_METHODOLOGY.md`.
 - **Complexity:** M (3–7 days planning range).
 - **Value / feasibility / confidence:** scientific=8, user=7, reliability=8, feasibility=9, strategic=7, productivity=6, efficiency=8; implementation confidence 7/10.
 - **Priority rationale:** Weighted priority 76.5/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
-- **Supporting references:** Repository evidence `src/copilot_rag_benchmark/metrics.py; EVALUATION_METHODOLOGY.md`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
+- **Supporting references:** Repository evidence `src/copilot_rag_benchmark/metrics.py; tests/test_metrics.py; EVALUATION_METHODOLOGY.md`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
 
 ### RAG-METRIC-015 — R-Precision
 
@@ -5007,11 +5007,11 @@ Each record includes every evaluation field requested by the program: stable ID,
 - **Product domain:** Architecture, performance and engineering (`architecture`)
 - **Baseline → current status:** Verified → Verified
 - **MoSCoW / phase:** Should · Phase 6
-- **Description:** Measured before/after performance comparison. Baseline 54-pair local median 0.0615 s and post-fix 0.0599 s (single-machine probe; difference within noise, no speedup claim).
+- **Description:** Measured before/after performance comparison. Baseline 54-pair local median 0.0615 s and post-fix 0.0600 s (single-machine probe; difference within noise, no speedup claim).
 - **User problem:** The platform needs maintainable boundaries, measurable performance and current documentation without unnecessary infrastructure.
-- **Current implementation status:** Verified. Baseline 54-pair local median 0.0615 s and post-fix 0.0599 s (single-machine probe; difference within noise, no speedup claim).
+- **Current implementation status:** Verified. Baseline 54-pair local median 0.0615 s and post-fix 0.0600 s (single-machine probe; difference within noise, no speedup claim).
 - **Repository evidence:** `docs/engineering/PERFORMANCE_REVIEW.md; /tmp/copilot-rag-audit-baseline-20261219/perf-52.json`
-- **Proposed improvement / technical approach:** Baseline 54-pair local median 0.0615 s and post-fix 0.0599 s (single-machine probe; difference within noise, no speedup claim). Incremental module boundaries, shared engine, deterministic probes, explicit debt tracking and evidence-backed release gates.
+- **Proposed improvement / technical approach:** Baseline 54-pair local median 0.0615 s and post-fix 0.0600 s (single-machine probe; difference within noise, no speedup claim). Incremental module boundaries, shared engine, deterministic probes, explicit debt tracking and evidence-backed release gates.
 - **Mathematical / scientific considerations:** Performance changes are reported only through repeated measured runs; complexity claims are labelled asymptotic or measured.
 - **Provider dependencies:** Incremental module boundaries, shared engine, deterministic probes, explicit debt tracking and evidence-backed release gates.; provider-specific constraints are tracked in the linked provider capabilities review.
 - **Data requirements:** Source modules, tests, locks, CI workflows, probe results and documentation evidence.
