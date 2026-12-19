@@ -189,12 +189,14 @@ def build_config_from_payload(
         index_freshness = raw_provider.get("index_freshness")
         index_snapshot_id = raw_provider.get("index_snapshot_id")
         index_snapshot_sha256 = raw_provider.get("index_snapshot_sha256")
+        index_snapshot_signature = raw_provider.get("index_snapshot_signature")
         if local:
             corpus_binding = dataset_sha
             indexing_status = "complete"
             index_freshness = None
             index_snapshot_id = None
             index_snapshot_sha256 = None
+            index_snapshot_signature = None
         else:
             indexing_status = indexing_status or "unknown"
         try:
@@ -210,6 +212,7 @@ def build_config_from_payload(
                     index_freshness=index_freshness,
                     index_snapshot_id=index_snapshot_id,
                     index_snapshot_sha256=index_snapshot_sha256,
+                    index_snapshot_signature=index_snapshot_signature,
                     notes=raw_provider.get("notes"),
                 )
             )

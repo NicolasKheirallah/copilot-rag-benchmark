@@ -218,6 +218,9 @@ class ProviderConfig(Contract):
     # declaration, not a cryptographic attestation of remote content.
     index_snapshot_id: str | None = Field(default=None, min_length=1, max_length=256)
     index_snapshot_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+    index_snapshot_signature: str | None = Field(
+        default=None, pattern=r"^hmac-sha256:[0-9a-f]{64}$"
+    )
     execution_mode: Literal["live", "fixture", "local"] = "local"
     notes: str | None = None
 
@@ -229,6 +232,10 @@ class ProviderConfig(Contract):
             )
         if self.index_snapshot_id is not None and not self.index_snapshot_id.strip():
             raise ValueError("index_snapshot_id must not be blank")
+        if self.index_snapshot_signature is not None and self.index_snapshot_id is None:
+            raise ValueError(
+                "index_snapshot_signature requires index_snapshot_id and index_snapshot_sha256"
+            )
         return self
 
 

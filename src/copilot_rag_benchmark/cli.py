@@ -46,6 +46,7 @@ from .experiment_manifest import (
     verify_experiment_manifest,
 )
 from .extractive_answers import generate_extractive_answers_for_run
+from .index_attestation import sign_index_snapshot, verify_index_snapshot_signature
 from .judge_calibration import (
     build_calibration_template,
     score_annotator_agreement,
@@ -1402,6 +1403,65 @@ def evaluation_workflow_command(
                 f"judge_estimates={stages['uncalibrated_judge_estimates']['status']}"
             )
             typer.echo("Stages remain separate; no combined quality score is computed.")
+
+
+@app.command("snapshot-sign")
+def snapshot_sign_command(
+    provider_id: str = typer.Option(..., "--provider-id"),
+    snapshot_id: str = typer.Option(..., "--snapshot-id"),
+    snapshot_sha256: str = typer.Option(..., "--sha256"),
+    key_env: str = typer.Option("COPILOT_RAG_INDEX_SNAPSHOT_KEY", "--key-env"),
+    json_output: bool = typer.Option(False, "--json", is_flag=True),
+) -> None:
+    """Create an optional shared-key HMAC signature for declared snapshot metadata."""
+
+    with _errors(json_output):
+        key = os.environ.get(key_env)
+        if not key:
+            raise ConfigError(f"Environment variable {key_env} is not set; no signing key was provided.")
+        signature = sign_index_snapshot(provider_id, snapshot_id, snapshot_sha256, key)
+        payload = {
+            "ok": True,
+            "index_snapshot_id": snapshot_id,
+            "index_snapshot_sha256": snapshot_sha256,
+            "index_snapshot_signature": signature,
+            "algorithm": "HMAC-SHA256",
+            "notice": "Shared-key attestation only; not public-key or provider identity attestation.",
+        }
+        if json_output:
+            _json_out(payload)
+        else:
+            typer.echo(signature)
+
+
+@app.command("snapshot-verify")
+def snapshot_verify_command(
+    provider_id: str = typer.Option(..., "--provider-id"),
+    snapshot_id: str = typer.Option(..., "--snapshot-id"),
+    snapshot_sha256: str = typer.Option(..., "--sha256"),
+    signature: str = typer.Option(..., "--signature", help="hmac-sha256:<64 hex> value from snapshot-sign."),
+    key_env: str = typer.Option("COPILOT_RAG_INDEX_SNAPSHOT_KEY", "--key-env"),
+    json_output: bool = typer.Option(False, "--json", is_flag=True),
+) -> None:
+    """Verify an optional shared-key snapshot HMAC; never prints the key."""
+
+    with _errors(json_output):
+        key = os.environ.get(key_env)
+        if not key:
+            raise ConfigError(f"Environment variable {key_env} is not set; no verification key was provided.")
+        ok = verify_index_snapshot_signature(provider_id, snapshot_id, snapshot_sha256, signature, key)
+        if not ok:
+            raise ConfigError("Index snapshot signature mismatch or malformed; metadata not authenticated.")
+        payload = {
+            "ok": True,
+            "verified": True,
+            "algorithm": "HMAC-SHA256",
+            "notice": "Shared-key HMAC verified; not provider identity, timestamp or public-key attestation.",
+        }
+        if json_output:
+            _json_out(payload)
+        else:
+            typer.echo("Snapshot HMAC verified (shared-key only).")
 
 
 @app.command("backup")
