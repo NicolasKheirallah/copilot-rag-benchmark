@@ -228,6 +228,9 @@ export function ComparePage() {
   const [gateError, setGateError] = useState("");
   const [appliedGate, setAppliedGate] = useState<{ metric: string; maxDrop: number } | null>(null);
   const [powerSimulation, setPowerSimulation] = useState(false);
+  const [equivalenceMargin, setEquivalenceMargin] = useState("");
+  const [appliedEquivalenceMargin, setAppliedEquivalenceMargin] = useState<number | null>(null);
+  const [equivalenceError, setEquivalenceError] = useState("");
 
   const runsQuery = useQuery({
     queryKey: ["runs"],
@@ -355,6 +358,7 @@ export function ComparePage() {
       appliedGate?.metric ?? "",
       appliedGate?.maxDrop ?? null,
       powerSimulation,
+      appliedEquivalenceMargin,
     ],
     queryFn: ({ signal }) =>
       api.compare(
@@ -365,6 +369,9 @@ export function ComparePage() {
           rightProvider: rightProviderId,
           ...(appliedGate ? { gateMetric: appliedGate.metric, maxDrop: appliedGate.maxDrop } : {}),
           powerSimulation,
+          ...(appliedEquivalenceMargin !== null
+            ? { equivalenceMargin: appliedEquivalenceMargin }
+            : {}),
         },
         signal,
       ),
@@ -951,6 +958,104 @@ export function ComparePage() {
                       effect, confidence interval and paired n. The 95% CI and difference plot show uncertainty of this
                       sample's paired mean difference, not external validity, provider drift or live equivalence.
                     </p>
+                  </details>
+                  <details style={{ marginTop: 12 }}>
+                    <summary className="small">Equivalence testing (TOST)</summary>
+                    <p className="small muted" style={{ margin: "8px 0" }}>
+                      Pre-register a margin in the metric&rsquo;s original units. The optional two one-sided test
+                      reports whether this sample&rsquo;s paired mean-difference confidence interval lies fully inside
+                      &plusmn;margin; it is not proof of practical equivalence or future stability.
+                    </p>
+                    <form
+                      className="row"
+                      style={{ alignItems: "flex-end", flexWrap: "wrap", gap: 12 }}
+                      noValidate
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        const trimmed = equivalenceMargin.trim();
+                        if (!trimmed) {
+                          setEquivalenceError("Enter a positive equivalence margin.");
+                          return;
+                        }
+                        const parsed = Number(trimmed);
+                        if (!Number.isFinite(parsed) || parsed <= 0) {
+                          setEquivalenceError("Enter a positive finite margin in metric units.");
+                          return;
+                        }
+                        setEquivalenceError("");
+                        setAppliedEquivalenceMargin(parsed);
+                      }}
+                    >
+                      <div className="form-field" style={{ width: 260 }}>
+                        <label htmlFor="compare-equivalence-margin">Equivalence margin (± metric units)</label>
+                        <Input
+                          id="compare-equivalence-margin"
+                          type="number"
+                          min={0}
+                          step={0.005}
+                          value={equivalenceMargin}
+                          onChange={(_, input) => setEquivalenceMargin(input.value)}
+                          aria-invalid={Boolean(equivalenceError)}
+                          aria-describedby="compare-equivalence-hint"
+                        />
+                        <span className="sr-only" id="compare-equivalence-hint">
+                          A positive finite pre-registered margin in the metric&rsquo;s original units.
+                        </span>
+                      </div>
+                      <Button type="submit" appearance="secondary">
+                        Apply equivalence margin
+                      </Button>
+                      {appliedEquivalenceMargin !== null ? (
+                        <Button
+                          appearance="subtle"
+                          onClick={() => {
+                            setAppliedEquivalenceMargin(null);
+                            setEquivalenceMargin("");
+                            setEquivalenceError("");
+                          }}
+                        >
+                          Clear
+                        </Button>
+                      ) : null}
+                    </form>
+                    {equivalenceError ? (
+                      <p className="small tone-danger" role="alert" style={{ marginBottom: 0 }}>
+                        {equivalenceError}
+                      </p>
+                    ) : null}
+                    {appliedEquivalenceMargin !== null ? (
+                      <div style={{ marginTop: 10 }}>
+                        <p className="small muted" style={{ marginTop: 0 }}>
+                          Paired TOST at pre-registered margin &plusmn;{formatMetric(appliedEquivalenceMargin)}: an
+                          &ldquo;equivalent&rdquo; verdict applies only to this sample mean, not external validity.
+                        </p>
+                        <ul className="small" style={{ margin: 0, paddingLeft: 20 }}>
+                          {metricEntries.map(([key, item]) => {
+                            const equivalence = item.equivalence;
+                            if (!equivalence) {
+                              return <li key={key}>{humanizeKey(key)}: no equivalence summary returned.</li>;
+                            }
+                            if (!equivalence.available) {
+                              return (
+                                <li key={key}>
+                                  {humanizeKey(key)}: unavailable
+                                  {equivalence.reason ? ` — ${equivalence.reason}` : "."}
+                                </li>
+                              );
+                            }
+                            return (
+                              <li key={key}>
+                                {humanizeKey(key)}:{" "}
+                                <strong>{equivalence.equivalent ? "equivalent" : "not equivalent"}</strong>; TOST p={" "}
+                                {equivalence.p_value == null ? "not estimated" : formatMetric(equivalence.p_value)}; CI{" "}
+                                [{formatMetric(equivalence.ci_low ?? null)}, {formatMetric(equivalence.ci_high ?? null)}];
+                                n={equivalence.n ?? item.n}.
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      </div>
+                    ) : null}
                   </details>
                   <details style={{ marginTop: 12 }}>
                     <summary className="small">Power &amp; MDE planning</summary>

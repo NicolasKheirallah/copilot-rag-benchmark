@@ -678,6 +678,24 @@ export interface PowerSimulation {
   effect_rows?: PowerSimulationEffectRow[];
 }
 
+export interface TostEquivalence {
+  available: boolean;
+  reason?: string;
+  margin?: number;
+  alpha?: number;
+  n?: number;
+  mean_difference?: number;
+  sd_difference?: number;
+  ci_low?: number;
+  ci_high?: number;
+  ci_level?: number;
+  p_value_lower?: number;
+  p_value_upper?: number;
+  p_value?: number;
+  equivalent?: boolean;
+  assumptions?: string;
+}
+
 export interface PairedMetricResult {
   left_mean: number | null;
   right_mean: number | null;
@@ -701,6 +719,7 @@ export interface PairedMetricResult {
   effect_size_cohens_dz?: number | null;
   power_guidance?: PowerGuidance;
   power_simulation?: PowerSimulation;
+  equivalence?: TostEquivalence;
   small_sample_warning?: string | null;
   probability_improved_definition?: string;
   multiple_comparison_correction?: string;

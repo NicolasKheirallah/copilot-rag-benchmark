@@ -325,6 +325,7 @@ export const api = {
       gateMetric?: string;
       maxDrop?: number;
       powerSimulation?: boolean;
+      equivalenceMargin?: number;
     },
     signal?: AbortSignal,
   ) => {
@@ -337,6 +338,9 @@ export const api = {
     if (params.gateMetric) query.set("gate_metric", params.gateMetric);
     if (params.maxDrop !== undefined) query.set("max_drop", String(params.maxDrop));
     if (params.powerSimulation) query.set("power_simulation", "1");
+    if (params.equivalenceMargin !== undefined) {
+      query.set("equivalence_margin", String(params.equivalenceMargin));
+    }
     return apiGet<CompareResponse>(`/compare?${query.toString()}`, signal);
   },
   preflight: (payload: BenchmarkPayload, signal?: AbortSignal) =>

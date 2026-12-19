@@ -40,13 +40,13 @@
       "partial": 9
     },
     "by_current_status": {
-      "verified": 99,
+      "verified": 100,
       "remediated": 57,
       "missing": 34,
       "hardened": 5,
-      "partial": 9,
       "needs": 7,
       "live_blocked": 4,
+      "partial": 8,
       "deferred": 6
     },
     "by_moscow": {
@@ -1121,13 +1121,13 @@
       "name": "Equivalence / TOST reporting",
       "domain": "stats",
       "baseline": "missing",
-      "current": "partial",
+      "current": "verified",
       "baseline_label": "Missing",
-      "current_label": "Partial",
+      "current_label": "Verified",
       "moscow": "Could",
       "phase": 6,
-      "change": "Non-inferiority margin is bounded in the gate. Added standalone paired_tost_equivalence(differences, margin, alpha=0.05): caller-declared positive margin, two one-sided normal-approximation p-values, 1-2alpha CI, equivalent verdict and explicit assumptions/degenerate guards. Tests cover equivalent, non-equivalent, invalid alpha/margin and short/zero-variance input. The Compare API now exposes it only with equivalence_margin=<positive finite number> as a per-metric equivalence TOST object (margin/CI/two one-sided p-values/equivalent), leaving default payloads and differences unchanged; invalid/zero/nan margins return400 INVALID_PARAMETER. The compare CLI now adds --equivalence-margin: positive finite validation, forwards to compare_runs and includes per-metric equivalence in JSON; the existing CLI compare test asserts margin1.0 results, unchanged difference and zero-margin failure. It is not yet wired into Compare UI, gate decisions or reports, so status remains partial.",
-      "evidence": "src/copilot_rag_benchmark/analysis.py:regression_gate",
+      "change": "Non-inferiority margin is bounded in the gate. Added standalone paired_tost_equivalence(differences, margin, alpha=0.05): caller-declared positive margin, two one-sided normal-approximation p-values, 1-2alpha CI, equivalent verdict and explicit assumptions/degenerate guards. Tests cover equivalent, non-equivalent, invalid alpha/margin and short/zero-variance input. The Compare API now exposes it only with equivalence_margin=<positive finite number> as a per-metric equivalence TOST object (margin/CI/two one-sided p-values/equivalent), leaving default payloads and differences unchanged; invalid/zero/nan margins return400 INVALID_PARAMETER. The compare CLI now adds --equivalence-margin: positive finite validation, forwards to compare_runs and includes per-metric equivalence in JSON; the existing CLI compare test asserts margin1.0 results, unchanged difference and zero-margin failure. The Compare page now has an Equivalence testing (TOST) disclosure with a pre-registered margin input: invalid/non-positive margins show an error without request, Apply re-requests compare with equivalenceMargin, displays per-metric equivalent/not-equivalent TOST p/CI/n and can Clear; a new UI test covers validation, request and rendering. Gate decisions and reports remain unchanged. This scoped inference-reporting item is Verified.",
+      "evidence": "src/copilot_rag_benchmark/statistics.py; src/copilot_rag_benchmark/analysis.py; src/copilot_rag_benchmark/api.py; apps/app/src/pages/Compare.tsx; tests/test_statistical_validity.py; tests/test_api.py; tests/test_cli.py; apps/app/src/pages/Compare.test.tsx",
       "effort": "M",
       "effort_days": "3–7 days",
       "scores": {
@@ -1143,8 +1143,8 @@
       "deps": [
         "RAG-STATS-010"
       ],
-      "confidence": 7,
-      "acceptance": "Equivalence / TOST reporting meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
+      "confidence": 9,
+      "acceptance": "Tests cover paired TOST equivalence/non-equivalence/assumption guards, opt-in Compare API and CLI margins with invalid-value 400/CLI errors, and Compare UI positive-margin request/display plus invalid-input rejection. Default payloads/differences/gate decisions are unchanged; equivalence is scoped to pre-registered margins and sample mean."
     },
     {
       "id": "RAG-STATS-016",

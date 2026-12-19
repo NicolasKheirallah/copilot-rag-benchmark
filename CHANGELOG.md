@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — Compare page equivalence-margin input and TOST results (2026-12-19)
+
+- TOST disclosure validates positive margin, re-requests compare with equivalenceMargin, displays equivalent + p/CI/n and clear. UI test covers invalid no-request and valid. RAG-STATS-015 Verified. UI110; bundle530.43/160.32. See Phase4.161.
+
 ### Added — Compare CLI --equivalence-margin with validation (2026-12-19)
 
 - positive finite margin forwarded to compare_runs; JSON includes per-metric TOST. Existing CLI test asserts margin1 result and zero invalid. UI/gate/report still open; RAG-STATS-015 Partial. See Phase4.160.

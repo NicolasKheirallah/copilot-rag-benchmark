@@ -282,3 +282,62 @@ describe("Compare opt-in simulation", () => {
     expect(screen.getByText(/analytic 62%/)).toBeInTheDocument();
   });
 });
+
+
+describe("Compare equivalence margin", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("applies a positive margin, requests TOST results and rejects invalid input", async () => {
+    vi.mocked(api.runs).mockResolvedValue({ ok: true, runs: [makeRunListItem()] });
+    const baseline = makeCompareResponse();
+    const tested = makeCompareResponse();
+    tested.metrics["ndcg@5"].equivalence = {
+      available: true,
+      margin: 0.05,
+      alpha: 0.05,
+      n: 27,
+      mean_difference: 0.04,
+      sd_difference: 0.08,
+      ci_low: 0.01,
+      ci_high: 0.07,
+      ci_level: 0.9,
+      p_value_lower: 0.001,
+      p_value_upper: 0.001,
+      p_value: 0.001,
+      equivalent: true,
+    };
+    vi.mocked(api.compare).mockImplementation(async (params) =>
+      params.equivalenceMargin !== undefined ? tested : baseline,
+    );
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter
+          initialEntries={[
+            "/compare?leftRun=run_1&leftProvider=local-bm25&rightRun=run_1&rightProvider=local-hybrid",
+          ]}
+        >
+          <Routes>
+            <Route path="/compare" element={<ComparePage />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    await screen.findByRole("heading", { name: "Metric differences" });
+    expect(screen.getByText("Equivalence testing (TOST)")).toBeInTheDocument();
+    const margin = screen.getByLabelText(/Equivalence margin/);
+    fireEvent.change(margin, { target: { value: "0" } });
+    fireEvent.click(screen.getByRole("button", { name: "Apply equivalence margin" }));
+    expect(screen.getByRole("alert").textContent).toContain("positive finite margin");
+    expect(api.compare).toHaveBeenCalledTimes(1);
+    fireEvent.change(margin, { target: { value: "0.05" } });
+    fireEvent.click(screen.getByRole("button", { name: "Apply equivalence margin" }));
+    await waitFor(() => expect(api.compare).toHaveBeenCalledTimes(2));
+    expect(vi.mocked(api.compare).mock.calls.at(-1)?.[0]).toMatchObject({ equivalenceMargin: 0.05 });
+    expect(await screen.findByText(/Paired TOST at pre-registered margin/)).toBeInTheDocument();
+    expect(screen.getByText("equivalent")).toBeInTheDocument();
+    expect(screen.getByText(/TOST p= 0.001/)).toBeInTheDocument();
+  });
+});

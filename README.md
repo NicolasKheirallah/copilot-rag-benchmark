@@ -232,7 +232,7 @@ Measured verification on 2026-12-18, updated for the **post-remediation snapshot
 |---|---|---|
 | Python suites | `uv run pytest -q` | 617 passed (289 baseline); 86% statement/branch coverage (83% baseline) |
 | Python static lint | `uv run ruff check . --no-cache` | All checks passed; zero findings (gate G12; CI runs `ruff check`) |
-| UI unit/component | `pnpm --dir apps/app test` | 109 passed across 17 files (81 baseline) |
+| UI unit/component | `pnpm --dir apps/app test` | 110 passed across 17 files (81 baseline) |
 | UI typecheck / production build | `pnpm --dir apps/app typecheck`; `pnpm --dir apps/app build` | both passed |
 | Browser E2E + axe smoke | `pnpm --dir apps/app exec playwright test` | 4 passed; axe smoke limited to desktop viewport |
 | CLI workflow | `node scripts/verify-cli-demo.mjs` | passed |
