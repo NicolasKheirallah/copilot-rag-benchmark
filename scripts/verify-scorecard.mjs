@@ -273,6 +273,7 @@ try {
   assert(scorecard.includes("## Phase 4.182 progress — RAG-EVAL-015 corrected to partial for existing repeat agreement diagnostics (2026-12-19)"), "scorecard is missing the RAG-EVAL-015 status correction section");
   assert(scorecard.includes("## Phase 4.183 progress — RAG-STORE-009 corrected from missing to partial after integrity audit and runbook (2026-12-19)"), "scorecard is missing the RAG-STORE-009 status correction section");
   assert(scorecard.includes("## Phase 4.184 progress — RAG-CLI-010 verified: JUnit XML and SARIF 2.1 regression-gate outputs (2026-12-19)"), "scorecard is missing the JUnit/SARIF gate output closure section");
+  assert(scorecard.includes("## Phase 4.185 progress — RAG-SEC-019 corrected from missing to verified for known chat-template token rejection (2026-12-19)"), "scorecard is missing the RAG-SEC-019 chat-template token correction section");
   assert(scorecard.includes("the dev launcher starts/stops a source-checkout engine"), "scorecard must distinguish the development launcher from packaged desktop distribution");
   assert(!scorecard.includes("no Python sidecar/runtime, signing, installer, updater, or clean-VM run"), "scorecard must not retain the stale Tauri runtime limitation");
   assert(scorecard.includes("## Limited live tenant smoke — 2026-12-19"), "scorecard is missing the limited live-tenant smoke section");

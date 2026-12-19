@@ -1633,6 +1633,12 @@ Added ci_formats.py render_gate_junit (one-test JUnit suite with gate properties
 
 **Scope:** JUnit/SARIF gate formatters, opt-in CLI output flags, tests and documentation.
 
+## Phase 4.185 progress — RAG-SEC-019 corrected from missing to verified for known chat-template token rejection (2026-12-19)
+
+The recursive pre-send guard rejects canonical ChatML <|...|> tokens, Llama [INST]/[/INST] and <<SYS>> forms, and Gemma turn tokens across untrusted judge/generator fields, with no-transport and nested-shape tests. This addresses the RAG-SEC-019 requirement to reject rather than strip such delimiters; unknown model-specific tokenizer encodings remain separately tracked as RAG-EVAL-020 and are not claimed as a blanket sanitization guarantee. No code change.
+
+**Evidence for Phase 4.185:** docs verifiers and full31 gates reverified. Counts unchanged: Python653, coverage87% over8,377 statements (miss876, branch3012, partial418); UI113/17. Entry bundle unchanged530.47 raw/160.34 gate (Vite160.64). Status correction only.
+
 ## Frontend bundle splitting and G15 — 2026-12-19
 
 The production UI previously shipped one JS entry chunk of 1,181.78 kB raw (328.24 kB Vite gzip). All twelve page routes are now loaded through `React.lazy` named-export adapters in `App.tsx`; a Suspense boundary around `AppShell`'s `Outlet` keeps the sidebar/command chrome mounted and shows the existing accessible `LoadingBlock` while a route chunk loads. Shared chart and UI dependencies remain in shared chunks (the `charts` chunk is 416.30 kB raw) and are loaded only by routes that import them; the first route's full network cost is not the entry alone.

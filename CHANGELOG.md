@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Docs — RAG-SEC-019 corrected to verified for known control-token rejection (2026-12-19)
+
+- Known ChatML/Llama/Gemma delimiters recursively rejected pre-send in judge/generator fields; model-specific unknown tokens remain RAG-EVAL-020. missing→verified. See Phase4.185.
+
 ### Added — JUnit XML and SARIF 2.1 regression-gate outputs (2026-12-19)
 
 - ci_formats from same gate decision; CLI --junit-output/--sarif-output; mappings/tests/docs. RAG-CLI-010 Verified. Python653. See Phase4.184.

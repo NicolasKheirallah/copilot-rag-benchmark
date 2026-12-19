@@ -13,7 +13,7 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 | Total registry items | 221 |
 | By MoSCoW | Must: 94, Should: 90, Could: 31, Won't: 6 |
 | By baseline status | Broken: 42, Implemented; live verification blocked: 2, Missing: 56, Needs improvement: 35, Partial: 9, Verified: 77 |
-| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 22, Needs improvement: 7, Partial: 13, Remediated and verified in this program: 57, Verified: 107 |
+| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 21, Needs improvement: 7, Partial: 13, Remediated and verified in this program: 57, Verified: 108 |
 | By domain | Retrieval metrics: 24, Statistical analysis: 16, Generation, grounding and judging: 22, Provider adapters: 32, Datasets and provenance: 20, Benchmark execution: 16, Persistence and reproducibility: 13, Security and privacy: 23, CLI, API and automation: 12, Product experience: 24, Architecture, performance and engineering: 19 |
 
 The seed audit brief requires at least 150 non-fabricated items. This registry contains **221** distinct, evidence-linked entries, plus the separate defect ledger in [REMEDIATION_TRACKER.md](../planning/REMEDIATION_TRACKER.md). Entries are generated from one source to keep status, dependencies, acceptance and scores consistent.
@@ -230,7 +230,7 @@ The seed audit brief requires at least 150 non-fabricated items. This registry c
 | RAG-SEC-015 | Dependency advisory scanning in CI | Partial | Verified | Must | 0 | S | 72.5 |
 | RAG-SEC-013 | CSV spreadsheet-formula neutralization | Broken | Remediated and verified in this program | Should | 0 | S | 69.5 |
 | RAG-SEC-022 | Doctor network policy opt-in | Verified | Verified | Should | 0 | S | 68.5 |
-| RAG-SEC-019 | Chat-template control-token neutralization | Missing | Missing | Could | 9 | M | 65.5 |
+| RAG-SEC-019 | Chat-template control-token neutralization | Missing | Verified | Could | 9 | M | 65.5 |
 | RAG-SEC-016 | SBOM and third-party license notices | Missing | Partial | Should | 9 | M | 64.5 |
 | RAG-SEC-023 | Provider plugin trust-boundary documentation and containment | Needs improvement | Needs improvement | Should | 9 | L | 62.5 |
 | RAG-SEC-017 | Encryption at rest for local workspace content | Missing | Missing | Could | 9 | L | 58.5 |
@@ -3924,25 +3924,25 @@ Each record includes every evaluation field requested by the program: stable ID,
 ### RAG-SEC-019 — Chat-template control-token neutralization
 
 - **Product domain:** Security and privacy (`security`)
-- **Baseline → current status:** Missing → Missing
+- **Baseline → current status:** Missing → Verified
 - **MoSCoW / phase:** Could · Phase 9
-- **Description:** Chat-template control-token neutralization. Strings such as ChatML/Llama control tokens are not stripped or rejected; add documented endpoint requirements or versioned sanitization tests.
+- **Description:** Chat-template control-token neutralization. Implemented fail-closed pre-send rejection (not partial stripping) of canonical chat-template delimiters: <|...|> family incl ChatML, [INST]/[/INST], <<SYS>>/<</SYS>>, and Gemma <start_of_turn>/<end_of_turn>. The recursive guard traverses all untrusted query/answer/claims/evidence str/dict/list/tuple fields in judge and answer-generator payloads before transport; tests assert no call for both paths and cover four nested-shape cases. Unknown/model-specific tokenizer encodings remain explicitly disclosed and tracked under RAG-EVAL-020, not claimed here.
 - **User problem:** Enterprise queries, passages and credentials must not leak through logs, reports, browser links or unintended outbound model calls.
-- **Current implementation status:** Missing. Strings such as ChatML/Llama control tokens are not stripped or rejected; add documented endpoint requirements or versioned sanitization tests.
-- **Repository evidence:** `src/copilot_rag_benchmark/llm_judge.py; tests/test_llm_judge.py`
-- **Proposed improvement / technical approach:** Strings such as ChatML/Llama control tokens are not stripped or rejected; add documented endpoint requirements or versioned sanitization tests. Local-first loopback architecture, constant-time bearer auth, least-privilege credentials, redaction, explicit consent and fail-closed content policy.
+- **Current implementation status:** Verified. Implemented fail-closed pre-send rejection (not partial stripping) of canonical chat-template delimiters: <|...|> family incl ChatML, [INST]/[/INST], <<SYS>>/<</SYS>>, and Gemma <start_of_turn>/<end_of_turn>. The recursive guard traverses all untrusted query/answer/claims/evidence str/dict/list/tuple fields in judge and answer-generator payloads before transport; tests assert no call for both paths and cover four nested-shape cases. Unknown/model-specific tokenizer encodings remain explicitly disclosed and tracked under RAG-EVAL-020, not claimed here.
+- **Repository evidence:** `src/copilot_rag_benchmark/llm_judge.py:MODEL_CONTROL_TOKEN_PATTERN; src/copilot_rag_benchmark/llm_answer_generation.py; tests/test_llm_judge.py; tests/test_llm_answer_generation.py`
+- **Proposed improvement / technical approach:** Implemented fail-closed pre-send rejection (not partial stripping) of canonical chat-template delimiters: <|...|> family incl ChatML, [INST]/[/INST], <<SYS>>/<</SYS>>, and Gemma <start_of_turn>/<end_of_turn>. The recursive guard traverses all untrusted query/answer/claims/evidence str/dict/list/tuple fields in judge and answer-generator payloads before transport; tests assert no call for both paths and cover four nested-shape cases. Unknown/model-specific tokenizer encodings remain explicitly disclosed and tracked under RAG-EVAL-020, not claimed here. Local-first loopback architecture, constant-time bearer auth, least-privilege credentials, redaction, explicit consent and fail-closed content policy.
 - **Mathematical / scientific considerations:** Not applicable beyond deterministic classification of policy outcomes; no secret or protected content is used as a score input.
 - **Provider dependencies:** Local-first loopback architecture, constant-time bearer auth, least-privilege credentials, redaction, explicit consent and fail-closed content policy.; provider-specific constraints are tracked in the linked provider capabilities review.
 - **Data requirements:** Session tokens, Entra delegated tokens or API keys held outside reports, provider settings, retrieved content, raw responses and error messages.
 - **Security implications:** Local-first by default; no secret values enter reports. Outbound model calls require workspace opt-in for non-loopback endpoints, per-request consent and content-protection screening. Imported content and provider responses are untrusted.
 - **UI/UX requirements:** State actual privacy behavior, require clear consent, never promise 'nothing leaves' when an opt-in remote path exists, and withhold unsafe links.
 - **Dependencies:** RAG-SEC-018
-- **Acceptance criteria:** Chat-template control-token neutralization meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide.
-- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `src/copilot_rag_benchmark/llm_judge.py; tests/test_llm_judge.py`.
+- **Acceptance criteria:** Tests reject known ChatML/Llama/Gemma delimiter forms recursively in untrusted judge and generator payloads before any transport call, including nested tuple/list/dict cases. Model-specific unknown tokenizer behavior stays documented as RAG-EVAL-020; no blanket sanitization guarantee.
+- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `src/copilot_rag_benchmark/llm_judge.py:MODEL_CONTROL_TOKEN_PATTERN; src/copilot_rag_benchmark/llm_answer_generation.py; tests/test_llm_judge.py; tests/test_llm_answer_generation.py`.
 - **Complexity:** M (3–7 days planning range).
-- **Value / feasibility / confidence:** scientific=7, user=5, reliability=7, feasibility=9, strategic=5, productivity=5, efficiency=8; implementation confidence 5/10.
+- **Value / feasibility / confidence:** scientific=7, user=5, reliability=7, feasibility=9, strategic=5, productivity=5, efficiency=8; implementation confidence 9/10.
 - **Priority rationale:** Weighted priority 65.5/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
-- **Supporting references:** Repository evidence `src/copilot_rag_benchmark/llm_judge.py; tests/test_llm_judge.py`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
+- **Supporting references:** Repository evidence `src/copilot_rag_benchmark/llm_judge.py:MODEL_CONTROL_TOKEN_PATTERN; src/copilot_rag_benchmark/llm_answer_generation.py; tests/test_llm_judge.py; tests/test_llm_answer_generation.py`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
 
 ### RAG-SEC-020 — Workspace-contained provider fixture loading
 
