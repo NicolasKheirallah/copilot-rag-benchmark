@@ -13,7 +13,7 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 | Total registry items | 221 |
 | By MoSCoW | Must: 94, Should: 90, Could: 31, Won't: 6 |
 | By baseline status | Broken: 42, Implemented; live verification blocked: 2, Missing: 56, Needs improvement: 35, Partial: 9, Verified: 77 |
-| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 4, Needs improvement: 1, Partial: 7, Remediated and verified in this program: 85, Verified: 109 |
+| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 3, Needs improvement: 1, Partial: 8, Remediated and verified in this program: 85, Verified: 109 |
 | By domain | Retrieval metrics: 24, Statistical analysis: 16, Generation, grounding and judging: 22, Provider adapters: 32, Datasets and provenance: 20, Benchmark execution: 16, Persistence and reproducibility: 13, Security and privacy: 23, CLI, API and automation: 12, Product experience: 24, Architecture, performance and engineering: 19 |
 
 The seed audit brief requires at least 150 non-fabricated items. This registry contains **221** distinct, evidence-linked entries, plus the separate defect ledger in [REMEDIATION_TRACKER.md](../planning/REMEDIATION_TRACKER.md). Entries are generated from one source to keep status, dependencies, acceptance and scores consistent.
@@ -233,7 +233,7 @@ The seed audit brief requires at least 150 non-fabricated items. This registry c
 | RAG-SEC-013 | CSV spreadsheet-formula neutralization | Broken | Remediated and verified in this program | Should | 0 | S | 69.5 |
 | RAG-SEC-022 | Doctor network policy opt-in | Verified | Verified | Should | 0 | S | 68.5 |
 | RAG-SEC-019 | Chat-template control-token neutralization | Missing | Verified | Could | 9 | M | 65.5 |
-| RAG-SEC-017 | Encryption at rest for local workspace content | Missing | Missing | Could | 9 | L | 58.5 |
+| RAG-SEC-017 | Encryption at rest for local workspace content | Missing | Partial | Could | 9 | L | 58.5 |
 
 ### CLI, API and automation (12)
 
@@ -3878,13 +3878,13 @@ Each record includes every evaluation field requested by the program: stable ID,
 ### RAG-SEC-017 — Encryption at rest for local workspace content
 
 - **Product domain:** Security and privacy (`security`)
-- **Baseline → current status:** Missing → Missing
+- **Baseline → current status:** Missing → Partial
 - **MoSCoW / phase:** Could · Phase 9
-- **Description:** Encryption at rest for local workspace content. SQLite and raw provider payloads are plaintext local files; rely on OS full-disk encryption or add an explicit encrypted-store design, not ad-hoc crypto.
+- **Description:** Encryption at rest for local workspace content. Added optional workspace_encryption.py + CLI backup-encrypt/restore-decrypt: stopped workspace directories tar-stream into chunked AES-256-GCM authenticated archive (scrypt N=32768,r=8,p=1, random salt/nonces per chunk, sequence-bound AAD, EOF sentinel, fresh destination, symlink/WAL-open refusal, key from env never printed); restore authenticates each chunk to fresh dir via safe tar data filter and detects wrong passphrase/tampering. Test covers multi-chunk roundtrip/integrity, ciphertext opacity, bad passphrase, tampered chunk, existing destination and short passphrase. Live SQLite and provider payload files remain plaintext while running; this protects stopped-backup/export at rest only, requires optional cryptography runtime, and is not in-place encrypted storage or key management, so partial.
 - **User problem:** Enterprise queries, passages and credentials must not leak through logs, reports, browser links or unintended outbound model calls.
-- **Current implementation status:** Missing. SQLite and raw provider payloads are plaintext local files; rely on OS full-disk encryption or add an explicit encrypted-store design, not ad-hoc crypto.
+- **Current implementation status:** Partial. Added optional workspace_encryption.py + CLI backup-encrypt/restore-decrypt: stopped workspace directories tar-stream into chunked AES-256-GCM authenticated archive (scrypt N=32768,r=8,p=1, random salt/nonces per chunk, sequence-bound AAD, EOF sentinel, fresh destination, symlink/WAL-open refusal, key from env never printed); restore authenticates each chunk to fresh dir via safe tar data filter and detects wrong passphrase/tampering. Test covers multi-chunk roundtrip/integrity, ciphertext opacity, bad passphrase, tampered chunk, existing destination and short passphrase. Live SQLite and provider payload files remain plaintext while running; this protects stopped-backup/export at rest only, requires optional cryptography runtime, and is not in-place encrypted storage or key management, so partial.
 - **Repository evidence:** `src/copilot_rag_benchmark/store.py; SECURITY.md`
-- **Proposed improvement / technical approach:** SQLite and raw provider payloads are plaintext local files; rely on OS full-disk encryption or add an explicit encrypted-store design, not ad-hoc crypto. Local-first loopback architecture, constant-time bearer auth, least-privilege credentials, redaction, explicit consent and fail-closed content policy.
+- **Proposed improvement / technical approach:** Added optional workspace_encryption.py + CLI backup-encrypt/restore-decrypt: stopped workspace directories tar-stream into chunked AES-256-GCM authenticated archive (scrypt N=32768,r=8,p=1, random salt/nonces per chunk, sequence-bound AAD, EOF sentinel, fresh destination, symlink/WAL-open refusal, key from env never printed); restore authenticates each chunk to fresh dir via safe tar data filter and detects wrong passphrase/tampering. Test covers multi-chunk roundtrip/integrity, ciphertext opacity, bad passphrase, tampered chunk, existing destination and short passphrase. Live SQLite and provider payload files remain plaintext while running; this protects stopped-backup/export at rest only, requires optional cryptography runtime, and is not in-place encrypted storage or key management, so partial. Local-first loopback architecture, constant-time bearer auth, least-privilege credentials, redaction, explicit consent and fail-closed content policy.
 - **Mathematical / scientific considerations:** Not applicable beyond deterministic classification of policy outcomes; no secret or protected content is used as a score input.
 - **Provider dependencies:** Local-first loopback architecture, constant-time bearer auth, least-privilege credentials, redaction, explicit consent and fail-closed content policy.; provider-specific constraints are tracked in the linked provider capabilities review.
 - **Data requirements:** Session tokens, Entra delegated tokens or API keys held outside reports, provider settings, retrieved content, raw responses and error messages.
@@ -3894,7 +3894,7 @@ Each record includes every evaluation field requested by the program: stable ID,
 - **Acceptance criteria:** Encryption at rest for local workspace content meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide.
 - **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `src/copilot_rag_benchmark/store.py; SECURITY.md`.
 - **Complexity:** L (8–20 days planning range).
-- **Value / feasibility / confidence:** scientific=5, user=6, reliability=7, feasibility=7, strategic=5, productivity=5, efficiency=6; implementation confidence 5/10.
+- **Value / feasibility / confidence:** scientific=5, user=6, reliability=7, feasibility=7, strategic=5, productivity=5, efficiency=6; implementation confidence 7/10.
 - **Priority rationale:** Weighted priority 58.5/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
 - **Supporting references:** Repository evidence `src/copilot_rag_benchmark/store.py; SECURITY.md`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
 

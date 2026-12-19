@@ -81,6 +81,7 @@ from .store import RunStore
 from .util import atomic_write_text
 from .workspace import Workspace, bootstrap_workspace
 from .workspace_backup import backup_workspace, restore_workspace
+from .workspace_encryption import decrypt_workspace_backup, encrypt_workspace_backup
 
 EXIT_OK = 0
 EXIT_ERROR = 1
@@ -1462,6 +1463,44 @@ def snapshot_verify_command(
             _json_out(payload)
         else:
             typer.echo("Snapshot HMAC verified (shared-key only).")
+
+
+@app.command("backup-encrypt")
+def backup_encrypt_command(
+    source: Path = typer.Argument(..., help="Stopped workspace directory to encrypt."),
+    destination: Path = typer.Argument(..., help="Fresh output archive path outside the workspace."),
+    key_env: str = typer.Option("COPILOT_RAG_BACKUP_KEY", "--key-env"),
+    json_output: bool = typer.Option(False, "--json", is_flag=True),
+) -> None:
+    """Write an AES-256-GCM encrypted stopped-workspace archive (passphrase from env)."""
+    with _errors(json_output):
+        passphrase = os.environ.get(key_env)
+        if not passphrase:
+            raise ConfigError(f"Environment variable {key_env} is not set; no backup passphrase was provided.")
+        result = encrypt_workspace_backup(source, destination, passphrase)
+        if json_output:
+            _json_out(result)
+        else:
+            typer.echo(f"Encrypted backup written: {result['destination']} ({result['bytes']} bytes; passphrase not printed)")
+
+
+@app.command("restore-decrypt")
+def restore_decrypt_command(
+    archive: Path = typer.Argument(..., help="Encrypted workspace archive."),
+    destination: Path = typer.Argument(..., help="Fresh destination directory."),
+    key_env: str = typer.Option("COPILOT_RAG_BACKUP_KEY", "--key-env"),
+    json_output: bool = typer.Option(False, "--json", is_flag=True),
+) -> None:
+    """Authenticate and restore an encrypted workspace archive into a fresh directory."""
+    with _errors(json_output):
+        passphrase = os.environ.get(key_env)
+        if not passphrase:
+            raise ConfigError(f"Environment variable {key_env} is not set; no backup passphrase was provided.")
+        result = decrypt_workspace_backup(archive, destination, passphrase)
+        if json_output:
+            _json_out(result)
+        else:
+            typer.echo(f"Encrypted backup restored: {result['destination']} ({result['chunks']} authenticated chunks)")
 
 
 @app.command("backup")

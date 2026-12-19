@@ -44,9 +44,9 @@
       "remediated": 85,
       "hardened": 5,
       "needs": 1,
-      "partial": 7,
+      "partial": 8,
       "live_blocked": 4,
-      "missing": 4,
+      "missing": 3,
       "deferred": 6
     },
     "by_moscow": {
@@ -4678,12 +4678,12 @@
       "name": "Encryption at rest for local workspace content",
       "domain": "security",
       "baseline": "missing",
-      "current": "missing",
+      "current": "partial",
       "baseline_label": "Missing",
-      "current_label": "Missing",
+      "current_label": "Partial",
       "moscow": "Could",
       "phase": 9,
-      "change": "SQLite and raw provider payloads are plaintext local files; rely on OS full-disk encryption or add an explicit encrypted-store design, not ad-hoc crypto.",
+      "change": "Added optional workspace_encryption.py + CLI backup-encrypt/restore-decrypt: stopped workspace directories tar-stream into chunked AES-256-GCM authenticated archive (scrypt N=32768,r=8,p=1, random salt/nonces per chunk, sequence-bound AAD, EOF sentinel, fresh destination, symlink/WAL-open refusal, key from env never printed); restore authenticates each chunk to fresh dir via safe tar data filter and detects wrong passphrase/tampering. Test covers multi-chunk roundtrip/integrity, ciphertext opacity, bad passphrase, tampered chunk, existing destination and short passphrase. Live SQLite and provider payload files remain plaintext while running; this protects stopped-backup/export at rest only, requires optional cryptography runtime, and is not in-place encrypted storage or key management, so partial.",
       "evidence": "src/copilot_rag_benchmark/store.py; SECURITY.md",
       "effort": "L",
       "effort_days": "8–20 days",
@@ -4700,7 +4700,7 @@
       "deps": [
         "RAG-STORE-001"
       ],
-      "confidence": 5,
+      "confidence": 7,
       "acceptance": "Encryption at rest for local workspace content meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
     },
     {

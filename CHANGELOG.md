@@ -4,6 +4,11 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — optional AES-256-GCM encrypted stopped-workspace backups (2026-12-19)
+
+- Added workspace_encryption.py and CLI backup-encrypt/restore-decrypt: stopped workspace directories stream through tar into chunked AES-256-GCM archive with scrypt-derived key, random salt/nonces, chunk-index AAD and authenticated EOF; restore refuses existing destination and uses safe tar filter, detects wrong passphrase/tampering. Env-only passphrase never printed; refuses active SQLite WAL/SHM and symlinks. Tests cover multi-chunk roundtrip/integrity, ciphertext opacity, wrong passphrase, tamper and config refusals. Registry RAG-SEC-017 advanced to partial only: live SQLite/provider files remain plaintext at rest; this protects stopped backups/exports.
+- Full verification: 764 Python tests passed, 87.83% exact coverage over 10,276 statements (1,015 miss, 3,764 branch, 524 partial), Ruff clean; weighted self-assessment 8.40/10 vs ≥9.4 target — not met.
+
 ### Added — optional offline digest pinning for sentence-transformers embeddings (2026-12-19)
 
 - Extended SentenceTransformerEmbedder with optional `embedding_model_path` + `embedding_model_sha256`: deterministic SHA-256 over sorted relative paths and file contents (excluding `model_digest.sha256`, rejecting symlinks), fail-closed mismatch/config errors, local path loaded with `local_files_only=true` to prevent network model download, and retriever settings forwarding. Fake module test covers digest/offline kwarg/encode/tamper/config validation. Registry RAG-PROVIDER-020 remains partial: actual sentence-transformers weights/runtime/cold-start/quality are still unverified locally; code/digest path is now covered.
