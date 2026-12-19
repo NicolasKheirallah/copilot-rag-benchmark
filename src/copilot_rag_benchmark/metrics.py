@@ -291,6 +291,7 @@ def evaluate_retrieval(
         duplicate_count=duplicate_count,
         missing_source_count=missing_source_count,
         unjudged_count=unjudged_count,
+        rank_sensitive_allowed=rank_sensitive_allowed,
         retrieved_ids=top_ids,
         relevant_ids=relevant_ids,
         latency_ms=None,
@@ -305,6 +306,7 @@ def failed_query_evaluation(
     judgments: list[RelevanceJudgment],
     k: int,
     relevance_threshold: int = 1,
+    rank_sensitive_allowed: bool | None = None,
 ) -> QueryEvaluation:
     if isinstance(error, ErrorRecord):
         record = error
@@ -335,6 +337,7 @@ def failed_query_evaluation(
         relevant_count=len(relevant_ids),
         graded_count=graded_count,
         relevant_ids=relevant_ids,
+        rank_sensitive_allowed=rank_sensitive_allowed,
         error=record,
     )
 

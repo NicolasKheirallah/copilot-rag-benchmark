@@ -628,6 +628,7 @@ export interface Overview {
   providers: { built_in: number; local_ready: number; live_verified: number; credentials_detected: number };
   runs: { total: number; completed: number; active: number; failed: number };
   recent_runs: RunListItem[];
+  active_runs?: RunListItem[];
   latest_run: RunListItem | null;
   latest_providers: Omit<ProviderSummary, "config_public">[];
   quality_trend: TrendQualityPoint[];

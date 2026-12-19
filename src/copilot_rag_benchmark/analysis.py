@@ -15,6 +15,7 @@ from .providers import create_provider
 from .providers.registry import provider_capabilities
 from .runner import preflight_config
 from .statistics import (
+    MIN_BOOTSTRAP_SAMPLES_FOR_DECISION,
     clustered_paired_bootstrap_difference,
     failure_penalized_metric_series,
     holm_adjust_p_values,
@@ -1036,8 +1037,14 @@ def compare_runs(
                 "unit": "0–1",
                 "direction": "right_minus_left",
                 "failure_penalized": True,
-                "failed_calls_penalized_left": len(left_failed_ids & paired_id_set),
-                "failed_calls_penalized_right": len(right_failed_ids & paired_id_set),
+                "failed_calls_penalized_left": sum(
+                    1 for query_id in left_failed_ids & paired_id_set
+                    if left_series.get(query_id) is not None
+                ),
+                "failed_calls_penalized_right": sum(
+                    1 for query_id in right_failed_ids & paired_id_set
+                    if right_series.get(query_id) is not None
+                ),
                 "left_summary": left_summary["metrics"].get(key, {}),
                 "right_summary": right_summary["metrics"].get(key, {}),
             }
@@ -1116,6 +1123,7 @@ def compare_runs(
             for query in left_bundle.queries
         },
         "samples": samples,
+        "minimum_decision_bootstrap_samples": MIN_BOOTSTRAP_SAMPLES_FOR_DECISION,
         **({"cluster_by": cluster_by} if cluster_by is not None else {}),
         "seed_used": seed,
         "left_seed": left_seed,
@@ -1174,6 +1182,22 @@ def regression_gate(comparison: dict[str, Any], metric_key: str, max_drop: float
     ci_low = metric.get("ci_low")
     ci_high = metric.get("ci_high")
     n = int(metric.get("n") or 0)
+    effective_draws = comparison.get("samples", metric.get("bootstrap_samples"))
+    result["effective_bootstrap_samples"] = effective_draws
+    result["required_bootstrap_samples"] = MIN_BOOTSTRAP_SAMPLES_FOR_DECISION
+    if (
+        isinstance(effective_draws, bool)
+        or not isinstance(effective_draws, (int, float))
+        or effective_draws < MIN_BOOTSTRAP_SAMPLES_FOR_DECISION
+    ):
+        result["reason"] = (
+            f"Effective bootstrap draws ({effective_draws!r}) are below the documented minimum "
+            f"{MIN_BOOTSTRAP_SAMPLES_FOR_DECISION} for a release decision. "
+            "This is not evidence of no regression."
+        )
+        result["decision"] = "insufficient_evidence"
+        result["n"] = n
+        return result
     if difference is None or ci_low is None or ci_high is None or n < 2:
         result["reason"] = (
             "Not enough paired observations / bootstrap draws to evaluate a regression. "

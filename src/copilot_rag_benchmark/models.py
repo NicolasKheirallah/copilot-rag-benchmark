@@ -325,6 +325,11 @@ class QueryEvaluation(Contract):
     retry_count: int = Field(default=0, ge=0)
     throttled_count: int = Field(default=0, ge=0)
     error: ErrorRecord | None = None
+    # Ranking capability observed/configured for this evaluation. Failed calls
+    # carry the provider's declared capability so unranked failures can never
+    # receive artificial rank-sensitive penalties. None keeps older checkpoint
+    # rows readable with their historical penalty behavior.
+    rank_sensitive_allowed: bool | None = None
 
 
 class AnswerCitation(Contract):

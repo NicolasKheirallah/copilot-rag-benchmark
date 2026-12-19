@@ -14,7 +14,7 @@ def _comparison(
     rankings_allowed: bool = True,
     status: str = "comparable",
 ) -> dict:
-    return {"status": status, "rankings_allowed": rankings_allowed, "metrics": metrics}
+    return {"status": status, "rankings_allowed": rankings_allowed, "metrics": metrics, "samples": 1000}
 
 
 def _metric(
@@ -120,3 +120,26 @@ def test_gate_refuses_withheld_comparisons_missing_metrics_and_insufficient_evid
 def test_gate_rejects_invalid_or_non_finite_tolerances(max_drop: object) -> None:
     with pytest.raises(ConfigError, match="max_drop"):
         regression_gate(_comparison({"ndcg@5": _metric(-0.05, -0.09, -0.01)}), "ndcg@5", max_drop)  # type: ignore[arg-type]
+
+
+def test_one_draw_never_decides_even_when_interval_excludes_zero() -> None:
+    # Paired changes -1 and +0.5 (difference -0.25, tolerance .02). A single
+    # bootstrap draw could be either entirely negative or entirely positive.
+    for low, high in ((0.5, 0.5), (-1.0, -1.0)):
+        comparison = _comparison({"ndcg@5": _metric(-0.25, low, high)})
+        comparison["samples"] = 1
+        gate = regression_gate(comparison, "ndcg@5", 0.02)
+        assert gate["decision"] == "insufficient_evidence"
+        assert gate["regressed"] is False
+        assert gate["effective_bootstrap_samples"] == 1
+        assert gate["required_bootstrap_samples"] == 100
+        assert "below the documented minimum" in gate["reason"]
+
+
+def test_gate_requires_documented_draw_minimum_at_boundary() -> None:
+    below = _comparison({"ndcg@5": _metric(-0.25, -0.5, -0.2)})
+    below["samples"] = 99
+    assert regression_gate(below, "ndcg@5", 0.02)["decision"] == "insufficient_evidence"
+    boundary = _comparison({"ndcg@5": _metric(-0.25, -0.5, -0.2)})
+    boundary["samples"] = 100
+    assert regression_gate(boundary, "ndcg@5", 0.02)["decision"] == "regression_detected"

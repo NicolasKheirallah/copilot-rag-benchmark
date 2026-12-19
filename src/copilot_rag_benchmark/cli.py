@@ -161,7 +161,7 @@ def root_callback(
         help="Workspace directory. Defaults to ./.copilot-rag-benchmark.",
     ),
     version: bool = typer.Option(
-        False, "--version", is_flag=True, help="Print version and exit.", is_eager=True
+        False, "--version", help="Print version and exit.", is_eager=True
     ),
 ) -> None:
     if version:
@@ -190,10 +190,10 @@ def _namespace(ctx: typer.Context) -> str:
 def init_command(
     ctx: typer.Context,
     demo: bool = typer.Option(
-        True, "--demo/--no-demo", is_flag=True, help="Seed the deterministic synthetic enterprise dataset."
+        True, "--demo/--no-demo", help="Seed the deterministic synthetic enterprise dataset."
     ),
     seed: int = typer.Option(20260717, "--seed", help="Seed for the synthetic demo dataset."),
-    json_output: bool = typer.Option(False, "--json", is_flag=True, help="Emit machine-readable JSON."),
+    json_output: bool = typer.Option(False, "--json", help="Emit machine-readable JSON."),
 ) -> None:
     """Create a local workspace and optionally seed the synthetic dataset."""
 
@@ -211,7 +211,7 @@ def init_command(
 
 @providers_app.command("list")
 def providers_list(
-    json_output: bool = typer.Option(False, "--json", is_flag=True, help="Emit machine-readable JSON."),
+    json_output: bool = typer.Option(False, "--json", help="Emit machine-readable JSON."),
 ) -> None:
     """List available providers, capabilities, requirements, and verification status."""
 
@@ -235,7 +235,7 @@ def providers_list(
 @providers_app.command("show")
 def providers_show(
     key: str = typer.Argument(..., help="Provider key."),
-    json_output: bool = typer.Option(False, "--json", is_flag=True, help="Emit machine-readable JSON."),
+    json_output: bool = typer.Option(False, "--json", help="Emit machine-readable JSON."),
 ) -> None:
     """Show one provider's capabilities, limits, auth, and cost notes."""
 
@@ -275,7 +275,7 @@ def _print_validation(report: ValidationReport) -> None:
 @datasets_app.command("list")
 def datasets_list(
     ctx: typer.Context,
-    json_output: bool = typer.Option(False, "--json", is_flag=True, help="Emit machine-readable JSON."),
+    json_output: bool = typer.Option(False, "--json", help="Emit machine-readable JSON."),
 ) -> None:
     """List locally stored datasets and basic statistics."""
 
@@ -302,7 +302,7 @@ def datasets_history(
     ctx: typer.Context,
     dataset_id: str = typer.Argument(..., help="Dataset identifier."),
     version: str | None = typer.Option(None, "--version", help="Dataset version (defaults to current)."),
-    json_output: bool = typer.Option(False, "--json", is_flag=True, help="Emit machine-readable JSON."),
+    json_output: bool = typer.Option(False, "--json", help="Emit machine-readable JSON."),
 ) -> None:
     """List archived prior revisions for a dataset version."""
 
@@ -344,7 +344,7 @@ def datasets_review_queue(
     dataset_id: str = typer.Argument(..., help="Dataset identifier."),
     version: str | None = typer.Option(None, "--version", help="Dataset version (defaults to current)."),
     include_resolved: bool = typer.Option(False, "--include-resolved", help="Include accepted/edited/rejected targets."),
-    json_output: bool = typer.Option(False, "--json", is_flag=True, help="Emit machine-readable JSON."),
+    json_output: bool = typer.Option(False, "--json", help="Emit machine-readable JSON."),
 ) -> None:
     """List synthetic/generated targets awaiting human acceptance, edit or rejection."""
 
@@ -380,7 +380,7 @@ def datasets_review_record(
     reviewer: str = typer.Option(..., "--reviewer", help="Reviewer identifier."),
     note: str = typer.Option("", "--note", help="Review rationale (required for edit/reject)."),
     after_json: str | None = typer.Option(None, "--after-json", help="JSON patch of corrected fields for edit."),
-    json_output: bool = typer.Option(False, "--json", is_flag=True, help="Emit machine-readable JSON."),
+    json_output: bool = typer.Option(False, "--json", help="Emit machine-readable JSON."),
 ) -> None:
     """Append an immutable human decision over a frozen dataset target."""
 
@@ -423,7 +423,7 @@ def datasets_review_history(
     ctx: typer.Context,
     dataset_id: str = typer.Argument(..., help="Dataset identifier."),
     version: str | None = typer.Option(None, "--version", help="Dataset version (defaults to current)."),
-    json_output: bool = typer.Option(False, "--json", is_flag=True, help="Emit machine-readable JSON."),
+    json_output: bool = typer.Option(False, "--json", help="Emit machine-readable JSON."),
 ) -> None:
     """List the append-only human review ledger for a dataset version."""
 
@@ -457,14 +457,14 @@ def datasets_generate(
     dataset_id: str = typer.Option("synthetic-enterprise", "--id", help="Dataset identifier."),
     version: str = typer.Option("1.0.0", "--version", help="Dataset version."),
     replace: bool = typer.Option(
-        False, "--replace", is_flag=True, help="Replace an existing version (explicit)."
+        False, "--replace", help="Replace an existing version (explicit)."
     ),
     include_advanced: bool = typer.Option(
         False,
         "--advanced",
         help="Include adversarial-injection, effective-date, unanswerable and counterfactual-pair scenarios.",
     ),
-    json_output: bool = typer.Option(False, "--json", is_flag=True, help="Emit machine-readable JSON."),
+    json_output: bool = typer.Option(False, "--json", help="Emit machine-readable JSON."),
 ) -> None:
     """Generate the deterministic synthetic enterprise retrieval suite."""
 
@@ -514,9 +514,9 @@ def datasets_import(
     version: str = typer.Option("1.0.0", "--version", help="Dataset version."),
     name: str | None = typer.Option(None, "--name", help="Display name."),
     replace: bool = typer.Option(
-        False, "--replace", is_flag=True, help="Replace an existing version (explicit)."
+        False, "--replace", help="Replace an existing version (explicit)."
     ),
-    json_output: bool = typer.Option(False, "--json", is_flag=True, help="Emit machine-readable JSON."),
+    json_output: bool = typer.Option(False, "--json", help="Emit machine-readable JSON."),
 ) -> None:
     """Import JSON, JSONL, CSV, Parquet, BEIR, or TREC-style qrels qrels."""
 
@@ -553,7 +553,7 @@ def datasets_validate(
     ctx: typer.Context,
     dataset_id: str | None = typer.Argument(None, help="Dataset id. Omit to validate all stored datasets."),
     version: str | None = typer.Option(None, "--version", help="Dataset version."),
-    json_output: bool = typer.Option(False, "--json", is_flag=True, help="Emit machine-readable JSON."),
+    json_output: bool = typer.Option(False, "--json", help="Emit machine-readable JSON."),
 ) -> None:
     """Validate dataset integrity, qrels, checksums, and ACL consistency."""
 
@@ -604,7 +604,7 @@ def datasets_export(
     format_name: str = typer.Option("beir", "--format", help="json, jsonl, beir, csv, or parquet."),
     output: Path = typer.Option(..., "--output", "-o", help="Output directory."),
     version: str | None = typer.Option(None, "--version", help="Dataset version."),
-    json_output: bool = typer.Option(False, "--json", is_flag=True, help="Emit machine-readable JSON."),
+    json_output: bool = typer.Option(False, "--json", help="Emit machine-readable JSON."),
 ) -> None:
     """Export a dataset in a portable format."""
 
@@ -799,10 +799,10 @@ def run_command(
     allow_partial: bool = typer.Option(
         False,
         "--allow-partial",
-        is_flag=True,
+        
         help="Exit 0 when some queries fail but results were checkpointed.",
     ),
-    json_output: bool = typer.Option(False, "--json", is_flag=True, help="Emit machine-readable JSON."),
+    json_output: bool = typer.Option(False, "--json", help="Emit machine-readable JSON."),
 ) -> None:
     """Create and execute a local benchmark with checkpointed results."""
 
@@ -880,7 +880,7 @@ def run_command(
 @runs_app.command("list")
 def runs_list(
     ctx: typer.Context,
-    json_output: bool = typer.Option(False, "--json", is_flag=True, help="Emit machine-readable JSON."),
+    json_output: bool = typer.Option(False, "--json", help="Emit machine-readable JSON."),
 ) -> None:
     """List benchmark runs from newest to oldest."""
 
@@ -908,7 +908,7 @@ def runs_list(
 def runs_show(
     ctx: typer.Context,
     run_id: str = typer.Argument(...),
-    json_output: bool = typer.Option(False, "--json", is_flag=True, help="Emit machine-readable JSON."),
+    json_output: bool = typer.Option(False, "--json", help="Emit machine-readable JSON."),
 ) -> None:
     """Show comparability, metrics, latency, throughput, and cost for a run."""
 
@@ -993,10 +993,10 @@ def runs_resume(
     allow_partial: bool = typer.Option(
         False,
         "--allow-partial",
-        is_flag=True,
+        
         help="Exit 0 when some queries fail but results were checkpointed.",
     ),
-    json_output: bool = typer.Option(False, "--json", is_flag=True, help="Emit machine-readable JSON."),
+    json_output: bool = typer.Option(False, "--json", help="Emit machine-readable JSON."),
 ) -> None:
     """Resume pending/paused work; an interrupted running item is safely requeued."""
 
@@ -1023,10 +1023,10 @@ def runs_retry_failed(
     allow_partial: bool = typer.Option(
         False,
         "--allow-partial",
-        is_flag=True,
+        
         help="Exit 0 when some queries fail but results were checkpointed.",
     ),
-    json_output: bool = typer.Option(False, "--json", is_flag=True, help="Emit machine-readable JSON."),
+    json_output: bool = typer.Option(False, "--json", help="Emit machine-readable JSON."),
 ) -> None:
     """Create and execute a new run for queries with at least one failed provider call.
 
@@ -1055,7 +1055,7 @@ def runs_retry_failed(
 def runs_pause(
     ctx: typer.Context,
     run_id: str = typer.Argument(...),
-    json_output: bool = typer.Option(False, "--json", is_flag=True, help="Emit machine-readable JSON."),
+    json_output: bool = typer.Option(False, "--json", help="Emit machine-readable JSON."),
 ) -> None:
     """Request a paused state; active queries finish and pending work is retained."""
 
@@ -1074,7 +1074,7 @@ def runs_pause(
 def runs_cancel(
     ctx: typer.Context,
     run_id: str = typer.Argument(...),
-    json_output: bool = typer.Option(False, "--json", is_flag=True, help="Emit machine-readable JSON."),
+    json_output: bool = typer.Option(False, "--json", help="Emit machine-readable JSON."),
 ) -> None:
     """Cancel pending work; completed and failed evidence is retained."""
 
@@ -1108,19 +1108,19 @@ def compare_command(
     fail_on_regression: bool = typer.Option(
         False,
         "--fail-on-regression",
-        is_flag=True,
+        
         help="Exit 5 when the 95% paired bootstrap CI shows a drop larger than max-drop.",
     ),
     require_gate_evidence: bool = typer.Option(
         False,
         "--require-gate-evidence",
-        is_flag=True,
+        
         help="Exit 5 unless the gate decision is no_regression_detected (not-evaluated and insufficient evidence fail closed).",
     ),
     power_simulation: bool = typer.Option(
         False,
         "--power-simulation",
-        is_flag=True,
+        
         help="Add an opt-in deterministic Monte Carlo power summary per paired metric.",
     ),
     equivalence_margin: float | None = typer.Option(
@@ -1139,7 +1139,7 @@ def compare_command(
     sarif_output: Path | None = typer.Option(
         None, "--sarif-output", help="Write the regression gate as SARIF 2.1.0 JSON for CI code scanning."
     ),
-    json_output: bool = typer.Option(False, "--json", is_flag=True, help="Emit machine-readable JSON."),
+    json_output: bool = typer.Option(False, "--json", help="Emit machine-readable JSON."),
 ) -> None:
     """Paired provider comparison on the same frozen dataset; exits 5 on gated regression."""
 
@@ -1224,7 +1224,7 @@ def report_command(
         None, "--output", "-o", help="Output file; omit for workspace exports/<run>.<ext>."
     ),
     json_output: bool = typer.Option(
-        False, "--json", is_flag=True, help="Emit a machine-readable receipt (not the report)."
+        False, "--json", help="Emit a machine-readable receipt (not the report)."
     ),
 ) -> None:
     """Export a run as an accessible HTML/Markdown report, JSON, or CSV."""
@@ -1287,7 +1287,7 @@ def report_command(
 @app.command("integrity")
 def integrity_command(
     ctx: typer.Context,
-    json_output: bool = typer.Option(False, "--json", is_flag=True, help="Emit machine-readable JSON."),
+    json_output: bool = typer.Option(False, "--json", help="Emit machine-readable JSON."),
 ) -> None:
     """Read-only SQLite integrity/schema audit. Does not migrate, repair or write data."""
 
@@ -1315,7 +1315,7 @@ def integrity_command(
 def judge_ensemble_command(
     ctx: typer.Context,
     evaluation_ids: list[str] = typer.Argument(..., help="At least two persisted judge evaluation ids."),
-    json_output: bool = typer.Option(False, "--json", is_flag=True, help="Emit the descriptive disagreement summary as JSON."),
+    json_output: bool = typer.Option(False, "--json", help="Emit the descriptive disagreement summary as JSON."),
 ) -> None:
     """Inspect disagreement across stored judge evaluations; never averages a consensus truth score."""
 
@@ -1349,7 +1349,7 @@ def judge_override_command(
     rationale: str = typer.Option(..., "--rationale", help="Reason for the human annotation."),
     faithfulness: float | None = typer.Option(None, "--faithfulness", help="Human faithfulness score from 0 to 1 (override only)."),
     answer_relevance: float | None = typer.Option(None, "--answer-relevance", help="Human answer relevance score from 0 to 1 (override only)."),
-    json_output: bool = typer.Option(False, "--json", is_flag=True, help="Emit the appended annotation as JSON."),
+    json_output: bool = typer.Option(False, "--json", help="Emit the appended annotation as JSON."),
 ) -> None:
     """Append a human confirmation or override without changing the stored judge estimate."""
 
@@ -1377,7 +1377,7 @@ def judge_override_command(
 def judge_overrides_command(
     ctx: typer.Context,
     evaluation_id: str = typer.Argument(..., help="Stored judge evaluation id."),
-    json_output: bool = typer.Option(False, "--json", is_flag=True, help="Emit annotated view and append-only history as JSON."),
+    json_output: bool = typer.Option(False, "--json", help="Emit annotated view and append-only history as JSON."),
 ) -> None:
     """Show original judge estimates, effective human annotations and append-only history."""
 
@@ -1403,7 +1403,7 @@ def evaluation_workflow_command(
     answers_sha256: str | None = typer.Option(
         None, "--answers-sha256", help="Select one stored answer artifact when multiple hashes exist."
     ),
-    json_output: bool = typer.Option(False, "--json", is_flag=True, help="Emit the structured workflow report."),
+    json_output: bool = typer.Option(False, "--json", help="Emit the structured workflow report."),
 ) -> None:
     """Join persisted retrieval, answer/citation checks and judge estimates without a composite score."""
 
@@ -1432,7 +1432,7 @@ def snapshot_sign_command(
     snapshot_id: str = typer.Option(..., "--snapshot-id"),
     snapshot_sha256: str = typer.Option(..., "--sha256"),
     key_env: str = typer.Option("COPILOT_RAG_INDEX_SNAPSHOT_KEY", "--key-env"),
-    json_output: bool = typer.Option(False, "--json", is_flag=True),
+    json_output: bool = typer.Option(False, "--json"),
 ) -> None:
     """Create an optional shared-key HMAC signature for declared snapshot metadata."""
 
@@ -1462,7 +1462,7 @@ def snapshot_verify_command(
     snapshot_sha256: str = typer.Option(..., "--sha256"),
     signature: str = typer.Option(..., "--signature", help="hmac-sha256:<64 hex> value from snapshot-sign."),
     key_env: str = typer.Option("COPILOT_RAG_INDEX_SNAPSHOT_KEY", "--key-env"),
-    json_output: bool = typer.Option(False, "--json", is_flag=True),
+    json_output: bool = typer.Option(False, "--json"),
 ) -> None:
     """Verify an optional shared-key snapshot HMAC; never prints the key."""
 
@@ -1490,7 +1490,7 @@ def backup_encrypt_command(
     source: Path = typer.Argument(..., help="Stopped workspace directory to encrypt."),
     destination: Path = typer.Argument(..., help="Fresh output archive path outside the workspace."),
     key_env: str = typer.Option("COPILOT_RAG_BACKUP_KEY", "--key-env"),
-    json_output: bool = typer.Option(False, "--json", is_flag=True),
+    json_output: bool = typer.Option(False, "--json"),
 ) -> None:
     """Write an AES-256-GCM encrypted stopped-workspace archive (passphrase from env)."""
     with _errors(json_output):
@@ -1509,7 +1509,7 @@ def restore_decrypt_command(
     archive: Path = typer.Argument(..., help="Encrypted workspace archive."),
     destination: Path = typer.Argument(..., help="Fresh destination directory."),
     key_env: str = typer.Option("COPILOT_RAG_BACKUP_KEY", "--key-env"),
-    json_output: bool = typer.Option(False, "--json", is_flag=True),
+    json_output: bool = typer.Option(False, "--json"),
 ) -> None:
     """Authenticate and restore an encrypted workspace archive into a fresh directory."""
     with _errors(json_output):
@@ -1527,7 +1527,7 @@ def restore_decrypt_command(
 def backup_command(
     ctx: typer.Context,
     destination: Path = typer.Argument(..., help="Fresh destination path; must not exist and must be outside the workspace."),
-    json_output: bool = typer.Option(False, "--json", is_flag=True, help="Emit a machine-readable receipt."),
+    json_output: bool = typer.Option(False, "--json", help="Emit a machine-readable receipt."),
 ) -> None:
     """Copy an initialized stopped workspace to a fresh path, verify integrity, then atomically rename."""
 
@@ -1543,7 +1543,7 @@ def backup_command(
 def restore_command(
     backup: Path = typer.Argument(..., help="Verified backup directory to restore."),
     destination: Path = typer.Argument(..., help="Fresh destination path for the restored workspace."),
-    json_output: bool = typer.Option(False, "--json", is_flag=True, help="Emit a machine-readable receipt."),
+    json_output: bool = typer.Option(False, "--json", help="Emit a machine-readable receipt."),
 ) -> None:
     """Copy a verified backup into a fresh workspace path, verify integrity, then rename."""
 
@@ -1569,7 +1569,7 @@ def experiment_export_command(
         "--signing-key-env",
         help="Environment variable holding an at-least-32-byte signing key (never written to output).",
     ),
-    json_output: bool = typer.Option(False, "--json", is_flag=True, help="Emit a machine-readable receipt."),
+    json_output: bool = typer.Option(False, "--json", help="Emit a machine-readable receipt."),
 ) -> None:
     """Export a portable lineage manifest; optional HMAC signing uses an environment key."""
 
@@ -1622,7 +1622,7 @@ def experiment_verify_command(
         help="Environment variable holding the shared HMAC signing key.",
     ),
     require_signed: bool = typer.Option(False, "--require-signed", help="Reject a valid but unsigned manifest."),
-    json_output: bool = typer.Option(False, "--json", is_flag=True, help="Emit a machine-readable verification report."),
+    json_output: bool = typer.Option(False, "--json", help="Emit a machine-readable verification report."),
 ) -> None:
     """Verify manifest content digest and, when present, HMAC-SHA256 signature."""
 
@@ -1653,7 +1653,7 @@ def experiment_verify_command(
 @app.command("doctor")
 def doctor_command(
     ctx: typer.Context,
-    json_output: bool = typer.Option(False, "--json", is_flag=True, help="Emit machine-readable JSON."),
+    json_output: bool = typer.Option(False, "--json", help="Emit machine-readable JSON."),
 ) -> None:
     """Check local dependencies, workspace, storage, and credential presence (never values)."""
 
@@ -1757,11 +1757,11 @@ def auth_login(
     save: bool = typer.Option(
         False,
         "--save",
-        is_flag=True,
+        
         help="Save tokens to the OS keychain via optional keyring (never plaintext).",
     ),
     no_browser: bool = typer.Option(
-        False, "--no-browser", is_flag=True, help="Print the authorization URL instead of opening a browser."
+        False, "--no-browser", help="Print the authorization URL instead of opening a browser."
     ),
     redirect_port: int = typer.Option(
         0,
@@ -1771,7 +1771,7 @@ def auth_login(
         help="Fixed loopback callback port matching an app-registration redirect URI; 0 chooses an ephemeral port.",
     ),
     json_output: bool = typer.Option(
-        False, "--json", is_flag=True, help="Emit machine-readable JSON without token material."
+        False, "--json", help="Emit machine-readable JSON without token material."
     ),
 ) -> None:
     """Delegated authorization-code + PKCE sign-in. Tokens are never printed."""
@@ -1817,7 +1817,7 @@ def serve_command(
     port: int = typer.Option(8791, "--port", min=1, max=65535),
     ui_dir: Path | None = typer.Option(None, "--ui-dir", help="Built React app directory."),
     open_browser: bool = typer.Option(
-        False, "--open/--no-open", is_flag=True, help="Open the authenticated local URL in a browser."
+        False, "--open/--no-open", help="Open the authenticated local URL in a browser."
     ),
     token: str | None = typer.Option(
         None, "--token", hidden=True, help="Explicit local API token for automated tests."
@@ -1853,11 +1853,11 @@ def answers_evaluate_command(
     allow_partial: bool = typer.Option(
         False,
         "--allow-partial",
-        is_flag=True,
+        
         help="Evaluate the intersection of supplied answers and completed retrieval; record missing ids explicitly.",
     ),
     json_output: bool = typer.Option(
-        False, "--json", is_flag=True, help="Emit the full evaluation JSON to stdout."
+        False, "--json", help="Emit the full evaluation JSON to stdout."
     ),
 ) -> None:
     """Evaluate imported answer claims/citations against one run's recorded top-K context.
@@ -1940,7 +1940,7 @@ def answers_generate_command(
     allow_partial: bool = typer.Option(
         False,
         "--allow-partial",
-        is_flag=True,
+        
         help="Generate the intersection of selected queries and completed retrieval; record missing ids.",
     ),
     output: Path | None = typer.Option(
@@ -1952,7 +1952,7 @@ def answers_generate_command(
     json_output: bool = typer.Option(
         False,
         "--json",
-        is_flag=True,
+        
         help="Emit the answer-artifact document JSON (schema_version, producer, answers) to stdout.",
     ),
 ) -> None:
@@ -2037,7 +2037,7 @@ def answers_generate_llm_command(
     allow_content_upload: bool = typer.Option(
         False,
         "--allow-content-upload",
-        is_flag=True,
+        
         help="EXPLICIT CONSENT: allow the question and bounded recorded evidence to be sent to the generator endpoint.",
     ),
     output: Path | None = typer.Option(
@@ -2049,7 +2049,7 @@ def answers_generate_llm_command(
         help="Write the full generation report (config, request hashes, usage, raw outputs, coverage) to this file.",
     ),
     json_output: bool = typer.Option(
-        False, "--json", is_flag=True, help="Emit the answer-artifact document JSON to stdout."
+        False, "--json", help="Emit the answer-artifact document JSON to stdout."
     ),
 ) -> None:
     """Generate a grounded answer-artifact document with an optional OpenAI-compatible model.
@@ -2168,7 +2168,7 @@ def answers_judge_command(
     allow_content_upload: bool = typer.Option(
         False,
         "--allow-content-upload",
-        is_flag=True,
+        
         help="EXPLICIT CONSENT: allow the question, answer, claims and evidence text to be sent to the judge endpoint.",
     ),
     reverse_evidence_order: bool = typer.Option(
@@ -2190,7 +2190,7 @@ def answers_judge_command(
         None, "--output", "-o", help="Write the judge evaluation JSON to this file."
     ),
     json_output: bool = typer.Option(
-        False, "--json", is_flag=True, help="Emit the judge evaluation JSON to stdout."
+        False, "--json", help="Emit the judge evaluation JSON to stdout."
     ),
 ) -> None:
     """Send an imported answer to an optional LLM judge (experimental, uncalibrated).
@@ -2309,7 +2309,7 @@ def answers_calibration_template_command(
         None, "--output", "-o", help="Write the editable calibration template JSON to this path."
     ),
     json_output: bool = typer.Option(
-        False, "--json", is_flag=True, help="Emit the complete calibration template JSON to stdout."
+        False, "--json", help="Emit the complete calibration template JSON to stdout."
     ),
 ) -> None:
     """Export a blind human-review worksheet from a stored LLM-judge evaluation.
@@ -2395,7 +2395,7 @@ def answers_calibration_score_command(
         help="Paired-item bootstrap resamples for coefficient intervals; 0 disables them.",
     ),
     json_output: bool = typer.Option(
-        False, "--json", is_flag=True, help="Emit the calibration score JSON to stdout."
+        False, "--json", help="Emit the calibration score JSON to stdout."
     ),
 ) -> None:
     """Score a filled review worksheet against the stored judge's repeat modes.
@@ -2483,7 +2483,7 @@ def answers_calibration_agreement_command(
         help="Paired-item bootstrap resamples for pairwise coefficient intervals; 0 disables them.",
     ),
     json_output: bool = typer.Option(
-        False, "--json", is_flag=True, help="Emit annotator-agreement JSON to stdout."
+        False, "--json", help="Emit annotator-agreement JSON to stdout."
     ),
 ) -> None:
     """Report pairwise agreement among multiple labelled copies of one worksheet.

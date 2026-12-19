@@ -155,7 +155,7 @@ def benchmark_payload() -> dict[str, Any]:
         "name": "API test benchmark",
         "k": 5,
         "concurrency": 2,
-        "bootstrap_samples": 50,
+        "bootstrap_samples": 100,
         "store_raw_responses": True,
         "providers": [{"provider": "local-bm25"}, {"provider": "local-hybrid"}],
     }
@@ -730,7 +730,7 @@ def test_overview_regression_baseline_skips_a_replaced_dataset_snapshot(
     original = bundle
     replaced = generate_synthetic_dataset(seed=4321)
     assert content_sha256(replaced) != content_sha256(original)
-    older_valid = run_local(config=config_factory(keys=("local-bm25",), name="older valid baseline"))["run_id"]
+    run_local(config=config_factory(keys=("local-bm25",), name="older valid baseline"))
     assert datasets.save(replaced, replace=True).content_sha256 == content_sha256(replaced)
     from copilot_rag_benchmark.runner import run_benchmark
 
@@ -754,9 +754,11 @@ def test_overview_regression_baseline_skips_a_replaced_dataset_snapshot(
     status, overview, _ = api["client"].json("GET", "/api/overview")
     assert status == 200
     assert overview["latest_run"]["id"] == latest
-    # The newest earlier run captured a replaced dataset snapshot. It must be skipped
-    # because compare_runs rejects its digest; the next older snapshot-matched run is valid.
-    assert calls == [older_valid]
+    # Both snapshot-matched comparable runs have the same metric value: the
+    # cheap threshold pre-screen correctly avoids a full compare (and therefore
+    # avoids decoding raw payloads) when no alert is possible.
+    assert calls == []
+    assert overview["regression_alerts"] == []
     assert superseded != latest
 
 
@@ -905,6 +907,21 @@ def test_overview_regression_alert_falls_back_past_an_unusable_newer_baseline(
     unusable = run_local(config=config_factory(keys=("local-bm25",), name="Newer unusable baseline"))["run_id"]
     time.sleep(0.01)
     latest = run_local(config=config_factory(keys=("local-bm25",), name="Latest benchmark"))["run_id"]
+    # Give both candidate baselines a genuinely lower summary nDCG so the
+    # overview threshold pre-screen permits the paired compare calls this test
+    # replaces. Without a possible alert the overview intentionally skips them.
+    with RunStore(api["workspace"]) as store:
+        for baseline_id in (older, unusable):
+            for item in store.items(baseline_id):
+                evaluation = item.get("evaluation")
+                if evaluation is not None and "ndcg@5" in evaluation.metrics:
+                    evaluation.metrics["ndcg@5"] = 0.0
+                    with store.transaction() as connection:
+                        connection.execute(
+                            "UPDATE run_items SET evaluation_json = ? "
+                            "WHERE run_id = ? AND query_id = ? AND provider_id = ?",
+                            (evaluation.model_dump_json(), baseline_id, item["query_id"], item["provider_id"]),
+                        )
     calls: list[str] = []
 
     def fake_compare(*args: Any, **kwargs: Any) -> dict[str, Any]:
@@ -2018,3 +2035,73 @@ def test_report_export_renders_once_into_bounded_file(api, completed_run: str, m
     assert calls == [1]
     assert int(headers["content-length"]) == len(body)
     assert json.loads(body)["format"] == "copilot-rag-benchmark-report-json-v1"
+
+
+def test_overview_strips_raw_payloads_before_decoding_and_reuses_summaries(
+    api, completed_run: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from copilot_rag_benchmark.models import RetrievalResponse
+
+    with RunStore(api["workspace"]) as store, store.transaction() as connection:
+        row = connection.execute(
+            "SELECT query_id, provider_id, response_json FROM run_items "
+            "WHERE run_id = ? AND response_json IS NOT NULL ORDER BY ordinal LIMIT 1",
+            (completed_run,),
+        ).fetchone()
+        payload = json.loads(row["response_json"])
+        payload["raw_response"] = {"pad": "F09_RAW_PAYLOAD_SENTINEL" * 5000}
+        connection.execute(
+            "UPDATE run_items SET response_json = ? "
+            "WHERE run_id = ? AND query_id = ? AND provider_id = ?",
+            (json.dumps(payload, ensure_ascii=False), completed_run, row["query_id"], row["provider_id"]),
+        )
+    decoded: list[str] = []
+    original = RetrievalResponse.model_validate_json
+
+    def spy(cls, data: str, *args: Any, **kwargs: Any):
+        decoded.append(data)
+        return original(data, *args, **kwargs)
+
+    monkeypatch.setattr(RetrievalResponse, "model_validate_json", classmethod(spy))
+    status, overview, _ = api["client"].json("GET", "/api/overview")
+    assert status == 200 and overview["latest_run"]["id"] == completed_run
+    assert decoded
+    assert all("F09_RAW_PAYLOAD_SENTINEL" not in text for text in decoded)
+    # The latest run appears both in the 15-run trend and as latest; its
+    # summaries were reused, so only one decode per completed item occurred.
+    assert len(decoded) == 54
+
+
+def test_job_history_is_bounded_and_active_jobs_are_never_evicted(workspace, monkeypatch) -> None:
+    from copilot_rag_benchmark import api as api_module
+
+    manager = api_module.JobManager(workspace, max_workers=1)
+    try:
+        originally = manager.get("job_0")
+        assert originally is None
+        base = api_module.time.monotonic()
+        with manager._lock:
+            for index in range(api_module.JOB_HISTORY_LIMIT + 5):
+                job_id = f"job_{index}"
+                manager._jobs[job_id] = {
+                    "job_id": job_id, "run_id": f"run_{index}", "status": "settled",
+                    "created_at": "2026-12-19T00:00:00+00:00", "started_at": None,
+                    "finished_at": "2026-12-19T00:00:00+00:00", "error": None,
+                }
+                manager._terminal_at[job_id] = base + float(index)
+        # Keep the oldest terminal job alive by pretending it is active.
+        with manager._lock:
+            active_id = "job_0"
+            active_run = manager._jobs[active_id]["run_id"]
+            manager._active_runs[active_run] = active_id
+        manager._prune_jobs()
+        assert manager.get(active_id) is not None
+        assert manager.get("job_4") is None  # oldest non-active terminal records expired
+        assert manager.get(f"job_{api_module.JOB_HISTORY_LIMIT + 4}") is not None
+        # Explicit terminal retention expiry applies even below the cap.
+        monkeypatch.setattr(api_module, "JOB_TERMINAL_RETENTION_SECONDS", 0.0)
+        with manager._lock:
+            manager._terminal_at["job_5"] = base - 1.0
+        assert manager.get("job_5") is None
+    finally:
+        manager.shutdown()

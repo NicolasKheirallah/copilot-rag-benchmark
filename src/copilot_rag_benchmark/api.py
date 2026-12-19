@@ -18,6 +18,7 @@ import secrets
 import sys
 import tempfile
 import threading
+import time
 import traceback
 import webbrowser
 from collections.abc import Iterator
@@ -49,6 +50,7 @@ from .errors import (
     ConflictError,
     DatasetValidationError,
     NotFoundError,
+    RunLeaseConflictError,
     RunStateError,
 )
 from .evaluation_workflow import build_evaluation_workflow
@@ -93,6 +95,10 @@ LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
 TERMINAL_RUN_STATUSES = {"completed", "completed_with_errors", "failed", "cancelled"}
 REPORT_FILENAMES = {"md": "md", "markdown": "md", "html": "html", "json": "json", "csv": "csv"}
 REPORT_CHUNK_CHARS = 65_536
+# Completed in-process jobs are retained for one hour and at most 128 terminal
+# records. Active jobs are never evicted. Evicted lookups return NOT_FOUND.
+JOB_TERMINAL_RETENTION_SECONDS = 3600.0
+JOB_HISTORY_LIMIT = 128
 
 
 def _utf8_chunks(text: str, *, chunk_chars: int = REPORT_CHUNK_CHARS) -> Iterator[bytes]:
@@ -335,10 +341,20 @@ def _overview(workspace: Workspace, store: RunStore) -> dict[str, Any]:
     latest_providers: list[dict[str, Any]] = []
     latest_run: dict[str, Any] | None = completed[0] if completed else None
     trend_runs = list(reversed(completed[:15]))
+    settled_summaries: dict[str, list[dict[str, Any]]] = {}
+
+    def _settled_summaries(run: dict[str, Any]) -> list[dict[str, Any]]:
+        cached = settled_summaries.get(run["id"])
+        if cached is not None:
+            return cached
+        record = store.require_run(run["id"])
+        summaries = build_provider_summaries(record, store.summary_items(run["id"]))
+        settled_summaries[run["id"]] = summaries
+        return summaries
+
     for run in trend_runs:
         record = store.require_run(run["id"])
-        items = store.items(run["id"])
-        summaries = build_provider_summaries(record, items)
+        summaries = _settled_summaries(run)
         k = record.config.k
         for provider in summaries:
             metrics = provider["metrics"]
@@ -392,9 +408,11 @@ def _overview(workspace: Workspace, store: RunStore) -> dict[str, Any]:
             )
     if latest_run:
         record = store.require_run(latest_run["id"])
-        items = store.items(latest_run["id"])
+        # The latest run is usually also one of the 15 trend entries. Reuse its
+        # evaluation summaries rather than decoding it a second time.
+        summaries = _settled_summaries(latest_run)
         latest_providers = [
-            _compact_overview_provider(summary) for summary in build_provider_summaries(record, items)
+            _compact_overview_provider(summary) for summary in summaries
         ]
         latest_run = next(run for run in runs if run["id"] == latest_run["id"])
 
@@ -405,6 +423,14 @@ def _overview(workspace: Workspace, store: RunStore) -> dict[str, Any]:
         # so an older run from the same frozen snapshot can still be used as baseline.
         for provider_summary in latest_providers:
             provider_id = provider_summary["provider_id"]
+            latest_provider_summary = next(
+                summary for summary in _settled_summaries(latest_run)
+                if summary["provider_id"] == provider_id
+            )
+            latest_metric = latest_provider_summary.get("metrics", {}).get(
+                f"ndcg@{newest_record.config.k}", {}
+            )
+            latest_value = latest_metric.get("failure_penalized_mean")
             baseline = None
             comparison = None
             for candidate in completed[1:]:
@@ -418,6 +444,28 @@ def _overview(workspace: Workspace, store: RunStore) -> dict[str, Any]:
                 ):
                     continue
                 try:
+                    candidate_summary = next(
+                        (summary for summary in _settled_summaries(candidate)
+                         if summary["provider_id"] == provider_id),
+                        None,
+                    )
+                    candidate_metric = (
+                        candidate_summary.get("metrics", {}).get(
+                            f"ndcg@{newest_record.config.k}", {}
+                        )
+                        if candidate_summary is not None else {}
+                    )
+                    candidate_value = candidate_metric.get("failure_penalized_mean")
+                    # Cheap pre-screen: only a pre-declared drop of at least the
+                    # alert threshold can become a paired regression. Normal
+                    # overview rendering therefore never loads full responses
+                    # for a compare that cannot alert.
+                    if (
+                        latest_value is None
+                        or candidate_value is None
+                        or candidate_value - latest_value > -0.02
+                    ):
+                        continue
                     candidate_comparison = compare_runs(
                         store,
                         workspace,
@@ -511,6 +559,10 @@ def _overview(workspace: Workspace, store: RunStore) -> dict[str, Any]:
             "failed": sum(1 for run in runs if run["status"] == "failed"),
         },
         "recent_runs": runs[:8],
+        "active_runs": [
+            run for run in runs
+            if run["status"] in {"pending", "running", "paused", "cancelling"}
+        ],
         "latest_run": latest_run,
         "latest_providers": latest_providers,
         "quality_trend": quality_trend,
@@ -531,8 +583,30 @@ class JobManager:
         self._lock = threading.RLock()
         self._jobs: dict[str, dict[str, Any]] = {}
         self._active_runs: dict[str, str] = {}
+        self._terminal_at: dict[str, float] = {}
         self._executor = ThreadPoolExecutor(max_workers=max_workers, thread_name_prefix="rab-api-job")
         self._closed = False
+
+    def _prune_jobs(self) -> None:
+        """Expire terminal job records while retaining active and recent ones."""
+        now = time.monotonic()
+        active_ids = set(self._active_runs.values())
+        for job_id in list(self._jobs):
+            job = self._jobs[job_id]
+            if job_id in active_ids or job["status"] not in {"settled", "failed"}:
+                continue
+            ended = self._terminal_at.get(job_id, now)
+            if now - ended > JOB_TERMINAL_RETENTION_SECONDS:
+                self._jobs.pop(job_id, None)
+                self._terminal_at.pop(job_id, None)
+        terminal = sorted(
+            (job_id for job_id, job in self._jobs.items()
+             if job_id not in active_ids and job["status"] in {"settled", "failed"}),
+            key=lambda job_id: self._terminal_at.get(job_id, 0.0),
+        )
+        for job_id in terminal[: max(0, len(terminal) - JOB_HISTORY_LIMIT)]:
+            self._jobs.pop(job_id, None)
+            self._terminal_at.pop(job_id, None)
 
     def active_for(self, run_id: str) -> str | None:
         with self._lock:
@@ -540,16 +614,24 @@ class JobManager:
 
     def get(self, job_id: str) -> dict[str, Any] | None:
         with self._lock:
+            self._prune_jobs()
             job = self._jobs.get(job_id)
             return dict(job) if job else None
 
     def submit(self, run_id: str) -> dict[str, Any]:
         with self._lock:
+            self._prune_jobs()
             if self._closed:
                 raise ConflictError("The local API server is shutting down.")
             existing = self._active_runs.get(run_id)
             if existing:
                 raise ConflictError(f"Run {run_id} already has active job {existing}.")
+            # A lease may belong to another process/store. Refuse contention
+            # before creating a job so it cannot be mistaken for worker failure.
+            with RunStore(self.workspace) as store:
+                owner = store.lease_owner(run_id)
+            if owner is not None:
+                raise ConflictError(f"Run {run_id} already has an active execution owner.")
             if len(self._active_runs) >= 8:
                 raise ConflictError("Too many active local benchmark jobs; wait for one to finish.")
             job_id = new_id("job")
@@ -571,6 +653,9 @@ class JobManager:
         with self._lock:
             if job_id in self._jobs:
                 self._jobs[job_id].update(fields)
+                if fields.get("status") in {"settled", "failed"}:
+                    self._terminal_at[job_id] = time.monotonic()
+                self._prune_jobs()
 
     def _run_job(self, job_id: str, run_id: str) -> None:
         self._update(job_id, status="running", started_at=_utc_now_text())
@@ -585,6 +670,10 @@ class JobManager:
                     # run untouched.
                     return
                 execute_run(store=store, workspace=self.workspace, run_id=run_id)
+        except RunLeaseConflictError as exc:
+            # Contention with another live owner: do not alter the shared run
+            # or emit job_failed. The job itself reports the conflict.
+            error_text = f"{type(exc).__name__}: {str(exc)[:300]}"
         except Exception as exc:
             candidate_error = f"{type(exc).__name__}: {str(exc)[:300]}"
             try:

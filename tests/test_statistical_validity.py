@@ -145,6 +145,81 @@ def test_failure_penalized_series_and_summary_treat_failures_as_worst_bounded_sc
     assert summary["queries_failed"] == 1 and summary["error_rate"] == pytest.approx(0.5)
 
 
+def test_all_failure_metric_registry_keys_and_eligible_penalty_counts() -> None:
+    eligible_a = QueryEvaluation(
+        query_id="q1", provider_id="p", status="failed", relevant_ids=["a", "b"],
+        rank_sensitive_allowed=True, retrieved_ids=[],
+    )
+    eligible_b = QueryEvaluation(
+        query_id="q2", provider_id="p", status="failed", relevant_ids=["a"],
+        rank_sensitive_allowed=True, retrieved_ids=[],
+    )
+    no_qrels = QueryEvaluation(
+        query_id="q3", provider_id="p", status="failed", relevant_ids=[], graded_count=0,
+        rank_sensitive_allowed=True, retrieved_ids=[],
+    )
+    summary = summarize_provider(
+        [eligible_a, eligible_b, no_qrels], provider_id="p", k=5,
+        bootstrap_samples=100, seed=3,
+    )
+    metrics = summary["metrics"]
+    # A total outage still exposes every applicable registry metric@K.
+    for base in ("precision", "recall", "capped_recall", "hit_rate", "mrr", "map", "ndcg", "r_precision"):
+        assert f"{base}@5" in metrics
+        assert metrics[f"{base}@5"]["value"] is None
+    assert "duplicate_rate@5" in metrics and "missing_source_rate@5" in metrics
+    recall = metrics["recall@5"]
+    assert recall["value"] is None and recall["n"] == 0
+    assert recall["failure_penalized_mean"] == 0.0
+    assert recall["failure_penalized_n"] == 2
+    assert recall["failure_penalized_failed_queries"] == 2
+    assert recall["failure_penalized_ineligible_failed_queries"] == 1
+    precision = metrics["precision@5"]
+    assert precision["failure_penalized_mean"] == 0.0
+    assert precision["failure_penalized_n"] == 3
+    assert precision["failure_penalized_failed_queries"] == 3
+    assert precision["failure_penalized_ineligible_failed_queries"] == 0
+
+
+def test_unranked_failures_do_not_receive_rank_sensitive_penalties() -> None:
+    unranked_completed = QueryEvaluation(
+        query_id="q1", provider_id="p", status="completed",
+        metrics={"mrr@5": None, "precision@5": 1.0}, relevant_ids=["a"],
+        retrieved_ids=["a"], rank_sensitive_allowed=False,
+    )
+    unranked_failed = QueryEvaluation(
+        query_id="q2", provider_id="p", status="failed", relevant_ids=["a", "b"],
+        retrieved_ids=[], rank_sensitive_allowed=False,
+    )
+    assert failure_penalized_metric_series(
+        [unranked_completed, unranked_failed], provider_id="p", metric_key="mrr@5"
+    ) == {"q1": None, "q2": None}
+    unranked_summary = summarize_provider(
+        [unranked_completed, unranked_failed], provider_id="p", k=5,
+        bootstrap_samples=100, seed=3,
+    )
+    mrr = unranked_summary["metrics"]["mrr@5"]
+    assert mrr["value"] is None
+    assert mrr["failure_penalized_mean"] is None
+    assert mrr["failure_penalized_n"] == 0
+    assert mrr["failure_penalized_failed_queries"] == 0
+    # Set metrics remain defined and penalize the failed call normally.
+    assert unranked_summary["metrics"]["precision@5"]["failure_penalized_n"] == 2
+
+    ranked_completed = unranked_completed.model_copy(
+        update={"rank_sensitive_allowed": True, "metrics": {"mrr@5": 1.0, "precision@5": 1.0}}
+    )
+    ranked_failed = unranked_failed.model_copy(update={"rank_sensitive_allowed": True})
+    ranked_summary = summarize_provider(
+        [ranked_completed, ranked_failed], provider_id="p", k=5,
+        bootstrap_samples=100, seed=3,
+    )
+    ranked_mrr = ranked_summary["metrics"]["mrr@5"]
+    assert ranked_mrr["failure_penalized_n"] == 2
+    assert ranked_mrr["failure_penalized_mean"] == pytest.approx(0.5)
+    assert ranked_mrr["failure_penalized_failed_queries"] == 1
+
+
 def _tiny_bundle() -> DatasetBundle:
     return DatasetBundle(
         manifest=DatasetManifest(id="stat-tiny", version="1.0.0", name="Stats tiny"),
@@ -175,7 +250,7 @@ def _config(bundle: DatasetBundle, name: str) -> RunConfig:
         max_retries=0,
         backoff_seconds=0.0,
         timeout_seconds=2.0,
-        bootstrap_samples=50,
+        bootstrap_samples=250,
         seed=20260717,
     )
 

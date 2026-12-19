@@ -1695,21 +1695,45 @@ export function EvaluationLabPage() {
   );
 }
 
+type JudgeAnnotationDraft = {
+  reviewer: string;
+  decision: "confirm" | "override";
+  rationale: string;
+  faithfulness: string;
+  answerRelevance: string;
+  message: string;
+};
+
+const EMPTY_JUDGE_ANNOTATION_DRAFT: JudgeAnnotationDraft = {
+  reviewer: "",
+  decision: "confirm",
+  rationale: "",
+  faithfulness: "",
+  answerRelevance: "",
+  message: "",
+};
+
 function JudgeAnnotationPanel({ evaluationId, queryIds }: { evaluationId: string; queryIds: string[] }) {
   const queryClient = useQueryClient();
   const [loadEnabled, setLoadEnabled] = useState(false);
   const [queryId, setQueryId] = useState(queryIds[0] ?? "");
-  const [reviewer, setReviewer] = useState("");
-  const [decision, setDecision] = useState<"confirm" | "override">("confirm");
-  const [rationale, setRationale] = useState("");
-  const [faithfulness, setFaithfulness] = useState("");
-  const [answerRelevance, setAnswerRelevance] = useState("");
-  const [message, setMessage] = useState("");
+  // Drafts are isolated by evaluation and query. Switching the selector must
+  // never move a rationale or score typed for another query into the payload.
+  const [drafts, setDrafts] = useState<Record<string, JudgeAnnotationDraft>>({});
+  const [pendingKey, setPendingKey] = useState<string | null>(null);
+  const draftKey = `${evaluationId}\u0000${queryId}`;
+  const draft = drafts[draftKey] ?? EMPTY_JUDGE_ANNOTATION_DRAFT;
+  const activeDraftKey = useRef(draftKey);
+  activeDraftKey.current = draftKey;
+  const updateDraft = (patch: Partial<JudgeAnnotationDraft>) =>
+    setDrafts((previous) => ({
+      ...previous,
+      [draftKey]: { ...(previous[draftKey] ?? EMPTY_JUDGE_ANNOTATION_DRAFT), ...patch },
+    }));
   const queryKeyString = queryIds.join("|");
   useEffect(() => {
     if (!queryIds.includes(queryId)) setQueryId(queryIds[0] ?? "");
     setLoadEnabled(false);
-    setMessage("");
   }, [evaluationId, queryId, queryKeyString]);
   const reportQuery = useQuery({
     queryKey: ["judgeOverrideReport", evaluationId],
@@ -1717,7 +1741,33 @@ function JudgeAnnotationPanel({ evaluationId, queryIds }: { evaluationId: string
     enabled: loadEnabled && Boolean(evaluationId),
   });
   const mutation = useMutation({
-    mutationFn: () => {
+    mutationFn: (variables: { draftKey: string; queryId: string; payload: {
+      query_id: string;
+      reviewer: string;
+      decision: "confirm" | "override";
+      rationale: string;
+      faithfulness?: number;
+      answer_relevance?: number;
+    } }) => api.createJudgeOverride(evaluationId, variables.payload),
+    onSuccess: (_data, variables) => {
+      setDrafts((previous) => ({
+        ...previous,
+        [variables.draftKey]: {
+          ...(previous[variables.draftKey] ?? EMPTY_JUDGE_ANNOTATION_DRAFT),
+          rationale: "",
+          faithfulness: "",
+          answerRelevance: "",
+          message: "Human annotation appended. Original judge estimates remain unchanged.",
+        },
+      }));
+      if (activeDraftKey.current === variables.draftKey) setLoadEnabled(true);
+      void queryClient.invalidateQueries({ queryKey: ["judgeOverrideReport", evaluationId] });
+    },
+    onSettled: (_data, _error, variables) => {
+      setPendingKey((current) => (current === variables.draftKey ? null : current));
+    },
+  });
+  const buildPayload = () => {
       const payload: {
         query_id: string;
         reviewer: string;
@@ -1725,22 +1775,13 @@ function JudgeAnnotationPanel({ evaluationId, queryIds }: { evaluationId: string
         rationale: string;
         faithfulness?: number;
         answer_relevance?: number;
-      } = { query_id: queryId, reviewer: reviewer.trim(), decision, rationale: rationale.trim() };
-      if (decision === "override") {
-        if (faithfulness.trim() !== "") payload.faithfulness = Number(faithfulness);
-        if (answerRelevance.trim() !== "") payload.answer_relevance = Number(answerRelevance);
+      } = { query_id: queryId, reviewer: draft.reviewer.trim(), decision: draft.decision, rationale: draft.rationale.trim() };
+      if (draft.decision === "override") {
+        if (draft.faithfulness.trim() !== "") payload.faithfulness = Number(draft.faithfulness);
+        if (draft.answerRelevance.trim() !== "") payload.answer_relevance = Number(draft.answerRelevance);
       }
-      return api.createJudgeOverride(evaluationId, payload);
-    },
-    onSuccess: () => {
-      setMessage("Human annotation appended. Original judge estimates remain unchanged.");
-      setRationale("");
-      setFaithfulness("");
-      setAnswerRelevance("");
-      setLoadEnabled(true);
-      void queryClient.invalidateQueries({ queryKey: ["judgeOverrideReport", evaluationId] });
-    },
-  });
+      return payload;
+  };
   const report: JudgeOverrideReport | undefined = reportQuery.data;
   const formatValue = (value: number | null | undefined) => scoreText(value);
   return (
@@ -1829,9 +1870,9 @@ function JudgeAnnotationPanel({ evaluationId, queryIds }: { evaluationId: string
             <input
               id="lab-override-reviewer"
               className="native-input"
-              value={reviewer}
+              value={draft.reviewer}
               maxLength={128}
-              onChange={(event) => setReviewer(event.target.value)}
+              onChange={(event) => updateDraft({ reviewer: event.target.value })}
               placeholder="Local reviewer id"
             />
           </div>
@@ -1840,14 +1881,14 @@ function JudgeAnnotationPanel({ evaluationId, queryIds }: { evaluationId: string
             <select
               id="lab-override-decision"
               className="native-select"
-              value={decision}
-              onChange={(event) => setDecision(event.target.value as "confirm" | "override")}
+              value={draft.decision}
+              onChange={(event) => updateDraft({ decision: event.target.value as "confirm" | "override" })}
             >
               <option value="confirm">Confirm estimate</option>
               <option value="override">Override estimate</option>
             </select>
           </div>
-          {decision === "override" ? (
+          {draft.decision === "override" ? (
             <>
               <div className="form-field" style={{ marginBottom: 0 }}>
                 <label htmlFor="lab-override-faithfulness">Human faithfulness (0–1)</label>
@@ -1855,8 +1896,8 @@ function JudgeAnnotationPanel({ evaluationId, queryIds }: { evaluationId: string
                   id="lab-override-faithfulness"
                   className="native-input"
                   inputMode="decimal"
-                  value={faithfulness}
-                  onChange={(event) => setFaithfulness(event.target.value)}
+                  value={draft.faithfulness}
+                  onChange={(event) => updateDraft({ faithfulness: event.target.value })}
                   placeholder="optional"
                 />
               </div>
@@ -1866,8 +1907,8 @@ function JudgeAnnotationPanel({ evaluationId, queryIds }: { evaluationId: string
                   id="lab-override-relevance"
                   className="native-input"
                   inputMode="decimal"
-                  value={answerRelevance}
-                  onChange={(event) => setAnswerRelevance(event.target.value)}
+                  value={draft.answerRelevance}
+                  onChange={(event) => updateDraft({ answerRelevance: event.target.value })}
                   placeholder="optional"
                 />
               </div>
@@ -1881,22 +1922,28 @@ function JudgeAnnotationPanel({ evaluationId, queryIds }: { evaluationId: string
             className="native-textarea"
             rows={2}
             maxLength={4000}
-            value={rationale}
-            onChange={(event) => setRationale(event.target.value)}
+            value={draft.rationale}
+            onChange={(event) => updateDraft({ rationale: event.target.value })}
           />
         </div>
         <div className="row" style={{ alignItems: "center", gap: 8 }}>
           <Button
             appearance="primary"
-            disabled={!queryId || !reviewer.trim() || !rationale.trim() || mutation.isPending}
-            onClick={() => mutation.mutate()}
+            disabled={!queryId || !draft.reviewer.trim() || !draft.rationale.trim() || pendingKey !== null}
+            onClick={() => {
+              const submittedKey = draftKey;
+              const submittedQueryId = queryId;
+              const payload = buildPayload();
+              setPendingKey(submittedKey);
+              mutation.mutate({ draftKey: submittedKey, queryId: submittedQueryId, payload });
+            }}
           >
-            {mutation.isPending ? "Appending annotation…" : "Append human annotation"}
+            {pendingKey === draftKey ? "Appending annotation…" : "Append human annotation"}
           </Button>
-          {mutation.isError ? (
+          {mutation.isError && mutation.variables?.draftKey === draftKey ? (
             <span className="small" role="alert">{formatApiError(mutation.error)}</span>
           ) : null}
-          {message ? <span className="small muted" role="status">{message}</span> : null}
+          {draft.message ? <span className="small muted" role="status">{draft.message}</span> : null}
         </div>
       </div>
     </details>

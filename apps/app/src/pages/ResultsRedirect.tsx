@@ -48,10 +48,20 @@ export function ResultsRedirect() {
       </Button>
     </InlineNotice>
   ) : null;
-  const latest = runsQuery.data?.runs.find(
-    (run) =>
-      (run.status === "completed" || run.status === "completed_with_errors") && run.completed_items > 0,
-  );
+  const latest = [...(runsQuery.data?.runs ?? [])]
+    .filter(
+      (run) =>
+        (run.status === "completed" || run.status === "completed_with_errors") && run.completed_items > 0,
+    )
+    .sort((left, right) => {
+      const leftTime = Date.parse(left.finished_at ?? left.updated_at ?? left.created_at);
+      const rightTime = Date.parse(right.finished_at ?? right.updated_at ?? right.created_at);
+      const timeOrder = (Number.isFinite(rightTime) ? rightTime : -Infinity) -
+        (Number.isFinite(leftTime) ? leftTime : -Infinity);
+      if (timeOrder !== 0) return timeOrder;
+      // Stable tie-break independent of the input order returned by the API.
+      return right.id.localeCompare(left.id);
+    })[0];
   if (latest) {
     return <Navigate to={`/runs/${latest.id}`} replace />;
   }

@@ -18,10 +18,12 @@ from copilot_rag_benchmark.analysis import (
     compare_runs,
     get_run_context,
 )
+from copilot_rag_benchmark.api import JobManager
 from copilot_rag_benchmark.cancellation import current_cancellation
 from copilot_rag_benchmark.datasets import DatasetStore, content_sha256
 from copilot_rag_benchmark.errors import (
     ConfigError,
+    ConflictError,
     ProviderError,
     ProviderInputError,
     ProviderRateLimitError,
@@ -297,8 +299,10 @@ def test_pause_and_cancel_state_rules_and_pending_cancellation(
         assert cancelled.status == "cancelled"
         assert store.counts(record.id)["pending"] == 0
         assert store.counts(record.id)["cancelled"] == 2
-        with pytest.raises(RunStateError, match="already terminal"):
-            cancel_run(store, record.id)
+        # Cancellation retries are idempotent and must not append another event.
+        assert cancel_run(store, record.id).status == "cancelled"
+        cancelled_events = [e for e in store.events(record.id) if e["kind"] == "cancelled"]
+        assert len(cancelled_events) == 1
         with pytest.raises(RunStateError, match="already terminal"):
             execute_run(store=store, workspace=workspace, run_id=record.id)
 
@@ -407,7 +411,7 @@ def test_nonretryable_and_transient_failures_are_isolated(
             {"code": "PROVIDER_REQUEST_REJECTED", "error_class": "ProviderInputError", "retryable": False, "count": 1},
             {"code": "UNEXPECTED_ERROR", "error_class": "RuntimeError", "retryable": False, "count": 1},
         ]
-        assert "ndcg@5" not in detail["providers"][0]["metrics"]
+        assert detail["providers"][0]["metrics"]["ndcg@5"]["value"] is None
         assert all(metric["value"] is None for metric in detail["providers"][0]["metrics"].values())
         assert detail["run"]["status"] == "failed"
         assert any("No grounded-answer" in note for note in detail["limitations"])
@@ -778,8 +782,9 @@ def test_pause_then_cancel_during_active_call_keeps_cancelled_items(
         thread.start()
         assert started.wait(10)
         assert pause_run(store, record.id).status == "paused"
-        assert cancel_run(store, record.id).status == "cancelled"
-        assert store.counts(record.id)["cancelled"] == 2
+        # A live execution owner remains responsible for finalizing; the
+        # controller records the request and does not cancel its items itself.
+        assert cancel_run(store, record.id).status == "cancelling"
         release.set()
         thread.join(timeout=10)
         assert not thread.is_alive()
@@ -787,14 +792,17 @@ def test_pause_then_cancel_during_active_call_keeps_cancelled_items(
         assert outcome["result"]["status"] == "cancelled"
         assert store.require_run(record.id).status == "cancelled"
         counts = store.counts(record.id)
-        assert counts["completed"] == 0 and counts["failed"] == 0 and counts["cancelled"] == 2
+        # The already-running call was allowed to finish under its live owner;
+        # all still-unfinished work was cancelled atomically. No item is left
+        # pending/running and cancellation yields one terminal state.
+        assert counts["completed"] == 1 and counts["failed"] == 0 and counts["cancelled"] == 1
+        assert counts["pending"] == 0 and counts["running"] == 0
         items = store.items(record.id)
-        assert all(
-            item["status"] == "cancelled"
-            and item["response"] is None
-            and item["evaluation"] is None
-            for item in items
-        )
+        for item in items:
+            if item["status"] == "cancelled":
+                assert item["response"] is None and item["evaluation"] is None
+            else:
+                assert item["status"] == "completed" and item["response"] is not None
 
 
 def test_pause_during_retry_backoff_requeues_query_for_resume(
@@ -1199,3 +1207,82 @@ def test_preflight_closes_only_providers_it_constructed(
     assert closed == []
     for provider in providers.values():
         provider.close()
+
+
+
+def test_duplicate_resume_with_external_lease_is_contention_not_worker_failure(
+    workspace: Workspace, bundle, config_factory
+) -> None:
+    config = config_factory(keys=("local-bm25",), query_ids=[bundle.queries[0].id], k=5)
+    with RunStore(workspace) as store:
+        record = create_run(store, workspace=workspace, bundle=bundle, config=config)
+        assert store.acquire_run_lease(record.id, "external-owner", ttl_seconds=60.0)
+        store.set_run_status(record.id, "running", allowed_from={"pending"}, event="test_owner_started")
+    manager = JobManager(workspace, max_workers=1)
+    try:
+        with pytest.raises(ConflictError, match="active execution owner"):
+            manager.submit(record.id)
+        with RunStore(workspace) as store:
+            current = store.require_run(record.id)
+            assert current.status == "running"
+            assert store.lease_owner(record.id) == "external-owner"
+            assert all(event["kind"] != "job_failed" for event in store.events(record.id))
+    finally:
+        manager.shutdown()
+
+
+def test_cancel_is_atomic_after_owner_lease_expires_and_repeat_is_idempotent(
+    workspace: Workspace, bundle, config_factory
+) -> None:
+    config = config_factory(keys=("local-bm25",), query_ids=[bundle.queries[0].id, bundle.queries[1].id], k=5)
+    with RunStore(workspace) as store:
+        record = create_run(store, workspace=workspace, bundle=bundle, config=config)
+        store.set_run_status(record.id, "running", allowed_from={"pending"}, event="test_owner_started")
+        # Simulate an owner that requested cancellation and then died, leaving a
+        # cancelling run and its items pending with an expired lease.
+        store.acquire_run_lease(record.id, "dead-owner", ttl_seconds=-1.0)
+        store.set_run_status(record.id, "cancelling", allowed_from={"running"}, event="cancel_requested")
+        assert store.counts(record.id)["pending"] == 2
+        recovered = cancel_run(store, record.id)
+        assert recovered.status == "cancelled"
+        counts = store.counts(record.id)
+        assert counts["pending"] == 0 and counts["running"] == 0 and counts["cancelled"] == 2
+        terminal = [event for event in store.events(record.id) if event["kind"] == "cancelled"]
+        assert len(terminal) == 1 and terminal[0]["payload"]["ownerless_recovery"] is True
+        # Repeating the retry neither changes the run nor appends another terminal event.
+        assert cancel_run(store, record.id).status == "cancelled"
+        assert len([event for event in store.events(record.id) if event["kind"] == "cancelled"]) == 1
+
+
+def test_cancel_with_live_owner_waits_for_owner_then_recovers_after_expiry(
+    workspace: Workspace, bundle, config_factory
+) -> None:
+    config = config_factory(keys=("local-bm25",), query_ids=[bundle.queries[0].id], k=5)
+    with RunStore(workspace) as store:
+        record = create_run(store, workspace=workspace, bundle=bundle, config=config)
+        store.set_run_status(record.id, "running", allowed_from={"pending"}, event="test_owner_started")
+        assert store.acquire_run_lease(record.id, "live-owner", ttl_seconds=60.0)
+        requested = cancel_run(store, record.id)
+        assert requested.status == "cancelling"
+        assert store.counts(record.id)["pending"] == 1
+        assert store.lease_owner(record.id) == "live-owner"
+        assert all(event["kind"] != "cancelled" for event in store.events(record.id))
+        # The owner's death is modeled by replacing its live lease with an
+        # expired one; the retry must now finalize atomically.
+        store.release_run_lease(record.id, "live-owner")
+        store.acquire_run_lease(record.id, "dead-owner", ttl_seconds=-1.0)
+        assert cancel_run(store, record.id).status == "cancelled"
+        assert store.counts(record.id)["pending"] == 0
+
+
+def test_resume_uses_item_index_without_decoding_payloads(
+    workspace: Workspace, bundle, config_factory, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    config = config_factory(keys=("local-bm25",), query_ids=[bundle.queries[0].id], k=5)
+    with RunStore(workspace) as store:
+        record = create_run(store, workspace=workspace, bundle=bundle, config=config)
+        monkeypatch.setattr(
+            RunStore, "items", lambda self, run_id: (_ for _ in ()).throw(AssertionError("full items decoded"))
+        )
+        result = execute_run(store=store, workspace=workspace, run_id=record.id)
+        assert result["status"] == "completed"

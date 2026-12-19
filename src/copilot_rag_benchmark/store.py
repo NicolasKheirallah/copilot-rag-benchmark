@@ -60,6 +60,8 @@ CREATE TABLE IF NOT EXISTS run_items (
     PRIMARY KEY (run_id, query_id, provider_id)
 );
 CREATE INDEX IF NOT EXISTS idx_run_items_state ON run_items(run_id, status, ordinal);
+CREATE INDEX IF NOT EXISTS idx_run_items_pending_provider
+    ON run_items(run_id, status, provider_id, ordinal);
 CREATE TABLE IF NOT EXISTS run_events (
     seq INTEGER PRIMARY KEY AUTOINCREMENT,
     run_id TEXT NOT NULL REFERENCES runs(id) ON DELETE CASCADE,
@@ -1190,18 +1192,48 @@ class RunStore:
             return []
         now = utc_now_iso()
         with self.transaction() as connection:
-            rows = connection.execute(
-                """
-                SELECT query_id, provider_id, ordinal, attempts
-                FROM run_items
-                WHERE run_id = ? AND status = 'pending'
-                ORDER BY ordinal
-                """,
-                (run_id,),
-            ).fetchall()
+            remaining = dict(provider_capacities) if provider_capacities is not None else None
+            select_columns = "query_id, provider_id, ordinal, attempts"
+            if remaining is None:
+                rows = connection.execute(
+                    f"""
+                    SELECT {select_columns}
+                    FROM run_items
+                    WHERE run_id = ? AND status = 'pending'
+                    ORDER BY ordinal
+                    LIMIT ?
+                    """,
+                    (run_id, limit),
+                ).fetchall()
+            else:
+                available = {
+                    provider_id: capacity
+                    for provider_id, capacity in remaining.items()
+                    if capacity > 0
+                }
+                if not available:
+                    return []
+                rows = []
+                # Bound each per-provider scan by that provider's available
+                # capacity (and the overall claim limit). Without this, at
+                # concurrency 1 the old fetch-all scanned every remaining row
+                # on every claim, making queue work quadratic.
+                for provider_id, capacity in available.items():
+                    rows.extend(
+                        connection.execute(
+                            f"""
+                            SELECT {select_columns}
+                            FROM run_items
+                            WHERE run_id = ? AND status = 'pending' AND provider_id = ?
+                            ORDER BY ordinal
+                            LIMIT ?
+                            """,
+                            (run_id, provider_id, min(capacity, limit)),
+                        ).fetchall()
+                    )
+                rows.sort(key=lambda row: (int(row["ordinal"]), str(row["provider_id"])))
             if not rows:
                 return []
-            remaining = dict(provider_capacities) if provider_capacities is not None else None
             claimed: list[dict[str, Any]] = []
             for row in rows:
                 if len(claimed) >= limit:
@@ -1357,6 +1389,117 @@ class RunStore:
                 }
             )
         return result
+
+    def item_index(self, run_id: str) -> list[dict[str, Any]]:
+        """Lightweight ID/status projection for resume and retry routing."""
+        with self._lock:
+            rows = self._connection.execute(
+                "SELECT query_id, provider_id, ordinal, status FROM run_items "
+                "WHERE run_id = ? ORDER BY ordinal",
+                (run_id,),
+            ).fetchall()
+        return [
+            {
+                "query_id": row["query_id"],
+                "provider_id": row["provider_id"],
+                "ordinal": row["ordinal"],
+                "status": row["status"],
+            }
+            for row in rows
+        ]
+
+    def summary_items(self, run_id: str) -> list[dict[str, Any]]:
+        """Full evaluation records for summaries, with raw provider payloads stripped in SQLite.
+
+        Overview/history aggregation needs latency, usage, costs and normalized
+        hit summaries but never the potentially megabyte raw provider response.
+        JSON1 removes that field before Python parses the row, so large raw
+        payloads are not decoded into Python objects for these summaries.
+        """
+        with self._lock:
+            rows = self._connection.execute(
+                """
+                SELECT run_id, query_id, provider_id, ordinal, status, attempts,
+                       started_at, finished_at, latency_ms,
+                       CASE WHEN response_json IS NULL THEN NULL
+                            ELSE json_remove(response_json, '$.raw_response') END AS response_json,
+                       evaluation_json, error_json
+                FROM run_items WHERE run_id = ? ORDER BY ordinal
+                """,
+                (run_id,),
+            ).fetchall()
+        result: list[dict[str, Any]] = []
+        for row in rows:
+            result.append(
+                {
+                    "run_id": row["run_id"],
+                    "query_id": row["query_id"],
+                    "provider_id": row["provider_id"],
+                    "ordinal": row["ordinal"],
+                    "status": row["status"],
+                    "attempts": row["attempts"],
+                    "started_at": row["started_at"],
+                    "finished_at": row["finished_at"],
+                    "latency_ms": row["latency_ms"],
+                    "response": (
+                        RetrievalResponse.model_validate_json(row["response_json"])
+                        if row["response_json"]
+                        else None
+                    ),
+                    "evaluation": (
+                        QueryEvaluation.model_validate_json(row["evaluation_json"])
+                        if row["evaluation_json"]
+                        else None
+                    ),
+                    "error": ErrorRecord.model_validate_json(row["error_json"]) if row["error_json"] else None,
+                }
+            )
+        return result
+
+    def finalize_ownerless_cancellation(self, run_id: str) -> str:
+        """Atomically settle cancellation when no live lease owner can observe it.
+
+        If a live owner exists this raises RunStateError and callers must only
+        set "cancelling" and let that owner finalize. Repeating the call after
+        terminal cancellation is an idempotent no-op. Item cancellation, status
+        and the single terminal event share one IMMEDIATE transaction, so an
+        interruption cannot leave pending/running items with no owner.
+        """
+        now = utc_now_iso()
+        with self.immediate_transaction() as connection:
+            run_row = connection.execute(
+                "SELECT status FROM runs WHERE id = ?", (run_id,)
+            ).fetchone()
+            if run_row is None:
+                raise NotFoundError(f"Benchmark run not found: {run_id}")
+            status = str(run_row["status"])
+            if status in TERMINAL_STATUSES:
+                return status
+            lease = connection.execute(
+                "SELECT owner_id, expires_at FROM run_leases WHERE run_id = ?", (run_id,)
+            ).fetchone()
+            if lease is not None and parse_utc(lease["expires_at"]) > utcnow():
+                raise RunStateError(
+                    f"Run {run_id} has a live execution owner; only that owner may finalize cancellation."
+                )
+            connection.execute(
+                "UPDATE run_items SET status = 'cancelled' WHERE run_id = ? AND status IN ('pending','running')",
+                (run_id,),
+            )
+            rows = connection.execute(
+                "SELECT status, COUNT(*) AS count FROM run_items WHERE run_id = ? GROUP BY status",
+                (run_id,),
+            ).fetchall()
+            counts = {"pending": 0, "running": 0, "completed": 0, "failed": 0, "cancelled": 0}
+            counts.update({row["status"]: int(row["count"]) for row in rows})
+            counts["total"] = sum(counts.values())
+            connection.execute(
+                "UPDATE runs SET status = 'cancelled', updated_at = ?, "
+                "finished_at = COALESCE(finished_at, ?) WHERE id = ?",
+                (now, now, run_id),
+            )
+            self._event(connection, run_id, "cancelled", {"counts": counts, "ownerless_recovery": True})
+        return "cancelled"
 
     def cancel_unfinished_items(self, run_id: str) -> None:
         with self.transaction() as connection:

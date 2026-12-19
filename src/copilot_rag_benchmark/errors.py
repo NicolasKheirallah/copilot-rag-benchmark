@@ -88,3 +88,9 @@ class InvalidFilterError(ProviderError):
 
 class RunStateError(ConflictError):
     code = "RUN_STATE_INVALID"
+
+
+class RunLeaseConflictError(RunStateError):
+    """Another live execution owner holds the run lease; contention is not worker failure."""
+
+    code = "RUN_LEASE_CONFLICT"

@@ -117,7 +117,9 @@ export function AppShell() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [setPaletteOpen, toggleSidebar]);
 
-  const activeRun = overview.data?.recent_runs.find((run) => isActiveStatus(run.status));
+  const activeRun =
+    overview.data?.active_runs?.[0] ??
+    overview.data?.recent_runs.find((run) => isActiveStatus(run.status));
   const localProviders = overview.data?.providers.local_ready;
   const builtInProviders = overview.data?.providers.built_in;
   const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);

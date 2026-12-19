@@ -21,6 +21,7 @@ from .errors import (
     BenchmarkError,
     ConfigError,
     ProviderRateLimitError,
+    RunLeaseConflictError,
     RunStateError,
 )
 from .metrics import (
@@ -255,7 +256,7 @@ def create_retry_failed_run(
     if source.status not in TERMINAL_STATUSES:
         raise RunStateError(f"Run {run_id} is not terminal ({source.status}); wait for it before retrying failed calls.")
     failed_query_ids = sorted(
-        {item["query_id"] for item in store.items(run_id) if item["status"] == "failed"}
+        {item["query_id"] for item in store.item_index(run_id) if item["status"] == "failed"}
     )
     if not failed_query_ids:
         raise RunStateError(f"Run {run_id} has no failed provider calls to retry.")
@@ -386,6 +387,7 @@ def _execute_item(
                 judgments=judgments,
                 k=config.k,
                 relevance_threshold=config.relevance_threshold,
+                rank_sensitive_allowed=provider.capabilities.ranking_policy != "unranked",
             ).model_copy(
                 update={
                     "latency_ms": round(latency_ms, 4),
@@ -468,6 +470,7 @@ def _execute_item(
         judgments=judgments,
         k=config.k,
         relevance_threshold=config.relevance_threshold,
+        rank_sensitive_allowed=provider.capabilities.ranking_policy != "unranked",
     ).model_copy(
         update={
             "latency_ms": round(latency_ms, 4),
@@ -539,7 +542,7 @@ def execute_run(
     owner_id = new_id("owner")
     lease_ttl = 60.0
     if not store.acquire_run_lease(run_id, owner_id, ttl_seconds=lease_ttl):
-        raise RunStateError(
+        raise RunLeaseConflictError(
             f"Run {run_id} already has an active execution owner; refusing duplicate execution."
         )
     heartbeat_stop = threading.Event()
@@ -592,7 +595,7 @@ def execute_run(
         providers = build_providers(config, workspace=workspace, bundle=bundle, transport=transport)
         try:
             queries_by_id = {query.id: query for query in bundle.queries}
-            items = store.items(run_id)
+            items = store.item_index(run_id)
             missing_queries = {item["query_id"] for item in items} - set(queries_by_id)
             if missing_queries:
                 raise ConfigError(
@@ -785,20 +788,21 @@ def pause_run(store: RunStore, run_id: str) -> BenchmarkRunRecord:
 
 def cancel_run(store: RunStore, run_id: str) -> BenchmarkRunRecord:
     run = store.require_run(run_id)
-    if run.status in {"cancelled", "completed", "completed_with_errors", "failed"}:
-        raise RunStateError(f"Run is already terminal ({run.status}).")
-    if run.status == "cancelling":
+    if run.status == "cancelled":
+        # A client retry after a completed cancellation is idempotent.
         return run
-    if run.status in {"pending", "paused"}:
-        store.set_run_status(run_id, "cancelling", allowed_from={run.status}, event="cancel_requested")
-        store.cancel_unfinished_items(run_id)
-        store.set_run_status(run_id, "cancelled", allowed_from={"cancelling"}, event="cancelled")
-    elif store.lease_owner(run_id) is None:
-        # No live owner can observe the cancellation request (for example a
-        # process crashed while running). Settle the run atomically.
-        store.set_run_status(run_id, "cancelling", allowed_from={"running"}, event="cancel_requested")
-        store.cancel_unfinished_items(run_id)
-        store.set_run_status(run_id, "cancelled", allowed_from={"cancelling"}, event="cancelled")
-    else:  # running under an active lease; its owner will finalize cancellation
-        store.set_run_status(run_id, "cancelling", allowed_from={"running"}, event="cancel_requested")
-    return store.require_run(run_id)
+    if run.status in {"completed", "completed_with_errors", "failed"}:
+        raise RunStateError(f"Run is already terminal ({run.status}).")
+    try:
+        # Covers pending/paused, an ownerless running run, and a cancellation
+        # left in "cancelling" after its owner died or lost the lease.
+        store.finalize_ownerless_cancellation(run_id)
+        return store.require_run(run_id)
+    except RunStateError:
+        # A live owner exists. Only ask it to stop; it finalizes atomically.
+        if run.status in {"running", "pending", "paused"}:
+            with contextlib.suppress(RunStateError):
+                store.set_run_status(
+                    run_id, "cancelling", allowed_from={run.status}, event="cancel_requested"
+                )
+        return store.require_run(run_id)

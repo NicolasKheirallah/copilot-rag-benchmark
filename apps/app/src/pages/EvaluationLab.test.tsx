@@ -1441,4 +1441,85 @@ describe("StoredJudgeEstimates human annotation interface", () => {
     ));
     expect(await screen.findByText(/Human annotation appended. Original judge estimates remain unchanged/)).toBeInTheDocument();
   });
+  it("isolates annotation drafts by query and keeps B's draft when A's delayed save finishes", async () => {
+    const detail = makeJudgeDetail();
+    const evaluationId = detail.id;
+    vi.mocked(api.judgeEvaluations).mockResolvedValue({
+      ok: true, run_id: "run_1", evaluations: [judgeListItem(detail)],
+    });
+    vi.mocked(api.judgeEvaluation).mockResolvedValue({ ok: true, evaluation: detail });
+    const report = {
+      ok: true,
+      schema: "copilot-rag-benchmark-judge-overrides-v1",
+      judge_evaluation_id: evaluationId,
+      run_id: "run_1",
+      queries: [],
+      history: [],
+      counts: { history_records: 0, queries_confirmed: 0, queries_overridden: 0 },
+      limitations: ["Original stored judge estimates are immutable and never edited by overrides."],
+    };
+    vi.mocked(api.judgeOverrideReport).mockResolvedValue(report);
+    let resolveFirst!: (value: Awaited<ReturnType<typeof api.createJudgeOverride>>) => void;
+    const delayed = new Promise<Awaited<ReturnType<typeof api.createJudgeOverride>>>((resolve) => {
+      resolveFirst = resolve;
+    });
+    vi.mocked(api.createJudgeOverride).mockReturnValueOnce(delayed).mockResolvedValue({
+      ok: true,
+      override: {
+        id: "override_b", judge_evaluation_id: evaluationId, run_id: "run_1", query_id: "q-2",
+        reviewer: "B-reviewer", decision: "override", faithfulness: 0.4, answer_relevance: null,
+        rationale: "B rationale", created_at: "2026-12-19T10:06:00+00:00",
+      },
+      effective: report,
+    });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <StoredJudgeEstimates runId="run_1" queryTextById={new Map()} />
+      </QueryClientProvider>,
+    );
+    const user = userEvent.setup();
+    await screen.findByText("Uncalibrated · single judge");
+    await user.click(screen.getByRole("button", { name: "Load human annotations" }));
+    await screen.findByText(/Original stored judge estimates are immutable/);
+    await user.type(screen.getByLabelText("Reviewer"), "A-reviewer");
+    await user.selectOptions(screen.getByLabelText("Decision"), "override");
+    await user.type(screen.getByLabelText("Human faithfulness (0–1)"), "0.9");
+    await user.type(screen.getByLabelText("Rationale (required)"), "A rationale");
+    await user.click(screen.getByRole("button", { name: "Append human annotation" }));
+    await waitFor(() => expect(api.createJudgeOverride).toHaveBeenCalledTimes(1));
+    expect(api.createJudgeOverride).toHaveBeenLastCalledWith(evaluationId, expect.objectContaining({
+      query_id: "q-1", reviewer: "A-reviewer", rationale: "A rationale", faithfulness: 0.9,
+    }));
+
+    // Switch while A's mutation is pending: B starts clean.
+    await user.selectOptions(screen.getByLabelText("Query"), "q-2");
+    expect(screen.getByLabelText("Reviewer")).toHaveValue("");
+    expect(screen.getByLabelText("Rationale (required)")).toHaveValue("");
+    expect(screen.queryByLabelText("Human faithfulness (0–1)")).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText("Reviewer"), "B-reviewer");
+    await user.selectOptions(screen.getByLabelText("Decision"), "override");
+    await user.type(screen.getByLabelText("Human faithfulness (0–1)"), "0.4");
+    await user.type(screen.getByLabelText("Rationale (required)"), "B rationale");
+    resolveFirst({
+      ok: true,
+      override: {
+        id: "override_a", judge_evaluation_id: evaluationId, run_id: "run_1", query_id: "q-1",
+        reviewer: "A-reviewer", decision: "override", faithfulness: 0.9, answer_relevance: null,
+        rationale: "A rationale", created_at: "2026-12-19T10:05:00+00:00",
+      },
+      effective: report,
+    });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Append human annotation" })).toBeEnabled());
+    // A's completion message belongs to A, not to the selected B draft.
+    expect(screen.queryByText(/Human annotation appended/)).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Reviewer")).toHaveValue("B-reviewer");
+    expect(screen.getByLabelText("Rationale (required)")).toHaveValue("B rationale");
+    expect(screen.getByLabelText("Human faithfulness (0–1)")).toHaveValue("0.4");
+    await user.click(screen.getByRole("button", { name: "Append human annotation" }));
+    await waitFor(() => expect(api.createJudgeOverride).toHaveBeenCalledTimes(2));
+    expect(api.createJudgeOverride).toHaveBeenLastCalledWith(evaluationId, expect.objectContaining({
+      query_id: "q-2", reviewer: "B-reviewer", rationale: "B rationale", faithfulness: 0.4,
+    }));
+  });
 });

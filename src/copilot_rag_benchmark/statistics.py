@@ -17,9 +17,15 @@ from typing import Any
 from .metrics import (
     LOWER_IS_BETTER_METRIC_BASES,
     METRIC_DEFINITIONS,
+    RANK_SENSITIVE_METRIC_BASES,
+    RETRIEVAL_METRIC_NAMES,
     micro_coverage,
 )
 from .models import QueryEvaluation
+
+# A decision gate must not rely on a handful of resamples: one or two draws
+# can make a single observed difference look artificially conclusive.
+MIN_BOOTSTRAP_SAMPLES_FOR_DECISION = 100
 
 
 def _finite_float(value: float) -> float:
@@ -51,6 +57,8 @@ def _failure_is_eligible(evaluation: QueryEvaluation, base: str) -> bool:
     """
 
     relevant_count = max(evaluation.relevant_count, len(evaluation.relevant_ids))
+    if base in RANK_SENSITIVE_METRIC_BASES and evaluation.rank_sensitive_allowed is False:
+        return False
     if base in LOWER_IS_BETTER_METRIC_BASES or base == "precision":
         return True
     if base in _RELEVANCE_ELIGIBLE_BASES:
@@ -436,6 +444,7 @@ def paired_bootstrap_difference(
             "ci_high": None,
             "probability_improved": None,
             "n": 0,
+            "bootstrap_samples": samples,
             "p_value": None,
             "p_value_method": None,
             "effect_size_cohens_dz": None,
@@ -460,6 +469,7 @@ def paired_bootstrap_difference(
             "ci_high": None,
             "probability_improved": None,
             "n": n,
+            "bootstrap_samples": samples,
             "p_value": None,
             "p_value_method": None,
             "effect_size_cohens_dz": None,
@@ -490,6 +500,7 @@ def paired_bootstrap_difference(
         "ci_high": _quantile(sorted_differences, 1.0 - alpha),
         "probability_improved": improved,
         "n": n,
+        "bootstrap_samples": samples,
         "p_value": sign_flip["p_value"],
         "p_value_method": sign_flip["method"],
         "effect_size_cohens_dz": paired_effect_size_cohens_dz(differences),
@@ -627,7 +638,12 @@ def summarize_provider(
     completed = [evaluation for evaluation in mine if evaluation.status == "completed"]
     failed = [evaluation for evaluation in mine if evaluation.status == "failed"]
     metric_keys = sorted(
-        {key for evaluation in completed for key in evaluation.metrics},
+        {
+            f"{base}@{k}"
+            for base in RETRIEVAL_METRIC_NAMES
+            if base != "coverage"
+        }
+        | {key for evaluation in completed for key in evaluation.metrics},
         key=lambda name: (
             ["precision", "recall", "capped_recall", "hit_rate", "mrr", "map", "ndcg", "r_precision", "duplicate_rate", "missing_source_rate"].index(
                 name.split("@", 1)[0]

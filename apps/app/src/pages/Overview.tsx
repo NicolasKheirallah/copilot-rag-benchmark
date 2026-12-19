@@ -234,7 +234,7 @@ function LatestRunPanel({ overview }: { overview: Overview }) {
 }
 
 function ActivityPanel({ overview }: { overview: Overview }) {
-  const activeRuns = overview.recent_runs.filter((run) => isActiveStatus(run.status));
+  const activeRuns = overview.active_runs ?? overview.recent_runs.filter((run) => isActiveStatus(run.status));
   const recentRuns = overview.recent_runs.slice(0, 5);
   return (
     <section className="panel" aria-labelledby="activity-heading">

@@ -103,3 +103,53 @@ def test_runner_limits_new_work_after_throttling_without_aborting_inflight_calls
         assert result["counts"]["cancelled"] == 0
         assert max(observed) <= 4
         assert max_active_after_first_wave == 1
+
+
+def test_claim_items_bounds_candidate_scans_per_provider_at_10000_items(
+    workspace: Workspace, bundle, config_factory
+) -> None:
+    config = config_factory(
+        keys=("local-bm25",), query_ids=[bundle.queries[0].id], k=5,
+    )
+    with RunStore(workspace) as store:
+        record = create_run(store, workspace=workspace, bundle=bundle, config=config)
+        rows = []
+        for index in range(10_000):
+            provider = "local-bm25" if index % 2 == 0 else "local-hybrid"
+            rows.append((record.id, f"bulk-{index}", provider, index, "pending"))
+        with store.transaction() as connection:
+            connection.execute("DELETE FROM run_items WHERE run_id = ?", (record.id,))
+            connection.executemany(
+                "INSERT INTO run_items(run_id, query_id, provider_id, ordinal, status, attempts) "
+                "VALUES (?, ?, ?, ?, ?, 0)",
+                rows,
+            )
+        traced: list[str] = []
+        store._connection.set_trace_callback(traced.append)
+        try:
+            one = store.claim_items(
+                record.id, 1, provider_capacities={"local-bm25": 0, "local-hybrid": 1}
+            )
+            assert [(item["provider_id"], item["ordinal"]) for item in one] == [("local-hybrid", 1)]
+            mixed = store.claim_items(
+                record.id, 2, provider_capacities={"local-bm25": 1, "local-hybrid": 1}
+            )
+            # Per-provider candidates are bounded to capacity, then merged by
+            # ordinal, so the earliest pending item of each available provider wins.
+            assert [(item["provider_id"], item["ordinal"]) for item in mixed] == [
+                ("local-bm25", 0), ("local-hybrid", 3),
+            ]
+        finally:
+            store._connection.set_trace_callback(None)
+        selects = [
+            entry for entry in traced
+            if entry.lstrip().upper().startswith("SELECT") and "FROM run_items" in entry
+        ]
+        assert selects and all("LIMIT " in statement for statement in selects)
+        assert all("provider_id =" in statement for statement in selects)
+        plan = store._connection.execute(
+            "EXPLAIN QUERY PLAN SELECT query_id FROM run_items "
+            "WHERE run_id = ? AND status = 'pending' AND provider_id = ? ORDER BY ordinal LIMIT ?",
+            (record.id, "local-bm25", 1),
+        ).fetchall()
+        assert any("idx_run_items_pending_provider" in str(tuple(row)) for row in plan)

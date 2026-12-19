@@ -588,3 +588,30 @@ def test_experiment_export_writes_unsigned_lineage_manifest(tmp_path: Path) -> N
     assert manifest["runs"][0]["run_id"] == run_result["run_id"]
     assert manifest["signature"]["signed"] is False
     assert manifest["excluded"] and target.stat().st_size == receipt["bytes"]
+
+
+def test_strict_gate_refuses_decision_with_one_bootstrap_draw(tmp_path: Path) -> None:
+    ws = tmp_path / "one-draw-workspace"
+    invoke("-w", str(ws), "init", "--json")
+    config_path = ws / "config.toml"
+    config_path.write_text(
+        config_path.read_text(encoding="utf-8").replace("bootstrap_samples = 1000", "bootstrap_samples = 1"),
+        encoding="utf-8",
+    )
+    run = invoke_json(
+        "-w", str(ws), "run", "--provider", "local-bm25", "--k", "5", "--json"
+    )
+    run_id = run["run_id"]
+    gated = invoke_json(
+        "-w", str(ws), "compare", run_id, "local-bm25", run_id, "local-bm25",
+        "--metric", "ndcg@5", "--gate-metric", "ndcg@5",
+        "--require-gate-evidence", "--json", expect=5,
+    )
+    gate = gated["regression_gate"]
+    assert gated["ok"] is False
+    assert gate["decision"] == "insufficient_evidence"
+    assert gate["regressed"] is False
+    assert gate["effective_bootstrap_samples"] == 1
+    assert gate["required_bootstrap_samples"] == 100
+    # A strict no-evidence refusal is distinct from a measured regression.
+    assert gated["ok"] is False

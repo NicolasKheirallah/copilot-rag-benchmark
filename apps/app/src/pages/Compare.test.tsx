@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useParams } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../api/client";
 import { makeCompareResponse, makeRunListItem } from "../test/fixtures";
@@ -18,6 +18,11 @@ vi.mock("../api/client", async (importOriginal) => {
     },
   };
 });
+
+function RunProbe() {
+  const { runId } = useParams();
+  return <div>Latest run dashboard {runId}</div>;
+}
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -192,6 +197,38 @@ describe("Compare", () => {
 describe("ResultsRedirect retained runs", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it("opens the latest completed run by completion time, skipping runs without completed items", async () => {
+    vi.mocked(api.runs).mockResolvedValue({
+      ok: true,
+      runs: [
+        makeRunListItem({
+          id: "run_created_first_finished_last", status: "completed", completed_items: 54,
+          created_at: "2026-12-19T10:00:00+00:00", finished_at: "2026-12-19T12:00:00+00:00",
+        }),
+        makeRunListItem({
+          id: "run_created_later_finished_first", status: "completed_with_errors", completed_items: 54,
+          created_at: "2026-12-19T11:00:00+00:00", finished_at: "2026-12-19T11:30:00+00:00",
+        }),
+        makeRunListItem({
+          id: "run_newest_but_unfinished", status: "running", completed_items: 0,
+          created_at: "2026-12-19T12:30:00+00:00", finished_at: null,
+        }),
+      ],
+    });
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={["/"]}>
+          <Routes>
+            <Route path="/" element={<ResultsRedirect />} />
+            <Route path="/runs/:runId" element={<RunProbe />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText("Latest run dashboard run_created_first_finished_last")).toBeInTheDocument();
   });
 
   it("keeps its loaded empty-results state and warns when the runs refresh fails", async () => {
