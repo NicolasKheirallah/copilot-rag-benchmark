@@ -1096,7 +1096,7 @@
       "current_label": "Partial",
       "moscow": "Could",
       "phase": 6,
-      "change": "Added standalone clustered_paired_bootstrap_difference(left,right,clusters,samples,seed,confidence): validates missing labels, resamples caller-supplied clusters with replacement retaining all within-cluster pairs, reports CI/probability/cluster count/max size/singleton count/assumptions and low-cluster warnings. Tests cover singleton-cluster equivalence to ordinary paired bootstrap, reproducibility, missing-label rejection and degenerate one-cluster. It is not yet wired into Compare API/UI or cluster labels from dataset metadata.",
+      "change": "Added standalone clustered_paired_bootstrap_difference(left,right,clusters,samples,seed,confidence): validates missing labels, resamples caller-supplied clusters with replacement retaining all within-cluster pairs, reports CI/probability/cluster count/max size/singleton count/assumptions and low-cluster warnings. Tests cover singleton-cluster equivalence to ordinary paired bootstrap, reproducibility, missing-label rejection and degenerate one-cluster. The Compare API now exposes opt-in cluster_by=category, deriving clusters from the frozen dataset query category: each paired metric gets a cluster_bootstrap summary (cluster count/CI) while default payloads/differences stay unchanged; an unsupported label returns400 INVALID_PARAMETER. It is not yet wired into Compare UI or CLI.",
       "evidence": "src/copilot_rag_benchmark/statistics.py; tests/test_statistical_validity.py",
       "effort": "L",
       "effort_days": "8–20 days",

@@ -314,6 +314,30 @@ def test_compare_opt_in_equivalence_margin_is_additive_and_validated(api, comple
         assert status == 400 and payload["error"]["code"] == "INVALID_PARAMETER"
 
 
+def test_compare_opt_in_category_cluster_bootstrap_is_additive_and_validated(api, completed_run: str) -> None:
+    client: APIClient = api["client"]
+    params = urlencode(
+        {
+            "left_run": completed_run,
+            "left_provider": "local-bm25",
+            "right_run": completed_run,
+            "right_provider": "local-hybrid",
+        }
+    )
+    status, baseline, _ = client.json("GET", f"/api/compare?{params}")
+    assert status == 200 and "cluster_bootstrap" not in baseline["metrics"]["ndcg@5"]
+    assert "cluster_by" not in baseline
+    status, clustered, _ = client.json("GET", f"/api/compare?{params}&cluster_by=category")
+    assert status == 200 and clustered["cluster_by"] == "category"
+    summary = clustered["metrics"]["ndcg@5"]["cluster_bootstrap"]
+    categories = {item["category"] for item in clustered["query_meta"].values()}
+    assert summary["clusters"] == len(categories) and summary["clusters"] > 1
+    assert summary["available"] is True and "ci_low" in summary
+    assert clustered["metrics"]["ndcg@5"]["difference"] == baseline["metrics"]["ndcg@5"]["difference"]
+    status, payload, _ = client.json("GET", f"/api/compare?{params}&cluster_by=document")
+    assert status == 400 and payload["error"]["code"] == "INVALID_PARAMETER"
+
+
 def test_compare_opt_in_power_simulation_is_additive_and_seeded(api, completed_run: str) -> None:
     client: APIClient = api["client"]
     params = urlencode(

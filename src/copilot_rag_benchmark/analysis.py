@@ -14,6 +14,7 @@ from .providers import create_provider
 from .providers.registry import provider_capabilities
 from .runner import preflight_config
 from .statistics import (
+    clustered_paired_bootstrap_difference,
     failure_penalized_metric_series,
     holm_adjust_p_values,
     paired_bootstrap_difference,
@@ -749,6 +750,7 @@ def compare_runs(
     bootstrap_samples: int | None = None,
     power_simulation: bool = False,
     equivalence_margin: float | None = None,
+    cluster_by: str | None = None,
 ) -> dict[str, Any]:
     """Paired comparison of two run/provider results on the same frozen dataset."""
 
@@ -976,6 +978,11 @@ def compare_runs(
         )
         for key in common_metric_keys
     }
+    cluster_labels: dict[str, str] | None = None
+    if cluster_by is not None:
+        if cluster_by != "category":
+            raise ConfigError("cluster_by currently supports only 'category' (dataset query category).")
+        cluster_labels = {query.id: (query.category or "uncategorized") for query in left_bundle.queries}
     metric_results: dict[str, Any] = {}
     for key in common_metric_keys:
         # Intent-to-treat alignment: every attempted query in the shared paired
@@ -1010,6 +1017,10 @@ def compare_runs(
         if equivalence_margin is not None:
             paired["equivalence"] = paired_tost_equivalence(
                 differences_for_sim, margin=equivalence_margin
+            )
+        if cluster_labels is not None:
+            paired["cluster_bootstrap"] = clustered_paired_bootstrap_difference(
+                left_series, right_series, cluster_labels, samples=samples, seed=metric_seed
             )
         paired.update(
             {
@@ -1098,6 +1109,7 @@ def compare_runs(
             for query in left_bundle.queries
         },
         "samples": samples,
+        **({"cluster_by": cluster_by} if cluster_by is not None else {}),
         "seed_used": seed,
         "left_seed": left_seed,
         "right_seed": right_seed,

@@ -1200,6 +1200,13 @@ class LocalAPIHandler(BaseHTTPRequestHandler):
         missing = [key for key in required if not query.get(key, [""])[0]]
         if missing:
             raise Abort(400, "MISSING_PARAMETER", "Missing query parameter(s): " + ", ".join(missing))
+        cluster_by = (query.get("cluster_by") or [""])[0].strip() or None
+        if cluster_by is not None and cluster_by != "category":
+            raise Abort(
+                400,
+                "INVALID_PARAMETER",
+                "cluster_by currently supports only 'category' (dataset query category).",
+            )
         equivalence_margin: float | None = None
         raw_equivalence_margin = (query.get("equivalence_margin") or [""])[0].strip()
         if raw_equivalence_margin:
@@ -1224,6 +1231,7 @@ class LocalAPIHandler(BaseHTTPRequestHandler):
                 power_simulation=(query.get("power_simulation") or ["0"])[0].strip().lower()
                 in {"1", "true", "yes"},
                 equivalence_margin=equivalence_margin,
+                cluster_by=cluster_by,
             )
         gate_metric = (query.get("gate_metric") or [""])[0].strip()
         max_drop_text = (query.get("max_drop") or [""])[0].strip()

@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — Compare API opt-in cluster_by=category bootstrap (2026-12-19)
+
+- compare_runs cluster_by category maps query categories to cluster labels; per-metric cluster_bootstrap with default unchanged; unsupported labels400. Not UI/CLI wired. RAG-STATS-014 Partial. Python622; coverage8295. See Phase4.167.
+
 ### Added — standalone cluster-aware paired bootstrap helper (2026-12-19)
 
 - clustered_paired_bootstrap_difference resamples whole caller-supplied clusters, reports CI/cluster diagnostics/low-cluster warning and validates missing labels; singleton clusters match ordinary paired bootstrap. Not API/UI wired. RAG-STATS-014 partial. Python621; coverage8285. See Phase4.166.
