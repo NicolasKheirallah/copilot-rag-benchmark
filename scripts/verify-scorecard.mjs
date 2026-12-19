@@ -230,6 +230,7 @@ try {
   assert(scorecard.includes("## Phase 4.139 progress — LLM-judge untrusted fields fail closed on known model control-token delimiters (2026-12-19)"), "scorecard is missing the control-token delimiter guard section");
   assert(scorecard.includes("## Phase 4.140 progress — RAG-ARCH-008 verified: dead RunConfig.metrics field removed with legacy-read migration (2026-12-19)"), "scorecard is missing the dead RunConfig.metrics removal section");
   assert(scorecard.includes("## Phase 4.141 progress — bounded HTTP report downloads with structured 413 guard (2026-12-19)"), "scorecard is missing the bounded report download section");
+  assert(scorecard.includes("## Phase 4.142 progress — fresh local dependency advisory audit passed (2026-12-19)"), "scorecard is missing the dependency advisory audit section");
   assert(scorecard.includes("the dev launcher starts/stops a source-checkout engine"), "scorecard must distinguish the development launcher from packaged desktop distribution");
   assert(!scorecard.includes("no Python sidecar/runtime, signing, installer, updater, or clean-VM run"), "scorecard must not retain the stale Tauri runtime limitation");
   assert(scorecard.includes("## Limited live tenant smoke — 2026-12-19"), "scorecard is missing the limited live-tenant smoke section");

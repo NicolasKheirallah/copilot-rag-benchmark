@@ -694,7 +694,7 @@ A("security", "Report HTML/Markdown escaping", "verified", "verified", "Should",
   "HTML escapes untrusted dataset/provider/config/error text and Markdown escapes raw HTML/links; raw payloads are excluded by default.",
   "src/copilot_rag_benchmark/reporting.py; tests/test_reports.py", "M", (8, 7, 9, 10, 7, 6, 9), deps=("RAG-CLI-006",))
 A("security", "Dependency advisory scanning in CI", "partial", "partial", "Must", 0,
-  "Pinned OSV/pip-audit and pnpm audit scripts are defined; a fresh online advisory scan was not completed in this local baseline.",
+  "Pinned OSV/pip-audit and pnpm audit scripts are defined. A fresh local 2026-12-19 run of scripts/audit-dependencies.mjs passed: pinned pip-audit 2.10.1 against OSV, production pnpm audit, and full pnpm audit all reported no known vulnerabilities (durable details: docs/audit/DEPENDENCY_AUDIT_2026-12-19.md). Point-in-time local lookups do not prove absence of vulnerabilities and do not verify GitHub-hosted CI execution, so this remains partial.",
   "scripts/audit-dependencies.mjs; .github/workflows/ci.yml", "S", (7, 6, 8, 9, 7, 6, 9), deps=())
 A("security", "SBOM and third-party license notices", "missing", "missing", "Should", 9,
   "No CycloneDX/SPDX SBOM or complete transitive licence notice bundle is checked in; required before binary distribution.",

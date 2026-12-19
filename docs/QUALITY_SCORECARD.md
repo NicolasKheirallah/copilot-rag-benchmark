@@ -1297,6 +1297,14 @@ Added MAX_REPORT_BYTES=64 MiB and a check in the API report handler after render
 
 **Scope:** bounded HTTP report download response guard and regression test.
 
+## Phase 4.142 progress — fresh local dependency advisory audit passed (2026-12-19)
+
+Ran node scripts/audit-dependencies.mjs (exit0) against frozen Python lock and Node graphs: pinned pip-audit2.10.1 OSV found no known vulnerabilities; pnpm audit --prod and full pnpm audit found none. Added durable docs/audit/DEPENDENCY_AUDIT_2026-12-19.md with commands, three no-known-vulnerability results and scope limits (point-in-time, no proof of absence, GitHub-hosted CI execution still unobserved). RAG-SEC-015 remains Partial for the CI execution gap.
+
+**Evidence for Phase 4.142:** audit command exited0 with three no-known-vulnerability results; docs verifiers; full31 gates reverified. Counts unchanged: Python612, coverage86% over8,142 statements (miss926, branch2918, partial425); UI108/17. Entry bundle unchanged530.34 kB raw /160.30 kB gate gzip (Vite reports160.59).
+
+**Scope:** local dependency advisory scan execution and evidence record; no application code or lockfile changes.
+
 ## Frontend bundle splitting and G15 — 2026-12-19
 
 The production UI previously shipped one JS entry chunk of 1,181.78 kB raw (328.24 kB Vite gzip). All twelve page routes are now loaded through `React.lazy` named-export adapters in `App.tsx`; a Suspense boundary around `AppShell`'s `Outlet` keeps the sidebar/command chrome mounted and shows the existing accessible `LoadingBlock` while a route chunk loads. Shared chart and UI dependencies remain in shared chunks (the `charts` chunk is 416.30 kB raw) and are loaded only by routes that import them; the first route's full network cost is not the entry alone.

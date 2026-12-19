@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Verified — fresh local dependency advisory audit passed (2026-12-19)
+
+- node scripts/audit-dependencies.mjs: pinned OSV pip-audit, prod/full pnpm audit all no known vulnerabilities; durable evidence added. GitHub-hosted CI execution still unverified, so RAG-SEC-015 stays Partial. See Phase4.142.
+
 ### Security — bounded HTTP report downloads with structured 413 guard (2026-12-19)
 
 - MAX_REPORT_BYTES=64 MiB returned as REPORT_TOO_LARGE before sending headers; test asserts guard and normal Content-Length. RAG-STORE-008 Partial (streaming/load evidence still open). Python612; coverage8142. See Phase4.141.

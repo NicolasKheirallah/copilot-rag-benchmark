@@ -4623,7 +4623,7 @@
       "current_label": "Partial",
       "moscow": "Must",
       "phase": 0,
-      "change": "Pinned OSV/pip-audit and pnpm audit scripts are defined; a fresh online advisory scan was not completed in this local baseline.",
+      "change": "Pinned OSV/pip-audit and pnpm audit scripts are defined. A fresh local 2026-12-19 run of scripts/audit-dependencies.mjs passed: pinned pip-audit 2.10.1 against OSV, production pnpm audit, and full pnpm audit all reported no known vulnerabilities (durable details: docs/audit/DEPENDENCY_AUDIT_2026-12-19.md). Point-in-time local lookups do not prove absence of vulnerabilities and do not verify GitHub-hosted CI execution, so this remains partial.",
       "evidence": "scripts/audit-dependencies.mjs; .github/workflows/ci.yml",
       "effort": "S",
       "effort_days": "0.5–2 days",
