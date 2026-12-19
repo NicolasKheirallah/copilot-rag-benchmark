@@ -948,6 +948,9 @@ class LocalAPIHandler(BaseHTTPRequestHandler):
         if segments == ["api", "datasets"]:
             self._json(200, {"ok": True, "datasets": DatasetStore(self.server.workspace).list_summaries()})
             return
+        if len(segments) == 4 and segments[:2] == ["api", "datasets"] and segments[3] == "history":
+            self._get_dataset_history(segments[2], query)
+            return
         if len(segments) == 4 and segments[:2] == ["api", "datasets"] and segments[3] == "export":
             self._download_dataset_json(segments[2], query)
             return
@@ -1031,6 +1034,22 @@ class LocalAPIHandler(BaseHTTPRequestHandler):
             self._get_compare(query)
             return
         raise NotFoundError("API route not found.")
+
+    def _get_dataset_history(self, dataset_id: str, query: dict[str, list[str]]) -> None:
+        store = DatasetStore(self.server.workspace)
+        requested_version = query.get("version", [None])[0]
+        current = store.resolve_manifest(dataset_id, requested_version)
+        revisions = store.list_history(dataset_id, current.version)
+        self._json(
+            200,
+            {
+                "ok": True,
+                "dataset_id": current.id,
+                "version": current.version,
+                "current_sha256": current.content_sha256,
+                "revisions": [revision.model_dump(mode="json") for revision in revisions],
+            },
+        )
 
     def _get_dataset(self, dataset_id: str, query: dict[str, list[str]]) -> None:
         version = query.get("version", [None])[0]

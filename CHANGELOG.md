@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — read-only dataset history API (2026-12-19)
+
+- GET /api/datasets/{id}/history?version=... returns current_sha256 plus archived manifests oldest-first; auth/version errors covered by extended dataset API test. 602 tests; RAG-DATASET-014 remains Partial. See Phase4.114.
+
 ### Added — immutable dataset revision history on replace (2026-12-19)
 
 - DatasetStore.replace now archives prior canonical version under .history by SHA before swap; list_history/load_history verified; dedupe identical content, tamper/missing/path tests. 602 Python tests; RAG-DATASET-014 remains Partial (no API/UI/prune/migration). See Phase4.113.

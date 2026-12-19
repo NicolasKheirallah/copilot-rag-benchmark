@@ -493,6 +493,18 @@ def test_synthetic_dataset_generation_api_validates_types_and_requires_explicit_
     status, detail, _ = client.json("GET", "/api/datasets/synthetic-api-test?version=1.0.0")
     assert status == 200 and detail["manifest"]["metadata"]["seed"] == 4321
 
+    history_path = "/api/datasets/synthetic-api-test/history?version=1.0.0"
+    status, _, _ = client.request("GET", history_path, auth=False)
+    assert status == 401
+    status, history, _ = client.json("GET", history_path)
+    assert status == 200 and history["ok"] is True
+    assert history["dataset_id"] == "synthetic-api-test" and history["version"] == "1.0.0"
+    assert history["current_sha256"] == replacement["content_sha256"]
+    assert [revision["content_sha256"] for revision in history["revisions"]] == [created["content_sha256"]]
+    assert history["revisions"][0]["metadata"]["seed"] == 1234
+    status, missing_history, _ = client.json("GET", "/api/datasets/synthetic-api-test/history?version=9.9.9")
+    assert status == 404 and missing_history["ok"] is False
+
 
 def test_dataset_export_api_returns_canonical_attachment_and_refuses_other_formats(api) -> None:
     from copilot_rag_benchmark.datasets import DatasetStore
