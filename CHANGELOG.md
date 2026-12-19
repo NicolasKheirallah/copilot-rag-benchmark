@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — deterministic simulation-based paired power planning helper (2026-12-19)
+
+- statistics.paired_power_simulation seeded Monte Carlo over effect grid using observed paired SD, Wilson CI, analytic comparison and tolerance; tests for analytic agreement/reproducibility/invalid/degenerate. Not yet Compare/UI/report wired; RAG-STATS-013 Needs improvement. Python606; coverage8078. See Phase4.128.
+
 ### Changed — threshold-sensitivity Run Dashboard panel loads lazily when opened (2026-12-19)
 
 - useQuery enabled only after details onToggle opens; test confirms no call while closed and request+caveat after click. UI106; Vite160.57. See Phase4.127.

@@ -244,6 +244,84 @@ def paired_power_guidance(
     }
 
 
+def paired_power_simulation(
+    differences: Sequence[float],
+    *,
+    n_pairs: int | None = None,
+    effects: Sequence[float] | None = None,
+    alpha: float = 0.05,
+    simulations: int = 1000,
+    seed: int = 0,
+    tolerance: float = 0.05,
+) -> dict[str, Any]:
+    """Seeded Monte Carlo power planning over a paired mean-difference grid.
+
+    Uses the observed paired SD but treats the effect grid as hypothesised
+    mean differences. Samples are normal: sample_mean ~ N(effect, sd^2/n), and
+    two-sided rejection is |sample_mean| > z_(1-alpha/2) * sd/sqrt(n). This
+    checks the closed-form normal planning approximation; it is not a test, a
+    guarantee, or a substitute for simulation over the actual data distribution.
+    """
+    if not 0.0 < alpha < 1.0:
+        raise ValueError("alpha must be strictly between 0 and 1")
+    if not 0.0 < tolerance <= 1.0:
+        raise ValueError("tolerance must be in (0, 1]")
+    if isinstance(simulations, bool) or not isinstance(simulations, int) or simulations < 2:
+        raise ValueError("simulations must be an integer of at least 2")
+    cleaned = [_finite_float(value) for value in differences]
+    observed_n = len(cleaned)
+    n = observed_n if n_pairs is None else n_pairs
+    base: dict[str, Any] = {
+        "method": "seeded Monte Carlo paired mean-difference power planning (normal model, two-sided)",
+        "alpha": alpha,
+        "simulations": simulations,
+        "seed": seed,
+        "tolerance": tolerance,
+        "observed_n": observed_n,
+        "n_pairs": n,
+        "assumptions": (
+            "Normal-sample mean model using the observed paired SD and a hypothesised effect grid; "
+            "ignores multiplicity, clustering and non-normality. Planning aid only; not a significance test."
+        ),
+    }
+    if observed_n < 2:
+        return {**base, "available": False, "reason": "At least two observed paired differences are required."}
+    if isinstance(n, bool) or not isinstance(n, int) or n < 2:
+        raise ValueError("n_pairs must be an integer of at least 2")
+    mean = sum(cleaned) / observed_n
+    sd = math.sqrt(sum((value - mean) ** 2 for value in cleaned) / (observed_n - 1))
+    if sd <= 1e-15:
+        return {**base, "available": False, "reason": "Observed paired differences have zero variance."}
+    effect_values = [abs(_finite_float(value)) for value in (effects if effects is not None else [mean])]
+    if not effect_values:
+        raise ValueError("effects must include at least one value")
+    z_alpha = NormalDist().inv_cdf(1.0 - alpha / 2.0)
+    threshold = z_alpha * sd / math.sqrt(n)
+    rng = random.Random(seed)
+    z_ci = NormalDist().inv_cdf(0.975)
+    rows = []
+    for effect in effect_values:
+        hits = sum(1 for _ in range(simulations) if abs(rng.gauss(effect, sd / math.sqrt(n))) > threshold)
+        p = hits / simulations
+        denom = 1.0 + z_ci * z_ci / simulations
+        centre = (p + z_ci * z_ci / (2 * simulations)) / denom
+        half = z_ci / denom * math.sqrt(p * (1 - p) / simulations + z_ci * z_ci / (4 * simulations * simulations))
+        shift = effect / (sd / math.sqrt(n))
+        analytic = 1.0 - NormalDist().cdf(z_alpha - shift) + NormalDist().cdf(-z_alpha - shift)
+        rows.append(
+            {
+                "effect": effect,
+                "power_estimate": p,
+                "monte_carlo_standard_error": math.sqrt(p * (1 - p) / simulations),
+                "power_ci_low": max(0.0, centre - half),
+                "power_ci_high": min(1.0, centre + half),
+                "analytic_power": analytic,
+                "within_tolerance": abs(p - analytic) <= tolerance,
+            }
+        )
+    return {**base, "available": True, "observed_mean_difference": mean, "observed_sd_difference": sd, "effect_rows": rows}
+
+
 def holm_adjust_p_values(p_values: Mapping[str, float | None]) -> dict[str, float | None]:
     """Holm-Bonferroni adjusted p-values for the family of defined tests."""
 

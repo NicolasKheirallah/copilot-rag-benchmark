@@ -27,6 +27,7 @@ from copilot_rag_benchmark.statistics import (
     paired_bootstrap_difference,
     paired_effect_size_cohens_dz,
     paired_power_guidance,
+    paired_power_simulation,
     paired_sign_flip_test,
     summarize_provider,
 )
@@ -292,3 +293,38 @@ def test_paired_power_guidance_formula_and_degenerate_cases() -> None:
         paired_power_guidance([0.1, 0.2], alpha=0.0)
     with pytest.raises(ValueError, match="target_power"):
         paired_power_guidance([0.1, 0.2], target_power=1.0)
+
+
+def test_paired_power_simulation_matches_analytic_and_is_reproducible() -> None:
+    differences = [0.0, 0.1, 0.2, 0.3, 0.4]
+    result = paired_power_simulation(
+        differences, effects=[0.0, 0.2, 0.4], simulations=2000, seed=77, tolerance=0.05
+    )
+    assert result["available"] is True
+    assert result["observed_n"] == 5 and result["n_pairs"] == 5
+    assert [row["effect"] for row in result["effect_rows"]] == [0.0, 0.2, 0.4]
+    assert all(row["within_tolerance"] for row in result["effect_rows"])
+    low = result["effect_rows"][0]
+    high = result["effect_rows"][-1]
+    assert low["power_estimate"] < high["power_estimate"]
+    assert low["power_ci_low"] <= low["power_estimate"] <= low["power_ci_high"]
+    repeated = paired_power_simulation(
+        differences, effects=[0.0, 0.2, 0.4], simulations=2000, seed=77, tolerance=0.05
+    )
+    assert repeated == result
+    larger = paired_power_simulation(differences, n_pairs=20, effects=[0.2], simulations=1000, seed=77)
+    assert larger["effect_rows"][0]["power_estimate"] > result["effect_rows"][1]["power_estimate"]
+
+
+def test_paired_power_simulation_degenerate_and_invalid_inputs() -> None:
+    unavailable = paired_power_simulation([0.1, 0.1])
+    assert unavailable["available"] is False
+    assert paired_power_simulation([0.1])["available"] is False
+    with pytest.raises(ValueError):
+        paired_power_simulation([0.1, 0.2], alpha=1.0)
+    with pytest.raises(ValueError):
+        paired_power_simulation([0.1, 0.2], simulations=1)
+    with pytest.raises(ValueError):
+        paired_power_simulation([0.1, 0.2], n_pairs=1)
+    with pytest.raises(ValueError):
+        paired_power_simulation([0.1, 0.2], effects=[])

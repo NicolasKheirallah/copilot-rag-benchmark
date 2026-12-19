@@ -216,6 +216,7 @@ try {
   assert(scorecard.includes("## Phase 4.125 progress — Run Dashboard threshold-sensitivity auxiliary panel (2026-12-19)"), "scorecard is missing the threshold-sensitivity RunDashboard panel section");
   assert(scorecard.includes("## Phase 4.126 progress — RAG-METRIC-014 verified: threshold sensitivity documented and surfaced across API/reports/UI (2026-12-19)"), "scorecard is missing the RAG-METRIC-014 closure section");
   assert(scorecard.includes("## Phase 4.127 progress — Run Dashboard threshold-sensitivity query loads only when the disclosure is opened (2026-12-19)"), "scorecard is missing the lazy threshold-sensitivity panel section");
+  assert(scorecard.includes("## Phase 4.128 progress — deterministic simulation-based paired power planning helper (2026-12-19)"), "scorecard is missing the paired power simulation helper section");
   assert(scorecard.includes("the dev launcher starts/stops a source-checkout engine"), "scorecard must distinguish the development launcher from packaged desktop distribution");
   assert(!scorecard.includes("no Python sidecar/runtime, signing, installer, updater, or clean-VM run"), "scorecard must not retain the stale Tauri runtime limitation");
   assert(scorecard.includes("## Limited live tenant smoke — 2026-12-19"), "scorecard is missing the limited live-tenant smoke section");
@@ -240,7 +241,7 @@ try {
 
   const evidence = scorecard.split("## Measured verification evidence")[1]?.split("### What the 289 Python tests include")[0] ?? "";
   assert((evidence.match(/^\|.*\|$/gm) ?? []).length >= 8, "measured-evidence table is missing rows");
-  assert(/604 passed/.test(evidence), "scorecard must record the observed Python test count");
+  assert(/606 passed/.test(evidence), "scorecard must record the observed Python test count");
   assert(/106 tests passed|106 passed/.test(evidence), "scorecard must record the observed Vitest count");
   assert(/4 passed/.test(evidence), "scorecard must record the observed Playwright pass count");
   assert(/86%/.test(evidence), "scorecard must record the measured Python coverage");
