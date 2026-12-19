@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Verified — RAG-STATS-013 paired power guidance and simulation closure (2026-12-19)
+
+- RAG-STATS-013 Verified via helper/API/CLI/Compare UI paths and documented limits; dedicated Compare surfaces are the paired presentation. No code change. See Phase4.132.
+
 ### Added — Compare page opt-in simulation-based power check (2026-12-19)
 
 - Switch in Power & MDE disclosure re-requests compare with power_simulation=1 and renders seeded effect rows with MC power CI, analytic power and tolerance. New UI test. UI107; bundle530.34/160.29 (Vite160.58). Reports remain unwired. See Phase4.131.

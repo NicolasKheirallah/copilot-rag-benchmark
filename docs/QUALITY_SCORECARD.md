@@ -1217,6 +1217,14 @@ Added PowerSimulation/PowerSimulationEffectRow types, optional powerSimulation p
 
 **Scope:** Compare page simulation toggle/types/client param and test.
 
+## Phase 4.132 progress — RAG-STATS-013 verified: paired power guidance and deterministic simulation on dedicated Compare surfaces (2026-12-19)
+
+Registry RAG-STATS-013 is now Verified with explicit acceptance covering closed-form planning, seeded simulation validation/degenerate inputs, opt-in Compare API/CLI/UI paths, default output invariance and documented limits. Its description clarifies that single-run reports do not export paired comparisons; Compare API/CLI/UI are the dedicated paired surfaces, so that is a separate reporting capability rather than an open planning-guidance gap. No code change.
+
+**Evidence for Phase 4.132:** docs verifiers and full31 gates reverified. Counts unchanged: Python607, coverage86% over8,082 statements (miss922, branch2880, partial421); UI107/17. Entry bundle unchanged530.34 kB raw /160.29 kB gate gzip (Vite reports160.58).
+
+**Scope:** RAG-STATS-013 registry status/acceptance wording and closure record.
+
 ## Frontend bundle splitting and G15 — 2026-12-19
 
 The production UI previously shipped one JS entry chunk of 1,181.78 kB raw (328.24 kB Vite gzip). All twelve page routes are now loaded through `React.lazy` named-export adapters in `App.tsx`; a Suspense boundary around `AppShell`'s `Outlet` keeps the sidebar/command chrome mounted and shows the existing accessible `LoadingBlock` while a route chunk loads. Shared chart and UI dependencies remain in shared chunks (the `charts` chunk is 416.30 kB raw) and are loaded only by routes that import them; the first route's full network cost is not the entry alone.

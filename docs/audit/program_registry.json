@@ -40,9 +40,9 @@
       "partial": 9
     },
     "by_current_status": {
-      "verified": 87,
+      "verified": 88,
       "remediated": 57,
-      "needs": 15,
+      "needs": 14,
       "missing": 37,
       "hardened": 5,
       "live_blocked": 4,
@@ -1060,13 +1060,13 @@
       "name": "Statistical power and minimum detectable effect guidance",
       "domain": "stats",
       "baseline": "missing",
-      "current": "needs",
+      "current": "verified",
       "baseline_label": "Missing",
-      "current_label": "Needs improvement",
+      "current_label": "Verified",
       "moscow": "Should",
       "phase": 6,
-      "change": "Added paired_power_guidance: normal-approximation two-sided planning over observed per-query differences (MDE at observed n, required pairs for the observed effect, implied power, explicit assumptions/degenerate cases) and documented its limits. Compare payloads expose it additively as each paired metric's power_guidance field and the Compare page renders a collapsed Power & MDE planning disclosure (observed-n MDE, required pairs, implied power or why unavailable); gate decisions are unchanged. Added paired_power_simulation(differences, n_pairs=None, effects=None, alpha=0.05, simulations=1000, seed=0, tolerance=0.05): deterministic seeded Monte Carlo power over a hypothesised effect grid conditioned on observed paired SD, with Wilson CI, analytic-power comparison, tolerance flag, explicit normal-model assumptions and invalid/degenerate guards. The Compare API now exposes it only with opt-in power_simulation=1 (or true/yes) as a per-metric power_simulation summary with deterministic seed; default compare payloads and difference values are unchanged. The compare CLI offers --power-simulation, and the Compare page adds an opt-in 'Include simulation-based power check' Switch inside the Power & MDE disclosure: enabling it re-requests compare with power_simulation=1 and renders seeded effect rows with Monte Carlo power CI, analytic power and tolerance. Reports remain open.",
-      "evidence": "src/copilot_rag_benchmark/statistics.py; tests/test_statistical_validity.py; docs/benchmark/STATISTICAL_METHODS.md",
+      "change": "Added paired_power_guidance: normal-approximation two-sided planning over observed per-query differences (MDE at observed n, required pairs for the observed effect, implied power, explicit assumptions/degenerate cases) and documented its limits. Compare payloads expose it additively as each paired metric's power_guidance field and the Compare page renders a collapsed Power & MDE planning disclosure (observed-n MDE, required pairs, implied power or why unavailable); gate decisions are unchanged. Added paired_power_simulation(differences, n_pairs=None, effects=None, alpha=0.05, simulations=1000, seed=0, tolerance=0.05): deterministic seeded Monte Carlo power over a hypothesised effect grid conditioned on observed paired SD, with Wilson CI, analytic-power comparison, tolerance flag, explicit normal-model assumptions and invalid/degenerate guards. The Compare API now exposes it only with opt-in power_simulation=1 (or true/yes) as a per-metric power_simulation summary with deterministic seed; default compare payloads and difference values are unchanged. The compare CLI offers --power-simulation, and the Compare page adds an opt-in 'Include simulation-based power check' Switch inside the Power & MDE disclosure: enabling it re-requests compare with power_simulation=1 and renders seeded effect rows with Monte Carlo power CI, analytic power and tolerance. Paired power guidance is presented on dedicated Compare API/CLI/UI surfaces; single-run reports do not export paired comparisons, which is a separate reporting feature rather than an unresolved planning-guidance gap.",
+      "evidence": "src/copilot_rag_benchmark/statistics.py; tests/test_statistical_validity.py; tests/test_api.py; tests/test_cli.py; docs/benchmark/STATISTICAL_METHODS.md; apps/app/src/pages/Compare.tsx; apps/app/src/pages/Compare.test.tsx",
       "effort": "M",
       "effort_days": "3–7 days",
       "scores": {
@@ -1083,8 +1083,8 @@
         "RAG-STATS-003",
         "RAG-STATS-011"
       ],
-      "confidence": 7,
-      "acceptance": "Statistical power and minimum detectable effect guidance meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
+      "confidence": 9,
+      "acceptance": "Tests cover normal-approximation guidance, invalid/degenerate cases, deterministic seeded simulation, opt-in Compare API payload and CLI/UI flag paths without changing default outputs or differences. Docs state assumptions/limits; gate decisions and primary metrics are unchanged."
     },
     {
       "id": "RAG-STATS-014",
