@@ -4,6 +4,11 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — complete local implementation integration map against reviewed evaluation tools (2026-12-19)
+
+- Extended docs/research/COMPETITIVE_ANALYSIS.md with an implementation integration map linking every cited competitor/adjacent category (Ragas/DeepEval/TruLens, Phoenix/LangSmith, BEIR/trec_eval, provider signals, Qdrant/FAISS/Chroma, SentenceTransformers, OTel/OpenInference and security/release infrastructure) to current local code, tests and evidence with explicit non-claims; bounded to the already-cited 2026-12-19 spot-check without new external fetch or competitor runs. Registry RAG-ARCH-017 advanced to remediated for local refresh/integration-map scope; full fresh refresh of historical Phase0 docs and external product validation remain outside it.
+- No Python/UI code changes this round; verification remains 766 Python tests, 88.04% exact coverage over 10,316 statements, 118 UI tests, 60 warnings/Ruff clean; weighted self-assessment 8.40/10 vs ≥9.4 target — not met.
+
 ### Added — opt-in static source policy for provider plugins (2026-12-19)
 
 - Added `providers/plugin_policy.py` and registry integration: with `COPILOT_RAG_PLUGIN_CONFINEMENT=1` plugin source is AST checked before import against an allowlist of pure modules/copilot types; non-allowlisted imports, relative imports and common dynamic-escape calls (`__import__`, eval, exec, compile, open, input, breakpoint) fail closed and provenance records confinement when enabled. Tests cover safe/unsafe policies, syntax errors and opt-in env. Explicit limitation: static review is not an OS sandbox/subprocess confinement; RAG-PROVIDER-022 remains partial.

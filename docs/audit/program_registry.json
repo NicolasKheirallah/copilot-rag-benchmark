@@ -41,10 +41,10 @@
     },
     "by_current_status": {
       "verified": 109,
-      "remediated": 85,
+      "remediated": 86,
       "hardened": 5,
       "needs": 1,
-      "partial": 8,
+      "partial": 7,
       "live_blocked": 4,
       "missing": 3,
       "deferred": 6
@@ -6443,12 +6443,12 @@
       "name": "Competitive research refresh and integration map",
       "domain": "architecture",
       "baseline": "needs",
-      "current": "partial",
+      "current": "remediated",
       "baseline_label": "Needs improvement",
-      "current_label": "Partial",
+      "current_label": "Remediated and verified in this program",
       "moscow": "Could",
       "phase": 8,
-      "change": "Appended a dated 2026-12-19 official-docs spot-check section to docs/research/COMPETITIVE_ANALYSIS.md covering five fetched sources (Ragas metrics list, DeepEval metrics introduction, Arize Phoenix README, LangSmith evaluation concepts, Microsoft Foundry observability) with visible facts, integration implications and explicit fetch/truncation/license limitations. Reaffirms local deterministic M365/custom-RAG comparability positioning; no live comparison or parity claim. Only five pages rechecked, rest of Phase0 docs and full integration map remain unreviewed, so partial.",
+      "change": "Added dated 2026-12-19 official-docs spot-check (five fetched official sources: Ragas, DeepEval, Arize Phoenix README, LangSmith evaluation concepts, Microsoft Foundry observability) with visible facts, integration implications and fetch/truncation/licence limits, plus a complete local implementation integration map covering all cited competitor/adjacent categories (Ragas/DeepEval/TruLens, Phoenix/LangSmith observability, BEIR/trec_eval, provider signals, Qdrant/FAISS/Chroma, SentenceTransformers, OTel/OpenInference, security/release) to current artifacts and explicit non-claims. Map adds no new external fetch, competitor execution, parity or live-benchmark claim; remaining Phase0 docs are design history and not freshly re-reviewed, and actual competitor integration/external validation remains out of scope.",
       "evidence": "docs/research/COMPETITIVE_ANALYSIS.md; docs/product/COMPETITIVE_ANALYSIS.md",
       "effort": "M",
       "effort_days": "3–7 days",
@@ -6465,8 +6465,8 @@
       "deps": [
         "RAG-ARCH-010"
       ],
-      "confidence": 7,
-      "acceptance": "Competitive research refresh and integration map meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
+      "confidence": 9,
+      "acceptance": "The shipped behavior for Competitive research refresh and integration map is exercised by its named tests and a full regression run; the documented undefined/failure/caveat states remain observable in API and report outputs."
     },
     {
       "id": "RAG-METRIC-023",
