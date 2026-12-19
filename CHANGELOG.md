@@ -4,6 +4,11 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — OpenSearch/Elasticsearch-compatible REST retrieval adapter (2026-12-19)
+
+- Added `providers/opensearch.py` registered as built-in `opensearch-rest` (custom-rag family): public HTTPS endpoint validation, lowercase index + safe field mapping, bearer env token, `_search` multi_match request, fixture/injected transport, provider-order hits with `_score`, declared limitations (no filters/pagination, no live cluster verified). Fixture tests cover normalization/order/score/cost/diagnostics, missing fixture, malformed response, invalid config, endpoint SSRF rejection and provider definitions; provider-count fixtures updated to 10.
+- Registry RAG-PROVIDER-030 advanced to partial: OpenSearch/Elasticsearch covered; Qdrant, Weaviate, Chroma and pgvector remain absent. Full verification: 768 Python tests passed, 87.75% exact coverage over 10,411 statements (1,033 miss, 3,824 branch, 533 partial), Ruff clean; weighted self-assessment 8.42/10 vs ≥9.4 target — not met.
+
 ### Added — complete local implementation integration map against reviewed evaluation tools (2026-12-19)
 
 - Extended docs/research/COMPETITIVE_ANALYSIS.md with an implementation integration map linking every cited competitor/adjacent category (Ragas/DeepEval/TruLens, Phoenix/LangSmith, BEIR/trec_eval, provider signals, Qdrant/FAISS/Chroma, SentenceTransformers, OTel/OpenInference and security/release infrastructure) to current local code, tests and evidence with explicit non-claims; bounded to the already-cited 2026-12-19 spot-check without new external fetch or competitor runs. Registry RAG-ARCH-017 advanced to remediated for local refresh/integration-map scope; full fresh refresh of historical Phase0 docs and external product validation remain outside it.

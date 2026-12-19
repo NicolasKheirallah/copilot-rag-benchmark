@@ -28,6 +28,7 @@ from .custom_rest import CustomRestProvider, custom_rest_capabilities
 from .graph_search import GRAPH_SEARCH_DOCS_URL, GraphSearchProvider, graph_capabilities
 from .http import HttpTransport
 from .local_rag import LocalRetrievalProvider, local_capabilities
+from .opensearch import OpenSearchProvider, opensearch_capabilities
 from .plugin_policy import audit_plugin_source, plugin_confinement_enabled
 from .resolver import DocumentResolver
 from .workiq import WORKIQ_RETRIEVE_DOCS_URL, WorkIQRetrievalProvider, workiq_capabilities
@@ -42,6 +43,7 @@ BUILTIN_PROVIDER_KEYS = (
     "workiq-retrieval",
     "azure-ai-search",
     "custom-rest",
+    "opensearch-rest",
 )
 
 PLUGIN_MODULES_ENV = "COPILOT_RAG_PROVIDER_PLUGINS"
@@ -379,6 +381,22 @@ _DEFINITIONS: dict[str, dict[str, Any]] = {
         "docs_url": "https://learn.microsoft.com/azure/search/search-query-rest-api",
         "credential_env": "COPILOT_RAG_AZURE_SEARCH_KEY",
     },
+    "opensearch-rest": {
+        "name": "OpenSearch-compatible REST",
+        "short_description": "Minimal OpenSearch/Elasticsearch _search adapter for BM25 multi_match queries with mapped source fields.",
+        "family": "custom-rag",
+        "default_settings": {
+            "endpoint": "", "index": "", "query_fields": ["title", "content"],
+            "id_field": "_id", "title_field": "title", "content_field": "content", "url_field": "url",
+            "auth_env": "COPILOT_RAG_OPENSEARCH_KEY",
+        },
+        "execution_modes": ["live", "fixture"],
+        "requires": "Public HTTPS OpenSearch-compatible endpoint, index name and bearer token in named env variable.",
+        "cost_summary": "Depends on self-managed or managed cluster; unknown and never estimated.",
+        "limits": ["Only _search multi_match; no filter/pagination mapping.", "No live cluster verified; fixture tests only."],
+        "docs_url": "https://opensearch.org/docs/latest/",
+        "credential_env": "COPILOT_RAG_OPENSEARCH_KEY",
+    },
     "custom-rest": {
         "name": "Custom REST (JSON)",
         "short_description": "Declarative HTTPS JSON retrieval adapter with explicit request/response field mapping; no Python plugin required.",
@@ -435,6 +453,8 @@ def _capabilities(key: str, *, provider_id: str, execution_mode: str) -> Provide
         return azure_search_capabilities(provider_id=provider_id, execution_mode=execution_mode)
     if key == "custom-rest":
         return custom_rest_capabilities(provider_id=provider_id, execution_mode=execution_mode)
+    if key == "opensearch-rest":
+        return opensearch_capabilities(provider_id=provider_id, execution_mode=execution_mode)
     raise ConfigError(f"Unknown provider key: {key}")
 
 
@@ -484,7 +504,7 @@ def provider_definitions() -> list[dict[str, Any]]:
         credential_env = definition.get("credential_env")
         family = definition.get(
             "family",
-            "custom-rag" if (is_plugin or local or key in {"azure-ai-search", "custom-rest"}) else "microsoft-365",
+            "custom-rag" if (is_plugin or local or key in {"azure-ai-search", "custom-rest", "opensearch-rest"}) else "microsoft-365",
         )
         item: dict[str, Any] = {
             "key": key,
@@ -636,6 +656,14 @@ def create_provider(
         )
     if key == "custom-rest":
         return CustomRestProvider(
+            config,
+            capabilities,
+            resolver=doc_resolver,
+            transport=transport,
+            fixture_responses=fixture_responses,
+        )
+    if key == "opensearch-rest":
+        return OpenSearchProvider(
             config,
             capabilities,
             resolver=doc_resolver,

@@ -13,7 +13,7 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 | Total registry items | 221 |
 | By MoSCoW | Must: 94, Should: 90, Could: 31, Won't: 6 |
 | By baseline status | Broken: 42, Implemented; live verification blocked: 2, Missing: 56, Needs improvement: 35, Partial: 9, Verified: 77 |
-| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 3, Needs improvement: 1, Partial: 7, Remediated and verified in this program: 86, Verified: 109 |
+| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 2, Needs improvement: 1, Partial: 8, Remediated and verified in this program: 86, Verified: 109 |
 | By domain | Retrieval metrics: 24, Statistical analysis: 16, Generation, grounding and judging: 22, Provider adapters: 32, Datasets and provenance: 20, Benchmark execution: 16, Persistence and reproducibility: 13, Security and privacy: 23, CLI, API and automation: 12, Product experience: 24, Architecture, performance and engineering: 19 |
 
 The seed audit brief requires at least 150 non-fabricated items. This registry contains **221** distinct, evidence-linked entries, plus the separate defect ledger in [REMEDIATION_TRACKER.md](../planning/REMEDIATION_TRACKER.md). Entries are generated from one source to keep status, dependencies, acceptance and scores consistent.
@@ -136,9 +136,9 @@ The seed audit brief requires at least 150 non-fabricated items. This registry c
 | RAG-PROVIDER-020 | Optional sentence-transformers embedding backend | Partial | Partial | Could | 6 | M | 76.0 |
 | RAG-PROVIDER-006 | Copilot equal-score deterministic tie break | Broken | Remediated and verified in this program | Should | 2 | S | 75.5 |
 | RAG-PROVIDER-010 | Graph pagination capability honesty | Needs improvement | Remediated and verified in this program | Should | 4 | S | 75.5 |
+| RAG-PROVIDER-030 | External vector-store adapters (Qdrant, Weaviate, OpenSearch, Elasticsearch, Chroma, pgvector) | Missing | Partial | Could | 8 | XL | 75.0 |
 | RAG-PROVIDER-008 | Copilot live entitlement smoke | Implemented; live verification blocked | Live verification blocked | Must | 4 | M | 74.5 |
 | RAG-PROVIDER-026 | HTTP-date and long Retry-After handling | Needs improvement | Hardened and verified in this program | Should | 5 | M | 74.5 |
-| RAG-PROVIDER-030 | External vector-store adapters (Qdrant, Weaviate, OpenSearch, Elasticsearch, Chroma, pgvector) | Missing | Missing | Could | 8 | XL | 66.0 |
 | RAG-PROVIDER-022 | Provider plugin isolation/sandbox | Missing | Partial | Could | 9 | XL | 60.5 |
 | RAG-PROVIDER-032 | Unsupported application-only Work IQ access | Missing | Won't have for now | Won't | 9 | S | 52.0 |
 | RAG-PROVIDER-031 | Reverse-engineer hidden Copilot reasoning | Missing | Won't have for now | Won't | 9 | S | 45.5 |
@@ -2360,13 +2360,13 @@ Each record includes every evaluation field requested by the program: stable ID,
 ### RAG-PROVIDER-030 — External vector-store adapters (Qdrant, Weaviate, OpenSearch, Elasticsearch, Chroma, pgvector)
 
 - **Product domain:** Provider adapters (`providers`)
-- **Baseline → current status:** Missing → Missing
+- **Baseline → current status:** Missing → Partial
 - **MoSCoW / phase:** Could · Phase 8
-- **Description:** External vector-store adapters (Qdrant, Weaviate, OpenSearch, Elasticsearch, Chroma, pgvector). Deliberately not built as a provider-count exercise; prioritize a small high-quality contract and conformance fixtures before adding backends.
+- **Description:** External vector-store adapters (Qdrant, Weaviate, OpenSearch, Elasticsearch, Chroma, pgvector). Added minimal OpenSearch-compatible REST adapter (providers/opensearch.py) registered as builtin opensearch-rest: public-HTTPS validated endpoint, lowercase index, safe query/source field mapping, bearer-token env auth, _search multi_match request, fixture/injected transport and provider-order _score normalization; fail-closed fixture/malformed/auth contracts, capabilities/family custom-rag, no live cluster verified, no filter/pagination. Fixture tests cover order/score/body mapping, context refusals and definitions; provider-definition/count fixtures updated to 10. Still missing Qdrant, Weaviate, Chroma and pgvector adapters (generic custom-rest/plugin remains extension route), so partial.
 - **User problem:** Heterogeneous retrieval services differ in result units, ranking guarantees, filters, permissions and response metadata.
-- **Current implementation status:** Missing. Deliberately not built as a provider-count exercise; prioritize a small high-quality contract and conformance fixtures before adding backends.
-- **Repository evidence:** `docs/research/RETRIEVAL_PROVIDERS.md; providers/registry.py`
-- **Proposed improvement / technical approach:** Deliberately not built as a provider-count exercise; prioritize a small high-quality contract and conformance fixtures before adding backends. Typed provider contract, declared capabilities, fail-closed normalization, fixture compatibility tests and honest live-verification labels.
+- **Current implementation status:** Partial. Added minimal OpenSearch-compatible REST adapter (providers/opensearch.py) registered as builtin opensearch-rest: public-HTTPS validated endpoint, lowercase index, safe query/source field mapping, bearer-token env auth, _search multi_match request, fixture/injected transport and provider-order _score normalization; fail-closed fixture/malformed/auth contracts, capabilities/family custom-rag, no live cluster verified, no filter/pagination. Fixture tests cover order/score/body mapping, context refusals and definitions; provider-definition/count fixtures updated to 10. Still missing Qdrant, Weaviate, Chroma and pgvector adapters (generic custom-rest/plugin remains extension route), so partial.
+- **Repository evidence:** `src/copilot_rag_benchmark/providers/opensearch.py; src/copilot_rag_benchmark/providers/registry.py; tests/test_opensearch_adapter.py; tests/test_providers.py; tests/test_api.py; tests/test_cli.py; docs/research/RETRIEVAL_PROVIDERS.md`
+- **Proposed improvement / technical approach:** Added minimal OpenSearch-compatible REST adapter (providers/opensearch.py) registered as builtin opensearch-rest: public-HTTPS validated endpoint, lowercase index, safe query/source field mapping, bearer-token env auth, _search multi_match request, fixture/injected transport and provider-order _score normalization; fail-closed fixture/malformed/auth contracts, capabilities/family custom-rag, no live cluster verified, no filter/pagination. Fixture tests cover order/score/body mapping, context refusals and definitions; provider-definition/count fixtures updated to 10. Still missing Qdrant, Weaviate, Chroma and pgvector adapters (generic custom-rest/plugin remains extension route), so partial. Typed provider contract, declared capabilities, fail-closed normalization, fixture compatibility tests and honest live-verification labels.
 - **Mathematical / scientific considerations:** Only rank-bearing policies permit MRR/MAP/nDCG; provider score magnitudes are never compared numerically across providers.
 - **Provider dependencies:** Typed provider contract, declared capabilities, fail-closed normalization, fixture compatibility tests and honest live-verification labels.; provider-specific constraints are tracked in the linked provider capabilities review.
 - **Data requirements:** Sanitized provider fixtures/live responses, document resolver context, delegated identity metadata and API contract snapshots.
@@ -2374,11 +2374,11 @@ Each record includes every evaluation field requested by the program: stable ID,
 - **UI/UX requirements:** Expose execution mode, ranking policy, credential readiness, limits and comparability warnings beside provider selection.
 - **Dependencies:** RAG-PROVIDER-028
 - **Acceptance criteria:** External vector-store adapters (Qdrant, Weaviate, OpenSearch, Elasticsearch, Chroma, pgvector) meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide.
-- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `docs/research/RETRIEVAL_PROVIDERS.md; providers/registry.py`.
+- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `src/copilot_rag_benchmark/providers/opensearch.py; src/copilot_rag_benchmark/providers/registry.py; tests/test_opensearch_adapter.py; tests/test_providers.py; tests/test_api.py; tests/test_cli.py; docs/research/RETRIEVAL_PROVIDERS.md`.
 - **Complexity:** XL (20–60 days planning range).
-- **Value / feasibility / confidence:** scientific=6, user=7, reliability=7, feasibility=7, strategic=6, productivity=7, efficiency=6; implementation confidence 5/10.
-- **Priority rationale:** Weighted priority 66.0/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
-- **Supporting references:** Repository evidence `docs/research/RETRIEVAL_PROVIDERS.md; providers/registry.py`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
+- **Value / feasibility / confidence:** scientific=7, user=8, reliability=8, feasibility=8, strategic=7, productivity=7, efficiency=7; implementation confidence 7/10.
+- **Priority rationale:** Weighted priority 75.0/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
+- **Supporting references:** Repository evidence `src/copilot_rag_benchmark/providers/opensearch.py; src/copilot_rag_benchmark/providers/registry.py; tests/test_opensearch_adapter.py; tests/test_providers.py; tests/test_api.py; tests/test_cli.py; docs/research/RETRIEVAL_PROVIDERS.md`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
 
 ### RAG-DATASET-001 — Canonical dataset storage and manifest schema guard
 
