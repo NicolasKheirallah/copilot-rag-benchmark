@@ -11,6 +11,7 @@ import contextlib
 import hashlib
 import hmac
 import json
+import math
 import mimetypes
 import os
 import secrets
@@ -1155,6 +1156,19 @@ class LocalAPIHandler(BaseHTTPRequestHandler):
         missing = [key for key in required if not query.get(key, [""])[0]]
         if missing:
             raise Abort(400, "MISSING_PARAMETER", "Missing query parameter(s): " + ", ".join(missing))
+        equivalence_margin: float | None = None
+        raw_equivalence_margin = (query.get("equivalence_margin") or [""])[0].strip()
+        if raw_equivalence_margin:
+            try:
+                equivalence_margin = float(raw_equivalence_margin)
+            except ValueError:
+                equivalence_margin = float("nan")
+            if not math.isfinite(equivalence_margin) or equivalence_margin <= 0:
+                raise Abort(
+                    400,
+                    "INVALID_PARAMETER",
+                    "equivalence_margin must be a positive finite number in original metric units.",
+                )
         with RunStore(self.server.workspace) as store:
             comparison = compare_runs(
                 store,
@@ -1165,6 +1179,7 @@ class LocalAPIHandler(BaseHTTPRequestHandler):
                 right_provider_id=query["right_provider"][0],
                 power_simulation=(query.get("power_simulation") or ["0"])[0].strip().lower()
                 in {"1", "true", "yes"},
+                equivalence_margin=equivalence_margin,
             )
         gate_metric = (query.get("gate_metric") or [""])[0].strip()
         max_drop_text = (query.get("max_drop") or [""])[0].strip()

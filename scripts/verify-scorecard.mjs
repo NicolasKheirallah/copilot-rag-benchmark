@@ -247,6 +247,7 @@ try {
   assert(scorecard.includes("## Phase 4.156 progress — RAG-CLI-009 verified via narrowed platform claims (2026-12-19)"), "scorecard is missing the RAG-CLI-009 platform evidence scope section");
   assert(scorecard.includes("## Phase 4.157 progress — RAG-STATS-016 verified: Compare explains effect size, multiplicity-adjusted p-values and uncertainty (2026-12-19)"), "scorecard is missing the Compare effect-size guidance closure section");
   assert(scorecard.includes("## Phase 4.158 progress — standalone paired TOST equivalence helper (2026-12-19)"), "scorecard is missing the paired TOST helper section");
+  assert(scorecard.includes("## Phase 4.159 progress — opt-in Compare API equivalence_margin adds paired TOST results (2026-12-19)"), "scorecard is missing the Compare API TOST section");
   assert(scorecard.includes("the dev launcher starts/stops a source-checkout engine"), "scorecard must distinguish the development launcher from packaged desktop distribution");
   assert(!scorecard.includes("no Python sidecar/runtime, signing, installer, updater, or clean-VM run"), "scorecard must not retain the stale Tauri runtime limitation");
   assert(scorecard.includes("## Limited live tenant smoke — 2026-12-19"), "scorecard is missing the limited live-tenant smoke section");
@@ -271,7 +272,7 @@ try {
 
   const evidence = scorecard.split("## Measured verification evidence")[1]?.split("### What the 289 Python tests include")[0] ?? "";
   assert((evidence.match(/^\|.*\|$/gm) ?? []).length >= 8, "measured-evidence table is missing rows");
-  assert(/616 passed/.test(evidence), "scorecard must record the observed Python test count");
+  assert(/617 passed/.test(evidence), "scorecard must record the observed Python test count");
   assert(/109 tests passed|109 passed/.test(evidence), "scorecard must record the observed Vitest count");
   assert(/4 passed/.test(evidence), "scorecard must record the observed Playwright pass count");
   assert(/86%/.test(evidence), "scorecard must record the measured Python coverage");

@@ -18,6 +18,7 @@ from .statistics import (
     holm_adjust_p_values,
     paired_bootstrap_difference,
     paired_power_simulation,
+    paired_tost_equivalence,
     summarize_provider,
 )
 from .store import RunStore
@@ -747,6 +748,7 @@ def compare_runs(
     right_provider_id: str,
     bootstrap_samples: int | None = None,
     power_simulation: bool = False,
+    equivalence_margin: float | None = None,
 ) -> dict[str, Any]:
     """Paired comparison of two run/provider results on the same frozen dataset."""
 
@@ -996,14 +998,18 @@ def compare_runs(
             samples=samples,
             seed=metric_seed,
         )
+        differences_for_sim = [
+            right_series[query_id] - left_series[query_id]
+            for query_id in paired_query_ids
+            if left_series.get(query_id) is not None and right_series.get(query_id) is not None
+        ]
         if power_simulation:
-            differences_for_sim = [
-                right_series[query_id] - left_series[query_id]
-                for query_id in paired_query_ids
-                if left_series.get(query_id) is not None and right_series.get(query_id) is not None
-            ]
             paired["power_simulation"] = paired_power_simulation(
                 differences_for_sim, seed=metric_seed + 7907
+            )
+        if equivalence_margin is not None:
+            paired["equivalence"] = paired_tost_equivalence(
+                differences_for_sim, margin=equivalence_margin
             )
         paired.update(
             {

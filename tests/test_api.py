@@ -289,6 +289,31 @@ def test_static_serving_is_safe_and_spa_routes_fall_back(api) -> None:
         assert b"Test UI shell" not in body
 
 
+def test_compare_opt_in_equivalence_margin_is_additive_and_validated(api, completed_run: str) -> None:
+    client: APIClient = api["client"]
+    params = urlencode(
+        {
+            "left_run": completed_run,
+            "left_provider": "local-bm25",
+            "right_run": completed_run,
+            "right_provider": "local-hybrid",
+        }
+    )
+    status, baseline, _ = client.json("GET", f"/api/compare?{params}")
+    assert status == 200 and "equivalence" not in baseline["metrics"]["ndcg@5"]
+    status, gated, _ = client.json("GET", f"/api/compare?{params}&equivalence_margin=1")
+    assert status == 200
+    assert gated["metrics"]["ndcg@5"]["difference"] == baseline["metrics"]["ndcg@5"]["difference"]
+    tost = gated["metrics"]["ndcg@5"]["equivalence"]
+    assert tost["available"] is True and tost["margin"] == 1.0
+    assert isinstance(tost["equivalent"], bool) and "ci_low" in tost
+    for bad_margin in ("0", "-0.1", "not-a-number", "nan"):
+        status, payload, _ = client.json(
+            "GET", f"/api/compare?{params}&equivalence_margin={bad_margin}"
+        )
+        assert status == 400 and payload["error"]["code"] == "INVALID_PARAMETER"
+
+
 def test_compare_opt_in_power_simulation_is_additive_and_seeded(api, completed_run: str) -> None:
     client: APIClient = api["client"]
     params = urlencode(
