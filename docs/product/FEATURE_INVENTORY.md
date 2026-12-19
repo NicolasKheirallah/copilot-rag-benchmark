@@ -13,7 +13,7 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 | Total registry items | 221 |
 | By MoSCoW | Must: 94, Should: 90, Could: 31, Won't: 6 |
 | By baseline status | Broken: 42, Implemented; live verification blocked: 2, Missing: 56, Needs improvement: 35, Partial: 9, Verified: 77 |
-| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 23, Needs improvement: 7, Partial: 13, Remediated and verified in this program: 57, Verified: 106 |
+| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 22, Needs improvement: 7, Partial: 13, Remediated and verified in this program: 57, Verified: 107 |
 | By domain | Retrieval metrics: 24, Statistical analysis: 16, Generation, grounding and judging: 22, Provider adapters: 32, Datasets and provenance: 20, Benchmark execution: 16, Persistence and reproducibility: 13, Security and privacy: 23, CLI, API and automation: 12, Product experience: 24, Architecture, performance and engineering: 19 |
 
 The seed audit brief requires at least 150 non-fabricated items. This registry contains **221** distinct, evidence-linked entries, plus the separate defect ledger in [REMEDIATION_TRACKER.md](../planning/REMEDIATION_TRACKER.md). Entries are generated from one source to keep status, dependencies, acceptance and scores consistent.
@@ -250,7 +250,7 @@ The seed audit brief requires at least 150 non-fabricated items. This registry c
 | RAG-CLI-012 | Reusable GitHub Action and scheduled regression workflow | Missing | Missing | Could | 9 | M | 71.0 |
 | RAG-CLI-008 | GitHub Actions workflow definition | Partial | Verified | Should | 9 | S | 66.5 |
 | RAG-CLI-009 | Observed Linux and Windows test evidence | Missing | Verified | Should | 9 | M | 64.0 |
-| RAG-CLI-010 | JUnit and SARIF machine-readable gate output | Missing | Missing | Could | 8 | S | 61.5 |
+| RAG-CLI-010 | JUnit and SARIF machine-readable gate output | Missing | Verified | Could | 8 | S | 61.5 |
 
 ### Product experience (24)
 
@@ -4246,25 +4246,25 @@ Each record includes every evaluation field requested by the program: stable ID,
 ### RAG-CLI-010 — JUnit and SARIF machine-readable gate output
 
 - **Product domain:** CLI, API and automation (`cli`)
-- **Baseline → current status:** Missing → Missing
+- **Baseline → current status:** Missing → Verified
 - **MoSCoW / phase:** Could · Phase 8
-- **Description:** JUnit and SARIF machine-readable gate output. JSON and CSV exist; CI systems consuming JUnit test or SARIF annotation formats need dedicated formatters from the same gate data.
+- **Description:** JUnit and SARIF machine-readable gate output. Added ci_formats.py: render_gate_junit emits a one-test JUnit testsuite with properties and failure/error mapping (no skipped/pass for inconclusive/unavailable) from the exact regression_gate decision; render_gate_sarif emits SARIF2.1.0 rule RAG-REGRESSION-GATE with error/note/warning mapping and decision properties. Compare CLI adds opt-in --junit-output and --sarif-output paths without changing JSON/human output or exit codes; tests cover all decision mappings, escaping, CLI writes and note/failure semantics. REGRESSION_GATING documents formats.
 - **User problem:** Headless users and CI need the same engine semantics, machine-readable errors and fail-closed gates as the desktop workflow.
-- **Current implementation status:** Missing. JSON and CSV exist; CI systems consuming JUnit test or SARIF annotation formats need dedicated formatters from the same gate data.
-- **Repository evidence:** `src/copilot_rag_benchmark/reporting.py`
-- **Proposed improvement / technical approach:** JSON and CSV exist; CI systems consuming JUnit test or SARIF annotation formats need dedicated formatters from the same gate data. Thin Typer and loopback API adapters over shared engine functions, structured outputs and explicit exit codes.
+- **Current implementation status:** Verified. Added ci_formats.py: render_gate_junit emits a one-test JUnit testsuite with properties and failure/error mapping (no skipped/pass for inconclusive/unavailable) from the exact regression_gate decision; render_gate_sarif emits SARIF2.1.0 rule RAG-REGRESSION-GATE with error/note/warning mapping and decision properties. Compare CLI adds opt-in --junit-output and --sarif-output paths without changing JSON/human output or exit codes; tests cover all decision mappings, escaping, CLI writes and note/failure semantics. REGRESSION_GATING documents formats.
+- **Repository evidence:** `src/copilot_rag_benchmark/ci_formats.py; src/copilot_rag_benchmark/cli.py; tests/test_ci_formats.py; tests/test_cli.py; docs/REGRESSION_GATING.md`
+- **Proposed improvement / technical approach:** Added ci_formats.py: render_gate_junit emits a one-test JUnit testsuite with properties and failure/error mapping (no skipped/pass for inconclusive/unavailable) from the exact regression_gate decision; render_gate_sarif emits SARIF2.1.0 rule RAG-REGRESSION-GATE with error/note/warning mapping and decision properties. Compare CLI adds opt-in --junit-output and --sarif-output paths without changing JSON/human output or exit codes; tests cover all decision mappings, escaping, CLI writes and note/failure semantics. REGRESSION_GATING documents formats. Thin Typer and loopback API adapters over shared engine functions, structured outputs and explicit exit codes.
 - **Mathematical / scientific considerations:** CI gates reuse the same paired regression decision; no separate metric implementation exists in CLI, API or browser.
 - **Provider dependencies:** Thin Typer and loopback API adapters over shared engine functions, structured outputs and explicit exit codes.; provider-specific constraints are tracked in the linked provider capabilities review.
 - **Data requirements:** Command/config input, JSON responses, report artifacts, exit status and gate decisions.
 - **Security implications:** Local-first by default; no secret values enter reports. Outbound model calls require workspace opt-in for non-loopback endpoints, per-request consent and content-protection screening. Imported content and provider responses are untrusted.
 - **UI/UX requirements:** Keep CLI help, API errors and browser gate labels consistent with the engine decisions.
 - **Dependencies:** RAG-CLI-005
-- **Acceptance criteria:** JUnit and SARIF machine-readable gate output meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide.
-- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `src/copilot_rag_benchmark/reporting.py`.
+- **Acceptance criteria:** JUnit XML and SARIF2.1.0 formatters derive solely from regression_gate; tests cover pass/regression/inconclusive mapping, XML escaping and gate properties. Compare CLI writes optional outputs and preserves existing JSON/human output and exit codes; docs explain mapping limits.
+- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `src/copilot_rag_benchmark/ci_formats.py; src/copilot_rag_benchmark/cli.py; tests/test_ci_formats.py; tests/test_cli.py; docs/REGRESSION_GATING.md`.
 - **Complexity:** S (0.5–2 days planning range).
-- **Value / feasibility / confidence:** scientific=4, user=6, reliability=6, feasibility=10, strategic=4, productivity=7, efficiency=9; implementation confidence 5/10.
+- **Value / feasibility / confidence:** scientific=4, user=6, reliability=6, feasibility=10, strategic=4, productivity=7, efficiency=9; implementation confidence 9/10.
 - **Priority rationale:** Weighted priority 61.5/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
-- **Supporting references:** Repository evidence `src/copilot_rag_benchmark/reporting.py`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
+- **Supporting references:** Repository evidence `src/copilot_rag_benchmark/ci_formats.py; src/copilot_rag_benchmark/cli.py; tests/test_ci_formats.py; tests/test_cli.py; docs/REGRESSION_GATING.md`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
 
 ### RAG-CLI-011 — Idempotent API run creation and retry
 

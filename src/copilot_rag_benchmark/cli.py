@@ -25,6 +25,7 @@ from . import __version__
 from .analysis import build_run_detail, compare_runs, get_run_context, regression_gate
 from .answer_evaluation import evaluate_answers_for_run, load_answer_artifact_document
 from .auth import login_with_pkce, save_tokens_to_keyring, scopes_for
+from .ci_formats import gate_sarif_text, render_gate_junit
 from .config import default_workspace, load_toml
 from .datasets import (
     DatasetStore,
@@ -64,6 +65,7 @@ from .runner import (
     preflight_config,
 )
 from .store import RunStore
+from .util import atomic_write_text
 from .workspace import Workspace, bootstrap_workspace
 
 EXIT_OK = 0
@@ -982,6 +984,12 @@ def compare_command(
         "--cluster-by",
         help="Opt-in cluster bootstrap label source; currently only 'category' (dataset query category).",
     ),
+    junit_output: Path | None = typer.Option(
+        None, "--junit-output", help="Write the one-case regression gate as JUnit XML for CI consumers."
+    ),
+    sarif_output: Path | None = typer.Option(
+        None, "--sarif-output", help="Write the regression gate as SARIF 2.1.0 JSON for CI code scanning."
+    ),
     json_output: bool = typer.Option(False, "--json", is_flag=True, help="Emit machine-readable JSON."),
 ) -> None:
     """Paired provider comparison on the same frozen dataset; exits 5 on gated regression."""
@@ -1012,6 +1020,10 @@ def compare_command(
             (fail_on_regression and regression["regressed"])
             or (require_gate_evidence and regression["decision"] != "no_regression_detected")
         )
+        if junit_output is not None:
+            atomic_write_text(junit_output, render_gate_junit(regression))
+        if sarif_output is not None:
+            atomic_write_text(sarif_output, gate_sarif_text(regression))
         if json_output:
             if metric:
                 wanted = set(metric)

@@ -65,3 +65,12 @@ Store a baseline run id and its workspace artifact from a trusted commit; run th
 ```
 
 The exit status fails the job on a detected regression or any non-conclusive gate. Upload `gate.json` as a build artifact for audit. Do not choose `--gate-metric` or `--max-drop` after seeing candidate results, and do not compare runs from different dataset snapshots, different K, or fixture/live modes as equivalent. A synthetic local run is a CI mechanism test, not evidence of a provider's production quality. See [EVALUATION_METHODOLOGY.md](../EVALUATION_METHODOLOGY.md), [API_CAPABILITIES.md](../API_CAPABILITIES.md), and [QUALITY_SCORECARD.md](QUALITY_SCORECARD.md) for the wider evidence rules.
+
+## Machine-readable CI formats
+
+The compare command can additionally write the regression-gate decision for CI consumers without changing JSON/human output or exit semantics:
+
+- `--junit-output PATH` writes a one-test JUnit `<testsuite>`: `no_regression_detected` is a passing testcase, `regression_detected` is a `<failure>`, and inconclusive/insufficient/not-evaluated decisions are `<error>` (never a skipped or passing test). The gate fields are also exposed as JUnit properties.
+- `--sarif-output PATH` writes SARIF 2.1.0 with rule `RAG-REGRESSION-GATE`: `regression_detected` maps to level `error`, `no_regression_detected` to `note`, and inconclusive/insufficient/not-evaluated to `warning` with gate properties in the result. Severity annotations do not replace the CLI exit status; use `--require-gate-evidence` when CI must fail on any non-conclusive gate.
+
+Both files are derived from the same `analysis.regression_gate` decision object as `--json`; no rule is recomputed. Paths are created atomically-ish by the CLI writer and are suitable as CI artifacts. Escaping is handled by the XML/JSON serializers.

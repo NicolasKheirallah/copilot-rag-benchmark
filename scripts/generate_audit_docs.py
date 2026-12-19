@@ -749,9 +749,9 @@ A("cli", "GitHub Actions workflow definition", "partial", "verified", "Should", 
 A("cli", "Observed Linux and Windows test evidence", "missing", "verified", "Should", 9,
   "Narrowed release claims: README states local evidence is macOS arm64 only and Windows/Linux runtime support is provisional until actual CI artifacts are recorded; DEVELOPMENT.md also says Windows is a CI target not an observed command environment, and roadmap lists hosted evidence as pending. CI workflow definitions/static validation do not claim successful hosted execution, so this evidence-scope item is closed under the narrowed-claims alternative.",
   "README.md; docs/DEVELOPMENT.md; .github/workflows/ci.yml", "M", (5, 5, 8, 9, 6, 6, 8), deps=("RAG-CLI-008",), acceptance="README Platform evidence scope says local evidence is macOS arm64 only, Windows/Linux are provisional until actual CI artifacts are recorded and not claimed as verified; DEVELOPMENT.md states its commands were not observed on Windows; hosted CI remains explicitly unobserved.")
-A("cli", "JUnit and SARIF machine-readable gate output", "missing", "missing", "Could", 8,
-  "JSON and CSV exist; CI systems consuming JUnit test or SARIF annotation formats need dedicated formatters from the same gate data.",
-  "src/copilot_rag_benchmark/reporting.py", "S", (4, 6, 6, 10, 4, 7, 9), deps=("RAG-CLI-005",))
+A("cli", "JUnit and SARIF machine-readable gate output", "missing", "verified", "Could", 8,
+  "Added ci_formats.py: render_gate_junit emits a one-test JUnit testsuite with properties and failure/error mapping (no skipped/pass for inconclusive/unavailable) from the exact regression_gate decision; render_gate_sarif emits SARIF2.1.0 rule RAG-REGRESSION-GATE with error/note/warning mapping and decision properties. Compare CLI adds opt-in --junit-output and --sarif-output paths without changing JSON/human output or exit codes; tests cover all decision mappings, escaping, CLI writes and note/failure semantics. REGRESSION_GATING documents formats.",
+  "src/copilot_rag_benchmark/ci_formats.py; src/copilot_rag_benchmark/cli.py; tests/test_ci_formats.py; tests/test_cli.py; docs/REGRESSION_GATING.md", "S", (4, 6, 6, 10, 4, 7, 9), deps=("RAG-CLI-005",), acceptance="JUnit XML and SARIF2.1.0 formatters derive solely from regression_gate; tests cover pass/regression/inconclusive mapping, XML escaping and gate properties. Compare CLI writes optional outputs and preserves existing JSON/human output and exit codes; docs explain mapping limits.")
 A("cli", "Idempotent API run creation and retry", "missing", "verified", "Should", 8,
   "The first-party API client now automatically sends an Idempotency-Key on startBenchmark and retryFailed, keyed by endpoint + serialized payload. It reuses the key after network failures and IDEMPOTENCY_IN_PROGRESS, clears it after success (so deliberate resubmission gets a fresh key) and after deterministic 4xx errors. The durable atomic server registry handles replay/conflict; replay is a transparent response replay without a dedicated UI toast.",
   "apps/app/src/api/client.ts; apps/app/src/api/client.test.ts; src/copilot_rag_benchmark/api.py", "M", (6, 7, 8, 10, 6, 7, 9), deps=("RAG-CLI-007",))
@@ -2415,7 +2415,7 @@ write(
 | Phase | Scope | Key deliverables | Acceptance / evidence | Status |
 |---|---|---|---|---|
 | 0 | Baseline & audit | Commit, environment/source manifest, test/coverage/E2E/perf baseline, defect catalog | Reproducible commit; artifacts saved; baseline numbers recorded | Complete |
-| 1 | Metrics & statistics | Metric v2.0, ITT/eligibility, three-outcome gate, sign-flip/d_z/Holm, tests/docs | 651 Python tests incl. worked hardening/statistical tests and 250 randomized metric-oracle cases; formulas documented | Complete for found defects; external library differential/power open |
+| 1 | Metrics & statistics | Metric v2.0, ITT/eligibility, three-outcome gate, sign-flip/d_z/Holm, tests/docs | 653 Python tests incl. worked hardening/statistical tests and 250 randomized metric-oracle cases; formulas documented | Complete for found defects; external library differential/power open |
 | 2 | Runner/store reliability | Lease/heartbeat, atomic finalization, orphan cancel, checkpoint error recovery, v2 schema migration | Race/fault-injection tests pass; migration tests pass | Complete for tested paths |
 | 3 | Provenance/data integrity | Manifest digest freeze, sidecars, empty ACL, typed errors, concurrent saves | Roundtrip/concurrency/rewrite rejection tests pass | Complete for offline interchange; representative data open |
 | 4 | Privacy/provider safety | Content-protection gate, workspace upload opt-in, loopback key omission, recursive/free-form redaction, provider-bound credentials, path containment | Security/policy tests; content withheld before model call; redaction and credential tests | Largely complete; total transport cancellation and Work IQ schema/probing gaps open |
@@ -2471,7 +2471,7 @@ score_dims = [
     ("Runner reliability and lifecycle", 8.3, 0.10, "Leases, atomic finalization, orphan recovery, checkpoint error handling tested; in-flight HTTP cancellation and load soak missing."),
     ("Provider correctness and honesty", 6.9, 0.10, "Fixture contracts/ranking/filter/content protection hardened; Graph pagination now declared unsupported; provider-bound credential env and HTTP-date Retry-After. Live Microsoft evidence limited, Copilot 403, Work IQ schema drift/cursor pagination unimplemented."),
     ("Security and privacy posture", 7.9, 0.10, "Loopback auth, upload gate, consent, contentProtection, recursive/free-form redaction (schemes/camelCase/quoted), provider-bound credentials, URL/CSV hardening; no fresh advisory scan/SBOM, encryption, or plugin sandbox."),
-    ("Test and verification quality", 8.4, 0.10, "651 Python tests including 250 randomized oracle cases, 113 UI tests across 17 files, 4 E2E flows, coverage 87% over 8,330 statements, ruff/typecheck/build; matrix breadth, mutation/fuzz and mobile axe missing."),
+    ("Test and verification quality", 8.4, 0.10, "653 Python tests including 250 randomized oracle cases, 113 UI tests across 17 files, 4 E2E flows, coverage 87% over 8,377 statements, ruff/typecheck/build; matrix breadth, mutation/fuzz and mobile axe missing."),
     ("UX and accessibility", 7.5, 0.08, "Trust-critical labeling/denominators/withholding/nav fixes and Lab stale-file-read race guard; long model-job progress/cancel, stale-refetch consistency closed with invalidate/reject tests and fail-closed WorkspaceGate exception; full WCAG audit open."),
     ("Performance and scalability", 6.9, 0.06, "Small deterministic probe shows no material regression; large corpus/concurrency/DB/API/frontend load unmeasured."),
     ("Architecture and maintainability", 8.0, 0.04, "Clear shared engine; unused reset helper removed; persisted RunConfig.metrics compatibility question, transport design and plugin trust boundary remain; Tauri scaffold unverified."),
@@ -2500,8 +2500,8 @@ Measurements on this working tree (macOS arm64, local machine) unless marked bas
 
 | Check | Result | Evidence / boundary |
 |---|---|---|
-| Python test suite | **651 passed** (baseline 289), 42 warnings from Typer deprecations, ~19.2 s with coverage | `uv run pytest`; includes statistical validity, content policy, hardening regressions and 250 randomized independent metric-oracle cases |
-| Python coverage | **87%** statements (`8330 stmts, 876 miss, 2998 branch, 418 partial`), baseline 83% | `uv run pytest --cov=copilot_rag_benchmark --cov-report=term-missing:skip-covered`; not all modules/branches exercised |
+| Python test suite | **653 passed** (baseline 289), 42 warnings from Typer deprecations, ~19.2 s with coverage | `uv run pytest`; includes statistical validity, content policy, hardening regressions and 250 randomized independent metric-oracle cases |
+| Python coverage | **87%** statements (`8377 stmts, 876 miss, 3012 branch, 418 partial`), baseline 83% | `uv run pytest --cov=copilot_rag_benchmark --cov-report=term-missing:skip-covered`; not all modules/branches exercised |
 | Python lint | **passed** | `uv run ruff check src tests --no-cache` |
 | UI component tests | **17 files / 113 tests passed** (baseline 16 files / 81) | `pnpm --dir apps/app test` |
 | UI typecheck | **passed** | `pnpm --dir apps/app typecheck` (`tsc --noEmit`) |

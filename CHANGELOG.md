@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — JUnit XML and SARIF 2.1 regression-gate outputs (2026-12-19)
+
+- ci_formats from same gate decision; CLI --junit-output/--sarif-output; mappings/tests/docs. RAG-CLI-010 Verified. Python653. See Phase4.184.
+
 ### Docs — RAG-STORE-009 corrected to Partial after integrity audit and runbook (2026-12-19)
 
 - Read-only integrity command/tests and stopped-workspace rollback runbook exist; built-in atomic snapshot/restore still open. missing→partial. See Phase4.183.

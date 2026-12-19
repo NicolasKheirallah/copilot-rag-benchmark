@@ -308,6 +308,25 @@ def test_full_run_show_compare_report_and_control_commands(tmp_path: Path) -> No
     assert strict_missing["ok"] is False
     assert strict_missing["regression_gate"]["decision"] == "not_evaluated"
 
+    from xml.etree import ElementTree as ET
+
+    junit_path = tmp_path / "gate-junit.xml"
+    sarif_path = tmp_path / "gate.sarif.json"
+    formatted = invoke_json(
+        "-w", str(ws), "compare", run_id, "local-bm25", run_id, "local-bm25",
+        "--gate-metric", "ndcg@5", "--require-gate-evidence",
+        "--junit-output", str(junit_path), "--sarif-output", str(sarif_path), "--json",
+    )
+    assert formatted["regression_gate"]["decision"] == "no_regression_detected"
+    junit_root = ET.parse(junit_path).getroot()
+    assert junit_root.attrib["tests"] == "1" and junit_root.attrib["failures"] == "0"
+    assert junit_root.find("testcase").attrib["name"] == "ndcg@5 regression gate"
+    sarif = json.loads(sarif_path.read_text(encoding="utf-8"))
+    assert sarif["version"] == "2.1.0"
+    sarif_result = sarif["runs"][0]["results"][0]
+    assert sarif_result["ruleId"] == "RAG-REGRESSION-GATE" and sarif_result["level"] == "note"
+    assert sarif_result["properties"]["decision"] == "no_regression_detected"
+
     report_dir = tmp_path / "cli-reports"
     report_dir.mkdir()
     answer_result, judge_result = _report_evaluation_results()
