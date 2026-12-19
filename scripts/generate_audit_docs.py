@@ -254,7 +254,7 @@ A("metrics", "Intent-to-treat failure-penalized metric series", "broken", "remed
   "Failed eligible calls score 0.0 for higher-is-better metrics and 1.0 for lower-is-better rates; structurally undefined completed metrics stay missing.",
   "src/copilot_rag_benchmark/statistics.py; tests/test_statistical_validity.py; RAG-DEF-002/006", "M", (10, 8, 10, 9, 8, 7, 9), deps=("RAG-METRIC-001",))
 A("metrics", "Explicit undefined-versus-zero representation", "needs", "needs", "Must", 3,
-  "Null metrics, zero values, missing counts and valid n are preserved through API, UI and reports; further work is consistency auditing as new metrics are added.",
+  "Null metrics, zero values, missing counts and valid n are preserved through API, UI and reports. Fixed ProviderLatencyChart, which coerced missing p50/p95 latencies to 0 when another provider had latency, drawing missing data as a zero-ms bar; buildLatencyChartData now retains null and a regression asserts null stays null while defined zero stays zero. Further consistency auditing remains as new metrics are added.",
   "src/copilot_rag_benchmark/metrics.py; apps/app/src/pages/RunDashboard.tsx; tests/test_metrics.py", "M", (9, 9, 9, 9, 7, 7, 8), deps=("RAG-METRIC-011",))
 A("metrics", "Rank-sensitive metrics withheld for unranked responses", "broken", "remediated", "Must", 1,
   "MRR, MAP and nDCG become null when the response ranking_policy is unranked; set metrics stay defined.",
@@ -2459,7 +2459,7 @@ score_dims = [
     ("Runner reliability and lifecycle", 8.3, 0.10, "Leases, atomic finalization, orphan recovery, checkpoint error handling tested; in-flight HTTP cancellation and load soak missing."),
     ("Provider correctness and honesty", 6.9, 0.10, "Fixture contracts/ranking/filter/content protection hardened; Graph pagination now declared unsupported; provider-bound credential env and HTTP-date Retry-After. Live Microsoft evidence limited, Copilot 403, Work IQ schema drift/cursor pagination unimplemented."),
     ("Security and privacy posture", 7.9, 0.10, "Loopback auth, upload gate, consent, contentProtection, recursive/free-form redaction (schemes/camelCase/quoted), provider-bound credentials, URL/CSV hardening; no fresh advisory scan/SBOM, encryption, or plugin sandbox."),
-    ("Test and verification quality", 8.4, 0.10, "599 Python tests including 250 randomized oracle cases, 86 UI tests across 17 files, 4 E2E flows, coverage 86% over 7,871 statements, ruff/typecheck/build; matrix breadth, mutation/fuzz and mobile axe missing."),
+    ("Test and verification quality", 8.4, 0.10, "599 Python tests including 250 randomized oracle cases, 87 UI tests across 17 files, 4 E2E flows, coverage 86% over 7,871 statements, ruff/typecheck/build; matrix breadth, mutation/fuzz and mobile axe missing."),
     ("UX and accessibility", 7.5, 0.08, "Trust-critical labeling/denominators/withholding/nav fixes and Lab stale-file-read race guard; long model-job progress/cancel, stale-refetch consistency and full WCAG audit open."),
     ("Performance and scalability", 6.9, 0.06, "Small deterministic probe shows no material regression; large corpus/concurrency/DB/API/frontend load unmeasured."),
     ("Architecture and maintainability", 8.0, 0.04, "Clear shared engine; unused reset helper removed; persisted RunConfig.metrics compatibility question, transport design and plugin trust boundary remain; Tauri scaffold unverified."),
@@ -2491,7 +2491,7 @@ Measurements on this working tree (macOS arm64, local machine) unless marked bas
 | Python test suite | **599 passed** (baseline 289), 42 warnings from Typer deprecations, ~19.2 s with coverage | `uv run pytest`; includes statistical validity, content policy, hardening regressions and 250 randomized independent metric-oracle cases |
 | Python coverage | **86%** statements (`7871 stmts, 907 miss, 2778 branch, 409 partial`), baseline 83% | `uv run pytest --cov=copilot_rag_benchmark --cov-report=term-missing:skip-covered`; not all modules/branches exercised |
 | Python lint | **passed** | `uv run ruff check src tests --no-cache` |
-| UI component tests | **17 files / 86 tests passed** (baseline 16 files / 81) | `pnpm --dir apps/app test` |
+| UI component tests | **17 files / 87 tests passed** (baseline 16 files / 81) | `pnpm --dir apps/app test` |
 | UI typecheck | **passed** | `pnpm --dir apps/app typecheck` (`tsc --noEmit`) |
 | UI production build | **passed** | `pnpm --dir apps/app build`; production Vite bundle (baseline 20 chunks) |
 | Browser E2E + axe smoke | **4/4 passed** | `node scripts/verify-e2e.mjs`; updated 12 comparability checks; axe only desktop 1440×1000 |

@@ -20,7 +20,7 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 
 | ID | Gap | MoSCoW | Why it blocks the score target |
 |---|---|---|---|
-| RAG-METRIC-012 | Explicit undefined-versus-zero representation | Must | Null metrics, zero values, missing counts and valid n are preserved through API, UI and reports; further work is consistency auditing as new metrics are added. |
+| RAG-METRIC-012 | Explicit undefined-versus-zero representation | Must | Null metrics, zero values, missing counts and valid n are preserved through API, UI and reports. Fixed ProviderLatencyChart, which coerced missing p50/p95 latencies to 0 when another provider had latency, drawing missing data as a zero-ms bar; buildLatencyChartData now retains null and a regression asserts null stays null while defined zero stays zero. Further consistency auditing remains as new metrics are added. |
 | RAG-EVAL-010 | Human calibration packet workflow | Must | Calibration packet/scoring computes agreement, Spearman/Kendall and kappa when ratings exist, but no representative human calibration study has been executed. |
 | RAG-PROVIDER-002 | Capability declarations and honest discovery | Must | Capabilities are explicit, but static policy/limit fields can diverge from per-response behavior; observed-policy checks were added for runs yet provider metadata should be generated from tested contracts. |
 | RAG-PROVIDER-003 | Microsoft live-verification evidence boundary | Must | Live smoke is limited to delegated sign-in and Graph hits; Copilot returns HTTP 403 licence denial and Work IQ is not enabled. No broad live claims are allowed. |

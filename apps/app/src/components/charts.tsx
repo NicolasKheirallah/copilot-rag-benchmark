@@ -165,13 +165,21 @@ export function ProviderMetricChart({
   );
 }
 
+export function buildLatencyChartData(
+  data: Array<{ name: string; p50_ms: number | null; p95_ms: number | null }>,
+): Array<{ name: string; p50_ms: number | null; p95_ms: number | null }> {
+  // Keep missing percentiles null: coercing them to 0 would draw a zero-ms bar
+  // and misrepresent "not observed" as the fastest possible latency.
+  return data.map((item) => ({ name: item.name, p50_ms: item.p50_ms, p95_ms: item.p95_ms }));
+}
+
 export function ProviderLatencyChart({
   data,
 }: {
   data: Array<{ name: string; p50_ms: number | null; p95_ms: number | null }>;
 }) {
   const hasValues = data.some((item) => item.p50_ms !== null || item.p95_ms !== null);
-  const chartData = data.map((item) => ({ ...item, p50_ms: item.p50_ms ?? 0, p95_ms: item.p95_ms ?? 0 }));
+  const chartData = buildLatencyChartData(data);
   return (
     <figure className="chart-frame">
       <figcaption>

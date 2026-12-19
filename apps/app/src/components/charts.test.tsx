@@ -1,6 +1,7 @@
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import {
+  buildLatencyChartData,
   buildTrendChart,
   MetricTrendChart,
   PerformanceTrendChart,
@@ -178,5 +179,18 @@ describe("trend chart series identity", () => {
     expect(container.textContent).toContain("Observed-window throughput; not an intrinsic provider limit.");
     expect(container.textContent).toContain("0.25 calls/s");
     expect(container.textContent).not.toContain("p95 client call latency");
+  });
+});
+
+
+describe("ProviderLatencyChart data", () => {
+  it("retains null latency percentiles instead of drawing them as zero-ms bars", () => {
+    const data = [
+      { name: "BM25 baseline", p50_ms: null, p95_ms: null },
+      { name: "Hybrid RRF baseline", p50_ms: 0, p95_ms: 8.5 },
+    ];
+    const chartData = buildLatencyChartData(data);
+    expect(chartData[0]).toEqual({ name: "BM25 baseline", p50_ms: null, p95_ms: null });
+    expect(chartData[1]).toEqual({ name: "Hybrid RRF baseline", p50_ms: 0, p95_ms: 8.5 });
   });
 });

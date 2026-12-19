@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Fixed — missing latency no longer drawn as zero-ms bar (2026-12-19)
+
+- ProviderLatencyChart's chart rows now preserve null p50/p95 via buildLatencyChartData instead of coercing them to 0; regression covers null stays null and defined 0 stays 0. UI87 across17 files; no Python count change. See Phase4.96.
+
 ### Added — maximum-K and 1,001-result truncation boundary regression (2026-12-19)
 
 - tests/test_metrics.py checks K=1000 with two returned hits and a provider response with 1,001 hits truncated before metrics/diagnostics; relevant doc beyond cap cannot score. RAG-METRIC-022 Verified. Python599; UI86;31 gates. See Phase4.95.
