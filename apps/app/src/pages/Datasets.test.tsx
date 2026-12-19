@@ -441,6 +441,7 @@ describe("Datasets retained data", () => {
       </QueryClientProvider>,
     );
     expect(await screen.findByRole("button", { name: "Download dataset JSON" })).toBeInTheDocument();
+    expect(screen.getByText(/datasheet not supplied/)).toBeInTheDocument();
     await waitFor(() => expect(api.dataset).toHaveBeenCalledTimes(1));
     await act(async () => {
       await queryClient.invalidateQueries({
@@ -506,5 +507,24 @@ describe("DatasetDetailPage archived revision history", () => {
     clickSpy.mockRestore();
     createObjectURL.mockRestore();
     revokeObjectURL.mockRestore();
+  });
+});
+
+
+describe("DatasetDetailPage datasheet status", () => {
+  it("labels a present structured datasheet", async () => {
+    const detail = datasetDetailForTest();
+    detail.stats.datasheet_present = true;
+    vi.mocked(api.dataset).mockResolvedValue(detail);
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MemoryRouter initialEntries={["/datasets/synthetic-enterprise?version=1.0.0"]}>
+          <Routes>
+            <Route path="/datasets/:datasetId" element={<DatasetDetailPage />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText(/datasheet present/)).toBeInTheDocument();
   });
 });

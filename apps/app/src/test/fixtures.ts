@@ -128,6 +128,7 @@ export function makeDatasetSummary(
       has_acl: false,
       has_filters: 0,
       corpus_words: 20,
+      datasheet_present: false,
     },
   };
 }

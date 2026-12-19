@@ -337,3 +337,6 @@ def test_synthetic_dataset_manifest_includes_structured_datasheet() -> None:
     assert "no external or user data collected" in datasheet.collection
     assert "human annotation" in datasheet.annotation_protocol
     assert datasheet.limitations and "Synthetic benchmark" in datasheet.limitations[0]
+    assert dataset_stats(generate_synthetic_dataset(seed=20260717))["datasheet_present"] is True
+    legacy = DatasetManifest(id="legacy", version="1.0.0", name="Legacy")
+    assert dataset_stats(DatasetBundle(manifest=legacy, documents=[], queries=[], judgments=[]))["datasheet_present"] is False

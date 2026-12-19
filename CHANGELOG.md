@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — dataset stats and Dataset Explorer expose structured datasheet presence (2026-12-19)
+
+- datasheet_present stat; subtitle datasheet present/not supplied; Python/UI tests. RAG-DATASET-019 Partial. Python614; UI109. See Phase4.149.
+
 ### Added — synthetic datasets auto-populate structured datasheet metadata (2026-12-19)
 
 - metadata.datasheet now truthful template/no-real-data/annotation/limitations/licence for generated datasets; test. Imported datasets still optional; RAG-DATASET-019 Partial. Python614; coverage8158. See Phase4.148.

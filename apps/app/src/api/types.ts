@@ -51,6 +51,7 @@ export interface DatasetStats {
   has_acl: boolean;
   has_filters: number;
   corpus_words: number;
+  datasheet_present: boolean;
 }
 
 export interface DatasetSummary {

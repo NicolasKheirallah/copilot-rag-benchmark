@@ -888,6 +888,7 @@ def dataset_stats(bundle: DatasetBundle) -> dict[str, Any]:
         "has_acl": any(doc.allowed_principals is not None for doc in bundle.documents),
         "has_filters": sum(1 for query in bundle.queries if query.filters),
         "corpus_words": sum(len(doc.text.split()) for doc in bundle.documents),
+        "datasheet_present": bundle.manifest.datasheet is not None,
     }
 
 

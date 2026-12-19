@@ -756,7 +756,7 @@ export function DatasetDetailPage() {
               {manifest.id}@{manifest.version}
             </code>{" "}
             · content <code>{manifest.content_sha256?.slice(0, 16) ?? "unverified"}…</code> · license{" "}
-            {manifest.license || "unspecified"}
+            {manifest.license || "unspecified"} · datasheet {stats.datasheet_present ? "present" : "not supplied"}
           </>
         }
         actions={
