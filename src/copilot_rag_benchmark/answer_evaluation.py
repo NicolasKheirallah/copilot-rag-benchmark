@@ -98,7 +98,7 @@ ANSWER_METRIC_DEFINITIONS: dict[str, dict[str, Any]] = {
     "reference_token_f1": {
         "label": "Reference token F1",
         "definition": (
-            "SQuAD-style multiset token F1 between the normalized answer and the dataset's expected_answer. "
+            "Multiset token F1 between the normalized answer tokens and the dataset's expected_answer tokens. "
             "Undefined when the query has no expected_answer. An abstained answer scores 0 when a reference "
             "exists. Lexical overlap only; not semantic correctness."
         ),

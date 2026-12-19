@@ -591,7 +591,7 @@ def render_markdown(detail: dict[str, Any]) -> str:
         [
             "",
             "Ranking metrics are macro-averaged over completed queries with a defined value. Errors are isolated per query and excluded from metric means, while error rates and valid n are reported. "
-            "Mapped duplicates are removed after first occurrence for ranking metrics but counted in duplicate rate. Unjudged documents are treated as non-relevant. "
+            "A mapped duplicate hit stays in its own ranking slot with zero gain; the first occurrence keeps its slot and gain, and later hits are not promoted. Duplicate rate still counts repeats. Unjudged documents are treated as non-relevant. "
             "Exact query-level values and paired-comparison code are preserved in the JSON export and source repository.",
             "",
             "## Limitations",
@@ -1015,7 +1015,7 @@ footer {{ border-top: 1px solid var(--border); margin-top: 36px; padding-top: 16
 <section aria-labelledby="method-heading">
   <h2 id="method-heading">Methodology and definitions</h2>
   <dl>{definitions}</dl>
-  <p>Ranking metrics are macro-averaged over completed queries with a defined value. Errors are isolated per query and excluded from metric means; valid n and error rates are reported. Mapped duplicate hits are removed after first occurrence for ranking metrics while duplicate rate still records them. Unjudged documents are non-relevant. Exact per-query values and comparison code are in the JSON export and source repository.</p>
+  <p>Ranking metrics are macro-averaged over completed queries with a defined value. Errors are isolated per query and excluded from metric means; valid n and error rates are reported. A mapped duplicate hit stays in its own ranking slot with zero gain; the first occurrence keeps its slot and gain, and later hits are not promoted. Duplicate rate still counts repeats. Unjudged documents are non-relevant. Exact per-query values and comparison code are in the JSON export and source repository.</p>
 </section>
 <section aria-labelledby="limits-heading">
   <h2 id="limits-heading">Limitations</h2>

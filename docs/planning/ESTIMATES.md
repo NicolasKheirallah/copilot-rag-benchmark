@@ -19,8 +19,8 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 
 | Effort | Item count | Open/partial/deferred count |
 |---|---|---|
-| S | 57 | 15 |
-| M | 113 | 34 |
+| S | 57 | 13 |
+| M | 113 | 31 |
 | L | 44 | 28 |
 | XL | 7 | 6 |
 
@@ -30,7 +30,7 @@ The registry spans 221 candidates, including completed baseline capabilities and
 
 | Workstream | Estimate | Confidence | Assumption / dependency |
 |---|---|---|---|
-| Total transport deadline/cancellation and long Retry-After budget enforcement | 5–10 days | Medium | Local HTTP server tests; provider contracts unchanged |
+| Total transport deadline/cancellation | 5–10 days | Medium | Local HTTP server tests; provider contracts unchanged |
 | Lab long-job progress/cancel, stale-refetch retention, wider accessibility tests | 5–10 days | Medium-High | UI test harness; no major redesign |
 | Statistical power/MDE simulation and cluster bootstrap | 5–10 days | Medium | Defined target effects and dataset structure |
 | Work IQ schema checks + Graph pagination honesty/live checks | 5–15 days | Low-Medium | Delegated, enabled Microsoft 365 tenant and stable preview access |
@@ -42,4 +42,4 @@ The registry spans 221 candidates, including completed baseline capabilities and
 
 ## Completed in this remediation snapshot
 
-The changes span 50+ files, including metric/statistics corrections, runner/store lease/finalization, data provenance, privacy normalization, UI trust fixes, randomized independent metric-oracle checks, and additional Python/UI regression tests. At the latest measured snapshot Python had 588 passing tests versus 289 at baseline, UI had 83 passing tests versus 81, and Playwright had 4 passing flows. This is a factual summary, not an estimate of effort or productivity.
+The changes span 50+ files, including metric/statistics corrections, runner/store lease/finalization, data provenance, privacy normalization, UI trust fixes, randomized independent metric-oracle checks, and additional Python/UI regression tests. At the latest measured snapshot Python had 593 passing tests versus 289 at baseline, UI had 83 passing tests versus 81, and Playwright had 4 passing flows. This is a factual summary, not an estimate of effort or productivity.

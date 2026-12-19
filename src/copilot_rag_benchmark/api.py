@@ -86,6 +86,23 @@ def _utc_now_text() -> str:
     return datetime.now(UTC).isoformat()
 
 
+_PROVIDER_SELECTION_FIELDS = frozenset(
+    {
+        "provider", "key", "id", "name", "settings", "execution_mode",
+        "corpus_binding", "indexing_status", "index_freshness", "notes",
+    }
+)
+
+_BENCHMARK_PAYLOAD_FIELDS = frozenset(
+    {
+        "dataset_id", "dataset_version", "name", "k", "concurrency", "bootstrap_samples",
+        "store_raw_responses", "providers", "seed", "metrics", "query_ids",
+        "relevance_threshold", "unjudged_relevance", "max_retries", "backoff_seconds",
+        "timeout_seconds", "notes",
+    }
+)
+
+
 def build_config_from_payload(
     payload: dict[str, Any],
     *,
@@ -96,6 +113,11 @@ def build_config_from_payload(
 
     if not isinstance(payload, dict):
         raise ConfigError("Request body must be a JSON object.")
+    unknown_payload_fields = sorted(set(payload) - _BENCHMARK_PAYLOAD_FIELDS)
+    if unknown_payload_fields:
+        raise ConfigError(
+            "Unknown benchmark payload field(s): " + ", ".join(unknown_payload_fields)
+        )
     requested_dataset = payload.get("dataset_id")
     if requested_dataset is not None and requested_dataset != bundle.manifest.id:
         raise ConfigError("dataset_id in the request does not match the loaded dataset.")
@@ -113,6 +135,11 @@ def build_config_from_payload(
             raw_provider = {"provider": raw_provider}
         if not isinstance(raw_provider, dict):
             raise ConfigError("Each provider selection must be an object or provider key.")
+        unknown_selection_fields = sorted(set(raw_provider) - _PROVIDER_SELECTION_FIELDS)
+        if unknown_selection_fields:
+            raise ConfigError(
+                "Unknown provider selection field(s): " + ", ".join(unknown_selection_fields)
+            )
         key = raw_provider.get("provider") or raw_provider.get("key")
         if not isinstance(key, str):
             raise ConfigError("Provider key must be a string.")

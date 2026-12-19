@@ -10,8 +10,8 @@ Baseline commit `73fe86361aeeeab3392c1f496c7a99ad45295047` was audited across me
 
 **Current weighted quality assessment: 7.87/10; target ≥9.4 not met.** The gap is dominated by missing representative enterprise data, uncalibrated LLM judges/semantic groundedness, limited live Microsoft tenant evidence, incomplete total-deadline/cooperative transport cancellation and load evidence, no fresh advisory scan/SBOM, and unverified Tauri packaging. The historical phase records below remain valuable change evidence but older counts (289 Python / 81 UI / 83–86% coverage / 3 E2E flows) are superseded by this snapshot:
 
-- **Python:** 588 passed (289 baseline; +299, including 250 randomized metric-oracle cases), 86% combined statement/branch coverage over 7,677 statements (baseline 83%), Ruff clean.
-- **UI:** 16 files / 83 tests passed, TypeScript typecheck passed, production build passed.
+- **Python:** 593 passed (289 baseline; +304, including 250 randomized metric-oracle cases), 86% combined statement/branch coverage over 7,761 statements (baseline 83%), Ruff clean.
+- **UI:** 17 files / 84 tests passed, TypeScript typecheck passed, production build passed.
 - **Browser E2E + axe smoke:** 4/4 flows passed; comparability now asserts 12 passed checks. Axe remains limited to a 1440×1000 desktop viewport.
 - **Performance probe:** median 0.0597 s post-remediation vs 0.0615 s baseline on the same 54-pair synthetic local workload (52 documents, 27 queries, 99 judgments); difference is within noise, no speedup claim.
 - **Rust/Tauri:** offline Cargo resolution was blocked by unavailable cached crates during this program; no new build/installer evidence. Target machine is macOS arm64; Linux/Windows CI is defined but not observed.
@@ -26,11 +26,11 @@ All commands below were run from the repository root while building this snapsho
 
 | Area | Command | Observed result |
 |---|---|---|
-| Python unit/scientific/integration/CLI/API/security | `uv run pytest -q` | **588 passed** on the latest snapshot (baseline source count: 289 passed); includes statistical validity, content-policy, hardening regressions and 250 randomized independent metric-oracle cases. Deprecation warnings originate from Typer's `is_flag` parameter path (external library, not project code). |
-| Python coverage | `uv run pytest -q --cov=copilot_rag_benchmark --cov-report=term-missing:skip-covered` | **86%** combined statement/branch coverage over 7,677 statements (fresh program baseline 83%; legacy phase evidence reported 86% on older counts). Not a target or guarantee; optional extras/live paths lower coverage. |
-| UI unit/component | `pnpm --dir apps/app test` | **16 files / 83 tests passed** (baseline: 81 tests passed). Covers format/safe URL helpers, ComparabilityPanel, client session/401 flow, SessionGate, Builder defaults/privacy race, Query Inspector, Reports, Compare (including the engine-backed regression-gate form), Run Dashboard/URL sync, trend series, deep links, guarded answer-file reads, and the Evaluation Lab workflows. |
+| Python unit/scientific/integration/CLI/API/security | `uv run pytest -q` | **593 passed** on the latest snapshot (baseline source count: 289 passed); includes statistical validity, content-policy, hardening regressions and 250 randomized independent metric-oracle cases. Deprecation warnings originate from Typer's `is_flag` parameter path (external library, not project code). |
+| Python coverage | `uv run pytest -q --cov=copilot_rag_benchmark --cov-report=term-missing:skip-covered` | **86%** combined statement/branch coverage over 7,761 statements (fresh program baseline 83%; legacy phase evidence reported 86% on older counts). Not a target or guarantee; optional extras/live paths lower coverage. |
+| UI unit/component | `pnpm --dir apps/app test` | **17 files / 84 tests passed** (baseline: 81 tests passed). Covers format/safe URL helpers, ComparabilityPanel, client session/401 flow, SessionGate, Builder defaults/privacy race, Query Inspector, Reports, Compare (including the engine-backed regression-gate form), Run Dashboard/URL sync, trend series, deep links, guarded answer-file reads, and the Evaluation Lab workflows. |
 | UI typecheck | `pnpm --dir apps/app typecheck` | Success. |
-| UI production build | `pnpm --dir apps/app build` | Success; route-level lazy loading: entry 529.14 kB raw / 159.92 kB zlib-gzip (Vite reports 160.21 kB), eleven lazy page chunks, 17 JS chunks total after the dataset JSON import UI; the shared charts chunk (416.3 kB) is not in the entry. One CSS asset ~47.3 kB (~8.0 kB gzip). |
+| UI production build | `pnpm --dir apps/app build` | Success; route-level lazy loading: entry 529.14 kB raw / 159.92 kB zlib-gzip (Vite reports 160.2 kB), eleven lazy page chunks, 17 JS chunks total after the dataset JSON import UI; the shared charts chunk (417.5 kB) is not in the entry. One CSS asset ~47.3 kB (~8.0 kB gzip). |
 | Limited live tenant smoke (not a CI gate) | Authenticated one-off harness in the signed-in Avarante tenant; sanitized record in [LIVE_VALIDATION.md](LIVE_VALIDATION.md) | Delegated PKCE sign-in succeeded. Graph Search: all 4 calls returned through the adapter; 3 queries returned 3 hits each (provider-reported totals 49, 158, 107), one returned 0; scores null. Copilot Retrieval: HTTP 403 `Authorization Failed - User does not have valid license`. Work IQ: not enabled (no service principal), no call. No tenant text, raw payload or token recorded in the repo. |
 | Browser E2E | `pnpm --dir apps/app exec playwright test` | **4 passed** in Chromium on the post-remediation snapshot (baseline: 3 passed). Builder → run → Query Inspector → compare → reports → Evaluation Lab answer import/persisted result → extractive baseline generate → download → review generated quotes → evaluate → stored producer identity → LLM generation → consent-gated judge creation; pre-run navigation/command palette; token deep-link strip; first-run onboarding; dataset generation/import/export flow. |
 | Accessibility smoke inside E2E | axe-core 4.14 via `page.addScriptTag`, 13 rule families | **Zero violations** for Overview, Run dashboard, Compare, Reports, and the Evaluation Lab result at the tested states. Not a full WCAG audit; see limitations. |
@@ -49,11 +49,11 @@ The objective sets a target of **≥9.2/10 overall**, with no unresolved critica
 | Dimension | Measured current evidence | Assessment against the production-grade 9.2 target |
 |---|---|---|
 | Scientific validity | Retrieval metrics have independent worked-example tests, deterministic contracts, seeded bootstrap intervals and withheld-ranking comparability gates. Answer/judge layers are explicitly experimental. No human-calibrated semantic judge or separate groundedness/completeness metric exists. | Bounded retrieval evidence is strong; production-grade semantic evaluation is **not met**. |
-| Functional correctness | 31/31 gates, 333 Python tests, 82 Vitest tests across 16 files, 4 Chromium flows, CLI/API/UI exercised against the real local engine, typecheck/build clean. | **Strong for the documented v0.1 scope**, not evidence of broad live correctness. |
+| Functional correctness | 31/31 gates, 593 Python tests, 84 Vitest tests across 17 files, 4 Chromium flows, CLI/API/UI exercised against the real local engine, typecheck/build clean. | **Strong for the documented v0.1 scope**, not evidence of broad live correctness. |
 | Security/privacy | Auth/Host/Origin/CSP/path/secret/raw-boundary/report-suppression tests pass; report metadata leak and redirect-token issues found and fixed; review ledger has no known unresolved critical finding. | Strong local boundaries; **not independently verified** and no penetration test/fuzzing program. |
 | Reliability | Checkpointed runner, pause/resume/cancel/retry, SQLite schema guards, atomic writes, deterministic fixtures and error isolation are tested. | Strong local fault handling; no production load/soak evidence or desktop lifecycle. |
 | Architecture | Provider-independent engine, versioned contracts, shared CLI/API/UI analysis, local-first SQLite, trusted plugin contract, response/report safety boundaries. | **Substantially delivered**, with explicitly trusted in-process plugins and no packaged runtime. |
-| Test quality | 85% combined Python statement/branch coverage over 7,654 statements; real engine-backed API/UI/E2E flows; deterministic fixtures, independent worked examples, negative/adversarial cases. | **Strong local suite**; no mutation testing or coverage-guided fuzzing, and 85% is not a proof of correctness. |
+| Test quality | 86% combined Python statement/branch coverage over 7,761 statements; real engine-backed API/UI/E2E flows; deterministic fixtures, independent worked examples, negative/adversarial cases. | **Strong local suite**; no mutation testing or coverage-guided fuzzing, and 86% is not a proof of correctness. |
 | Performance | Client latency distributions, observed-window throughput with unknown semantics, route budget G15, and a synthetic 52→5,200 document scale probe are recorded. | Useful local baselines; **insufficient** for production capacity/SLA claims and unverified on Windows/Linux. |
 | UI/UX | Fluent 2/Fluent UI React v9, light/dark/high-contrast tokens, dashboard, inspector, compare, reports, Evaluation Lab, responsive smoke checks, loading/error/empty states. | **Strong browser lab**, but no packaged desktop and only partial responsive/manual usability evidence. |
 | Accessibility | Axe smoke over 13 rule families reports zero violations at tested Overview/Run dashboard/Compare/Reports/Evaluation Lab states; keyboard hooks/focus/semantics tested in components. | **Partial**: not a full WCAG audit and no screen-reader/user study. |
@@ -63,7 +63,7 @@ The objective sets a target of **≥9.2/10 overall**, with no unresolved critica
 
 **Verdict:** no unresolved critical defect is currently identified in the review dispositions, but that is not proof of absence; high-severity evidence gaps above keep the overall 9.2 target unmet. Closing the target needs broad consented live validation, a pre-registered human calibration/semantic-groundedness study, a signed clean-VM desktop release, off-platform CI evidence, and independent security/accessibility review. Until those exist, the project should be presented as a strong local-first alpha/foundation, not a 9.2-rated production platform.
 
-### What the 333 Python tests include
+### What the 593 Python tests include
 
 - independently hand-computed ranking metric examples, dedup and unmapped slot cases, missing/undefined semantics, nDCG formula, bootstrap and paired statistics;
 - synthetic determinism, validation failures, ACL/qrel consistency, all five export/import formats, checksum tamper detection, path traversal;
@@ -759,6 +759,78 @@ Added `relevance_threshold` to run-list summaries and the RunListItem type. Auto
 
 **Scope:** baseline candidate prefilter and summary field; no change to metric definitions or threshold rules.
 
+## Phase 4.75 progress — over-budget Retry-After is refused instead of retried early (2026-12-19)
+
+The runner previously treated a server-requested Retry-After above 300 s as permission to wait 300 s and retry—technically violating the server's request. Added the shared `MAX_RETRY_AFTER_SECONDS = 300.0` constant and a budget check: when a retryable throttle asks for a longer wait and retries remain, the item fails with PROVIDER_RATE_LIMITED and a message stating that the requested wait exceeds the retry budget and no retry was attempted. No extra provider call occurs; retry_count and throttled_count remain 0. A new end-to-end runner test raises a 1000.0-second Retry-After and asserts one call, completed_with_errors, cost/evaluation counts 0, and the explanatory message; the unit boundary test still accepts exactly 300.0. Audit generator counts/narrative were updated and regenerated.
+
+**Evidence for Phase 4.75:** Python 589 passed, ruff clean, 86% combined coverage over 7,683 statements; UI 83 across 16 files; 4 Playwright flows; all 31 gates reverified. Bundle unchanged 529.14 kB raw / 159.92 kB zlib-gzip (Vite 160.22). Updated root docs, generator, audit registry/planning docs and changelog. No new gate.
+
+**Scope:** Retry-After over-budget refusal; total connect/header deadline and cooperative in-flight HTTP cancellation remain open.
+
+## Phase 4.76 progress — reference token F1 naming no longer claims SQuAD-style normalization (2026-12-19)
+
+The evaluator metadata and methodology called the deterministic multiset token F1 "SQuAD-style" although normalization is NFKC + case-fold + alphanumeric token runs (no SQuAD article/punctuation rules). Removed that claim from the metric definition and EVALUATION_METHODOLOGY; no numeric behavior changed. Updated the registry quick-win entry RAG-EVAL-003 to Verified with the actual normalization description (verified 77, needs 19; weighted score remains 7.87) and regenerated the audit docs. No test count/statement count change.
+
+**Evidence for Phase 4.76:** docs verifiers pass; full Python 589 at 86% over 7,683 statements; UI 83 across 16 files; 4 Playwright; all 31 gates reverified. Bundle unchanged 529.14 kB raw / 159.92 kB zlib-gzip (Vite 160.22). Changelog completes the record.
+
+**Scope:** metric naming/documentation correction only; multiset token F1 and normalized exact-match definitions are unchanged.
+
+## Phase 4.77 progress — Work IQ live retrieve schema drift validation and digest (2026-12-19)
+
+The live Work IQ adapter now calls `validate_workiq_retrieve_schema` before `call_tool`. It fail-closes on malformed/missing properties, declared but unsupported JSON types, configured unknown arguments, newly-required arguments this adapter cannot supply, and configured-value/declared-type mismatches. It computes a canonical schema SHA-256 (sort_keys + compact JSON) and `_call_live` returns it alongside the payload; live response diagnostics expose `live_schema_sha256` without altering raw_response. Fixture mode/simple monkeypatched dict still work. New tests cover valid digest canonicalization, malformed required/properties/type cases, unsupported configured argument, missing required, type mismatch, and live diagnostic propagation.
+
+**Evidence for Phase 4.77:** Python 591 passed, ruff clean, 86% combined coverage over 7,736 statements; UI 83 across 16 files; 4 Playwright flows; all 31 gates reverified. Bundle unchanged 529.14 kB raw / 159.92 kB zlib-gzip (Vite 160.22). Registry RAG-PROVIDER-015 now Verified; audit docs regenerated; changelog updated. No new gate.
+
+**Scope:** live preview tools/list schema guard and digest; live tenant validity remains unverified.
+
+## Phase 4.78 progress — active-run reports clearly labelled interim (2026-12-19)
+
+Reports now derive an interim state from the shared isTerminalStatus helper. Nonterminal runs with completed calls show an "Interim progress snapshot" badge and warning notice (completed/failed count, can change while run continues, not final evidence, filename includes interim), label the preview subtitle interim, and download `<run-id>-interim-report.<ext>`; terminal runs keep `<run-id>-report.<ext>` and no interim copy. The existing active→completed Reports test now covers label presence/removal and filename helper outputs. No new test count.
+
+**Evidence for Phase 4.78:** Reports tests and typecheck pass; full counts unchanged (591 Python at 86% over 7,736 statements; UI 83 across 16 files; 4 Playwright flows); all 31 gates reverified. Bundle rechecked after rebuild: 529.14 kB raw / 159.92 kB zlib-gzip (Vite reports 160.2 kB); regenerated audit registry marks RAG-UX-015 Verified. Changelog updated. No new gate.
+
+**Scope:** interim labeling and filename; snapshot identity beyond "interim" remains open.
+
+## Phase 4.79 progress — Provider Manager and Builder readiness badges use actual readiness fields (2026-12-19)
+
+Provider Manager no longer derives readiness from family alone. Cards now show "Runnable now"/"Setup required" from runnable_now, show "Live tenant unverified" only when live_verified is false, show "Fixture mode available" based on execution_modes, and show the credential fact only when credential_env exists. Benchmark Builder uses the same data-driven runnable/live badges. The summary counts providers runnable_now. Added a Provider Manager test with a runnable Microsoft-family fixture and a setup-required custom-rag fixture to prove family alone no longer decides the badges; updatedE2E badge text. UI now 84 tests across 17 files; Python unchanged591 at86% over7,736 statements; 4 Playwright; all31 gates reverified (after full verification). Bundle rechecked. Registry RAG-UX-017 Verified and docs regenerated.
+
+**Evidence for Phase 4.79:** Provider Manager test passes; full UI suite passes; typecheck/build pass; docs verifiers pass; full Python counts unchanged. Bundle rechecked after rebuild at 529.14 kB raw / 159.92 kB zlib-gzip (Vite reports 160.2 kB).
+
+**Scope:** readiness badges and credential display source fields; provider family remains the filter/group category.
+
+## Phase 4.80 progress — CLI config files fail with structured validation errors (2026-12-19)
+
+`_run_config_from_file` now rejects unknown top-level config keys explicitly ("Unknown top-level config key(s): …") and wraps ProviderConfig/RunConfig ValidationError as ConfigError including the first field location and safe message. Invalid execution_mode, provider unknown field, invalid k type, and unknown top-level key now reach the existing CONFIG_ERROR JSON envelope with exit 2 instead of leaking a Pydantic traceback; valid example config keys are unchanged. Added focused tests through the direct builder and an end-to-end CLI JSON run (no "Traceback" in stdout/stderr). Registry RAG-CLI-003 Verified; docs regenerated.
+
+**Evidence for Phase 4.80:** Python 592 passed, 86% combined coverage over 7,750 statements (miss927, branch2732, partial404); UI84 across17 files; 4 Playwright; all31 gates reverified. Bundle unchanged 529.14 raw /159.92 zlib-gzip (Vite reports160.2 kB). Changelog complete. No new gate.
+
+**Scope:** CLI TOML config-file shape validation only; API config payload paths unchanged.
+
+## Phase 4.81 progress — v2.0 zero-gain duplicate-slot methodology wording corrected across reports and docs (2026-12-19)
+
+The post-remediation metric engine uses slot-preserving duplicates, but the user-visible Markdown and HTML report methodology, README, EVALUATION_METHODOLOGY nDCG paragraph, architecture, FEATURES row and ADR-0002 still said mapped duplicates are removed after first occurrence. Corrected all to the v2.0 rule: the first occurrence keeps its slot and gain, duplicate hits keep their own slots with zero gain and never promote later hits, and duplicate rate still counts repeats. Clarified that the separately stored retrieved_ids diagnostic list is deduplicated while ranking uses ranking_slots. Added report assertions for "zero gain" / "later hits are not promoted" and a docs-verifier guard against the old phrase. No numeric implementation changed.
+
+**Evidence for Phase 4.81:** report regression and docs verifiers pass; full counts unchanged (592 Python at 86% over 7,750 statements, UI84 across17 files, 4 Playwright); all31 gates reverified. Bundle unchanged 529.14 kB raw /159.92 zlib-gzip (Vite reports160.2 kB). Changelog updated. No new gate.
+
+**Scope:** methodology/report wording correction only; metric computation remains metric v2.0.
+
+## Phase 4.82 progress — API benchmark payload rejects unknown top-level fields (2026-12-19)
+
+The shared build_config_from_payload path behind POST /api/benchmarks and /api/benchmarks/preflight previously copied recognized fields and silently ignored unknown top-level keys (typos could create a run with defaults). Added an explicit allowlist from the documented BenchmarkPayload/backend fields; unknown keys now return ConfigError/HTTP400 with "Unknown benchmark payload field(s): …". Added a preflight regression; all documented fields remain accepted. This complements Phase 4.80 CLI config strictness.
+
+**Evidence for Phase 4.82:** full Python 592 passed, 86% over 7,754 statements (miss927, branch2734, partial404); UI84 across17 files; 4 Playwright; all31 gates reverified. Bundle unchanged 529.14 kB raw /159.92 zlib-gzip (Vite reports160.2 kB). Docs/changelog updated. No new gate.
+
+**Scope:** top-level API benchmark payload validation only; nested provider selection field validation retains its existing behavior.
+
+## Phase 4.83 progress — HTTP error-response body reset preserves HTTP status (2026-12-19)
+
+While re-running coverage after API provider-selection validation, the real-local-server 302 test intermittently hit ConnectionResetError while reading the redirect error body. The HTTPError branch called _read_bounded_response inside its own handler, so an OSError/TimeoutError escaped the sibling network-error wrapper as a raw socket exception. Now those two body-read transport errors are caught in the HTTPError branch and the returned HttpResponse keeps the actual status/headers with an empty body; genuine ProviderError cases (e.g. declared response too large) still propagate. Added a deterministic fake-opener regression that raises ConnectionResetError from the 302 body read and asserts status 302 with empty body. Also added nested provider-selection unknown-field rejection (e.g. a misspelled execution_mod returns ConfigError; unknown top-level payload fields were handled in Phase 4.82).
+
+**Evidence for Phase 4.83:** full Python 593 passed, 86% over 7,761 statements (miss927, branch2736, partial404); UI84 across17 files; 4 Playwright; all31 gates reverified. Bundle unchanged 529.14 kB raw /159.92 zlib-gzip (Vite reports160.2 kB). Updated current counts/changelog/verifier guard. No new gate.
+
+**Scope:** HTTPError body-read reset handling and nested provider selection unknown fields; normal successful response/read semantics unchanged.
+
 ## Frontend bundle splitting and G15 — 2026-12-19
 
 The production UI previously shipped one JS entry chunk of 1,181.78 kB raw (328.24 kB Vite gzip). All twelve page routes are now loaded through `React.lazy` named-export adapters in `App.tsx`; a Suspense boundary around `AppShell`'s `Outlet` keeps the sidebar/command chrome mounted and shows the existing accessible `LoadingBlock` while a route chunk loads. Shared chart and UI dependencies remain in shared chunks (the `charts` chunk is 416.30 kB raw) and are loaded only by routes that import them; the first route's full network cost is not the entry alone.
@@ -808,7 +880,7 @@ The CLI-only regression gate was promoted to one engine rule in `analysis.regres
 | Checkpointed runner and control | Verified | Pause/resume/cancel/retry/claim/failure tests, API/UI E2E run |
 | Datasets import/export/validation/store | Verified | Roundtrip, tamper, validation, traversal tests; BEIR drops metadata by format |
 | CLI and loopback API | Verified | CLI tests, API security tests, gate workflow, E2E server |
-| Fluent 2 browser application | Verified in Chromium against a real local engine | 82 Vitest tests across 16 files, production build, Playwright flows, axe smoke; review-round responsive checks used a mocked Vite preview at 1024/900/700 px |
+| Fluent 2 browser application | Verified in Chromium against a real local engine | 84 Vitest tests across 17 files, production build, Playwright flows, axe smoke; review-round responsive checks used a mocked Vite preview at 1024/900/700 px |
 | Reports (HTML/MD/JSON/CSV) | Verified for safety and content | Reporting tests and E2E preview; not a legal-certification artifact |
 | Copilot Retrieval adapter | Implemented; fixture-tested; **live request reached service but HTTP 403 licence** | Request/normalization/cost tests with injected transport. 2026-12-19: `ProviderAuthError` from HTTP 403 `Authorization Failed - User does not have valid license`; no hits, retry or cost. Not live-verified. |
 | Graph Search adapter | Implemented; fixture-tested; **limited live smoke succeeded** | Order/score/filter/transport tests, including unsafe KQL-bearing query preflight refusal. 2026-12-19: 4 live unfiltered calls with driveItem+listItem, limit 3; 3 returned 3 hits (provider totals 49/158/107), one 0; see [LIVE_VALIDATION.md](LIVE_VALIDATION.md). Filters, paging, ACLs and quality unverified live. |
@@ -926,9 +998,9 @@ One docs-review note was **not** changed: `GATES.md`'s `OWNS: **` line was treat
 ## Gate-oriented definition of done for this snapshot
 
 - **G1 Research documents:** eight sourced docs exist and pass structural/source/placeholder checks.
-- **G2 Python tests:** 333 passed; 85% statement/branch coverage measured separately.
+- **G2 Python tests:** 593 passed; 86% statement/branch coverage measured separately.
 - **G3 Clean CLI workflow:** clean temp workspace init→validate→real local run→safe resume refusal→compare→four reports→dataset export; passed.
-- **G4 UI tests/build:** 82 Vitest tests in 16 files passed; typecheck and production build succeed.
+- **G4 UI tests/build:** 84 Vitest tests in 17 files passed; typecheck and production build succeed.
 - **G5 Browser E2E:** four Chromium flows against the engine pass, including builder→run→evidence→compare→reports→Evaluation Lab answer import, generated-answer and judge creation against fake loopback endpoints, Datasets synthetic generation → canonical JSON download → changed id/version import → detail accessibility smoke, direct-link token stripping and isolated onboarding.
 - **G6 Security slice:** secret handling, KQL injection, Graph filter-scope refusal, report safety, PKCE state flow, CSP, auth/Host/Origin/path traversal, fixture/raw boundaries, and the review-round security regressions pass.
 - **G7 Project docs/CI/scorecard:** repository docs, license, contribution paths, CI definition, templates, examples, the live-validation and regression-gating records, this scorecard, and local Markdown link resolution (188 links across 36 project Markdown files) are checked by the documentation gate; required sections are present.

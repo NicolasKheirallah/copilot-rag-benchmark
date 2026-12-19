@@ -181,7 +181,13 @@ class UrllibTransport:
                     body=_read_bounded_response(response, deadline=deadline),
                 )
         except urllib.error.HTTPError as exc:
-            body = _read_bounded_response(exc, deadline=deadline)
+            try:
+                body = _read_bounded_response(exc, deadline=deadline)
+            except (TimeoutError, OSError):
+                # The status line is already a complete provider response. A reset
+                # while reading an optional error body must not turn it into an
+                # unwrapped socket exception or lose the HTTP error classification.
+                body = b""
             return HttpResponse(
                 status=int(exc.code),
                 headers={key.lower(): value for key, value in (exc.headers.items() if exc.headers else [])},

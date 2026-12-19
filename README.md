@@ -34,7 +34,7 @@ It is deliberately local-first:
 | Local API/UI server | Bearer-protected loopback API, Host/Origin checks, CSP, path traversal protection, static SPA serving |
 | Fluent 2 UI | React 18 + Fluent UI React v9, twelve routes, command palette, Query Inspector, compare view, reports, settings |
 | Reports | Self-contained script-free HTML, Markdown, JSON, CSV; escaping and CSV formula mitigation |
-| Tests | 588 Python tests (including 250 randomized metric-oracle cases), 83 Vitest tests across 16 files, 4 Playwright flows with accessibility smoke checks; 86% Python statement/branch coverage |
+| Tests | 593 Python tests (including 250 randomized metric-oracle cases), 84 Vitest tests across 17 files, 4 Playwright flows with accessibility smoke checks; 86% Python statement/branch coverage |
 
 ### Deliberately not claimed
 
@@ -208,7 +208,7 @@ Custom RAG adapters can be loaded through the explicit trusted-plugin contract d
 The implementation follows [EVALUATION_METHODOLOGY.md](EVALUATION_METHODOLOGY.md):
 
 - A grade ≥ relevance threshold (default 1) is binary relevant. Unjudged documents are **non-relevant**, never assumed relevant.
-- Ranking metrics remove mapped duplicate hits after the first occurrence; unmapped hits keep their rank slot.
+- Ranking metrics give a mapped duplicate hit zero gain in its own slot; the first occurrence keeps its slot and gain, later hits are not promoted. Unmapped hits also keep their rank slot.
 - Precision divides by K, not by returned count. Recall-type metrics are `undefined` when a query has no positive judgments.
 - nDCG uses exponential gain `2^grade − 1` with discount `log2(rank + 1)`, ideal DCG from all positive grades for that query capped at K.
 - Failed calls are excluded from metric means and reported through error rate and valid `n`; they are never silently imputed as zero.
@@ -230,9 +230,9 @@ Measured verification on 2026-12-18, updated for the **post-remediation snapshot
 
 | Check | Command | Result |
 |---|---|---|
-| Python suites | `uv run pytest -q` | 588 passed (289 baseline); 86% statement/branch coverage (83% baseline) |
+| Python suites | `uv run pytest -q` | 593 passed (289 baseline); 86% statement/branch coverage (83% baseline) |
 | Python static lint | `uv run ruff check . --no-cache` | All checks passed; zero findings (gate G12; CI runs `ruff check`) |
-| UI unit/component | `pnpm --dir apps/app test` | 83 passed across 16 files (81 baseline) |
+| UI unit/component | `pnpm --dir apps/app test` | 84 passed across 17 files (81 baseline) |
 | UI typecheck / production build | `pnpm --dir apps/app typecheck`; `pnpm --dir apps/app build` | both passed |
 | Browser E2E + axe smoke | `pnpm --dir apps/app exec playwright test` | 4 passed; axe smoke limited to desktop viewport |
 | CLI workflow | `node scripts/verify-cli-demo.mjs` | passed |

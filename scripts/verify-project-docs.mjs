@@ -84,6 +84,9 @@ try {
 
   const methodology = read("EVALUATION_METHODOLOGY.md");
   assert(methodology.includes("same_relevance_threshold") && methodology.includes("newest usable"), "methodology must document the relevance-threshold and usable-baseline fairness rules");
+  assert(methodology.includes("zero gain") && methodology.includes("later hits are not promoted"), "methodology must document zero-gain duplicate and unmapped rank slots");
+  assert(!methodology.includes("Mapped duplicates are removed after first occurrence."), "methodology must not carry the superseded duplicate-removal claim");
+  assert(!read("README.md").includes("remove mapped duplicate hits after the first occurrence"), "README must not carry the superseded duplicate-removal claim");
   assert(
     !methodology.includes("No throughput/concurrency scaling is claimed"),
     "evaluation methodology must not deny observed throughput after the throughput feature",

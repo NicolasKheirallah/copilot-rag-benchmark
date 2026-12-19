@@ -36,11 +36,11 @@ The Work IQ retrieve tool remains public preview; its schema and pricing may cha
 
 Delivered: twelve routes, guided builder with preflight, run dashboard with progress and live polling, Query Inspector, compare with paired difference plot and query-level disagreements, reports preview/download, settings and themes, command palette, accessibility smoke checks in Playwright.
 
-Delivered 2026-12-19: route-level code splitting with an AppShell Suspense fallback; the entry is 528.62 kB raw / 159.76 kB zlib-gzip with 11 lazy page chunks, enforced by gate G15 (budget 600 kB raw / 170 kB gzip, ≥10 dynamic page chunks). The shared charts chunk (417.5 kB raw) remains a page dependency. First-run browser onboarding (G25) now starts from an uninitialized loopback path, shows a Fluent setup gate and can create an optional deterministic demo workspace through an authenticated setup route; an empty workspace can load that demo later from Overview without CLI commands.
+Delivered 2026-12-19: route-level code splitting with an AppShell Suspense fallback; the entry is 529.14 kB raw / 159.92 kB zlib-gzip with 11 lazy page chunks, enforced by gate G15 (budget 600 kB raw / 170 kB gzip, ≥10 dynamic page chunks). The shared charts chunk (417.5 kB raw) remains a page dependency. First-run browser onboarding (G25) now starts from an uninitialized loopback path, shows a Fluent setup gate and can create an optional deterministic demo workspace through an authenticated setup route; an empty workspace can load that demo later from Overview without CLI commands.
 
 Next polish candidates:
 
-- Further UI payload tuning and measurement: the shared charts chunk is 416.3 kB raw; measure initial-route network/load times and split charts further if needed.
+- Further UI payload tuning and measurement: the shared charts chunk is 417.5 kB raw; measure initial-route network/load times and split charts further if needed.
 - Broader browser matrix (currently Chromium via Playwright; axe smoke covers 13 rule families, not full WCAG conformance).
 - Deeper keyboard and screen-reader sessions with real assistive-technology users.
 

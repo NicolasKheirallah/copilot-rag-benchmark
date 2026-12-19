@@ -119,11 +119,10 @@ function ProviderOption({
       <span className="selection-card-copy">
         <span className="selection-card-title">
           {provider.name}
-          {provider.family === "custom-rag" ? (
-            <ToneBadge tone="success">Local baseline</ToneBadge>
-          ) : (
-            <ToneBadge tone="warning">Live tenant unverified</ToneBadge>
-          )}
+          <ToneBadge tone={provider.runnable_now ? "success" : "neutral"}>
+            {provider.runnable_now ? "Runnable now" : "Setup required"}
+          </ToneBadge>
+          {!provider.live_verified ? <ToneBadge tone="warning">Live tenant unverified</ToneBadge> : null}
         </span>
         <span className="selection-card-desc">{provider.short_description}</span>
         <span className="selection-card-meta">

@@ -46,7 +46,7 @@ Before ranking metrics (metric v2.0):
 - An **unmapped** hit has no resolved corpus document id. It stays in the ordered slot sequence as a zero-gain placeholder. Later mapped documents are not promoted to a better rank. It contributes to the denominator of precision@K (and occupies one of the K positions), and a missing doc with no source URL also contributes to missing-source rate. Unmapped hits cannot match a qrel.
 - A returned result beyond K does not affect top-K metrics or diagnostics: the evaluator slices the hit list to K before dedup, ranking, and rate calculations. Adapters also normalize to at most K results.
 
-The implementation passes the slot-preserving sequence (including unmapped placeholders) to MRR, MAP, and nDCG; the independent tests cover this specifically. Current evaluation `retrieved_ids` uses null placeholders for unmapped hits; mapped ids appear once after first occurrence.
+The implementation passes the slot-preserving sequence (including unmapped placeholders) to MRR, MAP, and nDCG; the independent tests cover this specifically. The separately stored `retrieved_ids` diagnostic list is deduplicated—its mapped ids appear once after first occurrence and null placeholders mark unmapped hits—but ranking metrics use the slot-preserving sequence above.
 
 ## Graded nDCG
 
@@ -54,7 +54,7 @@ For ranks `i=1..min(K, returned slots)`:
 
 `DCG@K = Σ (2^grade_i − 1) / log2(i + 1)` where unjudged or grade-0 results have zero gain.
 
-`IDCG@K` is the DCG of the query's positive judgment grades sorted descending, truncated to K. `nDCG@K = DCG@K / IDCG@K`; `null` if the positive relevant set is empty. Mapped duplicates are removed after first occurrence. Unmapped hits keep their slots (zero gain, still consuming a discount position). No relevance-grade cap is inferred from the current numeric threshold.
+`IDCG@K` is the DCG of the query's positive judgment grades sorted descending, truncated to K. `nDCG@K = DCG@K / IDCG@K`; `null` if the positive relevant set is empty. Mapped duplicate hits stay in their own ranked slots with zero gain after the first occurrence; later hits are not promoted. Unmapped hits keep their slots (zero gain, still consuming a discount position). No relevance-grade cap is inferred from the current numeric threshold.
 
 This is exponential gain, not the alternative `2^rel − 1` linear variant. The formula and an independent worked example (grades 3,0,1,2 at ranks 1..4) are in `tests/test_metrics.py`.
 
@@ -132,7 +132,7 @@ Citation metrics use the provider's recorded in-context hit list, sliced to the 
 | `claim_citation_coverage` | claims with ≥1 in-context citation / all supplied claims | Claim with only invalid ranks counts as uncovered. |
 | `claim_relevant_citation_rate` | claims with ≥1 citation to a judged-relevant in-context hit / all supplied claims | Bibliographic relevance only. |
 | `citation_quote_match_rate` | citations whose supplied quote occurs as a contiguous normalized token sequence in the cited in-context hit / citations that supplied a quote | Out-of-range quoted citations stay in the denominator and cannot match. Undefined when no quote was supplied. NFKC + case-folding + tokenization ignores punctuation/whitespace; not entailment. |
-| `reference_token_f1` | SQuAD-style multiset token F1 between normalized answer tokens and normalized `query.expected_answer` tokens | Undefined when no expected answer/reference tokens exist. Abstained answers score 0 when a reference exists. Lexical only. |
+| `reference_token_f1` | Multiset token F1 between normalized answer tokens and normalized `query.expected_answer` tokens | Undefined when no expected answer/reference tokens exist. Abstained answers score 0 when a reference exists. Lexical only. |
 | `reference_exact_match` | 1.0 if normalized answer token sequence equals expected-answer token sequence, else 0.0 | Same denominator and abstention rule as token F1. |
 
 Token normalization for reference/quote comparison: Unicode NFKC, case-fold, then runs of Unicode alphanumerics (`[^\W_]+`), which drops punctuation and underscores. `answer_text` for an abstained artifact is not substituted for a reference answer: abstention scores 0 against an existing reference. A token F1 of 1.0 is not a claim of semantic correctness.

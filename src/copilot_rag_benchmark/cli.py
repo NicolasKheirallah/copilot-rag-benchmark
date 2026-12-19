@@ -450,9 +450,30 @@ def _default_run_providers(provider_keys: list[str], digest: str) -> list[Provid
     return configs
 
 
+_RUN_CONFIG_TOP_LEVEL_KEYS = frozenset(
+    {
+        "dataset", "dataset_id", "dataset_version", "providers", "name", "k", "metrics",
+        "query_ids", "relevance_threshold", "unjudged_relevance", "concurrency", "max_retries",
+        "backoff_seconds", "timeout_seconds", "seed", "bootstrap_samples",
+        "store_raw_responses", "notes",
+    }
+)
+
+
+def _config_validation_message(prefix: str, exc: ValidationError) -> str:
+    first = exc.errors()[0]
+    location = ".".join(str(part) for part in first.get("loc", ())) or "<root>"
+    return f"{prefix} at {location}: {first.get('msg', 'invalid')}"
+
+
 def _run_config_from_file(raw: dict[str, Any], bundle: DatasetBundle) -> RunConfig:
     load_provider_plugins()
     dataset_sha = content_sha256(bundle)
+    unknown_top_level = sorted(set(raw) - _RUN_CONFIG_TOP_LEVEL_KEYS)
+    if unknown_top_level:
+        raise ConfigError(
+            "Unknown top-level config key(s): " + ", ".join(unknown_top_level)
+        )
     provider_entries = raw.get("providers")
     if not isinstance(provider_entries, list) or not provider_entries:
         raise ConfigError("Config file must contain at least one [[providers]] entry.")
@@ -476,7 +497,12 @@ def _run_config_from_file(raw: dict[str, Any], bundle: DatasetBundle) -> RunConf
         if data["execution_mode"] == "local":
             data.setdefault("indexing_status", "complete")
             data.setdefault("corpus_binding", dataset_sha)
-        providers.append(ProviderConfig.model_validate(data))
+        try:
+            providers.append(ProviderConfig.model_validate(data))
+        except ValidationError as exc:
+            raise ConfigError(
+                _config_validation_message("Invalid provider configuration in [[providers]]", exc)
+            ) from exc
     dataset_id = str(raw.get("dataset") or raw.get("dataset_id") or bundle.manifest.id)
     dataset_version = str(raw.get("dataset_version") or bundle.manifest.version)
     if dataset_id != bundle.manifest.id or dataset_version != bundle.manifest.version:
@@ -505,7 +531,10 @@ def _run_config_from_file(raw: dict[str, Any], bundle: DatasetBundle) -> RunConf
     ):
         if field in raw:
             payload[field] = raw[field]
-    return RunConfig.model_validate(payload)
+    try:
+        return RunConfig.model_validate(payload)
+    except ValidationError as exc:
+        raise ConfigError(_config_validation_message("Invalid benchmark config", exc)) from exc
 
 
 def _progress_printer(json_output: bool):

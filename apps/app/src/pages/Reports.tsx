@@ -21,6 +21,7 @@ import {
 import {
   formatDateTime,
   formatNumber,
+  isTerminalStatus,
   runProgressRevision,
   runStatusLabel,
   runStatusTone,
@@ -34,6 +35,10 @@ const FORMAT_OPTIONS = [
 ] as const;
 
 type ReportFormat = (typeof FORMAT_OPTIONS)[number]["value"];
+
+export function reportDownloadFilename(runId: string, extension: string, interim = false): string {
+  return `${runId}-${interim ? "interim-" : ""}report.${extension}`;
+}
 
 function downloadText(filename: string, text: string, mime: string) {
   const blob = new Blob([text], { type: `${mime};charset=utf-8` });
@@ -65,6 +70,7 @@ export function ReportsPage() {
   );
   const selectedRun = runs.find((run) => run.id === selectedRunId) ?? null;
   const selectedFormat = FORMAT_OPTIONS.find((option) => option.value === format) ?? FORMAT_OPTIONS[0];
+  const selectedIsInterim = selectedRun ? !isTerminalStatus(selectedRun.status) : false;
 
   useEffect(() => {
     if (!runs.length) return;
@@ -174,6 +180,7 @@ export function ReportsPage() {
               <div className="row" style={{ marginBottom: 6 }}>
                 <ToneBadge tone={runStatusTone(selectedRun.status)}>{runStatusLabel(selectedRun.status)}</ToneBadge>
                 {selectedRun.synthetic ? <ToneBadge tone="warning">Synthetic dataset</ToneBadge> : null}
+                {selectedIsInterim ? <ToneBadge tone="warning">Interim progress snapshot</ToneBadge> : null}
               </div>
               <p className="small muted" style={{ marginBottom: 6 }}>
                 <code>{selectedRun.id}</code>
@@ -212,7 +219,7 @@ export function ReportsPage() {
               onClick={() => {
                 if (selectedRun && reportQuery.data) {
                   downloadText(
-                    `${selectedRun.id}-report.${selectedFormat.extension}`,
+                    reportDownloadFilename(selectedRun.id, selectedFormat.extension, selectedIsInterim),
                     reportQuery.data,
                     selectedFormat.mime,
                   );
@@ -246,6 +253,16 @@ export function ReportsPage() {
             </InlineNotice>
           </div>
 
+          {selectedRun && selectedIsInterim ? (
+            <div style={{ marginTop: 16 }}>
+              <InlineNotice intent="warning" title="Interim progress snapshot">
+                This report covers {formatNumber(selectedRun.completed_items)} completed and{" "}
+                {formatNumber(selectedRun.failed_items)} failed calls so far. It can change while the run continues and
+                is not final evidence; its download filename includes “interim”.
+              </InlineNotice>
+            </div>
+          ) : null}
+
           <div style={{ marginTop: 14 }}>
             <div className="form-label" style={{ marginBottom: 5 }}>
               What reports include
@@ -270,7 +287,9 @@ export function ReportsPage() {
                   {selectedFormat.label} report preview
                 </h2>
                 <p className="small muted" style={{ margin: "2px 0 0" }}>
-                  {selectedRun ? `${selectedRun.name} · ${selectedFormat.extension.toUpperCase()} generated locally` : ""}
+                  {selectedRun
+                    ? `${selectedIsInterim ? "Interim progress snapshot · " : ""}${selectedRun.name} · ${selectedFormat.extension.toUpperCase()} generated locally`
+                    : ""}
                 </p>
               </div>
               <div className="row">

@@ -854,6 +854,18 @@ def test_preflight_blocks_bad_configuration_and_reports_advisories(api, monkeypa
     invalid["providers"] = []
     status, payload, _ = client.json("POST", "/api/benchmarks/preflight", body=invalid)
     assert status == 400 and payload["ok"] is False
+    typo = benchmark_payload()
+    typo["unknown_top_level_field"] = True
+    status, payload, _ = client.json("POST", "/api/benchmarks/preflight", body=typo)
+    assert status == 400 and payload["ok"] is False
+    assert payload["error"]["code"] == "CONFIG_ERROR"
+    assert "Unknown benchmark payload field(s): unknown_top_level_field" in payload["error"]["message"]
+    provider_typo = benchmark_payload()
+    provider_typo["providers"] = [{"provider": "local-bm25", "execution_mod": "local"}]
+    status, payload, _ = client.json("POST", "/api/benchmarks/preflight", body=provider_typo)
+    assert status == 400 and payload["ok"] is False
+    assert payload["error"]["code"] == "CONFIG_ERROR"
+    assert "Unknown provider selection field(s): execution_mod" in payload["error"]["message"]
 
 
 @pytest.mark.parametrize(

@@ -32,7 +32,7 @@ Remaining: representative dataset, human calibration, semantic groundedness/comp
 
 - Add Work IQ schema digest/type validation and live preview checks with a delegated enabled tenant.
 - Implement Graph cursor/page traversal (capability now honestly declares unsupported) and validate trimming/throttling.
-- Complete total connect/header-deadline and cooperative in-flight HTTP cancellation, plus explicit long Retry-After budget behavior.
+- Complete total connect/header-deadline and cooperative in-flight HTTP cancellation.
 - Secure a tenant with Copilot Retrieval licence entitlement; capture sanitized live smoke evidence.
 
 ## Phase 5 — Data program and research validation

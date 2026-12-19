@@ -9,6 +9,8 @@ this repository because no tenant credentials are available.
 from __future__ import annotations
 
 import asyncio
+import hashlib
+import json
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -112,6 +114,82 @@ def _validated_capabilities(value: Any) -> list[dict[str, Any]] | None:
             )
         result.append(clean)
     return result
+
+
+def _workiq_type_matches(value: Any, allowed: list[str]) -> bool:
+    if value is None:
+        return "null" in allowed
+    if "string" in allowed and isinstance(value, str):
+        return True
+    if "array" in allowed and isinstance(value, list):
+        return True
+    if "object" in allowed and isinstance(value, dict):
+        return True
+    if "boolean" in allowed and isinstance(value, bool):
+        return True
+    if "integer" in allowed and isinstance(value, int) and not isinstance(value, bool):
+        return True
+    return "number" in allowed and isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def validate_workiq_retrieve_schema(schema: Any, arguments: dict[str, Any]) -> str:
+    """Validate our configured retrieve arguments against live tools/list schema.
+
+    Returns a canonical digest of the schema. This intentionally accepts only a
+    JSON Schema-shaped object with nonempty properties and standard scalar/array
+    types so preview drift fails closed before a billed retrieve call.
+    """
+
+    if not isinstance(schema, dict):
+        raise ProviderError(
+            "Work IQ tools/list returned a malformed retrieve inputSchema (expected an object).",
+            code="WORKIQ_SCHEMA_INVALID",
+            retryable=False,
+        )
+    root_type = schema.get("type")
+    if root_type is not None and root_type != "object":
+        raise ProviderError("Work IQ retrieve inputSchema must describe an object.", code="WORKIQ_SCHEMA_INVALID", retryable=False)
+    properties = schema.get("properties")
+    if not isinstance(properties, dict) or not properties:
+        raise ProviderError(
+            "Work IQ retrieve inputSchema has no usable properties mapping.",
+            code="WORKIQ_SCHEMA_INVALID",
+            retryable=False,
+        )
+    unsupported = sorted(name for name in arguments if name not in properties)
+    if unsupported:
+        raise ProviderInputError(
+            "The live retrieve tool schema does not expose configured argument(s): " + ", ".join(unsupported)
+        )
+    required = schema.get("required", [])
+    if not isinstance(required, list) or any(not isinstance(name, str) for name in required):
+        raise ProviderError("Work IQ retrieve inputSchema has a malformed required list.", code="WORKIQ_SCHEMA_INVALID", retryable=False)
+    missing = sorted(name for name in required if name not in arguments)
+    if missing:
+        raise ProviderInputError(
+            "The live retrieve tool schema requires argument(s) this adapter does not supply: " + ", ".join(missing)
+        )
+    for name, value in arguments.items():
+        spec = properties[name]
+        if not isinstance(spec, dict):
+            raise ProviderError(f"Work IQ retrieve schema for '{name}' is not an object.", code="WORKIQ_SCHEMA_INVALID", retryable=False)
+        declared = spec.get("type")
+        if declared is None:
+            continue
+        allowed = [declared] if isinstance(declared, str) else declared
+        supported = {"null", "string", "array", "object", "boolean", "integer", "number"}
+        if not isinstance(allowed, list) or not allowed or any(not isinstance(item, str) or item not in supported for item in allowed):
+            raise ProviderError(f"Work IQ retrieve schema for '{name}' declares an unsupported type.", code="WORKIQ_SCHEMA_INVALID", retryable=False)
+        if not _workiq_type_matches(value, allowed):
+            raise ProviderInputError(
+                f"Configured value for Work IQ retrieve argument '{name}' does not match the live schema type: "
+                + ", ".join(allowed)
+            )
+    try:
+        canonical = json.dumps(schema, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    except (TypeError, ValueError) as exc:
+        raise ProviderError("Work IQ retrieve inputSchema is not JSON-serializable.", code="WORKIQ_SCHEMA_INVALID", retryable=False) from exc
+    return hashlib.sha256(canonical).hexdigest()
 
 
 def _title_from_metadata(metadata: Any) -> str:
@@ -340,20 +418,17 @@ class WorkIQRetrievalProvider(Provider):
                         schema = schema_holder.get("inputSchema", {})
                     else:
                         schema = getattr(retrieve_tool, "inputSchema", {}) or getattr(retrieve_tool, "input_schema", {})
-                    properties = schema.get("properties", {}) if isinstance(schema, dict) else {}
-                    if properties:
-                        unsupported = sorted(key for key in arguments if key not in properties)
-                        if unsupported:
-                            raise ProviderInputError(
-                                "The live retrieve tool schema does not expose configured argument(s): "
-                                + ", ".join(unsupported)
-                            )
+                    schema_sha256 = validate_workiq_retrieve_schema(schema, arguments)
                     called = await session.call_tool("retrieve", arguments=arguments)
                     if isinstance(called, dict):
-                        return called
-                    if hasattr(called, "model_dump"):
-                        return called.model_dump(by_alias=True, exclude_none=True)
-                    raise ProviderError("MCP SDK returned an unsupported tool-call result type.", code="MALFORMED_PROVIDER_RESPONSE")
+                        payload = called
+                    elif hasattr(called, "model_dump"):
+                        payload = called.model_dump(by_alias=True, exclude_none=True)
+                    else:
+                        raise ProviderError(
+                            "MCP SDK returned an unsupported tool-call result type.", code="MALFORMED_PROVIDER_RESPONSE"
+                        )
+                    return payload, {"live_schema_sha256": schema_sha256}
 
         try:
             return asyncio.run(operation())
@@ -369,6 +444,7 @@ class WorkIQRetrievalProvider(Provider):
 
     def execute(self, query: Query, *, limit: int, timeout_seconds: float) -> RetrievalResponse:
         arguments = self._arguments(query)
+        live_diagnostics: dict[str, str] = {}
         if self.fixture_responses is not None:
             mode = "fixture"
             if query.id not in self.fixture_responses:
@@ -378,7 +454,12 @@ class WorkIQRetrievalProvider(Provider):
                 raise ProviderError("Fixture response must be a JSON object.", code="FIXTURE_INVALID")
         else:
             mode = "live"
-            tool_result = self._call_live(arguments, timeout_seconds=timeout_seconds)
+            live_result = self._call_live(arguments, timeout_seconds=timeout_seconds)
+            if isinstance(live_result, tuple):
+                tool_result, live_diagnostics = live_result
+            else:
+                # Compatibility with fixture transports/tests that monkeypatch a raw payload.
+                tool_result = live_result
         resolver = self.resolver or DocumentResolver([])
         hits, payload_diagnostics = normalize_workiq_tool_result(
             tool_result, provider_id=self.config.id, query_id=query.id, limit=limit, resolver=resolver
@@ -407,6 +488,7 @@ class WorkIQRetrievalProvider(Provider):
                     "limit_is_client_side": True,
                 },
                 "limit_applied_client_side": True,
+                **live_diagnostics,
                 **payload_diagnostics,
             },
         )

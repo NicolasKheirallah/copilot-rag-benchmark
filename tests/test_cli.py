@@ -386,6 +386,29 @@ def test_cli_version_and_error_exit_codes(tmp_path: Path) -> None:
     assert (ws / "benchmark.sqlite3").is_file()
 
 
+def test_run_config_file_invalid_shapes_are_structured_config_errors(tmp_path: Path) -> None:
+    ws = tmp_path / "config-validation-workspace"
+    invoke("-w", str(ws), "init", "--demo", "--json")
+    bundle = DatasetStore(Workspace(ws)).load("synthetic-enterprise", "1.0.0")
+    cases = (
+        ({"providers": [{"provider": "local-bm25"}], "k": "many"}, "Invalid benchmark config at k"),
+        ({"providers": [{"provider": "local-bm25", "execution_mode": "bogus"}]}, "Invalid provider configuration in [[providers]] at execution_mode"),
+        ({"providers": [{"provider": "local-bm25", "unexpected": True}]}, "Invalid provider configuration in [[providers]] at unexpected"),
+        ({"providers": [{"provider": "local-bm25"}], "mystery_key": 1}, "Unknown top-level config key(s): mystery_key"),
+    )
+    for raw, match in cases:
+        with pytest.raises(ConfigError) as exc_info:
+            _run_config_from_file(raw, bundle)
+        assert match in exc_info.value.message
+    bad_config = tmp_path / "invalid-run.toml"
+    bad_config.write_text('name = "bad"\nk = "many"\n[[providers]]\nprovider = "local-bm25"\n', encoding="utf-8")
+    result = invoke("-w", str(ws), "run", "--config", str(bad_config), "--json", expect=2)
+    assert "Traceback" not in result.stdout + result.stderr
+    payload = json.loads(result.stdout)
+    assert payload["ok"] is False and payload["error"]["code"] == "CONFIG_ERROR"
+    assert "Invalid benchmark config at k" in payload["error"]["message"]
+
+
 def test_run_config_file_rejects_non_string_provider_key(bundle) -> None:
     for entry in ({"provider": ["local-bm25"]}, {"provider": {"local-bm25": "x"}}):
         with pytest.raises(ConfigError, match="Provider key in config must be a string"):

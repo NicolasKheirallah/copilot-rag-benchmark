@@ -266,10 +266,23 @@ def create_retry_failed_run(
     return record, failed_query_ids
 
 
+MAX_RETRY_AFTER_SECONDS = 300.0
+
+
 def _retry_delay(exc: BenchmarkError, *, attempt: int, base_seconds: float) -> float:
     if isinstance(exc, ProviderRateLimitError) and exc.retry_after_seconds is not None:
-        return min(max(0.0, exc.retry_after_seconds), 300.0)
+        return min(max(0.0, exc.retry_after_seconds), MAX_RETRY_AFTER_SECONDS)
     return min(base_seconds * (2**attempt), 60.0)
+
+
+def _retry_after_exceeds_budget(exc: BenchmarkError) -> bool:
+    """Whether a server-requested throttle wait is longer than the retry budget allows."""
+
+    return (
+        isinstance(exc, ProviderRateLimitError)
+        and exc.retry_after_seconds is not None
+        and exc.retry_after_seconds > MAX_RETRY_AFTER_SECONDS
+    )
 
 
 def _execute_item(
@@ -308,6 +321,16 @@ def _execute_item(
                         run_id, query.id, provider.config.id, attempt=claim_attempt
                     )
                     return "pending" if released else "cancelled"
+                if _retry_after_exceeds_budget(exc):
+                    # Retrying after the cap would violate the server's requested
+                    # wait. Fail this item now rather than silently shortening it.
+                    last_error = ProviderRateLimitError(
+                        f"{exc.message} Requested Retry-After of "
+                        f"{exc.retry_after_seconds:.1f}s exceeds the "
+                        f"{MAX_RETRY_AFTER_SECONDS:.0f}s retry budget; retry was not attempted.",
+                        retry_after_seconds=exc.retry_after_seconds,
+                    )
+                    break
                 retries += 1
                 if isinstance(exc, ProviderRateLimitError):
                     throttled += 1

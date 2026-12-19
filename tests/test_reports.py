@@ -181,6 +181,10 @@ def test_reports_are_self_contained_and_share_required_evidence(
     assert "javascript:" not in html.lower()
     assert "<svg" in html and "role=\"img\"" in html
     assert "methodology and definitions" in html.lower()
+    for report in (html, markdown):
+        assert "zero gain" in report.lower()
+        assert "later hits are not promoted" in report.lower()
+        assert "duplicates are removed after first occurrence" not in report.lower()
 
     assert markdown.startswith("# Benchmark report:")
     assert "**Synthetic dataset:** yes — not enterprise evidence" in markdown

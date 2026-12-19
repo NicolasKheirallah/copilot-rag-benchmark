@@ -4,6 +4,51 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Fixed — HTTP error body resets preserve status; unknown provider-selection fields rejected (2026-12-19)
+
+- UrllibTransport HTTPError body reads now catch TimeoutError/OSError resets and return the original status/headers with empty body instead of leaking a raw socket exception; ProviderError limits still propagate. Added deterministic 302 reset regression.
+- API per-provider selections now reject unknown keys (e.g. execution_mod typo) as CONFIG_ERROR; documented fields remain.
+- Python 593 at 86% over 7,761 statements; UI84 across17 files; 4 Playwright; 31 gates. See Phase 4.83.
+
+### Fixed — unknown API benchmark payload fields return structured ConfigError (2026-12-19)
+
+- build_config_from_payload (POST /api/benchmarks and /preflight) now rejects unknown top-level keys via an explicit allowlist with "Unknown benchmark payload field(s)" and HTTP400 CONFIG_ERROR; documented fields remain accepted. Added preflight regression.
+- Python 592 at 86% over 7,754 statements; UI84 across17 files; 4 Playwright; 31 gates. See Phase 4.82.
+
+### Fixed — v2.0 duplicate-slot methodology wording in user-visible reports and docs (2026-12-19)
+
+- Replaced stale "mapped duplicates removed after first occurrence" copy in Markdown/HTML report methodology, README, EVALUATION_METHODOLOGY, ARCHITECTURE, FEATURES and ADR-0002 with the actual zero-gain slot rule: first occurrence keeps slot/gain, duplicates stay in their slots with zero gain, later hits are not promoted. Clarified retrieved_ids is a deduplicated diagnostic list.
+- Added report assertions and a docs-verifier guard. Counts unchanged; all31 gates reverified. See Phase 4.81.
+
+### Fixed — CLI config files return structured validation errors instead of Pydantic tracebacks (2026-12-19)
+
+- run --config now rejects unknown top-level keys and wraps ProviderConfig/RunConfig validation errors as ConfigError with field location; invalid execution_mode/provider key type/k type return CONFIG_ERROR JSON exit2 with no traceback. Added direct builder and CLI JSON regressions.
+- Python 592 at 86% over 7,750 statements; UI84 across17 files; 4 Playwright; 31 gates. Registry RAG-CLI-003 Verified; docs regenerated. See Phase 4.80.
+
+### Changed — Provider Manager and Builder readiness badges use actual readiness fields (2026-12-19)
+
+- Provider Manager cards now use runnable_now, live_verified and execution_modes for badges; credential facts show only when credential_env exists; summary counts runnable_now. Builder uses the same data-driven readiness badges. Added Provider Manager regression (17 files / 84 UI tests) and updated E2E badge text. Registry RAG-UX-017 Verified & docs regenerated. See Phase 4.79.
+
+### Changed — active-run report previews and downloads are labelled interim (2026-12-19)
+
+- Reports now show an Interim progress snapshot badge and notice for nonterminal runs, prepend it to the preview subtitle, and download run_<id>-interim-report.<ext>; terminal runs keep the existing report filename and labels.
+- Extended active→completed Reports test with label presence/removal and filename helper assertions. Registry RAG-UX-015 Verified; audit docs regenerated. See Phase 4.78.
+
+### Added — Work IQ live retrieve schema validation and diagnostic digest (2026-12-19)
+
+- Live tools/list inputSchema now validated before call_tool: malformed/missing properties, unsupported declared types, unknown configured args, newly required args and configured type mismatches fail closed. Tests cover these cases plus canonical SHA-256 digest and live diagnostics `live_schema_sha256` (raw_response unchanged). Registry RAG-PROVIDER-015 Verified; audit docs regenerated.
+- Python 591 at 86% over 7,736 statements; UI 83 across 16 files; 4 Playwright; 31 gates. Bundle 529.14 raw / 159.92 zlib-gzip (Vite 160.22). See Phase 4.77.
+
+### Changed — lexical reference metric naming corrected (2026-12-19)
+
+- Removed the misleading SQuAD-style claim from reference_token_f1's evaluator definition and EVALUATION_METHODOLOGY; it is a normalized-token multiset F1 (NFKC + case-fold + alphanumeric token runs), not SQuAD article/punctuation normalization. No numeric behavior changed.
+- Registry RAG-EVAL-003 is now Verified (77 verified / 19 needs); generated audit docs updated. Counts unchanged: Python 589 at 86% over 7,683 statements, UI 83 across 16 files, 4 Playwright, 31 gates. See Phase 4.76.
+
+### Fixed — over-budget Retry-After no longer retries early (2026-12-19)
+
+- Runner now shares MAX_RETRY_AFTER_SECONDS = 300.0 and refuses to retry when an explicit server wait exceeds it, recording a PROVIDER_RATE_LIMITED failure that says the wait exceeded the budget and no retry was attempted. New regression asserts one call, completed_with_errors, zero retry/throttle counts and the message; unit boundary coverage preserves exactly 300.0.
+- Python 589 at 86% over 7,683 statements; UI 83 across 16 files; 4 Playwright flows; 31 gates. Bundle 529.14 raw / 159.92 zlib-gzip (Vite 160.22). Audit generator/registry docs updated. See Phase 4.75.
+
 ### Changed — follow-up hardening from audit residuals (2026-12-19)
 
 - **Independent metric validation:** added `tests/test_metric_randomized.py` with 250 deterministic randomized cases against a separately written slot-model oracle covering K, thresholds, graded qrels, duplicates/unmapped hits, rate diagnostics and all ranking policies.

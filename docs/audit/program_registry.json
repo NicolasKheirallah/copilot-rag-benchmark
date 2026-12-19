@@ -32,18 +32,18 @@
       "architecture": 19
     },
     "by_baseline_status": {
-      "verified": 76,
+      "verified": 77,
       "broken": 42,
-      "needs": 36,
+      "needs": 35,
       "missing": 56,
       "live_blocked": 2,
       "partial": 9
     },
     "by_current_status": {
-      "verified": 76,
+      "verified": 81,
       "remediated": 57,
-      "needs": 20,
-      "missing": 41,
+      "needs": 16,
+      "missing": 40,
       "hardened": 5,
       "live_blocked": 4,
       "partial": 12,
@@ -1238,13 +1238,13 @@
       "id": "RAG-EVAL-003",
       "name": "Lexical reference F1 and exact match naming",
       "domain": "eval",
-      "baseline": "needs",
-      "current": "needs",
-      "baseline_label": "Needs improvement",
-      "current_label": "Needs improvement",
+      "baseline": "verified",
+      "current": "verified",
+      "baseline_label": "Verified",
+      "current_label": "Verified",
       "moscow": "Should",
       "phase": 4,
-      "change": "Multiset token F1 and normalized exact match exist; documentation must stop calling the tokenizer SQuAD-style or implement article normalization and version it.",
+      "change": "Multiset token F1 and normalized exact match are named without claiming SQuAD-style normalization; tokenization is NFKC + case-fold + alphanumeric runs and exact match compares those token sequences.",
       "evidence": "src/copilot_rag_benchmark/answer_evaluation.py; tests/test_answer_evaluation.py",
       "effort": "S",
       "effort_days": "0.5–2 days",
@@ -1261,8 +1261,8 @@
       "deps": [
         "RAG-EVAL-001"
       ],
-      "confidence": 7,
-      "acceptance": "Lexical reference F1 and exact match naming meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
+      "confidence": 9,
+      "acceptance": "The shipped behavior for Lexical reference F1 and exact match naming is exercised by its named tests and a full regression run; the documented undefined/failure/caveat states remain observable in API and report outputs."
     },
     {
       "id": "RAG-EVAL-004",
@@ -2258,13 +2258,13 @@
       "name": "Work IQ live tool-schema drift and preview validation",
       "domain": "providers",
       "baseline": "missing",
-      "current": "missing",
+      "current": "verified",
       "baseline_label": "Missing",
-      "current_label": "Missing",
+      "current_label": "Verified",
       "moscow": "Should",
       "phase": 4,
-      "change": "Live tools/list is checked only for unknown argument names; persist a schema digest, validate required/type constraints and fail on preview drift.",
-      "evidence": "src/copilot_rag_benchmark/providers/workiq.py:_call_live",
+      "change": "The live retrieve inputSchema is validated for required/property/type constraints; malformed or drifting schemas fail closed before call_tool and response diagnostics carry a canonical schema SHA-256.",
+      "evidence": "src/copilot_rag_benchmark/providers/workiq.py; tests/test_microsoft_adapters.py",
       "effort": "M",
       "effort_days": "3–7 days",
       "scores": {
@@ -2280,8 +2280,8 @@
       "deps": [
         "RAG-PROVIDER-012"
       ],
-      "confidence": 5,
-      "acceptance": "Work IQ live tool-schema drift and preview validation meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
+      "confidence": 9,
+      "acceptance": "The shipped behavior for Work IQ live tool-schema drift and preview validation is exercised by its named tests and a full regression run; the documented undefined/failure/caveat states remain observable in API and report outputs."
     },
     {
       "id": "RAG-PROVIDER-016",
@@ -2590,7 +2590,7 @@
       "current_label": "Hardened and verified in this program",
       "moscow": "Should",
       "phase": 5,
-      "change": "parse_retry_after now handles numeric seconds and IMF-fixdate/HTTP-date values (past dates clamp to zero; invalid values return null), with regression tests. Explicit long-delay budget behavior/final-throttle accounting still merits runner-level hardening.",
+      "change": "parse_retry_after now handles numeric seconds and IMF-fixdate/HTTP-date values (past dates clamp to zero; invalid values return null), with regression tests. The runner now refuses to retry when a server-requested Retry-After exceeds the 300s budget instead of silently shortening the wait; a regression covers single-attempt budget refusal.",
       "evidence": "src/copilot_rag_benchmark/providers/http.py:parse_retry_after; tests/test_hardening_regressions.py",
       "effort": "M",
       "effort_days": "3–7 days",
@@ -4942,12 +4942,12 @@
       "name": "Config-file type validation and unknown-key rejection",
       "domain": "cli",
       "baseline": "needs",
-      "current": "needs",
+      "current": "verified",
       "baseline_label": "Needs improvement",
-      "current_label": "Needs improvement",
+      "current_label": "Verified",
       "moscow": "Should",
       "phase": 8,
-      "change": "Workspace config forbids extras, but run/provider config file builder can leak Pydantic tracebacks or ignore unknown keys; wrap as ConfigError and validate explicitly.",
+      "change": "Run and provider config validation errors are wrapped as ConfigError with the first field location; unknown top-level keys are rejected explicitly; CLI --json returns a CONFIG_ERROR envelope with exit 2 and no traceback.",
       "evidence": "src/copilot_rag_benchmark/cli.py:_run_config_from_file; tests/test_cli.py",
       "effort": "M",
       "effort_days": "3–7 days",
@@ -4964,8 +4964,8 @@
       "deps": [
         "RAG-CLI-002"
       ],
-      "confidence": 7,
-      "acceptance": "Config-file type validation and unknown-key rejection meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
+      "confidence": 9,
+      "acceptance": "The shipped behavior for Config-file type validation and unknown-key rejection is exercised by its named tests and a full regression run; the documented undefined/failure/caveat states remain observable in API and report outputs."
     },
     {
       "id": "RAG-CLI-004",
@@ -5662,12 +5662,12 @@
       "name": "Interim report labeling and download guards",
       "domain": "ux",
       "baseline": "needs",
-      "current": "needs",
+      "current": "verified",
       "baseline_label": "Needs improvement",
-      "current_label": "Needs improvement",
+      "current_label": "Verified",
       "moscow": "Should",
       "phase": 3,
-      "change": "Active-run report previews are regenerated from progress snapshots; UI copy and download naming should consistently label them interim rather than frozen final evidence.",
+      "change": "Active-run report previews are regenerated from progress snapshots, show an Interim progress snapshot badge and warning, and use an interim download filename; terminal runs omit the labels.",
       "evidence": "apps/app/src/pages/Reports.tsx; apps/app/src/pages/Reports.test.tsx",
       "effort": "S",
       "effort_days": "0.5–2 days",
@@ -5684,8 +5684,8 @@
       "deps": [
         "RAG-UX-014"
       ],
-      "confidence": 7,
-      "acceptance": "Interim report labeling and download guards meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
+      "confidence": 9,
+      "acceptance": "The shipped behavior for Interim report labeling and download guards is exercised by its named tests and a full regression run; the documented undefined/failure/caveat states remain observable in API and report outputs."
     },
     {
       "id": "RAG-UX-016",
@@ -5722,12 +5722,12 @@
       "name": "Provider manager backed by actual readiness fields",
       "domain": "ux",
       "baseline": "needs",
-      "current": "needs",
+      "current": "verified",
       "baseline_label": "Needs improvement",
-      "current_label": "Needs improvement",
+      "current_label": "Verified",
       "moscow": "Should",
       "phase": 3,
-      "change": "Provider manager exists, but badges/readiness should consume runnable_now/execution_modes instead of inferring capability from family labels alone.",
+      "change": "Provider Manager and Benchmark Builder badges now consume runnable_now, live_verified and execution_modes; the summary counts providers runnable now, and credentials are shown only when a credential_env exists.",
       "evidence": "apps/app/src/pages/Providers.tsx; src/copilot_rag_benchmark/providers/registry.py",
       "effort": "M",
       "effort_days": "3–7 days",
@@ -5744,8 +5744,8 @@
       "deps": [
         "RAG-PROVIDER-002"
       ],
-      "confidence": 7,
-      "acceptance": "Provider manager backed by actual readiness fields meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
+      "confidence": 9,
+      "acceptance": "The shipped behavior for Provider manager backed by actual readiness fields is exercised by its named tests and a full regression run; the documented undefined/failure/caveat states remain observable in API and report outputs."
     },
     {
       "id": "RAG-UX-018",

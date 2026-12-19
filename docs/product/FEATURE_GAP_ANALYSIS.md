@@ -11,7 +11,7 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 | Gap class | Count | Representative IDs | Consequence |
 |---|---|---|---|
 | Missing capabilities | 56 | RAG-DATASET-016, RAG-STORE-003, RAG-STORE-006, RAG-ARCH-011 | Prevents representative, calibrated enterprise evaluation and production distribution. |
-| Needs improvement | 36 | RAG-METRIC-012, RAG-EVAL-010, RAG-PROVIDER-002, RAG-PROVIDER-003, RAG-PROVIDER-025, RAG-PROVIDER-027, RAG-DATASET-008, RAG-DATASET-009, RAG-SEC-006, RAG-ARCH-010 | Existing functionality needs stronger boundaries, honesty or coverage. |
+| Needs improvement | 35 | RAG-METRIC-012, RAG-EVAL-010, RAG-PROVIDER-002, RAG-PROVIDER-003, RAG-PROVIDER-025, RAG-PROVIDER-027, RAG-DATASET-008, RAG-DATASET-009, RAG-SEC-006, RAG-ARCH-010 | Existing functionality needs stronger boundaries, honesty or coverage. |
 | Partial | 9 | RAG-PROVIDER-020, RAG-PROVIDER-028, RAG-DATASET-014, RAG-DATASET-019, RAG-DATASET-020, RAG-SEC-015, RAG-SEC-018, RAG-CLI-008, RAG-ARCH-004 | Workflow exists but important validation, performance or interoperability remains. |
 | Live blocked | 2 | RAG-PROVIDER-008, RAG-PROVIDER-011 | Microsoft tenant licence/enablement limits real-world claims. |
 | Repaired from broken baseline | 42 | RAG-METRIC-004, RAG-METRIC-005, RAG-METRIC-006, RAG-METRIC-007, RAG-METRIC-011, RAG-METRIC-013, RAG-METRIC-020, RAG-STATS-009, RAG-STATS-010, RAG-EVAL-018, RAG-PROVIDER-005, RAG-PROVIDER-006, RAG-PROVIDER-007, RAG-PROVIDER-013, RAG-PROVIDER-014, RAG-PROVIDER-023, RAG-PROVIDER-024, RAG-DATASET-006, RAG-DATASET-010, RAG-DATASET-011, RAG-DATASET-012, RAG-DATASET-013, RAG-RUNNER-004, RAG-RUNNER-005, RAG-RUNNER-006, RAG-RUNNER-007, RAG-RUNNER-016, RAG-STORE-005, RAG-SEC-007, RAG-SEC-008, RAG-SEC-009, RAG-SEC-011, RAG-SEC-012, RAG-SEC-013, RAG-SEC-020, RAG-UX-002, RAG-UX-007, RAG-UX-010, RAG-UX-018, RAG-UX-019, RAG-UX-020, RAG-UX-024 | These were correctness, integrity or trust defects at baseline. |
@@ -31,7 +31,6 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 | RAG-EVAL-016 | Live judge and generator provider validation | Should | Fake-transport paths are tested; no live model, Ollama/Ollama-compatible or Azure-hosted judge/generator verification is recorded. |
 | RAG-STATS-013 | Statistical power and minimum detectable effect guidance | Should | Add simulation-based power/MDE tables conditioned on observed paired variance and declared tolerance so teams can size benchmark datasets. |
 | RAG-DATASET-016 | Representative, consented enterprise benchmark dataset | Must | Only synthetic data and fixtures are present; no human-annotated representative Microsoft 365 corpus with licensing and datasheet exists. |
-| RAG-EVAL-003 | Lexical reference F1 and exact match naming | Should | Multiset token F1 and normalized exact match exist; documentation must stop calling the tokenizer SQuAD-style or implement article normalization and version it. |
 | RAG-EVAL-012 | Answer completeness metric | Should | Reference-answer fact coverage is absent; needs required-fact extraction or human rubric and must remain separate from groundedness. |
 | RAG-DATASET-014 | Immutable dataset-version history and retention | Should | Versions are directories; replace=True is allowed and old versions are not archived automatically, though active runs now detect provenance changes. |
 | RAG-METRIC-014 | Relevance-threshold consistency across metrics | Should | Binary set metrics use grade>=threshold while nDCG uses all positive grades; sensitivity reporting for nondefault thresholds remains absent. |
@@ -39,11 +38,12 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 | RAG-SEC-018 | Prompt-instruction boundary for retrieved content | Must | Fixed system prompt, single JSON payload and strict output schema reduce prompt-injection risk; model/tokenizer-specific control tokens and endpoint behavior remain unverified. |
 | RAG-DATASET-018 | Human review queue for synthetic judgments | Should | Synthetic data is labelled, but no queue lets a reviewer accept, edit or reject generated queries and qrels before benchmarking. |
 | RAG-PROVIDER-011 | Graph live smoke and throttling/ACL validation | Must | Three unfiltered queries returned hits in a limited tenant probe; filters, paging, permission trimming, throttling and errors remain live-unverified. |
-| RAG-PROVIDER-015 | Work IQ live tool-schema drift and preview validation | Should | Live tools/list is checked only for unknown argument names; persist a schema digest, validate required/type constraints and fail on preview drift. |
 | RAG-DATASET-020 | Corpus/index snapshot metadata for external providers | Should | Run config records declared index freshness/corpus binding, but external index snapshots cannot be frozen and are not cryptographically attested. |
 | RAG-STORE-012 | External-provider reproducibility limitation labels | Should | Docs/readiness distinguish configuration reproducibility from best-effort external indexes; live provider snapshot/freshness evidence remains unverifiable without a pilot. |
-| RAG-UX-015 | Interim report labeling and download guards | Should | Active-run report previews are regenerated from progress snapshots; UI copy and download naming should consistently label them interim rather than frozen final evidence. |
 | RAG-PROVIDER-008 | Copilot live entitlement smoke | Must | Adapter reached service but tenant returned HTTP 403 missing Copilot licence; a licensed delegated pilot with recorded evidence remains required. |
+| RAG-RUNNER-013 | Adaptive provider throttling and rate budgets | Should | Retries and per-call timeouts exist, but concurrency is global and not lowered per provider on throttling; add per-provider budgets/backoff with deterministic tests. |
+| RAG-UX-013 | Long-running generation/judge progress and cancellation | Should | Lab calls can block controls for minutes with no progress or cancel path; add cancellable jobs or at minimum elapsed-time/cancel controls and navigation safety. |
+| RAG-METRIC-009 | Micro document coverage | Should | Cross-query union coverage is retained as a labelled micro metric; failure-penalized coverage includes failed-query relevant documents. |
 
 ## Capability maturity reasoning
 

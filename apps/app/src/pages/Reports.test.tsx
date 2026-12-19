@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../api/client";
 import { makeRunListItem } from "../test/fixtures";
-import { ReportsPage } from "./Reports";
+import { ReportsPage, reportDownloadFilename } from "./Reports";
 
 vi.mock("../api/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../api/client")>();
@@ -58,6 +58,11 @@ describe("Reports active-run refresh", () => {
     );
     const download = screen.getByRole("button", { name: /Download HTML/ });
     expect(download).toBeEnabled();
+    expect(screen.getByText("Interim progress snapshot", { selector: ".fui-Badge" })).toBeInTheDocument();
+    expect(screen.getByText(/Interim progress snapshot · /)).toBeInTheDocument();
+    expect(screen.getByText(/not final evidence; its download filename includes/)).toBeInTheDocument();
+    expect(reportDownloadFilename("run_1", "html", true)).toBe("run_1-interim-report.html");
+    expect(reportDownloadFilename("run_1", "html")).toBe("run_1-report.html");
 
     // Simulate the next runs-list poll observing that the run completed.
     currentRun = makeRunListItem({ status: "completed", completed_items: 54, failed_items: 0 });
@@ -81,6 +86,7 @@ describe("Reports active-run refresh", () => {
       ),
     );
     expect(screen.getByRole("button", { name: /Download HTML/ })).toBeEnabled();
+    expect(screen.queryByText("Interim progress snapshot")).not.toBeInTheDocument();
     expect(vi.mocked(api.reportText).mock.calls[0][0]).toBe("run_1");
     expect(vi.mocked(api.reportText).mock.calls[1][0]).toBe("run_1");
   });

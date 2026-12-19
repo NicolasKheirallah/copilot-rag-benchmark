@@ -665,6 +665,57 @@ def test_workiq_capability_configuration_is_validated(workspace: Workspace) -> N
     assert arguments["capabilities"][1]["connections"][0]["connection_id"] == "connection-1"
 
 
+def test_workiq_live_schema_rejects_drift_and_digest_is_canonical() -> None:
+    schema = {
+        "type": "object",
+        "properties": {
+            "query": {"type": "string"},
+            "strategy": {"type": "string"},
+            "capabilities": {"type": ["array", "null"]},
+        },
+        "required": ["query", "strategy"],
+    }
+    validated = {"query": "policy", "strategy": "grounding", "capabilities": None}
+    digest = workiq_module.validate_workiq_retrieve_schema(schema, validated)
+    assert len(digest) == 64
+    reordered = dict(reversed(list(schema.items())))
+    assert workiq_module.validate_workiq_retrieve_schema(reordered, validated) == digest
+    with pytest.raises(ProviderError, match="malformed retrieve inputSchema"):
+        workiq_module.validate_workiq_retrieve_schema(None, validated)
+    with pytest.raises(ProviderError, match="no usable properties"):
+        workiq_module.validate_workiq_retrieve_schema({"type": "object", "properties": {}}, validated)
+    with pytest.raises(ProviderInputError, match="does not expose configured argument"):
+        workiq_module.validate_workiq_retrieve_schema(schema, {**validated, "unknown": "x"})
+    with pytest.raises(ProviderInputError, match="requires argument.*new_field"):
+        workiq_module.validate_workiq_retrieve_schema({**schema, "required": ["query", "new_field"]}, validated)
+    with pytest.raises(ProviderInputError, match="does not match the live schema type"):
+        workiq_module.validate_workiq_retrieve_schema(
+            {**schema, "properties": {**schema["properties"], "query": {"type": "integer"}}}, validated
+        )
+    with pytest.raises(ProviderError, match="unsupported type"):
+        workiq_module.validate_workiq_retrieve_schema(
+            {**schema, "properties": {**schema["properties"], "query": {"type": "chrono"}}}, validated
+        )
+
+
+def test_workiq_live_schema_digest_reaches_response_diagnostics(
+    workspace: Workspace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    bundle = tiny_bundle()
+    config = default_provider_config("workiq-retrieval")
+    provider = create_provider(config, workspace=workspace, bundle=bundle)
+    raw = workiq_tool_result(bundle.documents[0].uri)
+    monkeypatch.setattr(
+        workiq_module.WorkIQRetrievalProvider,
+        "_call_live",
+        lambda self, arguments, *, timeout_seconds: (raw, {"live_schema_sha256": "a" * 64}),
+    )
+    response = provider.query(make_query(), limit=5, timeout_seconds=2.0)
+    assert response.diagnostics["live_schema_sha256"] == "a" * 64
+    assert response.raw_response == raw
+    assert response.diagnostics["execution_mode"] == "live"
+
+
 def test_workiq_live_missing_token_is_auth_error(workspace: Workspace, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("COPILOT_RAG_WORKIQ_TOKEN", raising=False)
     monkeypatch.setattr(workiq_module, "resolve_token", lambda *_args, **_kwargs: None)

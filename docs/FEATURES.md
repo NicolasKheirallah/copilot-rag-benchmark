@@ -35,7 +35,7 @@ Status key: **Verified** = exercised by the test suites/gates listed in the qual
 | Feature | Status | Notes |
 |---|---|---|
 | Precision@K, Recall@K, Hit Rate@K | Verified | Independent worked-example tests |
-| MRR@K, MAP@K | Verified | Unmapped hits preserve rank slots; mapped duplicates removed |
+| MRR@K, MAP@K | Verified | Zero-gain slot model preserves mapped duplicates and unmapped hit slots; no promotion |
 | nDCG@K | Verified | Exponential gain, log2 discount, ideal from positive qrels |
 | Coverage, duplicate rate, missing-source rate | Verified | Coverage micro; rate metrics undefined on empty hits |
 | Relevance thresholds and unjudged handling | Verified | Unjudged = non-relevant; positive `unjudged_relevance` rejected |
@@ -57,7 +57,7 @@ Status key: **Verified** = exercised by the test suites/gates listed in the qual
 | Feature | Status | Notes |
 |---|---|---|
 | Checkpointed concurrent runner | Verified | SQLite WAL; atomic claim; completed/failed evidence durable |
-| Bounded retries and Retry-After | Verified | Per-item isolation; retry count and throttle count recorded |
+| Bounded retries and Retry-After | Verified | Per-item isolation; retry count and throttle count recorded; a Retry-After above the 300 s budget fails without early retry |
 | Pause/resume/cancel | Verified | In-flight work drains; pending retained; terminal transitions guarded | Comparisons now include a same-relevance-threshold comparability check that withholds rankings when thresholds differ |
 | Retry failed queries | Verified (API/CLI/UI) | Terminal runs with failed calls can create a new immutable run via authenticated `POST /api/runs/{run_id}/retry-failed` or `runs retry-failed`; query_ids are the sorted queries with ≥1 failed provider call, config/snapshot are copied, notes record lineage, all providers rerun for selected queries, and source evidence is unchanged. Dashboard shows a repeated-call warning and navigates to the new run; subset runs show a notice that they are not full-dataset benchmarks; rejected job submission cancels/deletes the unscheduled retry run; run-list summaries expose deduplicated selected_query_count instead of full query_ids arrays |
 | Crash/restart recovery | Verified for requeue semantics | Requeues `running` items on resume (at-least-once execution possible) |

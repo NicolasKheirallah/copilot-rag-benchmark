@@ -38,7 +38,6 @@ function CapabilityChip({ on, children }: { on: boolean; children: string }) {
 
 function ProviderCard({ provider, onUse }: { provider: ProviderDefinition; onUse: () => void }) {
   const caps = provider.capabilities;
-  const isLocal = provider.family === "custom-rag";
   return (
     <article className="provider-card" aria-labelledby={`provider-${provider.key}`}>
       <div className="provider-card-head">
@@ -49,14 +48,13 @@ function ProviderCard({ provider, onUse }: { provider: ProviderDefinition; onUse
           <code className="provider-key">{provider.key}</code>
         </div>
         <div className="row" style={{ justifyContent: "flex-end" }}>
-          {isLocal ? (
-            <ToneBadge tone="success">Local baseline</ToneBadge>
-          ) : (
-            <>
-              <ToneBadge tone="warning">Live tenant unverified</ToneBadge>
-              <ToneBadge tone="brand">Fixture-tested</ToneBadge>
-            </>
-          )}
+          <ToneBadge tone={provider.runnable_now ? "success" : "neutral"}>
+            {provider.runnable_now ? "Runnable now" : "Setup required"}
+          </ToneBadge>
+          {!provider.live_verified ? <ToneBadge tone="warning">Live tenant unverified</ToneBadge> : null}
+          {provider.execution_modes.includes("fixture") ? (
+            <ToneBadge tone="brand">Fixture mode available</ToneBadge>
+          ) : null}
         </div>
       </div>
       <p className="provider-description">{provider.short_description}</p>
@@ -105,11 +103,11 @@ function ProviderCard({ provider, onUse }: { provider: ProviderDefinition; onUse
                 : "unranked"}
           </dd>
         </div>
-        {!isLocal ? (
+        {provider.credential_env ? (
           <div className="provider-fact">
             <dt>Credential</dt>
             <dd>
-              {provider.credential_env ? <code>{provider.credential_env}</code> : "—"} ·{" "}
+              <code>{provider.credential_env}</code> ·{" "}
               {provider.credential_present
                 ? "detected in server environment (value never shown)"
                 : "not detected in server environment; OS keychain may still hold a token"}
@@ -188,6 +186,7 @@ export function ProvidersPage() {
   const providers = providersQuery.data.providers;
   const local = providers.filter((provider) => provider.family === "custom-rag");
   const microsoft = providers.filter((provider) => provider.family === "microsoft-365");
+  const runnableNow = providers.filter((provider) => provider.runnable_now).length;
   const visible = providers.filter((provider) => filter === "all" || provider.family === filter);
   return (
     <>
@@ -204,7 +203,7 @@ export function ProvidersPage() {
             <div className="row" style={{ gap: 16 }}>
               <span className="row" style={{ gap: 6 }}>
                 <ShieldRegular aria-hidden />
-                <strong>{local.length}</strong> local reference providers ready
+                <strong>{runnableNow}</strong> provider{runnableNow === 1 ? "" : "s"} runnable now
               </span>
               <span className="muted small">
                 {microsoft.length} Microsoft adapters · live verification requires a tenant owner

@@ -163,6 +163,15 @@ try {
   assert(scorecard.includes("## Phase 4.72 progress — real-browser theme-switch and persistence axe coverage (2026-12-19)"), "scorecard is missing the theme E2E coverage section");
   assert(scorecard.includes("## Phase 4.73 progress — Overview summary contract assertions for selected_query_count and dataset_query_count (2026-12-19)"), "scorecard is missing the overview summary contract assertions section");
   assert(scorecard.includes("## Phase 4.74 progress — relevance-threshold prefilter avoids unusable automatic baseline comparisons (2026-12-19)"), "scorecard is missing the threshold prefilter section");
+  assert(scorecard.includes("## Phase 4.75 progress — over-budget Retry-After is refused instead of retried early (2026-12-19)"), "scorecard is missing the Retry-After budget refusal section");
+  assert(scorecard.includes("## Phase 4.76 progress — reference token F1 naming no longer claims SQuAD-style normalization (2026-12-19)"), "scorecard is missing the lexical reference naming correction section");
+  assert(scorecard.includes("## Phase 4.77 progress — Work IQ live retrieve schema drift validation and digest (2026-12-19)"), "scorecard is missing the Work IQ schema validation section");
+  assert(scorecard.includes("## Phase 4.78 progress — active-run reports clearly labelled interim (2026-12-19)"), "scorecard is missing the interim report labeling section");
+  assert(scorecard.includes("## Phase 4.79 progress — Provider Manager and Builder readiness badges use actual readiness fields (2026-12-19)"), "scorecard is missing the Provider Manager readiness section");
+  assert(scorecard.includes("## Phase 4.80 progress — CLI config files fail with structured validation errors (2026-12-19)"), "scorecard is missing the CLI config validation section");
+  assert(scorecard.includes("## Phase 4.81 progress — v2.0 zero-gain duplicate-slot methodology wording corrected across reports and docs (2026-12-19)"), "scorecard is missing the duplicate-slot wording correction section");
+  assert(scorecard.includes("## Phase 4.82 progress — API benchmark payload rejects unknown top-level fields (2026-12-19)"), "scorecard is missing the API payload validation section");
+  assert(scorecard.includes("## Phase 4.83 progress — HTTP error-response body reset preserves HTTP status (2026-12-19)"), "scorecard is missing the HTTP error body reset section");
   assert(scorecard.includes("the dev launcher starts/stops a source-checkout engine"), "scorecard must distinguish the development launcher from packaged desktop distribution");
   assert(!scorecard.includes("no Python sidecar/runtime, signing, installer, updater, or clean-VM run"), "scorecard must not retain the stale Tauri runtime limitation");
   assert(scorecard.includes("## Limited live tenant smoke — 2026-12-19"), "scorecard is missing the limited live-tenant smoke section");
@@ -187,9 +196,9 @@ try {
 
   const evidence = scorecard.split("## Measured verification evidence")[1]?.split("### What the 289 Python tests include")[0] ?? "";
   assert((evidence.match(/^\|.*\|$/gm) ?? []).length >= 8, "measured-evidence table is missing rows");
-  assert(/289 passed/.test(evidence), "scorecard must record the observed Python test count");
-  assert(/81 tests passed|81 passed/.test(evidence), "scorecard must record the observed Vitest count");
-  assert(/3 passed/.test(evidence), "scorecard must record the observed Playwright pass count");
+  assert(/593 passed/.test(evidence), "scorecard must record the observed Python test count");
+  assert(/84 tests passed|84 passed/.test(evidence), "scorecard must record the observed Vitest count");
+  assert(/4 passed/.test(evidence), "scorecard must record the observed Playwright pass count");
   assert(/86%/.test(evidence), "scorecard must record the measured Python coverage");
   assert(/not.*observed/i.test(evidence), "scorecard must state CI was not observed");
   assert(/cargo check/.test(scorecard) && /cargo test/.test(scorecard), "scorecard must record desktop compile/test commands");

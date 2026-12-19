@@ -171,7 +171,7 @@ test("empty-state Overview, Provider Manager, Evaluation Lab, and command palett
   await expect(page.getByRole("heading", { level: 1, name: "Provider Manager" })).toBeVisible();
   await expect(page.getByText("Documented capability is not the same as live verification")).toBeVisible();
   await expect(page.getByText("Live tenant unverified").first()).toBeVisible();
-  await expect(page.getByText("Fixture-tested").first()).toBeVisible();
+  await expect(page.getByText("Fixture mode available").first()).toBeVisible();
   // The local reference cards must not pretend to be Microsoft retrievers.
   await expect(page.getByRole("heading", { name: "BM25 baseline", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Work IQ retrieve", exact: true })).toBeVisible();

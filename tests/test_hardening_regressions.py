@@ -37,6 +37,7 @@ from copilot_rag_benchmark.models import (
 )
 from copilot_rag_benchmark.providers.graph_search import graph_capabilities
 from copilot_rag_benchmark.providers.http import (
+    UrllibTransport,
     _read_bounded_response,
     parse_retry_after,
     redact_sensitive_text,
@@ -521,3 +522,25 @@ def test_token_resolution_binds_keyring_fallback_to_the_default_provider_environ
 def test_declared_unsupported_capabilities_match_implementation() -> None:
     assert graph_capabilities(provider_id="graph-search").pagination is False
     assert not hasattr(RunStore, "reset_failed_items")
+
+
+def test_http_error_body_reset_preserves_http_status(monkeypatch: pytest.MonkeyPatch) -> None:
+    import urllib.error
+    import urllib.request
+
+    class ResettingBody:
+        fp = None
+
+        def read(self, _size: int) -> bytes:
+            raise ConnectionResetError(54, "reset during error body")
+
+    class ResettingOpener:
+        def open(self, request: Any, timeout: float) -> Any:
+            raise urllib.error.HTTPError(request.full_url, 302, "Found", {}, ResettingBody())
+
+    monkeypatch.setattr(urllib.request, "build_opener", lambda *_args: ResettingOpener())
+    response = UrllibTransport().request(
+        "POST", "http://127.0.0.1:9/redirect", json_body={"x": 1}, timeout=2.0
+    )
+    assert response.status == 302
+    assert response.body == b""

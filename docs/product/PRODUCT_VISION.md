@@ -17,7 +17,7 @@ The 2026-12-19 program starts from baseline commit `73fe86361aeeeab3392c1f496c7a
 | Layer | Question | Current implemented evidence | Explicit boundary |
 |---|---|---|---|
 | Retrieval | Are judged-relevant documents found and ranked well? | Per-query Precision/Recall/Hit Rate/MRR/MAP/nDCG with qrels; micro coverage; ITT failure penalties; paired bootstrap, sign-flip, d_z and Holm | Synthetic/local baseline is not live Microsoft 365 quality evidence |
-| Answer / citation (deterministic) | Are generated claims cited to in-context evidence and how do they compare lexically with references? | Answer-artifact validation, citation accounting, claim/quote lexical checks, reference token F1/exact match | Lexical overlap is not semantic entailment; `SQuAD-style` wording needs correction |
+| Answer / citation (deterministic) | Are generated claims cited to in-context evidence and how do they compare lexically with references? | Answer-artifact validation, citation accounting, claim/quote lexical checks, reference token F1/exact match | Lexical overlap is not semantic entailment; reference token F1 and exact match are normalized-token overlap measures only |
 | Generation / grounding (model-based) | Did a model answer faithfully and completely? | Consent-gated generation and strict LLM-judge workflow storing model/prompt metadata and raw-safe outputs | Experimental, uncalibrated estimates; not ground truth; no live provider validation yet |
 | End-to-end | Did the complete pipeline succeed within latency/cost budgets? | Retrieval runner, provider failures, latency and cost observations are recorded separately | No unified composite or representative enterprise pilot yet |
 

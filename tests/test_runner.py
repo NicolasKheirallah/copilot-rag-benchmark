@@ -43,6 +43,7 @@ from copilot_rag_benchmark.providers.workiq import (
     WorkIQRetrievalProvider,
 )
 from copilot_rag_benchmark.runner import (
+    _retry_after_exceeds_budget,
     _retry_delay,
     build_providers,
     cancel_run,
@@ -246,6 +247,10 @@ def test_retry_after_and_backoff_are_bounded() -> None:
     assert _retry_delay(throttled, attempt=0, base_seconds=0.1) == 5.0
     throttled_huge = ProviderRateLimitError("slow", retry_after_seconds=1000.0)
     assert _retry_delay(throttled_huge, attempt=0, base_seconds=0.1) == 300.0
+    # The delay value is a cap for scheduling only; the worker must not treat an
+    # over-budget server-requested wait as permission to retry early.
+    assert _retry_after_exceeds_budget(throttled_huge) is True
+    assert _retry_after_exceeds_budget(ProviderRateLimitError("slow", retry_after_seconds=300.0)) is False
     transient = ProviderError("boom", retryable=True)
     assert _retry_delay(transient, attempt=0, base_seconds=0.1) == 0.1
     assert _retry_delay(transient, attempt=2, base_seconds=0.1) == 0.4
@@ -729,6 +734,35 @@ def test_pause_during_retry_backoff_requeues_query_for_resume(
         assert resumed["status"] == "completed"
         assert resumed["counts"]["completed"] == 2
         assert calls.count("q0") == 2
+
+
+def test_long_retry_after_fails_without_retrying_early(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    bundle = _runner_bundle()
+    workspace = _save_runner_bundle(tmp_path, bundle)
+    calls: list[str] = []
+    original = LocalRetrievalProvider.execute
+
+    def throttle_one(self, query, *, limit, timeout_seconds):
+        calls.append(query.id)
+        if query.id == "q0":
+            raise ProviderRateLimitError("server requested a long wait", retry_after_seconds=1000.0)
+        return original(self, query, limit=limit, timeout_seconds=timeout_seconds)
+
+    monkeypatch.setattr(LocalRetrievalProvider, "execute", throttle_one)
+    config = _runner_config(bundle, max_retries=2, backoff_seconds=0.0)
+    with RunStore(workspace) as store:
+        result = run_benchmark(store=store, workspace=workspace, bundle=bundle, config=config)
+        assert result["status"] == "completed_with_errors"
+        assert calls.count("q0") == 1
+        detail = build_run_detail(store, workspace, result["run_id"], include_queries=False)
+        assert detail["providers"][0]["cost"]["retry_count"] == 0
+        failed = next(item for item in store.items(result["run_id"]) if item["status"] == "failed")
+        assert failed["evaluation"].retry_count == 0
+        assert failed["evaluation"].throttled_count == 0
+        assert failed["error"].code == "PROVIDER_RATE_LIMITED"
+        assert "exceeds the 300s retry budget; retry was not attempted" in failed["error"].message
 
 
 def test_failed_calls_keep_retry_counts_and_list_progress_is_complete(
