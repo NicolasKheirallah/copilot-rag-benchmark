@@ -762,11 +762,15 @@ export function EvaluationLabPage() {
     judgeCreationMutation.reset();
     setJudgeConsent(false);
     setJudgePreferredId("");
+    llmGenerationMutation.reset();
     llmGenerationMutation.mutate({ runId: selectedRunId, providerId: effectiveProviderId });
   }
 
   function createJudgeEvaluation(): void {
     if (!selectedRunId || !effectiveProviderId || !answersDocument || !canCreateJudgeEvaluation) return;
+    llmGenerationMutation.reset();
+    generationMutation.reset();
+    judgeCreationMutation.reset();
     judgeCreationMutation.mutate({
       runId: selectedRunId,
       providerId: effectiveProviderId,
@@ -783,6 +787,8 @@ export function EvaluationLabPage() {
     }
     if (!selectedRunId || !effectiveProviderId) return;
     setAnswersError("");
+    llmGenerationMutation.reset();
+    judgeCreationMutation.reset();
     evaluationMutation.mutate({
       runId: selectedRunId,
       providerId: effectiveProviderId,
@@ -798,9 +804,6 @@ export function EvaluationLabPage() {
     evaluationMutation.isPending;
   const longLlmRequestPending = llmGenerationMutation.isPending || judgeCreationMutation.isPending;
   const longLlmElapsedSeconds = useElapsedSeconds(longLlmRequestPending);
-  const longLlmCancelled =
-    (llmGenerationMutation.isError && isAbortError(llmGenerationMutation.error)) ||
-    (judgeCreationMutation.isError && isAbortError(judgeCreationMutation.error));
 
   useEffect(() => {
     if (!longLlmRequestPending) return;
@@ -833,23 +836,19 @@ export function EvaluationLabPage() {
         {longLlmRequestPending ? (
           <InlineNotice intent="info" title="Long-running LLM request in progress">
             <span role="status">
-              {longLlmElapsedSeconds}s elapsed. Navigating away does not cancel this request.
+              A long-running LLM request is in progress. Navigating away does not cancel this request.
             </span>
+            <span aria-hidden="true">{longLlmElapsedSeconds}s elapsed.</span>
             <div className="row" style={{ marginTop: 8 }}>
               <Button appearance="secondary" onClick={cancelLongLlmRequest}>
                 Stop waiting for LLM request
               </Button>
               <span className="small muted">
-                Stops waiting in this browser only; the server may still finish the request and its result is not
-                collected here.
+                Stops waiting in this browser only. If this is a judge request, the server may still finish and
+                save the judge evaluation. Otherwise the server may still finish generating answers, but this page
+                will not use that response.
               </span>
             </div>
-          </InlineNotice>
-        ) : null}
-        {longLlmCancelled ? (
-          <InlineNotice intent="info" title="Stopped waiting for the LLM request">
-            This browser stopped waiting. The server may still process the request; no result from it will be
-            collected in this page.
           </InlineNotice>
         ) : null}
         <section className="lab-hero" aria-labelledby="lab-heading">
@@ -1121,8 +1120,8 @@ export function EvaluationLabPage() {
                     <strong>Not a quality score:</strong> a valid response can still be wrong, biased or
                     prompt-injected. This flow makes one call per selected query, records no generation history
                     and does not auto-evaluate; the returned answers enter the answer-artifact slot for separate
-                    deterministic evaluation. A 27-query model run can take time and this panel has no job
-                    progress or cancel control.
+                    deterministic evaluation. A 27-query model run can take time; this page shows elapsed time and
+                    can stop waiting in this browser. That does not cancel server-side work.
                   </p>
                   <div className="field-grid">
                     <div className="form-field">
@@ -1220,8 +1219,8 @@ export function EvaluationLabPage() {
                   {llmGenerationMutation.isError ? (
                     isAbortError(llmGenerationMutation.error) ? (
                       <InlineNotice intent="info" title="Stopped waiting for LLM answer generation">
-                        This browser stopped waiting. The server may still finish the request; no result from it is
-                        collected here.
+                        This browser stopped waiting. The server may still finish generating answers, but this page
+                        will not use that response.
                       </InlineNotice>
                     ) : (
                       <InlineNotice intent="error" title="LLM answer generation failed">
@@ -1484,7 +1483,8 @@ export function EvaluationLabPage() {
               confirm consent below. Use a loopback endpoint, or HTTPS plus the server environment key for a
               remote endpoint. The form never accepts an API key. The judge needs every selected query to be
               covered; leave <strong>Allow partial coverage</strong> unchecked. A run of 27 answers at multiple
-              repeats can take time and has no progress or cancel control.
+              repeats can take time; this page shows elapsed time and can stop waiting in this browser. If stopped,
+              the server may still finish and save the judge evaluation.
             </p>
             <div className="field-grid">
               <div className="form-field">
@@ -1582,8 +1582,8 @@ export function EvaluationLabPage() {
             {judgeCreationMutation.isError ? (
               isAbortError(judgeCreationMutation.error) ? (
                 <InlineNotice intent="info" title="Stopped waiting for the judge request">
-                  This browser stopped waiting. The server may still finish the request; no result from it is
-                  collected here.
+                  This browser stopped waiting. The server may still finish and save this judge evaluation. It may
+                  appear in Stored LLM-judge estimates after the evaluation list refreshes.
                 </InlineNotice>
               ) : (
                 <InlineNotice intent="error" title="The judge evaluation could not be created">

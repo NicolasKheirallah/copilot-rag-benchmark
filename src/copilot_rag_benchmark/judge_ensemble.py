@@ -119,6 +119,7 @@ def summarize_judge_ensemble(evaluations: Sequence[Mapping[str, Any]]) -> dict[s
                 all_repeat_statuses[str(repeat.get("status") or "unknown")] += 1
         claim_ids = sorted({claim_id for verdicts in verdicts_by_evaluation.values() for claim_id in verdicts})
         disagreed_claim_ids: list[str] = []
+        compared_claims_this_query = 0
         for claim_id in claim_ids:
             labels = [
                 verdicts[claim_id]
@@ -127,6 +128,7 @@ def summarize_judge_ensemble(evaluations: Sequence[Mapping[str, Any]]) -> dict[s
             ]
             if len(labels) >= 2:
                 claims_compared += 1
+                compared_claims_this_query += 1
                 if len(set(labels)) > 1:
                     claim_disagreements += 1
                     disagreed_claim_ids.append(claim_id)
@@ -136,7 +138,7 @@ def summarize_judge_ensemble(evaluations: Sequence[Mapping[str, Any]]) -> dict[s
             {
                 "query_id": query_id,
                 "metrics": metric_summaries,
-                "claims_compared": len(claim_ids),
+                "claims_compared": compared_claims_this_query,
                 "disagreement_claim_ids": disagreed_claim_ids,
                 "judges": [
                     {

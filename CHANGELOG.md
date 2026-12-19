@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Fixed — second review: budget-neutral evidence reversal, ensemble counts, live-region/abort copy, stale UX state and docs (2026-12-19)
+
+- Reversed evidence reuses exact bounded excerpt set; context_policy conditional. Per-query claims_compared sums to top-level. aria-hidden ticker + static status; judge abort says server may save evaluation; reset stale abort state. Counts Python675. See Phase4.206.
+
 ### Added — judge-ensemble identities expose evidence_order provenance (2026-12-19)
 
 - Ranked/reversed perturbation comparisons are self-describing via identities; test/docs updated. See Phase4.205.

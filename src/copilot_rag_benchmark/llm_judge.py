@@ -236,9 +236,11 @@ def _artifact_sha256(artifact: AnswerArtifact) -> str:
 
 
 def _prepare_evidence(
-    hits: Sequence[RetrievedHit], config: JudgeModelConfig
+    hits: Sequence[RetrievedHit], config: JudgeModelConfig, *, evidence_order: Literal["ranked", "reversed"] = "ranked"
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[int]]:
-    """Build a bounded, recorded evidence payload in ranked order."""
+    """Build a bounded evidence set in ranked order; reversed mode reorders only that set."""
+    if evidence_order not in {"ranked", "reversed"}:
+        raise ValueError("evidence_order must be 'ranked' or 'reversed'")
 
     payload: list[dict[str, Any]] = []
     metadata: list[dict[str, Any]] = []
@@ -268,6 +270,18 @@ def _prepare_evidence(
             }
         )
         used += len(text)
+    if evidence_order == "reversed":
+        # Reverse AFTER ranked budget selection so both modes see the exact same
+        # excerpts with identical truncation and omissions; reassign IDs to the
+        # order actually sent.
+        payload = [
+            {**item, "evidence_id": f"E{index}"}
+            for index, item in enumerate(reversed(payload), start=1)
+        ]
+        metadata = [
+            {**item, "evidence_id": f"E{index}"}
+            for index, item in enumerate(reversed(metadata), start=1)
+        ]
     return payload, metadata, omitted
 
 
@@ -512,6 +526,7 @@ def judge_answer_artifact(
     transport: HttpTransport | None = None,
     api_key: str | None = None,
     consent_to_send_content: bool = False,
+    evidence_order: Literal["ranked", "reversed"] = "ranked",
 ) -> dict[str, Any]:
     """Judge one answer artifact against one query's recorded context.
 
@@ -527,6 +542,8 @@ def judge_answer_artifact(
             "Explicit consent is required before answer content can be sent to a judge endpoint. "
             "Pass consent_to_send_content=True or --allow-content-upload."
         )
+    if evidence_order not in {"ranked", "reversed"}:
+        raise ConfigError("evidence_order must be 'ranked' or 'reversed'.")
     if not api_key and not is_loopback_endpoint(config.endpoint):
         raise ConfigError(
             "An API key is required for a non-loopback judge endpoint. Set the configured API-key "
@@ -534,7 +551,7 @@ def judge_answer_artifact(
         )
     ensure_outbound_evidence_allowed(hits)
     active_transport: HttpTransport = transport if transport is not None else UrllibTransport()
-    evidence_payload, evidence_metadata, omitted = _prepare_evidence(hits, config)
+    evidence_payload, evidence_metadata, omitted = _prepare_evidence(hits, config, evidence_order=evidence_order)
     messages = _judge_messages(query, artifact, evidence_payload)
     request_sha = sha256_text(
         canonical_json(
@@ -639,6 +656,7 @@ def judge_answer_artifact(
         "metrics": metrics,
         "agreement": _agreement(repeat_results, claim_ids),
         "repeats": repeat_results,
+        "evidence_order": evidence_order,
         "request_sha256": request_sha,
         "repeats_valid": len(valid),
         "repeats_failed": len(repeat_results) - len(valid),
@@ -803,18 +821,16 @@ def judge_answers_for_run(
     results: list[dict[str, Any]] = []
     for query_id in evaluable_ids:
         response = item_by_query[query_id]["response"]
-        ordered_hits = list(response.hits[: record.config.k])
-        if evidence_order == "reversed":
-            ordered_hits = list(reversed(ordered_hits))
         results.append(
             judge_answer_artifact(
                 artifact_by_id[query_id],
                 query=query_by_id[query_id],
-                hits=ordered_hits,
+                hits=list(response.hits[: record.config.k]),
                 config=config,
                 transport=active_transport,
                 api_key=api_key,
                 consent_to_send_content=True,
+                evidence_order=evidence_order,
             )
         )
     samples = record.config.bootstrap_samples if bootstrap_samples is None else bootstrap_samples
@@ -855,6 +871,12 @@ def judge_answers_for_run(
                 "Recorded top-K hits in ranked order; each text truncated to max_chars_per_evidence; "
                 "later evidence omitted when the max_context_chars budget is exhausted. Per-answer "
                 "evidence metadata and omitted ranks record what was sent."
+                if evidence_order == "ranked"
+                else "Bounded excerpts were selected/truncated under max_chars_per_evidence and "
+                "max_context_chars budget in ranked order, then exactly that excerpt set was sent in "
+                "reverse order with evidence_ids reassigned to sent order. Later-ranked evidence was "
+                "omitted from the bounded set before reversal; per-answer metadata (hit_rank descending) "
+                "and omitted ranks record what was sent."
             ),
         },
         "consent": {

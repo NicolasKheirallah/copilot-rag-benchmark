@@ -952,7 +952,8 @@ describe("EvaluationLabPage", () => {
     expect(llmModelInput).toBeDisabled();
     expect(llmConsentInput).toBeDisabled();
     expect(screen.getByText(/Navigating away does not cancel this request/)).toBeInTheDocument();
-    expect(screen.getByRole("status")).toHaveTextContent(/\d+s elapsed/);
+    expect(screen.getByRole("status")).not.toHaveTextContent(/\d+s elapsed/);
+    expect(screen.getByText(/\d+s elapsed\./)).toHaveAttribute("aria-hidden", "true");
     resolveGeneration(generation);
     await screen.findByText("LLM-generated answers loaded");
     await waitFor(() => expect(runSelect).not.toBeDisabled());
@@ -988,13 +989,18 @@ describe("EvaluationLabPage", () => {
     expect(pendingUnload.defaultPrevented).toBe(true);
     await user.click(screen.getByRole("button", { name: "Stop waiting for LLM request" }));
     expect(capturedSignal?.aborted).toBe(true);
-    expect(await screen.findByText("Stopped waiting for the LLM request")).toBeInTheDocument();
-    expect(screen.getByText(/server may still process the request/)).toBeInTheDocument();
+    expect(await screen.findByText("Stopped waiting for LLM answer generation")).toBeInTheDocument();
+    expect(screen.getByText(/server may still finish generating answers/)).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole("button", { name: "Stop waiting for LLM request" })).not.toBeInTheDocument());
     const settledUnload = new Event("beforeunload", { cancelable: true });
     window.dispatchEvent(settledUnload);
     expect(settledUnload.defaultPrevented).toBe(false);
     expect(api.generateLlmAnswers).toHaveBeenCalledTimes(1);
+    vi.mocked(api.generateLlmAnswers).mockResolvedValue(makeLlmGeneration());
+    await user.click(screen.getByRole("button", { name: "Generate with LLM endpoint" }));
+    await screen.findByText("LLM-generated answers loaded");
+    await waitFor(() => expect(screen.queryByText("Stopped waiting for LLM answer generation")).not.toBeInTheDocument());
+    expect(api.generateLlmAnswers).toHaveBeenCalledTimes(2);
   });
 
   it("locks the other generation path and judge consent while extractive generation is pending", async () => {
@@ -1201,7 +1207,7 @@ describe("EvaluationLabPage", () => {
     await user.click(screen.getByRole("button", { name: "Stop waiting for LLM request" }));
     expect(capturedSignal?.aborted).toBe(true);
     expect(await screen.findByText("Stopped waiting for the judge request")).toBeInTheDocument();
-    expect(screen.getByText(/server may still finish the request/)).toBeInTheDocument();
+    expect(screen.getByText(/may still finish and save this judge evaluation/)).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole("button", { name: "Stop waiting for LLM request" })).not.toBeInTheDocument());
     expect(api.createJudgeEvaluation).toHaveBeenCalledTimes(1);
   });

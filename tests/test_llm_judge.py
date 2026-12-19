@@ -890,3 +890,35 @@ def test_judge_answers_for_run_reverses_evidence_order_and_records_provenance(
     ranked_texts = next(texts for call in ranked_transport.calls if (texts := evidence_texts(call)))
     reversed_texts = next(texts for call in reversed_transport.calls if (texts := evidence_texts(call)))
     assert reversed_texts == list(reversed(ranked_texts))
+    assert "ranked order" in ranked["judge"]["context_policy"]
+    assert "reverse order" in reversed_result["judge"]["context_policy"]
+
+
+@pytest.mark.parametrize("evidence_order", ["ranked", "reversed"])
+def test_judge_evidence_reversal_preserves_tight_budget_excerpt_set(evidence_order: str) -> None:
+    hits = [
+        RetrievedHit(rank=index, document_id=f"doc-{index}", title=f"Doc {index}", text=str(index) * 300)
+        for index in range(1, 6)
+    ]
+    config = _config(
+        endpoint="http://127.0.0.1:11434/v1/chat/completions",
+        max_context_chars=500,
+        max_chars_per_evidence=300,
+    )
+    transport = FakeTransport([_envelope(_judge_content([("c1", "supported", ["E1"]), ("c2", "unsupported", [])]))])
+    result = judge_answer_artifact(
+        _artifact(), query=_query(), hits=hits, config=config, transport=transport,
+        consent_to_send_content=True, evidence_order=evidence_order,
+    )
+    payload = json.loads(transport.calls[0]["json_body"]["messages"][1]["content"])
+    assert result["evidence_order"] == evidence_order
+    assert result["omitted_evidence_ranks"] == [3, 4, 5]
+    assert sum(item["included_chars"] for item in result["evidence"]) == 500
+    if evidence_order == "ranked":
+        assert [item["text"] for item in payload["evidence"]] == ["1" * 300, "2" * 200]
+        assert [item["hit_rank"] for item in result["evidence"]] == [1, 2]
+        assert [item["evidence_id"] for item in result["evidence"]] == ["E1", "E2"]
+    else:
+        assert [item["text"] for item in payload["evidence"]] == ["2" * 200, "1" * 300]
+        assert [item["hit_rank"] for item in result["evidence"]] == [2, 1]
+        assert [item["evidence_id"] for item in result["evidence"]] == ["E1", "E2"]

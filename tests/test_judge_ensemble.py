@@ -76,6 +76,7 @@ def test_ensemble_reports_metric_and_claim_disagreement_without_consensus_score(
     assert by_query["q1"]["disagreement_claim_ids"] == ["c1"]
     assert by_query["q2"]["disagreement_claim_ids"] == []
     assert summary["claim_disagreement"]["claims_with_modal_verdict_disagreement"] == 1
+    assert sum(item["claims_compared"] for item in summary["queries"]) == summary["claim_disagreement"]["claims_compared"] == 2
     assert summary["queries_with_no_valid_judgment"] == 1
     assert summary["repeat_status_counts"] == {"invalid_output": 1, "valid": 5}
     assert "no majority ensemble score" in summary["limitations"][0]

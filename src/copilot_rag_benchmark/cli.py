@@ -1772,7 +1772,7 @@ def answers_judge_command(
     reverse_evidence_order: bool = typer.Option(
         False,
         "--reverse-evidence-order",
-        help="Perturbation: judge the same top-K evidence in reversed order and record evidence_order=reversed.",
+        help="Perturbation: prepare bounded ranked-order excerpts once, send that exact set reversed, and record evidence_order=reversed.",
     ),
     output: Path | None = typer.Option(
         None, "--output", "-o", help="Write the judge evaluation JSON to this file."
