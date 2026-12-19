@@ -41,10 +41,10 @@
     },
     "by_current_status": {
       "verified": 109,
-      "remediated": 83,
+      "remediated": 84,
       "hardened": 5,
       "needs": 1,
-      "partial": 9,
+      "partial": 8,
       "live_blocked": 4,
       "missing": 4,
       "deferred": 6
@@ -5604,30 +5604,30 @@
       "name": "Long-running generation/judge progress and cancellation",
       "domain": "ux",
       "baseline": "missing",
-      "current": "partial",
+      "current": "remediated",
       "baseline_label": "Missing",
-      "current_label": "Partial",
+      "current_label": "Remediated and verified in this program",
       "moscow": "Should",
       "phase": 7,
-      "change": "Evaluation Lab long-running LLM UX: elapsed seconds in separate aria-hidden ticking span; static role=status announces request in progress/navigation caveat only; beforeunload warning while pending. Per-request AbortController signals pass into generateLlmAnswers/createJudgeEvaluation; accessible Stop waiting aborts browser fetch. Form-specific neutral notices say LLM generation response will not be used on this page, while judge request may still finish and save the evaluation (visible after refresh). Tests cover elapsed/reset, static live region not containing ticking time, pending notice, signal abort/neutral notice/no duplicate call for both paths, beforeunload lifecycle, and stale abort banner cleared on a new request. State cleanup resets conflicting long mutations at action start. Abort is client wait cancellation only: server-side work may continue, no job cancellation or result recovery, SPA navigation unblocked; partial.",
-      "evidence": "apps/app/src/lib/useElapsedSeconds.ts; apps/app/src/lib/useElapsedSeconds.test.ts; apps/app/src/pages/EvaluationLab.tsx; apps/app/src/pages/EvaluationLab.test.tsx",
+      "change": "Evaluation Lab retains elapsed-time aria-live-safe progress, beforeunload guard, AbortController per request and Stop waiting. Added server-side cooperative cancellation: LLMRequestRegistry (validated request ids, max 32 active, duplicate/unknown conflict/not-found, finish cleanup, cancel_all on server close); UI sends unique request_id with LLM generation/judge requests; Stop waiting captures ids, aborts fetch and POSTs /api/llm-requests/{id}/cancel. API wraps generation/judge in cancellation_scope(token) using the transport's token-aware socket abort/read checks, rejects duplicate active ids, cleans registry in finally and translates cancelled work to 409 LLM_REQUEST_CANCELLED without saving partial judge output; cancelled sockets/waiters wake promptly. Tests cover registry validation/cancel/wakeup, concurrent API cancel endpoint returning 409 and cleanup, and UI existing abort/progress tests with request_id payloads. Cancellation is cooperative/best effort (once response parsed/saving it may complete); progress is elapsed time not granular server job percentage, and partial outputs are not recovered/resumed.",
+      "evidence": "src/copilot_rag_benchmark/llm_requests.py; src/copilot_rag_benchmark/api.py; src/copilot_rag_benchmark/cancellation.py; src/copilot_rag_benchmark/providers/http.py; tests/test_llm_requests.py; tests/test_api.py; apps/app/src/api/client.ts; apps/app/src/api/types.ts; apps/app/src/pages/EvaluationLab.tsx; apps/app/src/lib/useElapsedSeconds.ts; apps/app/src/pages/EvaluationLab.test.tsx",
       "effort": "L",
       "effort_days": "8–20 days",
       "scores": {
-        "scientific": 5,
+        "scientific": 8,
         "user": 9,
-        "reliability": 8,
-        "feasibility": 8,
-        "strategic": 6,
-        "productivity": 7,
-        "efficiency": 8
+        "reliability": 9,
+        "feasibility": 9,
+        "strategic": 8,
+        "productivity": 8,
+        "efficiency": 9
       },
-      "weighted": 71.5,
+      "weighted": 85.5,
       "deps": [
         "RAG-UX-002"
       ],
-      "confidence": 7,
-      "acceptance": "Long-running generation/judge progress and cancellation meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
+      "confidence": 9,
+      "acceptance": "The shipped behavior for Long-running generation/judge progress and cancellation is exercised by its named tests and a full regression run; the documented undefined/failure/caveat states remain observable in API and report outputs."
     },
     {
       "id": "RAG-UX-014",

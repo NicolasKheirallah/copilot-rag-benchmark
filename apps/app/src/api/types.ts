@@ -1110,6 +1110,7 @@ export interface JudgeEvaluationCreationRequest {
   model: string;
   allow_content_upload: boolean;
   repeats?: number;
+  request_id?: string;
 }
 
 export interface JudgeEvaluationCreationResponse {
@@ -1201,6 +1202,7 @@ export interface LLMAnswerGenerationRequest {
   allow_content_upload: boolean;
   temperature?: number;
   max_tokens?: number;
+  request_id?: string;
 }
 
 export interface LLMAnswerGenerationResult {

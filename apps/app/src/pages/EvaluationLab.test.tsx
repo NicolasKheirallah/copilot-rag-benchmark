@@ -865,6 +865,7 @@ describe("EvaluationLabPage", () => {
     await waitFor(() =>
       expect(api.generateLlmAnswers).toHaveBeenCalledWith("run_1", {
         provider_id: "local-bm25",
+        request_id: expect.stringMatching(/^lab-/),
         endpoint: "http://127.0.0.1:11434/v1/chat/completions",
         model: "fixture-llm",
         allow_content_upload: true,
@@ -1164,6 +1165,7 @@ describe("EvaluationLabPage", () => {
     await waitFor(() =>
       expect(api.createJudgeEvaluation).toHaveBeenCalledWith("run_1", {
         provider_id: "local-bm25",
+        request_id: expect.stringMatching(/^lab-/),
         answers: makeAnswerDocument(),
         endpoint: "http://127.0.0.1:11434/v1/chat/completions",
         model: "fixture-judge",

@@ -1953,3 +1953,47 @@ def test_judge_ensemble_api_inspects_disagreement_without_consensus(api, run_loc
         "GET", f"/api/runs/missing-run/judge-ensemble?evaluation_ids={ids[0]},{ids[1]}"
     )
     assert status == 404
+
+
+def test_llm_request_cancel_endpoint_cooperatively_cancels_active_generation(api, run_local, monkeypatch) -> None:
+    import copilot_rag_benchmark.api as api_module
+    from copilot_rag_benchmark.cancellation import current_cancellation
+    from copilot_rag_benchmark.llm_answer_generation import LLMGenerationCallError
+
+    run_id = run_local(name="cancel request run", bootstrap_samples=5)["run_id"]
+    started = threading.Event()
+
+    def fake_generate(**kwargs):
+        token = current_cancellation()
+        assert token is not None
+        started.set()
+        assert token.wait(3.0)
+        raise LLMGenerationCallError("cancelled by local request", code="REQUEST_CANCELLED")
+
+    monkeypatch.setattr(api_module, "generate_llm_answers_for_run", fake_generate)
+    outcome = {}
+
+    def worker():
+        outcome["value"] = api["client"].json(
+            "POST", f"/api/runs/{run_id}/llm-answers",
+            body={
+                "provider_id": "local-bm25",
+                "endpoint": "http://127.0.0.1:18080/v1/chat/completions",
+                "model": "fixture",
+                "allow_content_upload": True,
+                "request_id": "request-cancel-01",
+            },
+        )
+
+    thread = threading.Thread(target=worker)
+    thread.start()
+    assert started.wait(2.0)
+    status, cancel, _ = api["client"].json("POST", "/api/llm-requests/request-cancel-01/cancel", body={})
+    assert status == 200 and cancel["cancel_requested"] is True
+    thread.join(timeout=3.0)
+    assert not thread.is_alive()
+    status, error, _ = outcome["value"]
+    assert status == 409 and error["error"]["code"] == "LLM_REQUEST_CANCELLED"
+    status, missing, _ = api["client"].json("POST", "/api/llm-requests/request-missing-01/cancel", body={})
+    assert status == 404 and missing["error"]["code"] == "NOT_FOUND"
+    assert api["server"].llm_requests.active_ids() == []

@@ -434,6 +434,12 @@ export const api = {
       payload,
       signal,
     ),
+  cancelLlmRequest: (requestId: string, signal?: AbortSignal) =>
+    apiPost<{ ok: boolean; request_id: string; cancel_requested: boolean }>(
+      `/llm-requests/${encodeURIComponent(requestId)}/cancel`,
+      {},
+      signal,
+    ),
   generateLlmAnswers: (
     runId: string,
     payload: LLMAnswerGenerationRequest,

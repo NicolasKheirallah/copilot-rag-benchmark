@@ -40,6 +40,7 @@ from .analysis import (
     regression_gate,
 )
 from .answer_evaluation import evaluate_answers_for_run, validate_answer_artifact_payload
+from .cancellation import cancellation_scope
 from .datasets import DatasetStore, content_sha256, validate_bundle
 from .errors import (
     BenchmarkError,
@@ -60,6 +61,7 @@ from .llm_answer_generation import (
     generate_llm_answers_for_run,
 )
 from .llm_judge import JudgeModelConfig, is_loopback_endpoint, judge_answers_for_run
+from .llm_requests import LLMRequestRegistry
 from .models import DatasetBundle, ProviderConfig, RunConfig
 from .providers import BUILTIN_PROVIDER_KEYS, provider_definitions
 from .reporting import SUPPORTED_REPORT_FORMATS, attach_evaluation_supplement, render_report
@@ -643,6 +645,7 @@ class RAGBenchmarkHTTPServer(ThreadingHTTPServer):
         self.ui_dir = ui_dir
         self.jobs = jobs or JobManager(workspace)
         self._owns_jobs = jobs is None
+        self.llm_requests = LLMRequestRegistry()
         self._setup_lock = threading.Lock()
         # Serialize Idempotency-Key lookup/create/save for this server while
         # the records themselves are stored durably in SQLite.
@@ -651,6 +654,7 @@ class RAGBenchmarkHTTPServer(ThreadingHTTPServer):
 
     def server_close(self) -> None:
         super().server_close()
+        self.llm_requests.cancel_all()
         if self._owns_jobs:
             self.jobs.shutdown()
 
@@ -1417,6 +1421,9 @@ class LocalAPIHandler(BaseHTTPRequestHandler):
         if len(segments) == 4 and segments[:2] == ["api", "judge-evaluations"] and segments[3] == "overrides":
             self._create_judge_override(segments[2], payload)
             return
+        if len(segments) == 4 and segments[:2] == ["api", "llm-requests"] and segments[3] == "cancel":
+            self._cancel_llm_request(segments[2])
+            return
         if segments == ["api", "benchmarks", "preflight"]:
             bundle = _load_bundle(payload, workspace)
             config = build_config_from_payload(payload, bundle=bundle, workspace=workspace)
@@ -1761,6 +1768,7 @@ class LocalAPIHandler(BaseHTTPRequestHandler):
             "max_context_chars",
             "max_chars_per_evidence",
             "allow_content_upload",
+            "request_id",
         }
         unknown = sorted(set(payload) - allowed)
         if unknown:
@@ -1776,8 +1784,11 @@ class LocalAPIHandler(BaseHTTPRequestHandler):
                 "Explicit consent is required before question/evidence content can be sent to an answer generator. "
                 "Set allow_content_upload=true only after reviewing the endpoint's data policies."
             )
+        request_id = payload.get("request_id")
+        if request_id is not None and not isinstance(request_id, str):
+            raise ConfigError("request_id must be a string when supplied.")
         candidate: dict[str, Any] = {"endpoint": payload.get("endpoint"), "model": payload.get("model")}
-        for key in allowed - {"provider_id", "endpoint", "model", "allow_content_upload"}:
+        for key in allowed - {"provider_id", "endpoint", "model", "allow_content_upload", "request_id"}:
             if key in payload:
                 candidate[key] = payload[key]
         try:
@@ -1790,19 +1801,28 @@ class LocalAPIHandler(BaseHTTPRequestHandler):
             ) from exc
         # Only the fixed server environment variable is read; a request cannot select which secret to use.
         api_key = os.environ.get("COPILOT_RAG_GENERATION_API_KEY") or None
+        token = self.server.llm_requests.start(request_id) if request_id else None
         try:
-            with RunStore(self.server.workspace) as store:
-                generated = generate_llm_answers_for_run(
-                    store=store,
-                    workspace=self.server.workspace,
-                    run_id=run_id,
-                    provider_id=provider_id.strip(),
-                    config=config,
-                    consent_to_send_content=True,
-                    api_key=api_key,
-                )
-        except (LLMGenerationCallError, LLMGenerationOutputError) as exc:
-            raise Abort(502, exc.code, exc.message) from exc
+            try:
+                with cancellation_scope(token), RunStore(self.server.workspace) as store:
+                    generated = generate_llm_answers_for_run(
+                        store=store,
+                        workspace=self.server.workspace,
+                        run_id=run_id,
+                        provider_id=provider_id.strip(),
+                        config=config,
+                        consent_to_send_content=True,
+                        api_key=api_key,
+                    )
+                if token is not None and token.cancelled:
+                    raise Abort(409, "LLM_REQUEST_CANCELLED", "The LLM request was cancelled before completion.")
+            except (LLMGenerationCallError, LLMGenerationOutputError) as exc:
+                if token is not None and token.cancelled:
+                    raise Abort(409, "LLM_REQUEST_CANCELLED", "The LLM request was cancelled before completion.") from exc
+                raise Abort(502, exc.code, exc.message) from exc
+        finally:
+            if request_id:
+                self.server.llm_requests.finish(request_id)
         # Generation is stateless: no generation record or evaluation is stored.
         self._json(
             200,
@@ -1832,6 +1852,7 @@ class LocalAPIHandler(BaseHTTPRequestHandler):
             "evidence_order",
             "bootstrap_samples",
             "allow_content_upload",
+            "request_id",
         }
         unknown = sorted(set(payload) - allowed)
         if unknown:
@@ -1842,6 +1863,9 @@ class LocalAPIHandler(BaseHTTPRequestHandler):
         allow_content_upload = payload.get("allow_content_upload", False)
         if not isinstance(allow_content_upload, bool):
             raise ConfigError("allow_content_upload must be a boolean.")
+        request_id = payload.get("request_id")
+        if request_id is not None and not isinstance(request_id, str):
+            raise ConfigError("request_id must be a string when supplied.")
         if not allow_content_upload:
             raise ConfigError(
                 "Explicit consent is required before answer content can be sent to a judge endpoint. "
@@ -1851,6 +1875,7 @@ class LocalAPIHandler(BaseHTTPRequestHandler):
         for key in allowed - {
             "provider_id",
             "answers",
+            "request_id",
             "endpoint",
             "model",
             "bootstrap_samples",
@@ -1882,24 +1907,42 @@ class LocalAPIHandler(BaseHTTPRequestHandler):
         document = validate_answer_artifact_payload(payload.get("answers"))
         # Only the fixed server environment variable is read; a request cannot select which secret to use.
         api_key = os.environ.get("COPILOT_RAG_JUDGE_API_KEY") or None
-        with RunStore(self.server.workspace) as store:
-            evaluated = judge_answers_for_run(
-                store=store,
-                workspace=self.server.workspace,
-                run_id=run_id,
-                provider_id=provider_id.strip(),
-                answer_document=document,
-                config=config,
-                consent_to_send_content=True,
-                api_key=api_key,
-                bootstrap_samples=bootstrap_samples,
-                answer_order=answer_order,
-                evidence_order=evidence_order,
-            )
-            saved = store.save_judge_evaluation(
-                run_id=run_id, provider_id=provider_id.strip(), result=evaluated
-            )
+        token = self.server.llm_requests.start(request_id) if request_id else None
+        try:
+            try:
+                with cancellation_scope(token), RunStore(self.server.workspace) as store:
+                    evaluated = judge_answers_for_run(
+                        store=store,
+                        workspace=self.server.workspace,
+                        run_id=run_id,
+                        provider_id=provider_id.strip(),
+                        answer_document=document,
+                        config=config,
+                        consent_to_send_content=True,
+                        api_key=api_key,
+                        bootstrap_samples=bootstrap_samples,
+                        answer_order=answer_order,
+                        evidence_order=evidence_order,
+                    )
+                    if token is not None and token.cancelled:
+                        raise Abort(409, "LLM_REQUEST_CANCELLED", "The judge request was cancelled before completion.")
+                    saved = store.save_judge_evaluation(
+                        run_id=run_id, provider_id=provider_id.strip(), result=evaluated
+                    )
+            except Abort:
+                raise
+            except Exception as exc:
+                if token is not None and token.cancelled:
+                    raise Abort(409, "LLM_REQUEST_CANCELLED", "The judge request was cancelled before completion.") from exc
+                raise
+        finally:
+            if request_id:
+                self.server.llm_requests.finish(request_id)
         self._json(201, {"ok": True, "evaluation": saved})
+
+    def _cancel_llm_request(self, request_id: str) -> None:
+        cancelled = self.server.llm_requests.cancel(request_id)
+        self._json(200, {"ok": True, "request_id": request_id, "cancel_requested": cancelled})
 
     def _retry_failed_run(self, run_id: str, payload: dict[str, Any]) -> None:
         unknown = sorted(set(payload) - {"name"})

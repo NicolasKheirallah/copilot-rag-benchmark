@@ -447,6 +447,8 @@ export function EvaluationLabPage() {
 
   const llmAbortController = useRef<AbortController | null>(null);
   const judgeAbortController = useRef<AbortController | null>(null);
+  const llmRequestId = useRef<string | null>(null);
+  const judgeRequestId = useRef<string | null>(null);
 
   const evaluationMutation = useMutation({
     mutationFn: (variables: {
@@ -509,11 +511,14 @@ export function EvaluationLabPage() {
   const llmGenerationMutation = useMutation({
     mutationFn: async (variables: { runId: string; providerId: string }) => {
       const controller = new AbortController();
+      const requestId = `lab-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
       llmAbortController.current = controller;
+      llmRequestId.current = requestId;
       try {
         return await api.generateLlmAnswers(
           variables.runId,
           {
+            request_id: requestId,
             provider_id: variables.providerId,
             endpoint: llmEndpoint.trim(),
             model: llmModel.trim(),
@@ -542,11 +547,14 @@ export function EvaluationLabPage() {
   const judgeCreationMutation = useMutation({
     mutationFn: async (variables: { runId: string; providerId: string; document: Record<string, unknown> }) => {
       const controller = new AbortController();
+      const requestId = `lab-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
       judgeAbortController.current = controller;
+      judgeRequestId.current = requestId;
       try {
         return await api.createJudgeEvaluation(
           variables.runId,
           {
+            request_id: requestId,
             provider_id: variables.providerId,
             answers: variables.document,
             endpoint: judgeEndpoint.trim(),
@@ -818,8 +826,12 @@ export function EvaluationLabPage() {
   }, [longLlmRequestPending]);
 
   function cancelLongLlmRequest(): void {
+    const requestIds = [llmRequestId.current, judgeRequestId.current].filter((id): id is string => Boolean(id));
     llmAbortController.current?.abort();
     judgeAbortController.current?.abort();
+    for (const requestId of requestIds) {
+      void api.cancelLlmRequest(requestId).catch(() => undefined);
+    }
   }
 
   return (
