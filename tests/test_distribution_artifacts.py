@@ -73,6 +73,7 @@ def test_node_sbom_covers_every_reported_npm_pair_without_claiming_integrity() -
         assert properties["crab:evidence:package-integrity"] == "not-present-in-inventory"
     metadata_props = {item["name"]: item["value"] for item in bom["metadata"]["properties"]}
     assert metadata_props["crab:evidence:signed"] == "false"
+    assert "component inventory only" in metadata_props["crab:evidence:dependency-edges"]
     assert "not verified" in metadata_props["crab:evidence:integrity-hashes"]
     inventory_sha = hashlib.sha256(
         (ROOT / "docs/audit/licenses/node-licenses.json").read_bytes()
@@ -82,3 +83,4 @@ def test_node_sbom_covers_every_reported_npm_pair_without_claiming_integrity() -
         for item in bom["metadata"]["component"]["properties"]
     }
     assert root_props["crab:evidence:node-inventory-sha256"] == inventory_sha
+    assert "no dependency edges emitted" in root_props["crab:evidence:scope"]

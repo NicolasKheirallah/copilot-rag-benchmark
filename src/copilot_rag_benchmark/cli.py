@@ -40,6 +40,7 @@ from .errors import (
     NotFoundError,
     RunStateError,
 )
+from .evaluation_workflow import build_evaluation_workflow
 from .experiment_manifest import (
     build_experiment_manifest,
     verify_experiment_manifest,
@@ -1370,6 +1371,37 @@ def judge_overrides_command(
                 f"{report['counts']['queries_confirmed']} confirmed, {report['counts']['queries_overridden']} overridden, "
                 f"{report['counts']['history_records']} history records"
             )
+
+
+@app.command("evaluation-workflow")
+def evaluation_workflow_command(
+    ctx: typer.Context,
+    run_id: str = typer.Argument(..., help="Stored benchmark run id."),
+    provider_id: str = typer.Option(..., "--provider", help="Provider id within the run."),
+    answers_sha256: str | None = typer.Option(
+        None, "--answers-sha256", help="Select one stored answer artifact when multiple hashes exist."
+    ),
+    json_output: bool = typer.Option(False, "--json", is_flag=True, help="Emit the structured workflow report."),
+) -> None:
+    """Join persisted retrieval, answer/citation checks and judge estimates without a composite score."""
+
+    with _errors(json_output):
+        workspace = _open_workspace(ctx)
+        with RunStore(workspace) as store:
+            report = build_evaluation_workflow(
+                store, workspace, run_id, provider_id=provider_id, answers_sha256=answers_sha256
+            )
+        if json_output:
+            _json_out(report)
+        else:
+            stages = report["stages"]
+            typer.echo(
+                f"Evaluation workflow for {run_id}/{provider_id}: retrieval=available, "
+                f"generation={stages['generation']['status']}, "
+                f"answer_citation={stages['deterministic_answer_and_citation']['status']}, "
+                f"judge_estimates={stages['uncalibrated_judge_estimates']['status']}"
+            )
+            typer.echo("Stages remain separate; no combined quality score is computed.")
 
 
 @app.command("backup")

@@ -4,6 +4,15 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — read-only end-to-end evaluation workflow CLI/API (2026-12-19)
+
+- Added `evaluation-workflow RUN_ID --provider ID [--answers-sha256] [--json]` and authenticated `GET /api/runs/{run_id}/evaluation-workflow?provider_id=...` joining stored retrieval metrics/latency/throughput/cost, answer artifact/producer, deterministic answer/citation checks, and uncalibrated judge estimates with usage-token coverage and append-only human-annotation counts. Multiple answer hashes require explicit selection; unknown provider/hash and nonterminal runs fail closed. Stages remain separate with no composite score; unrecorded generation/judge monetary costs stay null. Tests cover stage joining, ambiguity, usage completeness, missing stages, CLI and API; no live generation/judge call or dedicated UI workflow.
+- Registry: RAG-EVAL-022 advanced to remediated. Verification: 740 Python passed, 87.82% exact coverage over 9,815 statements (979 miss, 3,592 branch, 490 partial), Ruff clean; weighted self-assessment 8.18/10 vs ≥9.4 target — not met.
+
+### Docs — Node SBOM scope clarified as inventory-only without dependency edges (2026-12-19)
+
+- Generator now emits explicit scope and dependency-edges properties instead of implying a graph; distribution artifact test asserts the disclosure.
+
 ### Added — append-only human judge override ledger, schema v5, CLI and API (2026-12-19)
 
 - Added `JudgeOverride` plus SQLite schema v5 `judge_overrides` table and additive v1–v4 migrations (existing runs unchanged). CLI `judge-override`/`judge-overrides` and authenticated `GET/POST /api/judge-evaluations/{id}/overrides` append confirm/override records (POST idempotency supported) without ever mutating stored judge evaluations. Records snapshot original metrics/evaluation identity, reviewer/rationale, optional finite human faithfulness/answer_relevance (0–1) and timestamp. Confirm forbids replacement scores; override requires at least one score; rationale required. Annotated report preserves originals, applies only the latest record per query to effective estimates, keeps full history and discloses that annotations are not consensus truth and reviewer identity is locally asserted. No UI; UI remains open under RAG-EVAL-017.

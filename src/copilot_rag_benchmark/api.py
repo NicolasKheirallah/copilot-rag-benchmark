@@ -49,6 +49,7 @@ from .errors import (
     NotFoundError,
     RunStateError,
 )
+from .evaluation_workflow import build_evaluation_workflow
 from .extractive_answers import EXTRACTIVE_ANSWER_DEFAULTS, generate_extractive_answers_for_run
 from .judge_overrides import judge_override_report, record_judge_override
 from .llm_answer_generation import (
@@ -1040,6 +1041,18 @@ class LocalAPIHandler(BaseHTTPRequestHandler):
             self._json(200, {"ok": True, "runs": runs})
             return
         if len(segments) >= 3 and segments[:2] == ["api", "runs"]:
+            if len(segments) == 4 and segments[3] == "evaluation-workflow":
+                provider_id = query.get("provider_id", [None])[0]
+                if not provider_id:
+                    raise ConfigError("provider_id query parameter is required.")
+                answers_sha256 = query.get("answers_sha256", [None])[0]
+                with RunStore(self.server.workspace) as store:
+                    payload = build_evaluation_workflow(
+                        store, self.server.workspace, segments[2],
+                        provider_id=provider_id, answers_sha256=answers_sha256,
+                    )
+                self._json(200, payload)
+                return
             run_id = segments[2]
             if len(segments) == 3:
                 with RunStore(self.server.workspace) as store:

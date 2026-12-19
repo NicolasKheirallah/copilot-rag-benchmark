@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Emit a deterministic CycloneDX 1.5 inventory for the installed Node graph.
+"""Emit a deterministic CycloneDX 1.5 component inventory for installed Node packages.
 
 The SBOM is derived from pnpm's licence inventory; it does not fetch registry
 integrity hashes or attest that installed bytes match upstream tarballs.
@@ -78,12 +78,19 @@ def main() -> int:
                 "version": "0.1.0",
                 "properties": [
                     {"name": "crab:evidence:node-inventory-sha256", "value": hashlib.sha256(raw_inventory).hexdigest()},
-                    {"name": "crab:evidence:scope", "value": str(inventory.get("scope", "installed Node graph"))},
+                    {
+                        "name": "crab:evidence:scope",
+                        "value": "installed Node package inventory from pnpm licence metadata; no dependency edges emitted",
+                    },
                 ],
             },
             "properties": [
                 {"name": "crab:evidence:integrity-hashes", "value": "absent; components not verified against upstream registry"},
                 {"name": "crab:evidence:signed", "value": "false"},
+                {
+                    "name": "crab:evidence:dependency-edges",
+                    "value": "not emitted; this SBOM is a component inventory only and cannot answer dependency paths",
+                },
             ],
         },
         "components": components,

@@ -25,7 +25,7 @@
         },
         {
           "name": "crab:evidence:scope",
-          "value": "full installed Node dependency graph (production and development) as reported by pnpm"
+          "value": "installed Node package inventory from pnpm licence metadata; no dependency edges emitted"
         }
       ]
     },
@@ -37,6 +37,10 @@
       {
         "name": "crab:evidence:signed",
         "value": "false"
+      },
+      {
+        "name": "crab:evidence:dependency-edges",
+        "value": "not emitted; this SBOM is a component inventory only and cannot answer dependency paths"
       }
     ]
   },

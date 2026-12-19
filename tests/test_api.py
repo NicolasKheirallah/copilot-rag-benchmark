@@ -1889,3 +1889,29 @@ def test_judge_override_api_records_append_only_history_with_idempotency(api, ru
     assert status == 404
     with RunStore(api["workspace"]) as store:
         assert store.get_judge_evaluation(evaluation_id)["result"]["results"][0]["metrics"] == {"faithfulness": 0.5, "answer_relevance": 0.75}
+
+
+def test_evaluation_workflow_api_returns_stages_without_composite(api, run_local) -> None:
+    run_id = run_local(name="api workflow run", bootstrap_samples=5)["run_id"]
+    with RunStore(api["workspace"]) as store:
+        store.save_answer_evaluation(
+            run_id=run_id, provider_id="local-bm25",
+            result={
+                "schema_version": "2.0",
+                "evaluator": {"id": "deterministic-citation-reference", "version": "1.0", "kind": "deterministic"},
+                "answer_artifact": {"answers_sha256": "api-sha-A", "producer": {"generator": "extractive"}},
+                "coverage": {"expected_queries": 27, "evaluated_queries": 27, "partial": False},
+                "summary": {"answers_evaluated": 27, "metrics": {}},
+            },
+        )
+    status, payload, _ = api["client"].json(
+        "GET", f"/api/runs/{run_id}/evaluation-workflow?provider_id=local-bm25&answers_sha256=api-sha-A"
+    )
+    assert status == 200 and payload["ok"] is True
+    assert payload["selected_answers_sha256"] == "api-sha-A"
+    assert payload["stages"]["retrieval"]["status"] == "available"
+    assert payload["stages"]["deterministic_answer_and_citation"]["status"] == "available"
+    assert payload["stages"]["uncalibrated_judge_estimates"]["status"] == "missing"
+    assert payload["latency_cost"]["generation"]["cost"] is None
+    status, error, _ = api["client"].json("GET", f"/api/runs/{run_id}/evaluation-workflow")
+    assert status == 400 and error["error"]["code"] == "CONFIG_ERROR"
