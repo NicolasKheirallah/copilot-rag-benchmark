@@ -3374,11 +3374,11 @@ Each record includes every evaluation field requested by the program: stable ID,
 - **Product domain:** Persistence and reproducibility (`store`)
 - **Baseline → current status:** Needs improvement → Partial
 - **MoSCoW / phase:** Should · Phase 6
-- **Description:** Atomic report generation and exports. Report renderers are deterministic and raw responses excluded, but HTTP download generation/report size bounds and large-export streaming have not been load-tested.
+- **Description:** Atomic report generation and exports. Report renderers are deterministic and raw responses excluded. HTTP report downloads now enforce MAX_REPORT_BYTES=64 MiB on rendered bytes and return structured 413 REPORT_TOO_LARGE before sending headers; the regression checks the guard and normal Content-Length match. Large-export streaming and load-test evidence remain open.
 - **User problem:** Stored evidence must survive crashes, schema evolution and concurrent writers without rewriting historical provenance or result meaning.
-- **Current implementation status:** Partial. Report renderers are deterministic and raw responses excluded, but HTTP download generation/report size bounds and large-export streaming have not been load-tested.
-- **Repository evidence:** `src/copilot_rag_benchmark/reporting.py; src/copilot_rag_benchmark/api.py; tests/test_reports.py`
-- **Proposed improvement / technical approach:** Report renderers are deterministic and raw responses excluded, but HTTP download generation/report size bounds and large-export streaming have not been load-tested. SQLite WAL with versioned schema, explicit migrations, atomic writes/file locks and frozen environment/dataset/metric manifests.
+- **Current implementation status:** Partial. Report renderers are deterministic and raw responses excluded. HTTP report downloads now enforce MAX_REPORT_BYTES=64 MiB on rendered bytes and return structured 413 REPORT_TOO_LARGE before sending headers; the regression checks the guard and normal Content-Length match. Large-export streaming and load-test evidence remain open.
+- **Repository evidence:** `src/copilot_rag_benchmark/reporting.py; src/copilot_rag_benchmark/api.py; tests/test_reports.py; tests/test_api.py`
+- **Proposed improvement / technical approach:** Report renderers are deterministic and raw responses excluded. HTTP report downloads now enforce MAX_REPORT_BYTES=64 MiB on rendered bytes and return structured 413 REPORT_TOO_LARGE before sending headers; the regression checks the guard and normal Content-Length match. Large-export streaming and load-test evidence remain open. SQLite WAL with versioned schema, explicit migrations, atomic writes/file locks and frozen environment/dataset/metric manifests.
 - **Mathematical / scientific considerations:** Reproducibility is scoped by deterministic local execution, configuration reproducibility or best-effort external state; external indexes cannot be frozen.
 - **Provider dependencies:** SQLite WAL with versioned schema, explicit migrations, atomic writes/file locks and frozen environment/dataset/metric manifests.; provider-specific constraints are tracked in the linked provider capabilities review.
 - **Data requirements:** SQLite checkpoint DB, dataset versions, run manifest, environment snapshot, raw/parsed responses and report exports.
@@ -3386,11 +3386,11 @@ Each record includes every evaluation field requested by the program: stable ID,
 - **UI/UX requirements:** Show snapshot identity, metric version, failures, exclusions and reproducibility limits in the run/report UI.
 - **Dependencies:** RAG-STORE-001
 - **Acceptance criteria:** Atomic report generation and exports meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide.
-- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `src/copilot_rag_benchmark/reporting.py; src/copilot_rag_benchmark/api.py; tests/test_reports.py`.
+- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `src/copilot_rag_benchmark/reporting.py; src/copilot_rag_benchmark/api.py; tests/test_reports.py; tests/test_api.py`.
 - **Complexity:** M (3–7 days planning range).
 - **Value / feasibility / confidence:** scientific=7, user=7, reliability=8, feasibility=9, strategic=6, productivity=7, efficiency=8; implementation confidence 7/10.
 - **Priority rationale:** Weighted priority 74.0/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
-- **Supporting references:** Repository evidence `src/copilot_rag_benchmark/reporting.py; src/copilot_rag_benchmark/api.py; tests/test_reports.py`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
+- **Supporting references:** Repository evidence `src/copilot_rag_benchmark/reporting.py; src/copilot_rag_benchmark/api.py; tests/test_reports.py; tests/test_api.py`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
 
 ### RAG-STORE-009 — Backup and restore workflow
 

@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Security — bounded HTTP report downloads with structured 413 guard (2026-12-19)
+
+- MAX_REPORT_BYTES=64 MiB returned as REPORT_TOO_LARGE before sending headers; test asserts guard and normal Content-Length. RAG-STORE-008 Partial (streaming/load evidence still open). Python612; coverage8142. See Phase4.141.
+
 ### Removed — dead RunConfig.metrics knob with backward-compatible legacy reads (2026-12-19)
 
 - Field removed from model/JSON schema; before-validator strips legacy metrics; dumps omit; computation unchanged. SCHEMA_COMPATIBILITY migration note and test. RAG-ARCH-008 Verified. Python611; coverage8139. See Phase4.140.

@@ -4026,8 +4026,8 @@
       "current_label": "Partial",
       "moscow": "Should",
       "phase": 6,
-      "change": "Report renderers are deterministic and raw responses excluded, but HTTP download generation/report size bounds and large-export streaming have not been load-tested.",
-      "evidence": "src/copilot_rag_benchmark/reporting.py; src/copilot_rag_benchmark/api.py; tests/test_reports.py",
+      "change": "Report renderers are deterministic and raw responses excluded. HTTP report downloads now enforce MAX_REPORT_BYTES=64 MiB on rendered bytes and return structured 413 REPORT_TOO_LARGE before sending headers; the regression checks the guard and normal Content-Length match. Large-export streaming and load-test evidence remain open.",
+      "evidence": "src/copilot_rag_benchmark/reporting.py; src/copilot_rag_benchmark/api.py; tests/test_reports.py; tests/test_api.py",
       "effort": "M",
       "effort_days": "3–7 days",
       "scores": {

@@ -71,6 +71,7 @@ from .util import new_id
 from .workspace import Workspace, bootstrap_workspace, seed_demo_dataset
 
 MAX_BODY_BYTES = 2_000_000
+MAX_REPORT_BYTES = 64 * 1024 * 1024
 LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
 TERMINAL_RUN_STATUSES = {"completed", "completed_with_errors", "failed", "cancelled"}
 REPORT_FILENAMES = {"md": "md", "markdown": "md", "html": "html", "json": "json", "csv": "csv"}
@@ -1209,6 +1210,13 @@ class LocalAPIHandler(BaseHTTPRequestHandler):
                 judge_evaluations=store.list_judge_evaluations(run_id),
             )
         content = render_report(detail, format_name).encode("utf-8")
+        if len(content) > MAX_REPORT_BYTES:
+            raise Abort(
+                413,
+                "REPORT_TOO_LARGE",
+                f"Rendered report is {len(content)} bytes, above the HTTP download limit of {MAX_REPORT_BYTES} bytes. "
+                "Use the CLI report command to write the export directly to disk.",
+            )
         extension = REPORT_FILENAMES.get(format_name, format_name)
         content_type = {
             "html": "text/html; charset=utf-8",

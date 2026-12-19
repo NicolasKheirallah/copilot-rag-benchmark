@@ -493,6 +493,18 @@ def test_completed_run_reads_query_detail_compare_and_reports(api, completed_run
     assert status == 404
 
 
+def test_http_report_download_is_bounded_before_sending_an_oversized_body(api, completed_run: str, monkeypatch) -> None:
+    client: APIClient = api["client"]
+    monkeypatch.setattr("copilot_rag_benchmark.api.MAX_REPORT_BYTES", 16)
+    status, payload, _ = client.json("GET", f"/api/runs/{completed_run}/report?format=json")
+    assert status == 413
+    assert payload["error"]["code"] == "REPORT_TOO_LARGE"
+    assert "16 bytes" in payload["error"]["message"]
+    monkeypatch.setattr("copilot_rag_benchmark.api.MAX_REPORT_BYTES", 64 * 1024 * 1024)
+    status, headers, body = client.request("GET", f"/api/runs/{completed_run}/report?format=json")
+    assert status == 200 and int(headers["content-length"]) == len(body)
+
+
 def test_synthetic_dataset_generation_api_validates_types_and_requires_explicit_replace(api) -> None:
     client: APIClient = api["client"]
     path = "/api/datasets/generate"
