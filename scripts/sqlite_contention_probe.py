@@ -78,6 +78,8 @@ def run_probe(
         writer_stores = [RunStore(workspace) for _ in range(writers)]
         reader_stores = [RunStore(workspace) for _ in range(readers)]
         barrier = threading.Barrier(writers + readers)
+        readers_ready = threading.Event()
+        reader_first_count = [0]
         writer_latencies: list[float] = []
         reader_latencies: list[float] = []
         errors: list[str] = []
@@ -90,6 +92,8 @@ def run_probe(
             local_latencies: list[float] = []
             try:
                 barrier.wait(timeout=30)
+                if not readers_ready.wait(timeout=30):
+                    raise TimeoutError("readers did not complete a snapshot before writers began")
                 for attempt in range(writes_per_writer):
                     run_id = f"probe-{index:02d}-{attempt:03d}"
                     begin = time.perf_counter()
@@ -113,15 +117,23 @@ def run_probe(
 
         def reader_worker(index: int, store: RunStore) -> None:
             local_latencies: list[float] = []
+            first = True
             try:
                 barrier.wait(timeout=30)
-                while not writers_done.is_set():
+                while True:
                     begin = time.perf_counter()
                     store.list_runs()
                     store.summary_counts()
                     local_latencies.append((time.perf_counter() - begin) * 1000.0)
                     with counter_lock:
                         counters["reader_snapshots"] += 1
+                        if first:
+                            reader_first_count[0] += 1
+                            if reader_first_count[0] == readers:
+                                readers_ready.set()
+                    first = False
+                    if writers_done.is_set():
+                        break
                     time.sleep(0.001)
                 reader_latencies.extend(local_latencies)
             except Exception as exc:

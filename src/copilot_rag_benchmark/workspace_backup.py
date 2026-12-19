@@ -23,6 +23,15 @@ def _checked_snapshot(source: Workspace, destination: Path, operation: str) -> d
             f"Refusing {operation}: source workspace config.toml is missing; "
             "use a complete workspace directory, not only its database."
         )
+    for label, path in (("config.toml", source.config_path), ("benchmark.sqlite3", source.database_path)):
+        if path.is_symlink() or not path.is_file():
+            raise ConfigError(
+                f"Refusing {operation}: workspace {label} must be a regular file inside the workspace (not a symlink)."
+            )
+    try:
+        source.config()
+    except ConfigError as exc:
+        raise ConfigError(f"Refusing {operation}: invalid workspace config.toml: {exc}") from exc
     destination = destination.expanduser().resolve()
     if destination.exists():
         raise ConfigError(f"Refusing {operation}: destination already exists: {destination}")
@@ -31,7 +40,7 @@ def _checked_snapshot(source: Workspace, destination: Path, operation: str) -> d
     destination.parent.mkdir(parents=True, exist_ok=True)
     temp = destination.parent / f".{destination.name}.partial-{uuid.uuid4().hex}"
     try:
-        shutil.copytree(source.root, temp)
+        shutil.copytree(source.root, temp, symlinks=True)
         verified = Workspace(temp).integrity_report()
         if not verified.get("ok"):
             raise ConfigError(

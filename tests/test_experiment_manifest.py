@@ -4,11 +4,15 @@ from __future__ import annotations
 
 import json
 
+import pytest
+
+from copilot_rag_benchmark.errors import ConfigError
 from copilot_rag_benchmark.experiment_manifest import (
     EXPERIMENT_MANIFEST_SCHEMA,
     build_experiment_manifest,
 )
 from copilot_rag_benchmark.providers import default_provider_config
+from copilot_rag_benchmark.runner import environment_snapshot
 from copilot_rag_benchmark.store import RunStore
 from copilot_rag_benchmark.util import canonical_json, sha256_text
 
@@ -62,4 +66,13 @@ def test_experiment_manifest_links_two_runs_with_stable_digest_and_no_raw_payloa
         assert group["content_sha256"] == run["dataset"]["content_sha256"]
     serialized = json.dumps(manifest)
     assert "host-local provider note" not in serialized
-    assert "host_machine_name" in manifest["excluded"] and "provider_notes" in manifest["excluded"]
+    assert "environment_machine_architecture" in manifest["excluded"] and "provider_notes" in manifest["excluded"]
+
+
+def test_experiment_manifest_rejects_nonterminal_runs_for_stable_digest(workspace, config_factory) -> None:
+    with RunStore(workspace) as store:
+        store.create_run(
+            "run_active_manifest", config_factory(), environment_snapshot(1), pairs=[], initial_status="running"
+        )
+        with pytest.raises(ConfigError, match="requires a terminal run"):
+            build_experiment_manifest(store, workspace, ["run_active_manifest"])

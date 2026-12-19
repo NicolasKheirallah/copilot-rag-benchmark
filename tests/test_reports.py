@@ -468,6 +468,16 @@ def test_reports_and_json_detail_omit_raw_fixture_payloads_by_default(
         assert comparability["rankings_allowed"] is False
         fixture_check = next(check for check in comparability["checks"] if check["id"] == "fixture_execution")
         assert fixture_check["passed"] is False
+        from copilot_rag_benchmark.experiment_manifest import build_experiment_manifest
+
+        manifest = build_experiment_manifest(store, workspace, [result["run_id"]])
+        manifest_provider = next(
+            provider for provider in manifest["runs"][0]["config"]["providers"]
+            if provider["provider"] == "copilot-retrieval"
+        )
+        assert manifest_provider["settings"]["fixture_path"] == "report-fixture.json"
+        manifest_text = json.dumps(manifest)
+        assert str(fixture_file) not in manifest_text and str(workspace.root) not in manifest_text
         # Only the explicitly requested local inspector view contains raw data.
         record = store.require_run(result["run_id"])
         with_raw = build_query_detail(record, bundle, store.items(result["run_id"]), "q", include_raw=True)

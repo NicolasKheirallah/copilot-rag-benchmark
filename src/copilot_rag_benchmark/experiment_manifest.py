@@ -6,13 +6,15 @@ from collections.abc import Sequence
 from typing import Any
 
 from . import __version__
-from .analysis import build_run_detail, get_run_context
+from .analysis import build_run_detail, get_run_context, public_provider_config
 from .datasets import dataset_manifest_sha256
+from .errors import ConfigError
 from .store import RunStore
 from .util import canonical_json, redact_mapping, sha256_text, utc_now_iso
 from .workspace import Workspace
 
 EXPERIMENT_MANIFEST_SCHEMA = "copilot-rag-benchmark-experiment-manifest-v1"
+TERMINAL_RUN_STATUSES = {"completed", "completed_with_errors", "failed", "cancelled"}
 
 
 def _evaluation_lineage(items: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -65,11 +67,17 @@ def build_experiment_manifest(
             include_raw=False,
             include_threshold_sensitivity=False,
         )
+        if record.status not in TERMINAL_RUN_STATUSES:
+            raise ConfigError(
+                f"Experiment manifest export requires a terminal run; {run_id} is {record.status}. "
+                "Wait for completion, failure or cancellation so digests are stable."
+            )
         config = redact_mapping(record.config.model_dump(mode="json"))
         config.pop("notes", None)
-        for provider in config.get("providers", []):
-            if isinstance(provider, dict):
-                provider.pop("notes", None)
+        config["providers"] = [
+            {key: value for key, value in public_provider_config(provider).items() if key != "notes"}
+            for provider in record.config.providers
+        ]
         environment = record.environment.model_dump(mode="json")
         environment.pop("machine", None)
         environment.pop("timezone", None)
@@ -134,7 +142,7 @@ def build_experiment_manifest(
         "runs": runs,
         "excluded": [
             "raw_provider_responses", "raw_answers", "provider_secrets", "run_notes", "provider_notes",
-            "host_machine_name", "timezone",
+            "environment_machine_architecture", "timezone",
         ],
         "limitations": [
             "Hash linkage is not a signature, trusted timestamp or authenticated build attestation.",

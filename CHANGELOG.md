@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Fixed — independent review: manifest fixture paths/terminal determinism, symlink-safe backup config validation, probe handshake, corrected docs claims (2026-12-19)
+
+- Shared provider sanitizer for manifests; terminal-only export. Backup preserves symlinks and validates regular parsed config/db. Probe reader-ready handshake. DATA_INTEGRITY generator restored; actionlint/machine wording and README counts corrected. Python667. See Phase4.194.
+
 ### Docs — correct stale desktop-only axe and 4-flow claims after responsive tests (2026-12-19)
 
 - Both scorecards now match 8 E2E tests (4 desktop + 4 responsive tablet/mobile). Manual AT audit stays open. See Phase4.193.

@@ -39,6 +39,17 @@ SQLite schema uses `PRAGMA user_version`. Current version is **3**, adding `api_
 - Replacement with old-version archival is not automatic. Export or retain version directories before replace.
 - Run `copilot-rag-benchmark -w <workspace> integrity --json` for a read-only SQLite audit (integrity_check, foreign_key_check, schema version/table count). It never migrates or repairs and does not coordinate with active writers; use it during maintenance. Tests cover a clean workspace, restored directory copy with a demo dataset and a corrupted database returning exit3.
 
+### Built-in stopped-workspace snapshot and restore
+
+Use the top-level commands during maintenance while every writer is stopped:
+
+```sh
+copilot-rag-benchmark -w <workspace> backup <fresh-backup-path> --json
+copilot-rag-benchmark restore <backup-directory> <fresh-restored-path> --json
+```
+
+Both commands require `config.toml` to be a valid regular file and `benchmark.sqlite3` to be a regular (non-symlink) file, validate the source with the read-only integrity report, copy the entire workspace into a hidden sibling temp directory with symlinks preserved, validate the copied temp directory, and only then rename it to the requested fresh destination. Other workspace symlinks are preserved as links and their targets are not dereferenced by the copy. The commands refuse an existing destination and a destination inside the source; on copy/validation failure the temp directory is removed and the destination is not created. The receipt records schema/integrity details, `online_snapshot:false`, and the stopped-writers requirement. These are local full-directory snapshots: no online SQLite snapshot, global writer lock, rotation, encryption, signature or RPO/RTO guarantee. Stop `serve`, runs, auth/API and CLI writers first. The manual runbook below remains the fallback for moving a damaged workspace aside and for longer-term retention.
+
 ### Stopped-workspace backup/restore runbook
 
 1. Stop every writer and its process: `serve`, in-flight `run`/resume, auth/API callers and any CLI command using this workspace. Do not copy a live database or its `-wal`/`-shm` sidecars as a backup.

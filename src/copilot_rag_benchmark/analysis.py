@@ -27,7 +27,7 @@ from .util import parse_utc, redact_mapping
 from .workspace import Workspace
 
 
-def _public_provider_config(provider: Any) -> dict[str, Any]:
+def public_provider_config(provider: Any) -> dict[str, Any]:
     data = provider.model_dump(mode="json")
     settings = dict(data.get("settings") or {})
     # Provider configs must never contain secrets; also avoid exporting machine-
@@ -416,7 +416,7 @@ def build_provider_summaries(
         summary["cost"] = _costs_for_provider(items, provider.id)
         summary["throughput"] = _throughput_for_provider(items, provider.id)
         summary["failure_breakdown"] = _failure_breakdown_for_provider(items, provider.id)
-        summary["config_public"] = _public_provider_config(provider)
+        summary["config_public"] = public_provider_config(provider)
         summaries.append(summary)
     return summaries
 
@@ -625,7 +625,7 @@ def build_run_detail(
     run_payload["name"] = record.config.name
     run_payload["clock"] = _run_clock(record)
     run_payload["config"]["providers"] = [
-        _public_provider_config(provider) for provider in record.config.providers
+        public_provider_config(provider) for provider in record.config.providers
     ]
     result = {
         "run": run_payload,
