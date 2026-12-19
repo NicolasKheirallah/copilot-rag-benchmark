@@ -821,7 +821,7 @@ A("ux", "Truthful provenance and privacy copy", "broken", "remediated", "Should"
   "User-supplied datasets are no longer labelled 'real'; Settings/SessionGate/Lab copy describes workspace opt-in, per-request consent and loopback behavior accurately.",
   "apps/app/src/pages/Settings.tsx; SessionGate.tsx; BenchmarkBuilder.tsx; Datasets.tsx; Runs.tsx; Compare.tsx", "M", (7, 8, 8, 10, 6, 6, 9), deps=("RAG-SEC-009",))
 A("ux", "Retain loaded evidence across transient refetch errors", "needs", "partial", "Should", 6,
-  "RunDashboard, Compare query, Overview, Runs, both Reports queries, Query Inspector and all Evaluation Lab data queries now keep last loaded data and show a warning with Retry on background refresh failure (Overview also preserves its dataset-empty branch; Reports keeps exports disabled after a failed preview refresh; Query Inspector retains detail only for the same run/query id). A fresh sweep still found fatal isError branches for Compare runsQuery, ResultsRedirect runsQuery and WorkspaceGate statusQuery.",
+  "RunDashboard, both Compare queries, Overview, Runs, both Reports queries, Query Inspector and all Evaluation Lab data queries now keep last loaded data and show a warning with Retry on background refresh failure (Overview also preserves its dataset-empty branch; Reports keeps exports disabled after a failed preview refresh; Query Inspector retains detail only for the same run/query id). A fresh sweep still found fatal isError branches for ResultsRedirect runsQuery and WorkspaceGate statusQuery; WorkspaceGate is a security boundary needing a deliberate stale-status policy rather than blanket retention.",
   "apps/app/src/pages/RunDashboard.tsx; Compare.tsx; QueryInspector.tsx; Reports.tsx", "M", (5, 8, 8, 10, 5, 6, 9), deps=("RAG-UX-006",))
 A("ux", "Responsive WCAG 2.2 AA and assistive-technology audit", "missing", "missing", "Should", 9,
   "Axe smoke runs only at desktop width; add tablet/mobile projects, keyboard-only/reading-order checks, color-contrast rules and manual screen-reader review.",
@@ -2460,7 +2460,7 @@ score_dims = [
     ("Runner reliability and lifecycle", 8.3, 0.10, "Leases, atomic finalization, orphan recovery, checkpoint error handling tested; in-flight HTTP cancellation and load soak missing."),
     ("Provider correctness and honesty", 6.9, 0.10, "Fixture contracts/ranking/filter/content protection hardened; Graph pagination now declared unsupported; provider-bound credential env and HTTP-date Retry-After. Live Microsoft evidence limited, Copilot 403, Work IQ schema drift/cursor pagination unimplemented."),
     ("Security and privacy posture", 7.9, 0.10, "Loopback auth, upload gate, consent, contentProtection, recursive/free-form redaction (schemes/camelCase/quoted), provider-bound credentials, URL/CSV hardening; no fresh advisory scan/SBOM, encryption, or plugin sandbox."),
-    ("Test and verification quality", 8.4, 0.10, "600 Python tests including 250 randomized oracle cases, 97 UI tests across 17 files, 4 E2E flows, coverage 86% over 7,880 statements, ruff/typecheck/build; matrix breadth, mutation/fuzz and mobile axe missing."),
+    ("Test and verification quality", 8.4, 0.10, "600 Python tests including 250 randomized oracle cases, 98 UI tests across 17 files, 4 E2E flows, coverage 86% over 7,880 statements, ruff/typecheck/build; matrix breadth, mutation/fuzz and mobile axe missing."),
     ("UX and accessibility", 7.5, 0.08, "Trust-critical labeling/denominators/withholding/nav fixes and Lab stale-file-read race guard; long model-job progress/cancel, stale-refetch consistency and full WCAG audit open."),
     ("Performance and scalability", 6.9, 0.06, "Small deterministic probe shows no material regression; large corpus/concurrency/DB/API/frontend load unmeasured."),
     ("Architecture and maintainability", 8.0, 0.04, "Clear shared engine; unused reset helper removed; persisted RunConfig.metrics compatibility question, transport design and plugin trust boundary remain; Tauri scaffold unverified."),
@@ -2492,7 +2492,7 @@ Measurements on this working tree (macOS arm64, local machine) unless marked bas
 | Python test suite | **600 passed** (baseline 289), 42 warnings from Typer deprecations, ~19.2 s with coverage | `uv run pytest`; includes statistical validity, content policy, hardening regressions and 250 randomized independent metric-oracle cases |
 | Python coverage | **86%** statements (`7880 stmts, 907 miss, 2784 branch, 409 partial`), baseline 83% | `uv run pytest --cov=copilot_rag_benchmark --cov-report=term-missing:skip-covered`; not all modules/branches exercised |
 | Python lint | **passed** | `uv run ruff check src tests --no-cache` |
-| UI component tests | **17 files / 97 tests passed** (baseline 16 files / 81) | `pnpm --dir apps/app test` |
+| UI component tests | **17 files / 98 tests passed** (baseline 16 files / 81) | `pnpm --dir apps/app test` |
 | UI typecheck | **passed** | `pnpm --dir apps/app typecheck` (`tsc --noEmit`) |
 | UI production build | **passed** | `pnpm --dir apps/app build`; production Vite bundle (baseline 20 chunks) |
 | Browser E2E + axe smoke | **4/4 passed** | `node scripts/verify-e2e.mjs`; updated 12 comparability checks; axe only desktop 1440×1000 |

@@ -487,7 +487,7 @@ export function ComparePage() {
       </>
     );
   }
-  if (runsQuery.isError) {
+  if (runsQuery.isError && !runsQuery.data) {
     return (
       <>
         {header}
@@ -495,10 +495,19 @@ export function ComparePage() {
       </>
     );
   }
+  const runsRefreshNotice = runsQuery.isError && runsQuery.data ? (
+    <InlineNotice intent="warning" title="Live runs refresh interrupted">
+      Showing the last loaded eligible runs; a background refresh failed.{" "}
+      <Button size="small" appearance="subtle" onClick={() => void runsQuery.refetch()}>
+        Retry
+      </Button>
+    </InlineNotice>
+  ) : null;
   if (runs.length === 0) {
     return (
       <>
         {header}
+        {runsRefreshNotice}
         <div className="panel">
           <EmptyBlock
             title="No completed runs to compare yet"
@@ -628,6 +637,7 @@ export function ComparePage() {
     <>
       {header}
       <div className="stack">
+        {runsRefreshNotice}
         {compareQuery.isError && compareQuery.data ? (
           <InlineNotice intent="warning" title="Live comparison refresh interrupted">
             Showing the last loaded comparison; a background refresh failed.{" "}

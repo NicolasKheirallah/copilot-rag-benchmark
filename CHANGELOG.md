@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Fixed — Compare keeps eligible run choices on failed runs refresh (2026-12-19)
+
+- Compare runsQuery.isError with cached data now shows InlineNotice with Retry over retained selectors/comparison; no-data errors unchanged. Test invalidates/rejects after successful compare. UI98; remaining ResultsRedirect + WorkspaceGate branches documented; RAG-UX-021 Partial. See Phase4.110.
+
 ### Fixed — Evaluation Lab keeps run providers on failed run-detail refresh (2026-12-19)
 
 - runQuery.isError with cached data now shows InlineNotice with Retry over retained provider selector; no-data error gets Retry too. Test invalidates/rejects and asserts option retained. UI97; sweep found remaining Compare runsQuery, ResultsRedirect runsQuery, WorkspaceGate statusQuery branches; RAG-UX-021 remains Partial. See Phase4.109.

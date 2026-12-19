@@ -92,6 +92,36 @@ describe("Compare", () => {
     expect(screen.queryByText(/Coverage \(micro\)/)).not.toBeInTheDocument();
   });
 
+  it("keeps the last loaded eligible runs and warns when their background refresh fails", async () => {
+    vi.mocked(api.runs)
+      .mockResolvedValueOnce({ ok: true, runs: [makeRunListItem()] })
+      .mockRejectedValueOnce(new Error("compare runs refresh failed"));
+    vi.mocked(api.compare).mockResolvedValue(makeCompareResponse());
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter
+          initialEntries={[
+            "/compare?leftRun=run_1&leftProvider=local-bm25&rightRun=run_1&rightProvider=local-hybrid",
+          ]}
+        >
+          <Routes>
+            <Route path="/compare" element={<ComparePage />} />
+            <Route path="/benchmarks" element={<div>Benchmarks page</div>} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByRole("heading", { name: "Metric differences" })).toBeInTheDocument();
+    await act(async () => {
+      await queryClient.invalidateQueries({ queryKey: ["runs"] });
+    });
+    await waitFor(() => expect(api.runs).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText("Live runs refresh interrupted")).toBeInTheDocument();
+    expect(screen.getByLabelText("Run", { selector: "#compare-left-run" })).toBeInTheDocument();
+    expect(screen.getAllByRole("option", { name: /UI benchmark/ }).length).toBeGreaterThan(0);
+  });
+
   it("evaluates the gate through the API using a selected metric and validated tolerance", async () => {
     vi.mocked(api.runs).mockResolvedValue({
       ok: true,
