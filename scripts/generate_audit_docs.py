@@ -371,9 +371,9 @@ A("eval", "Human calibration packet workflow", "needs", "needs", "Must", 7,
 A("eval", "Semantic groundedness / faithfulness metric", "missing", "partial", "Should", 5,
   "Existing opt-in LLM judge computes a separately labelled semantic faithfulness metric: per-answer fraction of supplied claims judged supported by recorded evidence, averaged over valid repeats; JSON judge/evidence claims and strict schema provide the basis. Outputs carry judge evaluator id/version, prompt version, config model/temperature/seed/repeats provenance, per-repeat results and repeat agreement diagnostics. Definitions explicitly call it a model estimate, not ground truth/correctness, and non-live tests/fixtures only. No human-calibrated semantic groundedness benchmark or validated independent entailment metric exists; calibration remains RAG-EVAL-010, so partial.",
   "src/copilot_rag_benchmark/llm_judge.py:JUDGE_METRIC_DEFINITIONS; tests/test_llm_judge.py; docs/benchmark/EVALUATION_METHODOLOGY.md", "L", (9, 9, 8, 7, 8, 7, 6), deps=("RAG-EVAL-010",)),
-A("eval", "Answer completeness metric", "missing", "missing", "Should", 5,
-  "Reference-answer fact coverage is absent; needs required-fact extraction or human rubric and must remain separate from groundedness.",
-  "src/copilot_rag_benchmark/answer_evaluation.py; docs/research/EVALUATION_METHODOLOGY.md", "L", (8, 9, 7, 8, 7, 6, 7), deps=("RAG-EVAL-011",))
+A("eval", "Answer completeness metric", "missing", "partial", "Should", 5,
+  "Deterministic answer evaluator already exposes reference_token_f1 (multiset token F1 answer vs expected_answer) and reference_exact_match (normalized token sequence equality), undefined without expected_answer; abstained answers score 0. Both definitions and limitations explicitly call them lexical overlap only, not semantic correctness, and remain separate from groundedness/faithfulness. Required-fact inventory or human-rubric semantic completeness coverage remains absent, so partial.",
+  "src/copilot_rag_benchmark/answer_evaluation.py:ANSWER_METRIC_DEFINITIONS; tests/test_answer_evaluation.py; docs/benchmark/EVALUATION_METHODOLOGY.md", "L", (8, 9, 7, 8, 7, 6, 7), deps=("RAG-EVAL-011",)),
 A("eval", "Multi-judge ensemble and disagreement inspection", "missing", "missing", "Could", 7,
   "Single configured judge only; add independent judge models/rubrics with disagreement and failure classification, not majority-as-truth averaging.",
   "src/copilot_rag_benchmark/llm_judge.py", "L", (8, 7, 7, 8, 7, 6, 7), deps=("RAG-EVAL-008", "RAG-EVAL-010"))
