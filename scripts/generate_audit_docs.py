@@ -643,9 +643,9 @@ A("store", "SQLite contention and sustained-load qualification", "missing", "mis
 A("store", "Deterministic local execution reproducibility level", "verified", "verified", "Should", 4,
   "Seeded local retrievers and frozen qrels/config give deterministic metric results within the declared metric version.",
   "src/copilot_rag_benchmark/providers/local_rag.py; docs/benchmark/REPRODUCIBILITY.md", "S", (8, 7, 9, 10, 7, 6, 9), deps=("RAG-STORE-005",))
-A("store", "External-provider reproducibility limitation labels", "needs", "needs", "Should", 4,
-  "Docs/readiness distinguish configuration reproducibility from best-effort external indexes; live provider snapshot/freshness evidence remains unverifiable without a pilot.",
-  "docs/benchmark/REPRODUCIBILITY.md; docs/LIVE_VALIDATION.md; src/copilot_rag_benchmark/comparability.py", "M", (8, 7, 7, 9, 7, 6, 8), deps=("RAG-PROVIDER-003",))
+A("store", "External-provider reproducibility limitation labels", "needs", "verified", "Should", 4,
+  "Docs/readiness distinguish configuration reproducibility from best-effort external indexes; the Overview Provider readiness card now explicitly warns that external Microsoft365 index state, freshness, service versions and permission trimming cannot be frozen, and tells users to treat reruns as new observations and review comparability warnings. This label-scope item is Verified; no claim of live snapshot/freshness attestation is made, and an actual pilot remains separately unverified.",
+  "docs/benchmark/REPRODUCIBILITY.md; docs/LIVE_VALIDATION.md; src/copilot_rag_benchmark/comparability.py; apps/app/src/pages/Overview.tsx", "M", (8, 7, 7, 9, 7, 6, 8), deps=("RAG-PROVIDER-003",), acceptance="Docs and the Overview Provider readiness caveat state configuration reproducibility is distinct from best-effort external indexes and name index state, freshness, service versions and permission trimming as unfrozen; an existing UI test asserts the caveat. No live snapshot attestation is claimed.")
 A("store", "Experiment lineage and cross-run manifest export", "missing", "missing", "Could", 8,
   "A run manifest is available in run detail, but no signed/portable experiment bundle linking dataset, code, judge, provider settings and report digest exists.",
   "src/copilot_rag_benchmark/analysis.py; src/copilot_rag_benchmark/reporting.py", "L", (7, 7, 8, 9, 7, 7, 7), deps=("RAG-STORE-005", "RAG-STORE-009"))

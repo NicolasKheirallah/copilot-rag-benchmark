@@ -30,7 +30,7 @@ All commands below were run from the repository root while building this snapsho
 | Python coverage | `uv run pytest -q --cov=copilot_rag_benchmark --cov-report=term-missing:skip-covered` | **86%** combined statement/branch coverage over 8,158 statements (fresh program baseline 83%; legacy phase evidence reported 86% on older counts). Not a target or guarantee; optional extras/live paths lower coverage. |
 | UI unit/component | `pnpm --dir apps/app test` | **17 files / 109 tests passed** (baseline: 81 tests passed). Covers format/safe URL helpers, ComparabilityPanel, client session/401 flow, SessionGate, Builder defaults/privacy race, Query Inspector, Reports, Compare (including the engine-backed regression-gate form), Run Dashboard/URL sync, trend series, deep links, guarded answer-file reads, and the Evaluation Lab workflows. |
 | UI typecheck | `pnpm --dir apps/app typecheck` | Success. |
-| UI production build | `pnpm --dir apps/app build` | Success; route-level lazy loading: entry 530.34 kB raw / 160.30 kB zlib-gzip (Vite reports 160.59 kB), eleven lazy page chunks, 17 JS chunks total after the dataset JSON import UI; the shared charts chunk (417.5 kB) is not in the entry. One CSS asset ~47.3 kB (~8.0 kB gzip). |
+| UI production build | `pnpm --dir apps/app build` | Success; route-level lazy loading: entry 530.34 kB raw / 160.29 kB zlib-gzip (Vite reports 160.59 kB), eleven lazy page chunks, 17 JS chunks total after the dataset JSON import UI; the shared charts chunk (417.5 kB) is not in the entry. One CSS asset ~47.3 kB (~8.0 kB gzip). |
 | Limited live tenant smoke (not a CI gate) | Authenticated one-off harness in the signed-in Avarante tenant; sanitized record in [LIVE_VALIDATION.md](LIVE_VALIDATION.md) | Delegated PKCE sign-in succeeded. Graph Search: all 4 calls returned through the adapter; 3 queries returned 3 hits each (provider-reported totals 49, 158, 107), one returned 0; scores null. Copilot Retrieval: HTTP 403 `Authorization Failed - User does not have valid license`. Work IQ: not enabled (no service principal), no call. No tenant text, raw payload or token recorded in the repo. |
 | Browser E2E | `pnpm --dir apps/app exec playwright test` | **4 passed** in Chromium on the post-remediation snapshot (baseline: 3 passed). Builder → run → Query Inspector → compare → reports → Evaluation Lab answer import/persisted result → extractive baseline generate → download → review generated quotes → evaluate → stored producer identity → LLM generation → consent-gated judge creation; pre-run navigation/command palette; token deep-link strip; first-run onboarding; dataset generation/import/export flow. |
 | Accessibility smoke inside E2E | axe-core 4.14 via `page.addScriptTag`, 13 rule families | **Zero violations** for Overview, Run dashboard, Compare, Reports, and the Evaluation Lab result at the tested states. Not a full WCAG audit; see limitations. |
@@ -1392,6 +1392,14 @@ Registry RAG-CLI-008 is now Verified for the workflow-definition scope: ci.yml d
 **Evidence for Phase 4.153:** docs verifiers and full31 gates reverified. Counts unchanged: Python614, coverage86% over8,158 statements (miss926, branch2920, partial425); UI109/17. Entry bundle unchanged530.34 kB raw /160.30 kB gate gzip (Vite reports160.59).
 
 **Scope:** RAG-CLI-008 registry status/acceptance closure.
+
+## Phase 4.154 progress — RAG-STORE-012 verified: external-provider reproducibility limitation labelled in readiness UI (2026-12-19)
+
+Added an Overview Provider readiness caveat: configuration reproducibility only; external Microsoft 365 index state, freshness, service versions and permission trimming cannot be frozen; treat reruns as new observations and review comparability warnings. Extended the existing Overview test to assert the text. RAG-STORE-012 is now Verified for the label scope: docs/reproducibility and UI both distinguish configuration reproducibility from best-effort external indexes; no claim of live snapshot/freshness attestation is made.
+
+**Evidence for Phase 4.154:** Vitest17 files/109 passed; typecheck; build; bundle budget; docs verifiers; full31 gates reverified. Python counts unchanged:614, coverage86% over8,158 statements (miss926, branch2920, partial425). UI109/17; 4 Playwright. Entry bundle530.34 kB raw /160.29 kB gate gzip (Vite reports160.59). Docs/changelog updated.
+
+**Scope:** Overview readiness caveat, existing test assertion and RAG-STORE-012 closure.
 
 ## Frontend bundle splitting and G15 — 2026-12-19
 

@@ -65,6 +65,7 @@ describe("query-subset visibility outside the run dashboard", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Overview" })).toBeInTheDocument();
     expect(screen.getByText(/covers 1 selected query ID, not the full dataset/)).toBeInTheDocument();
     expect(screen.getByText(/Query selection · 1 query/)).toBeInTheDocument();
+    expect(screen.getByText(/Configuration reproducibility only: external Microsoft 365 index state/)).toBeInTheDocument();
   });
 
   it("keeps the last loaded overview and warns when a background refresh fails", async () => {

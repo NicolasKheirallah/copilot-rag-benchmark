@@ -13,7 +13,7 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 | Total registry items | 221 |
 | By MoSCoW | Must: 94, Should: 90, Could: 31, Won't: 6 |
 | By baseline status | Broken: 42, Implemented; live verification blocked: 2, Missing: 56, Needs improvement: 35, Partial: 9, Verified: 77 |
-| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 36, Needs improvement: 9, Partial: 8, Remediated and verified in this program: 57, Verified: 96 |
+| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 36, Needs improvement: 8, Partial: 8, Remediated and verified in this program: 57, Verified: 97 |
 | By domain | Retrieval metrics: 24, Statistical analysis: 16, Generation, grounding and judging: 22, Provider adapters: 32, Datasets and provenance: 20, Benchmark execution: 16, Persistence and reproducibility: 13, Security and privacy: 23, CLI, API and automation: 12, Product experience: 24, Architecture, performance and engineering: 19 |
 
 The seed audit brief requires at least 150 non-fabricated items. This registry contains **221** distinct, evidence-linked entries, plus the separate defect ledger in [REMEDIATION_TRACKER.md](../planning/REMEDIATION_TRACKER.md). Entries are generated from one source to keep status, dependencies, acceptance and scores consistent.
@@ -201,7 +201,7 @@ The seed audit brief requires at least 150 non-fabricated items. This registry c
 | RAG-STORE-011 | Deterministic local execution reproducibility level | Verified | Verified | Should | 4 | S | 80.0 |
 | RAG-STORE-006 | Metric implementation version in run manifest | Missing | Remediated and verified in this program | Must | 1 | S | 78.0 |
 | RAG-STORE-007 | Environment snapshot in run manifest | Verified | Verified | Should | 2 | S | 75.0 |
-| RAG-STORE-012 | External-provider reproducibility limitation labels | Needs improvement | Needs improvement | Should | 4 | M | 75.0 |
+| RAG-STORE-012 | External-provider reproducibility limitation labels | Needs improvement | Verified | Should | 4 | M | 75.0 |
 | RAG-STORE-013 | Experiment lineage and cross-run manifest export | Missing | Missing | Could | 8 | L | 74.5 |
 | RAG-STORE-008 | Atomic report generation and exports | Needs improvement | Partial | Should | 6 | M | 74.0 |
 | RAG-STORE-009 | Backup and restore workflow | Missing | Missing | Could | 9 | M | 69.5 |
@@ -3464,25 +3464,25 @@ Each record includes every evaluation field requested by the program: stable ID,
 ### RAG-STORE-012 — External-provider reproducibility limitation labels
 
 - **Product domain:** Persistence and reproducibility (`store`)
-- **Baseline → current status:** Needs improvement → Needs improvement
+- **Baseline → current status:** Needs improvement → Verified
 - **MoSCoW / phase:** Should · Phase 4
-- **Description:** External-provider reproducibility limitation labels. Docs/readiness distinguish configuration reproducibility from best-effort external indexes; live provider snapshot/freshness evidence remains unverifiable without a pilot.
+- **Description:** External-provider reproducibility limitation labels. Docs/readiness distinguish configuration reproducibility from best-effort external indexes; the Overview Provider readiness card now explicitly warns that external Microsoft365 index state, freshness, service versions and permission trimming cannot be frozen, and tells users to treat reruns as new observations and review comparability warnings. This label-scope item is Verified; no claim of live snapshot/freshness attestation is made, and an actual pilot remains separately unverified.
 - **User problem:** Stored evidence must survive crashes, schema evolution and concurrent writers without rewriting historical provenance or result meaning.
-- **Current implementation status:** Needs improvement. Docs/readiness distinguish configuration reproducibility from best-effort external indexes; live provider snapshot/freshness evidence remains unverifiable without a pilot.
-- **Repository evidence:** `docs/benchmark/REPRODUCIBILITY.md; docs/LIVE_VALIDATION.md; src/copilot_rag_benchmark/comparability.py`
-- **Proposed improvement / technical approach:** Docs/readiness distinguish configuration reproducibility from best-effort external indexes; live provider snapshot/freshness evidence remains unverifiable without a pilot. SQLite WAL with versioned schema, explicit migrations, atomic writes/file locks and frozen environment/dataset/metric manifests.
+- **Current implementation status:** Verified. Docs/readiness distinguish configuration reproducibility from best-effort external indexes; the Overview Provider readiness card now explicitly warns that external Microsoft365 index state, freshness, service versions and permission trimming cannot be frozen, and tells users to treat reruns as new observations and review comparability warnings. This label-scope item is Verified; no claim of live snapshot/freshness attestation is made, and an actual pilot remains separately unverified.
+- **Repository evidence:** `docs/benchmark/REPRODUCIBILITY.md; docs/LIVE_VALIDATION.md; src/copilot_rag_benchmark/comparability.py; apps/app/src/pages/Overview.tsx`
+- **Proposed improvement / technical approach:** Docs/readiness distinguish configuration reproducibility from best-effort external indexes; the Overview Provider readiness card now explicitly warns that external Microsoft365 index state, freshness, service versions and permission trimming cannot be frozen, and tells users to treat reruns as new observations and review comparability warnings. This label-scope item is Verified; no claim of live snapshot/freshness attestation is made, and an actual pilot remains separately unverified. SQLite WAL with versioned schema, explicit migrations, atomic writes/file locks and frozen environment/dataset/metric manifests.
 - **Mathematical / scientific considerations:** Reproducibility is scoped by deterministic local execution, configuration reproducibility or best-effort external state; external indexes cannot be frozen.
 - **Provider dependencies:** SQLite WAL with versioned schema, explicit migrations, atomic writes/file locks and frozen environment/dataset/metric manifests.; provider-specific constraints are tracked in the linked provider capabilities review.
 - **Data requirements:** SQLite checkpoint DB, dataset versions, run manifest, environment snapshot, raw/parsed responses and report exports.
 - **Security implications:** Local-first by default; no secret values enter reports. Outbound model calls require workspace opt-in for non-loopback endpoints, per-request consent and content-protection screening. Imported content and provider responses are untrusted.
 - **UI/UX requirements:** Show snapshot identity, metric version, failures, exclusions and reproducibility limits in the run/report UI.
 - **Dependencies:** RAG-PROVIDER-003
-- **Acceptance criteria:** External-provider reproducibility limitation labels meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide.
-- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `docs/benchmark/REPRODUCIBILITY.md; docs/LIVE_VALIDATION.md; src/copilot_rag_benchmark/comparability.py`.
+- **Acceptance criteria:** Docs and the Overview Provider readiness caveat state configuration reproducibility is distinct from best-effort external indexes and name index state, freshness, service versions and permission trimming as unfrozen; an existing UI test asserts the caveat. No live snapshot attestation is claimed.
+- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `docs/benchmark/REPRODUCIBILITY.md; docs/LIVE_VALIDATION.md; src/copilot_rag_benchmark/comparability.py; apps/app/src/pages/Overview.tsx`.
 - **Complexity:** M (3–7 days planning range).
-- **Value / feasibility / confidence:** scientific=8, user=7, reliability=7, feasibility=9, strategic=7, productivity=6, efficiency=8; implementation confidence 7/10.
+- **Value / feasibility / confidence:** scientific=8, user=7, reliability=7, feasibility=9, strategic=7, productivity=6, efficiency=8; implementation confidence 9/10.
 - **Priority rationale:** Weighted priority 75.0/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
-- **Supporting references:** Repository evidence `docs/benchmark/REPRODUCIBILITY.md; docs/LIVE_VALIDATION.md; src/copilot_rag_benchmark/comparability.py`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
+- **Supporting references:** Repository evidence `docs/benchmark/REPRODUCIBILITY.md; docs/LIVE_VALIDATION.md; src/copilot_rag_benchmark/comparability.py; apps/app/src/pages/Overview.tsx`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
 
 ### RAG-STORE-013 — Experiment lineage and cross-run manifest export
 

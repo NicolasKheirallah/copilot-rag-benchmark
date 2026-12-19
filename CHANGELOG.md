@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Changed — external-index reproducibility limitation labelled in Overview readiness (2026-12-19)
+
+- Provider readiness caveat states configuration reproducibility only; index state/freshness/service version/trimming cannot be frozen; UI test asserts. RAG-STORE-012 Verified label scope. UI109; bundle160.29 gate gzip. See Phase4.154.
+
 ### Verified — RAG-CLI-008 GitHub Actions workflow definition closure (2026-12-19)
 
 - Workflow definition/actionlint validation verified; hosted matrices still unobserved and tracked by RAG-CLI-009. No code change. See Phase4.153.

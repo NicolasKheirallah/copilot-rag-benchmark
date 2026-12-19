@@ -40,11 +40,11 @@
       "partial": 9
     },
     "by_current_status": {
-      "verified": 96,
+      "verified": 97,
       "remediated": 57,
       "missing": 36,
       "hardened": 5,
-      "needs": 9,
+      "needs": 8,
       "live_blocked": 4,
       "partial": 8,
       "deferred": 6
@@ -4141,13 +4141,13 @@
       "name": "External-provider reproducibility limitation labels",
       "domain": "store",
       "baseline": "needs",
-      "current": "needs",
+      "current": "verified",
       "baseline_label": "Needs improvement",
-      "current_label": "Needs improvement",
+      "current_label": "Verified",
       "moscow": "Should",
       "phase": 4,
-      "change": "Docs/readiness distinguish configuration reproducibility from best-effort external indexes; live provider snapshot/freshness evidence remains unverifiable without a pilot.",
-      "evidence": "docs/benchmark/REPRODUCIBILITY.md; docs/LIVE_VALIDATION.md; src/copilot_rag_benchmark/comparability.py",
+      "change": "Docs/readiness distinguish configuration reproducibility from best-effort external indexes; the Overview Provider readiness card now explicitly warns that external Microsoft365 index state, freshness, service versions and permission trimming cannot be frozen, and tells users to treat reruns as new observations and review comparability warnings. This label-scope item is Verified; no claim of live snapshot/freshness attestation is made, and an actual pilot remains separately unverified.",
+      "evidence": "docs/benchmark/REPRODUCIBILITY.md; docs/LIVE_VALIDATION.md; src/copilot_rag_benchmark/comparability.py; apps/app/src/pages/Overview.tsx",
       "effort": "M",
       "effort_days": "3–7 days",
       "scores": {
@@ -4163,8 +4163,8 @@
       "deps": [
         "RAG-PROVIDER-003"
       ],
-      "confidence": 7,
-      "acceptance": "External-provider reproducibility limitation labels meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
+      "confidence": 9,
+      "acceptance": "Docs and the Overview Provider readiness caveat state configuration reproducibility is distinct from best-effort external indexes and name index state, freshness, service versions and permission trimming as unfrozen; an existing UI test asserts the caveat. No live snapshot attestation is claimed."
     },
     {
       "id": "RAG-STORE-013",

@@ -654,6 +654,11 @@ export function OverviewPage() {
                 Copilot Retrieval, Graph Search, and Work IQ retrieve have raw-shape fixture tests. Live tenant
                 execution requires delegated credentials and admin consent.
               </p>
+              <p className="small muted" style={{ marginTop: 0, marginBottom: 4 }}>
+                Configuration reproducibility only: external Microsoft 365 index state, freshness, service
+                versions and permission trimming cannot be frozen by this workspace. Treat reruns as new
+                observations and review comparability warnings.
+              </p>
               <ToneBadge tone="warning">Live tenant unverified</ToneBadge>
             </div>
             <div>
