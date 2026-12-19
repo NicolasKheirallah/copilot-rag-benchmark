@@ -22,6 +22,7 @@ from copilot_rag_benchmark.providers.local_rag import LocalRetrievalProvider
 from copilot_rag_benchmark.providers.registry import default_provider_config
 from copilot_rag_benchmark.runner import run_benchmark
 from copilot_rag_benchmark.statistics import (
+    clustered_paired_bootstrap_difference,
     failure_penalized_metric_series,
     holm_adjust_p_values,
     paired_bootstrap_difference,
@@ -348,3 +349,34 @@ def test_paired_tost_equivalence_reports_ci_and_rejects_or_accepts_declared_marg
         paired_tost_equivalence([0.1, 0.2], margin=0.0)
     with pytest.raises(ValueError):
         paired_tost_equivalence([0.1, 0.2], margin=0.05, alpha=0.5)
+
+
+def test_clustered_bootstrap_keeps_cluster_pairs_and_reduces_to_ordinary_when_singletons() -> None:
+    left = {"q1": 0.2, "q2": 0.4, "q3": 0.1, "q4": 0.7}
+    right = {"q1": 0.3, "q2": 0.4, "q3": 0.5, "q4": 0.6}
+    singleton = clustered_paired_bootstrap_difference(
+        left, right, {key: key for key in left}, samples=200, seed=44
+    )
+    ordinary = paired_bootstrap_difference(left, right, samples=200, seed=44)
+    assert singleton["available"] is True and singleton["clusters"] == 4
+    assert singleton["ci_low"] == pytest.approx(ordinary["ci_low"])
+    assert singleton["ci_high"] == pytest.approx(ordinary["ci_high"])
+    clustered = clustered_paired_bootstrap_difference(
+        left, right, {"q1": "topic-a", "q2": "topic-a", "q3": "topic-b", "q4": "topic-b"},
+        samples=200, seed=44,
+    )
+    assert clustered["clusters"] == 2 and clustered["singleton_clusters"] == 0
+    assert clustered["max_cluster_size"] == 2 and clustered["difference"] == pytest.approx(0.1)
+    assert clustered["available"] is True and clustered["ci_low"] <= clustered["ci_high"]
+    assert clustered["small_sample_warning"] is not None
+    repeated = clustered_paired_bootstrap_difference(
+        left, right, {"q1": "topic-a", "q2": "topic-a", "q3": "topic-b", "q4": "topic-b"},
+        samples=200, seed=44,
+    )
+    assert repeated["ci_low"] == clustered["ci_low"] and repeated["ci_high"] == clustered["ci_high"]
+    with pytest.raises(ValueError, match="Missing cluster label"):
+        clustered_paired_bootstrap_difference(left, right, {"q1": "a"}, samples=10)
+    single = clustered_paired_bootstrap_difference(
+        {"q1": 0.2}, {"q1": 0.3}, {"q1": "only"}, samples=10
+    )
+    assert single["available"] is False and single["clusters"] == 1

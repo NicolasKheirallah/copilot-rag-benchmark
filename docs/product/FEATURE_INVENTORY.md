@@ -13,7 +13,7 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 | Total registry items | 221 |
 | By MoSCoW | Must: 94, Should: 90, Could: 31, Won't: 6 |
 | By baseline status | Broken: 42, Implemented; live verification blocked: 2, Missing: 56, Needs improvement: 35, Partial: 9, Verified: 77 |
-| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 32, Needs improvement: 7, Partial: 8, Remediated and verified in this program: 57, Verified: 102 |
+| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 31, Needs improvement: 7, Partial: 9, Remediated and verified in this program: 57, Verified: 102 |
 | By domain | Retrieval metrics: 24, Statistical analysis: 16, Generation, grounding and judging: 22, Provider adapters: 32, Datasets and provenance: 20, Benchmark execution: 16, Persistence and reproducibility: 13, Security and privacy: 23, CLI, API and automation: 12, Product experience: 24, Architecture, performance and engineering: 19 |
 
 The seed audit brief requires at least 150 non-fabricated items. This registry contains **221** distinct, evidence-linked entries, plus the separate defect ledger in [REMEDIATION_TRACKER.md](../planning/REMEDIATION_TRACKER.md). Entries are generated from one source to keep status, dependencies, acceptance and scores consistent.
@@ -75,7 +75,7 @@ The seed audit brief requires at least 150 non-fabricated items. This registry c
 | RAG-STATS-013 | Statistical power and minimum detectable effect guidance | Missing | Verified | Should | 6 | M | 78.0 |
 | RAG-STATS-008 | Probability-improved terminology and documentation | Needs improvement | Remediated and verified in this program | Should | 3 | S | 77.5 |
 | RAG-STATS-012 | Order-invariant comparison seed and draw selection | Needs improvement | Remediated and verified in this program | Should | 3 | S | 73.5 |
-| RAG-STATS-014 | Dependence-aware / clustered bootstrap | Missing | Missing | Could | 6 | L | 69.0 |
+| RAG-STATS-014 | Dependence-aware / clustered bootstrap | Missing | Partial | Could | 6 | L | 69.0 |
 | RAG-STATS-015 | Equivalence / TOST reporting | Missing | Verified | Could | 6 | M | 67.5 |
 | RAG-STATS-016 | Effect-size interpretation and confidence education | Needs improvement | Verified | Could | 7 | S | 67.5 |
 
@@ -1118,13 +1118,13 @@ Each record includes every evaluation field requested by the program: stable ID,
 ### RAG-STATS-014 — Dependence-aware / clustered bootstrap
 
 - **Product domain:** Statistical analysis (`stats`)
-- **Baseline → current status:** Missing → Missing
+- **Baseline → current status:** Missing → Partial
 - **MoSCoW / phase:** Could · Phase 6
-- **Description:** Dependence-aware / clustered bootstrap. Current resampling treats queries as exchangeable; add cluster/bootstrap by topic or document overlap with diagnostics when query dependence is material.
+- **Description:** Dependence-aware / clustered bootstrap. Added standalone clustered_paired_bootstrap_difference(left,right,clusters,samples,seed,confidence): validates missing labels, resamples caller-supplied clusters with replacement retaining all within-cluster pairs, reports CI/probability/cluster count/max size/singleton count/assumptions and low-cluster warnings. Tests cover singleton-cluster equivalence to ordinary paired bootstrap, reproducibility, missing-label rejection and degenerate one-cluster. It is not yet wired into Compare API/UI or cluster labels from dataset metadata.
 - **User problem:** Users need to distinguish observed differences from sampling noise without overstating small paired samples.
-- **Current implementation status:** Missing. Current resampling treats queries as exchangeable; add cluster/bootstrap by topic or document overlap with diagnostics when query dependence is material.
-- **Repository evidence:** `src/copilot_rag_benchmark/statistics.py; docs/benchmark/STATISTICAL_METHODS.md`
-- **Proposed improvement / technical approach:** Current resampling treats queries as exchangeable; add cluster/bootstrap by topic or document overlap with diagnostics when query dependence is material. Seeded paired resampling over queries with explicit estimands, uncertainty intervals, effect size, randomization p-values and multiplicity control.
+- **Current implementation status:** Partial. Added standalone clustered_paired_bootstrap_difference(left,right,clusters,samples,seed,confidence): validates missing labels, resamples caller-supplied clusters with replacement retaining all within-cluster pairs, reports CI/probability/cluster count/max size/singleton count/assumptions and low-cluster warnings. Tests cover singleton-cluster equivalence to ordinary paired bootstrap, reproducibility, missing-label rejection and degenerate one-cluster. It is not yet wired into Compare API/UI or cluster labels from dataset metadata.
+- **Repository evidence:** `src/copilot_rag_benchmark/statistics.py; tests/test_statistical_validity.py`
+- **Proposed improvement / technical approach:** Added standalone clustered_paired_bootstrap_difference(left,right,clusters,samples,seed,confidence): validates missing labels, resamples caller-supplied clusters with replacement retaining all within-cluster pairs, reports CI/probability/cluster count/max size/singleton count/assumptions and low-cluster warnings. Tests cover singleton-cluster equivalence to ordinary paired bootstrap, reproducibility, missing-label rejection and degenerate one-cluster. It is not yet wired into Compare API/UI or cluster labels from dataset metadata. Seeded paired resampling over queries with explicit estimands, uncertainty intervals, effect size, randomization p-values and multiplicity control.
 - **Mathematical / scientific considerations:** Paired right-minus-left differences over the same query set; percentile bootstrap CI, two-sided sign-flip test, Cohen's d_z and Holm adjustment.
 - **Provider dependencies:** Seeded paired resampling over queries with explicit estimands, uncertainty intervals, effect size, randomization p-values and multiplicity control.; provider-specific constraints are tracked in the linked provider capabilities review.
 - **Data requirements:** Paired per-query metric series for the same dataset snapshot, selected attempt set, cutoff and metric version.
@@ -1132,11 +1132,11 @@ Each record includes every evaluation field requested by the program: stable ID,
 - **UI/UX requirements:** Show n, CI, adjusted p-value, effect size and small-sample warnings; never render uncertainty as a guarantee.
 - **Dependencies:** RAG-STATS-002
 - **Acceptance criteria:** Dependence-aware / clustered bootstrap meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide.
-- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `src/copilot_rag_benchmark/statistics.py; docs/benchmark/STATISTICAL_METHODS.md`.
+- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `src/copilot_rag_benchmark/statistics.py; tests/test_statistical_validity.py`.
 - **Complexity:** L (8–20 days planning range).
-- **Value / feasibility / confidence:** scientific=8, user=6, reliability=7, feasibility=8, strategic=6, productivity=5, efficiency=7; implementation confidence 5/10.
+- **Value / feasibility / confidence:** scientific=8, user=6, reliability=7, feasibility=8, strategic=6, productivity=5, efficiency=7; implementation confidence 7/10.
 - **Priority rationale:** Weighted priority 69.0/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
-- **Supporting references:** Repository evidence `src/copilot_rag_benchmark/statistics.py; docs/benchmark/STATISTICAL_METHODS.md`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
+- **Supporting references:** Repository evidence `src/copilot_rag_benchmark/statistics.py; tests/test_statistical_validity.py`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
 
 ### RAG-STATS-015 — Equivalence / TOST reporting
 

@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — standalone cluster-aware paired bootstrap helper (2026-12-19)
+
+- clustered_paired_bootstrap_difference resamples whole caller-supplied clusters, reports CI/cluster diagnostics/low-cluster warning and validates missing labels; singleton clusters match ordinary paired bootstrap. Not API/UI wired. RAG-STATS-014 partial. Python621; coverage8285. See Phase4.166.
+
 ### Added — R-Precision selectable in Run Dashboard quality chart (2026-12-19)
 
 - ChartMetric/CHART_METRICS r_precision tab with capped definition; UI test selects and asserts title. UI111; Vite160.62. See Phase4.165.

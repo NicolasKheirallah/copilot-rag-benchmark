@@ -503,6 +503,98 @@ def paired_bootstrap_difference(
     }
 
 
+def clustered_paired_bootstrap_difference(
+    left: Mapping[str, float],
+    right: Mapping[str, float],
+    clusters: Mapping[str, object],
+    *,
+    samples: int = 1000,
+    seed: int = 20260717,
+    confidence: float = 0.95,
+) -> dict[str, Any]:
+    """Paired cluster percentile bootstrap for right-minus-left mean differences.
+
+    The caller supplies an exchangeable cluster label per query (for example a
+    topic category). Whole clusters are resampled with replacement and all
+    paired queries in a sampled cluster are retained. This addresses within-
+    cluster dependence descriptively; it is not a significance test and a
+    small number of clusters remains low resolution.
+    """
+    shared = sorted(
+        key for key in left.keys() & right.keys() if left[key] is not None and right[key] is not None
+    )
+    differences = {key: _finite_float(right[key]) - _finite_float(left[key]) for key in shared}
+    missing = [key for key in shared if key not in clusters]
+    if missing:
+        raise ValueError(f"Missing cluster label for paired query id(s): {missing[:5]}")
+    grouped: dict[str, list[float]] = {}
+    for key in shared:
+        grouped.setdefault(str(clusters[key]), []).append(differences[key])
+    labels = sorted(grouped)
+    n = len(shared)
+    base: dict[str, Any] = {
+        "n": n,
+        "clusters": len(labels),
+        "left_mean": (sum(_finite_float(left[key]) for key in shared) / n) if n else None,
+        "right_mean": (sum(_finite_float(right[key]) for key in shared) / n) if n else None,
+        "difference": (sum(differences.values()) / n) if n else None,
+        "ci_low": None,
+        "ci_high": None,
+        "probability_improved": None,
+        "max_cluster_size": max((len(grouped[label]) for label in labels), default=0),
+        "singleton_clusters": sum(1 for label in labels if len(grouped[label]) == 1),
+        "ci_method": "cluster percentile bootstrap (resample clusters with replacement; retain all paired queries in sampled cluster)",
+        "assumptions": (
+            "Caller-supplied cluster labels; clusters are exchangeable and independent, observations within a "
+            "cluster may be dependent. Resampling clusters reflects that dependence but does not identify "
+            "clusters, justify labels, or measure between-cluster variation in cluster definitions."
+        ),
+        "probability_improved_definition": (
+            "Fraction of cluster-bootstrap resamples with positive mean paired difference; descriptive only, "
+            "not a posterior probability or significance test."
+        ),
+    }
+    if n == 0:
+        return {**base, "available": False, "small_sample_warning": "No paired observations with a defined metric on both sides."}
+    if len(labels) < 2 or samples <= 0:
+        return {
+            **base,
+            "available": False,
+            "small_sample_warning": (
+                "Cluster bootstrap requires at least two cluster labels and positive resample count; "
+                "the ordinary query bootstrap is not independence-valid when clusters are real."
+            ),
+        }
+    rng = random.Random(seed)
+    resampled: list[float] = []
+    for _ in range(samples):
+        total = 0.0
+        count = 0
+        for _ in range(len(labels)):
+            label = labels[rng.randrange(len(labels))]
+            values = grouped[label]
+            total += sum(values)
+            count += len(values)
+        resampled.append(total / count)
+    sorted_resampled = sorted(resampled)
+    alpha = (1.0 - confidence) / 2.0
+    probability = sum(1 for value in sorted_resampled if value > 0.0) / samples
+    warning = (
+        f"Only {len(labels)} cluster(s): cluster-bootstrap intervals are low resolution and may be unstable; "
+        "do not treat a non-significant or narrow result as equivalence."
+        if len(labels) < 8
+        else None
+    )
+    return {
+        **base,
+        "available": True,
+        "ci_low": _quantile(sorted_resampled, alpha),
+        "ci_high": _quantile(sorted_resampled, 1.0 - alpha),
+        "probability_improved": probability,
+        "small_sample_warning": warning,
+    }
+
+
 def percentile(values: Sequence[float], probability: float) -> float | None:
     if not values:
         return None
