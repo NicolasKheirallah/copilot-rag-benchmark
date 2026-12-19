@@ -4,6 +4,11 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Live validation — Work IQ permission path, filtered Graph probe and model-provider boundary (2026-12-19)
+
+- Recorded a sanitized follow-up live probe: added delegated WorkIQAgent.Ask to the benchmark app registration with tenant-wide delegated grant; installed the declared optional mcp SDK in the local venv; Work IQ PKCE sign-in, MCP initialize/tools-list/retrieve schema validation succeeded, and the retrieve call returned typed isError text `The caller tenant does not have a billing policy configured for WorkIQ.` Copilot Retrieval recheck again returned HTTP 403 `Authorization Failed - User does not have valid license`; visible Copilot benefit SKU is suspended. Graph Search live probes succeeded for an unfiltered combined driveItem/listItem query (3 hits, 611.6 ms) and one canonical title filter (2 hits, moreResultsAvailable true, 488.6 ms).
+- No live judge/generator model validation: no model-provider endpoint/key was configured and no Azure OpenAI resource exists; a plain-text `OK` response from a CLI-token probe was rejected as non-OpenAI evidence. Updated docs/LIVE_VALIDATION.md and registry descriptions for RAG-PROVIDER-003/008/011 and RAG-EVAL-016; those evidence items remain live_blocked pending licence/billing-policy/model endpoint and broader Microsoft validation. No production code or test-count change.
+
 ### Added — streamed HTML report rendering across HTTP and CLI (2026-12-19)
 
 - Converted HTML f-string template to _iter_html literal/expression yields and iter_html_report bounded chunk splitter; render_html joins for compatibility. HTTP report?format=html and CLI report now stream HTML like Markdown/JSON/CSV, with existing security headers, cap/HEAD behavior and atomic temp-file writes preserved. Tests verify bounded HTML chunks and exact equivalence. Registry RAG-STORE-008 advanced to remediated for generator-based all-format report output; render_* compatibility wrappers and pre-template section helpers still materialize strings.

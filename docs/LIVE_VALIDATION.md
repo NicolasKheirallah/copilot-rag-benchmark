@@ -50,3 +50,40 @@ The adapter correctly raised `ProviderAuthError` (`PROVIDER_AUTH_REQUIRED`) and 
 1. Confirm the operator/tenant has the required Microsoft 365 Copilot licence or eligible entitlement, then rerun the same single bounded Copilot Retrieval call and record the sanitized outcome.
 2. Enable Work IQ per its administrator documentation, find its service principal, grant delegated `WorkIQAgent.Ask` with admin consent, and test a minimal `retrieve` call.
 3. Only after those prerequisites: run a consented, representative query set through the normal benchmark runner with filters, ACL/access-context cases, recorded request IDs/limits/costs, and real relevance judgments. Keep live evidence separate from synthetic fixtures and never present these six smoke calls as a provider comparison. See [EVALUATION_METHODOLOGY.md](../EVALUATION_METHODOLOGY.md) and [QUALITY_SCORECARD.md](QUALITY_SCORECARD.md).
+
+## Follow-up probe — Work IQ permission path and filtered Graph Search (2026-12-19)
+
+A second sanitized probe used the same single-tenant public client and delegated PKCE sign-in. No token, authorization code, raw tenant response or tenant content was persisted or written here. The optional `mcp` Python SDK was installed into the local untracked environment to exercise the real Work IQ transport; repository source was not changed for the probe.
+
+### Work IQ setup and real MCP response
+
+- The tenant now has an enabled **Work IQ** service principal. The benchmark app registration was updated to request delegated `WorkIQAgent.Ask`, and a tenant-wide delegated consent grant for that scope was created for the benchmark service principal.
+- A fresh PKCE flow requesting `api://workiq.svc.cloud.microsoft/WorkIQAgent.Ask offline_access` completed successfully.
+- The real `WorkIQRetrievalProvider` live path initialized the MCP streamable-HTTP session, listed tools, found the preview `retrieve` tool, and validated its input schema. The `retrieve` call with bounded arguments `{query: "intranet", strategy: "grounding"}` returned MCP `isError: true` with sanitized provider text: `The caller tenant does not have a billing policy configured for WorkIQ.` The adapter raised typed `WORKIQ_TOOL_ERROR` and did not retry, fabricate results, or claim success.
+- This establishes delegated permission/session/schema reachability only. It is **not** a successful Work IQ retrieval or evidence of ranking/grounding quality. A tenant Work IQ billing policy must be configured by an authorized administrator before a successful retrieve can be tested.
+
+### Repeated Graph Search and one filtered query
+
+Both calls used the normal `GraphSearchProvider.execute` path over HTTPS with the delegated token, `entityTypes=["driveItem","listItem"]`, page size 10 and no fixture transport.
+
+| Probe | Query / canonical filter | Limit | Returned hits | More results | Wall time (ms) | Result |
+|---|---|---:|---:|---|---:|---|
+| Unfiltered recheck | `intranet` | 3 | 3 | not recorded in summary | 611.6 | success; all titles present, no numeric scores, `provider_order` |
+| Filtered | `policy`, `{"title":"policy"}` | 2 | 2 | yes | 488.6 | success; `query_had_canonical_filters=true`, `provider_order` |
+
+The filtered call confirms that the adapter and Graph accepted one canonical `title` KQL filter and returned provider-ordered hits. It does not establish broad filter coverage, ACL trimming, throttling behavior, cursor pagination or relevance quality.
+
+### Copilot Retrieval recheck
+
+A fresh Copilot Retrieval request with `intranet`, limit 3, again returned **HTTP 403** with provider message `Authorization Failed - User does not have valid license` (typed `PROVIDER_AUTH_REQUIRED`, no retry, no fabricated hits or cost). The tenant's visible Copilot benefit-programme SKU is suspended, which is consistent with the denial; no licence purchase or assignment was attempted.
+
+### Model-provider live validation remains unavailable
+
+No live judge or generator provider was validated in this probe. The environment had no configured model-provider endpoint/API-key variable, and the signed-in Azure subscription inventory exposed no Azure OpenAI/Cognitive Services account. A request made only with the existing GitHub CLI credential to a hosted models endpoint returned plain-text `OK` rather than an OpenAI-compatible JSON completion and was therefore **not** accepted as model-provider evidence. No model output, judge score or generator claim is recorded from it.
+
+### What is still required
+
+1. Work IQ: configure a tenant **billing policy** for Work IQ (and confirm agent retrieval is permitted for this user), then rerun the same one-call retrieve probe.
+2. Copilot Retrieval: assign/activate an eligible Microsoft 365 Copilot licence to the test user, then rerun the bounded probe.
+3. Model provider: provide an explicit authorized OpenAI-compatible endpoint, model identifier, API-key environment variable and consent for a small synthetic-only call, so the real generator/judge contracts can be exercised and sanitized evidence recorded.
+4. Broader Microsoft validation: after prerequisites, test throttling/backoff, ACL trimming, more filter fields and representative query/judgment sets. Do not use these limited probes as a provider-quality comparison.

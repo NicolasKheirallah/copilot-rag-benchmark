@@ -10,7 +10,13 @@ Provider plugins are **trusted in-process Python code**. Importing a plugin exec
 
 For reviewed module files, set `COPILOT_RAG_PROVIDER_PLUGIN_SHA256` to a comma-separated allowlist of `module.name=<64 lowercase hex sha256>` entries matching the module files requested through `COPILOT_RAG_PROVIDER_PLUGINS`. Generate a digest from the exact source file you reviewed (for example `shasum -a 256 path/to/plugin.py`). When this variable is set, loading fails closed **before importing** on a missing pin for any requested module, a pin for an unrequested module, malformed/duplicate pins, unreadable/namespace/extension modules, or any SHA-256 mismatch. Module names must be valid dotted Python identifiers. Providers list/definition output exposes `plugin_integrity` (`sha256-pinned` or `unpinned-trusted`), `plugin_source_sha256`, `plugin_module` and `plugin_source_path` so consumers can distinguish reviewed pins from plain trusted loading.
 
-Pinning detects changes to the source file at load time; it does **not** sandbox the plugin, restrict imports/filesystem/network/credentials, verify bytecode caches or protect against a source file changing after the check (TOCTOU). A matching pin is not a signature or proof of safety. Continue to run only reviewed code in an appropriately isolated environment; OS/process isolation remains open under `RAG-PROVIDER-022`.
+Pinning detects changes to the source file at load time; it does **not** sandbox the plugin, restrict imports/filesystem/network/credentials, verify bytecode caches or protect against a source file changing after the check (TOCTOU). A matching pin is not a signature or proof of safety. Continue to run only reviewed code in an appropriately isolated environment.
+
+### Optional subprocess isolation and macOS sandbox
+
+Set `COPILOT_RAG_PLUGIN_ISOLATION=1` to run plugin factory construction and query execution in a line-delimited-JSON child process. On macOS, also set `COPILOT_RAG_PLUGIN_OS_SANDBOX=1` to launch that worker under `sandbox-exec` with denies for filesystem writes and network access (process execution, reads, sysctl/mach lookups and /dev/null writes remain allowed). This is optional, macOS-only OS confinement; other platforms have process isolation only.
+
+**Remaining boundary (important):** the parent must still import the plugin module and run its top-level `register_provider` call to discover its factory and capabilities. Top-level module code therefore executes trusted and unconfined in the parent; only factory construction and subsequent query execution are placed in the child/sandbox. Do not put untrusted side effects at import time. Worker requests are serialized; a timeout terminates the worker so stale replies cannot poison later calls. Optional source pinning is integrity checking, not isolation.
 
 ## Enable a plugin
 
@@ -60,7 +66,7 @@ register_provider(
 
 Gate G18 runs [tests/test_provider_plugins.py](../tests/test_provider_plugins.py): public registration and listing, default/local mode in API and CLI config builders, a completed plugin run through `run_benchmark`, env-module loading through the real CLI, conflict/metadata/capability/factory rejection, and a bad-module error path. The error path checks that `providers list --json` with a missing env module returns the structured `CONFIG_ERROR` envelope (exit 2, no traceback). It also invokes the example adapter with the env var and asserts its unverified metadata.
 
-Not provided: a plugin installation or management UI, browser-level plugin flow, package discovery, dependency management, sandbox/process isolation, signatures, unregister/reload API, version compatibility negotiation, or automatic live validation. Plugins appear in the generic provider-definition API and CLI; consumers must treat metadata as author-declared claims. The scorecard's limitations section records this boundary.
+Not provided: a plugin installation or management UI, browser-level plugin flow, package discovery, dependency management, cross-platform OS sandboxing or top-level-import confinement, signatures, unregister/reload API, version compatibility negotiation, or automatic live validation. Plugins appear in the generic provider-definition API and CLI; consumers must treat metadata as author-declared claims. The scorecard's limitations section records this boundary.
 
 ## Built-in Azure AI Search adapter (not a plugin)
 
