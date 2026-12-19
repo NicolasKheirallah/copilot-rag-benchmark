@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — Run Dashboard threshold-sensitivity auxiliary panel (2026-12-19)
+
+- Typed client method calls /api/runs/<id>/threshold-sensitivity; collapsed panel shows caveat/method/primary threshold, per-threshold/provider mean+n table, loading/error/retry. Test asserts API call and content. UI106; bundle530.29/160.27 (Vite160.56); RAG-METRIC-014 remains Needs improvement. See Phase4.125.
+
 ### Added — accessible HTML threshold-sensitivity report section (2026-12-19)
 
 - render_html emits caveated "Threshold sensitivity (auxiliary)" table when detail field present; test asserts heading/method/caption. CSV/UI remain unwired; 604 Python, coverage8041. RAG-METRIC-014 Needs improvement. See Phase4.124.

@@ -23,6 +23,7 @@ import type {
   QueryDetail,
   QueryJob,
   RunDetail,
+  ThresholdSensitivityResponse,
   DemoDatasetResult,
   RunListItem,
   SyntheticDatasetGenerationRequest,
@@ -303,6 +304,11 @@ export const api = {
     apiGet<{ ok: boolean; runs: RunListItem[] }>("/runs", signal),
   run: (runId: string, signal?: AbortSignal) =>
     apiGet<RunDetail>(`/runs/${encodeURIComponent(runId)}`, signal),
+  runThresholdSensitivity: (runId: string, signal?: AbortSignal) =>
+    apiGet<ThresholdSensitivityResponse>(
+      `/runs/${encodeURIComponent(runId)}/threshold-sensitivity`,
+      signal,
+    ),
   queryDetail: (runId: string, queryId: string, signal?: AbortSignal) =>
     apiGet<QueryDetail>(
       `/runs/${encodeURIComponent(runId)}/queries/${encodeURIComponent(queryId)}`,

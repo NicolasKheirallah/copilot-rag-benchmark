@@ -14,6 +14,15 @@ vi.mock("../api/client", async (importOriginal) => {
     api: {
       ...actual.api,
       run: vi.fn(),
+      runThresholdSensitivity: vi.fn().mockResolvedValue({
+        ok: true,
+        run_id: "run_1",
+        primary_relevance_threshold: 1,
+        k: 5,
+        method: "completed-responses-only auxiliary recomputation",
+        caveat: "Completed responses only.",
+        thresholds: [],
+      }),
       queryDetail: vi.fn(),
       controlRun: vi.fn(),
       retryFailed: vi.fn(),
@@ -282,5 +291,45 @@ describe("RunDashboard run controls, failures, and deep links", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "UI benchmark" })).toBeInTheDocument();
     await user.click(screen.getByRole("tab", { name: "Reliability & cost" }));
     expect(await screen.findByText("No failed calls were recorded for this run.")).toBeInTheDocument();
+  });
+});
+
+
+describe("RunDashboard threshold sensitivity", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("shows the auxiliary threshold-sensitivity caveat and provider metric table", async () => {
+    vi.mocked(api.run).mockResolvedValue(makeRunDetail());
+    vi.mocked(api.runThresholdSensitivity).mockResolvedValue({
+      ok: true,
+      run_id: "run_1",
+      primary_relevance_threshold: 1,
+      k: 5,
+      method: "completed-responses-only auxiliary recomputation",
+      caveat: "Recomputed from persisted completed responses; failed calls are excluded and this is not an intent-to-treat primary metric.",
+      thresholds: [
+        {
+          threshold: 1,
+          is_primary_threshold: true,
+          providers: [
+            {
+              provider_id: "local-bm25",
+              queries_completed: 27,
+              metrics: {
+                "ndcg@5": { mean: 0.75, ci_low: 0.6, ci_high: 0.85, n: 27, missing: 0 },
+              },
+            },
+          ],
+        },
+      ],
+    });
+    renderDashboard("/runs/run_1");
+    expect(await screen.findByText("Threshold sensitivity (auxiliary)")).toBeInTheDocument();
+    expect(await screen.findByText(/Recomputed from persisted completed responses/)).toBeInTheDocument();
+    expect(screen.getByText("1 (primary)")).toBeInTheDocument();
+    expect(screen.getByText(/ndcg@5 .*n=27/)).toBeInTheDocument();
+    expect(api.runThresholdSensitivity).toHaveBeenCalledWith("run_1", expect.anything());
   });
 });

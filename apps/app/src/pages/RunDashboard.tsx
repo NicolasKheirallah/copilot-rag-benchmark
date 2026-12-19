@@ -25,6 +25,7 @@ import type {
   QueryMatrixRow,
   RunDetail,
   RunStatus,
+  ThresholdSensitivityResponse,
 } from "../api/types";
 import {
   ProviderLatencyChart,
@@ -488,6 +489,7 @@ function ResultsTab({
           unranked responses. Review the comparability panel before treating any difference as a ranking.
         </p>
       </section>
+      <ThresholdSensitivityPanel runId={detail.run.id} />
       <section className="panel" aria-labelledby="quality-chart-heading">
         <SectionHeader
           title="Quality profile"
@@ -910,6 +912,72 @@ function CostsTab({ detail }: { detail: RunDetail }) {
         </p>
       </section>
     </div>
+  );
+}
+
+function ThresholdSensitivityPanel({ runId }: { runId: string }) {
+  const sensitivityQuery = useQuery({
+    queryKey: ["runThresholdSensitivity", runId],
+    queryFn: ({ signal }) => api.runThresholdSensitivity(runId, signal),
+    enabled: Boolean(runId),
+  });
+  const data = sensitivityQuery.data;
+  return (
+    <details className="panel">
+      <summary style={{ cursor: "pointer", fontWeight: 600 }}>Threshold sensitivity (auxiliary)</summary>
+      {sensitivityQuery.isLoading && !data ? <LoadingBlock label="Computing threshold sensitivity…" /> : null}
+      {sensitivityQuery.isError && !data ? (
+        <InlineNotice intent="error" title="Threshold sensitivity could not be computed">
+          {formatApiError(sensitivityQuery.error)}{" "}
+          <Button size="small" appearance="subtle" onClick={() => void sensitivityQuery.refetch()}>
+            Retry
+          </Button>
+        </InlineNotice>
+      ) : null}
+      {data ? (
+        <>
+          <p className="small muted">{data.caveat}</p>
+          <p className="small muted">
+            Method: {data.method}. Primary configured threshold: {data.primary_relevance_threshold}; k: {data.k}.
+          </p>
+          <div className="table-wrap">
+            <table className="data-table">
+              <caption className="sr-only">
+                Completed-only auxiliary threshold sensitivity; not primary intent-to-treat metrics or a ranking
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Threshold</th>
+                  <th scope="col">Provider</th>
+                  <th scope="col" className="num">Completed n</th>
+                  <th scope="col">Metric means with n</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.thresholds.flatMap((row) =>
+                  row.providers.map((provider) => (
+                    <tr key={`${row.threshold}-${provider.provider_id}`}>
+                      <th scope="row">
+                        {row.threshold}
+                        {row.is_primary_threshold ? " (primary)" : ""}
+                      </th>
+                      <td>{provider.provider_id}</td>
+                      <td className="num">{provider.queries_completed}</td>
+                      <td>
+                        {Object.entries(provider.metrics)
+                          .sort(([a], [b]) => a.localeCompare(b))
+                          .map(([key, value]) => `${key} ${formatMetric(value.mean)} (n=${value.n ?? "missing"})`)
+                          .join("; ")}
+                      </td>
+                    </tr>
+                  )),
+                )}
+              </tbody>
+            </table>
+          </div>
+        </>
+      ) : null}
+    </details>
   );
 }
 

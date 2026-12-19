@@ -1164,3 +1164,34 @@ export interface LLMAnswerGenerationResult {
   }>;
   limitations: string[];
 }
+
+
+export interface ThresholdSensitivityMetric {
+  mean: number | null;
+  ci_low: number | null;
+  ci_high: number | null;
+  n: number | null;
+  missing: number | null;
+}
+
+export interface ThresholdSensitivityProvider {
+  provider_id: string;
+  queries_completed: number;
+  metrics: Record<string, ThresholdSensitivityMetric>;
+}
+
+export interface ThresholdSensitivityThreshold {
+  threshold: number;
+  is_primary_threshold: boolean;
+  providers: ThresholdSensitivityProvider[];
+}
+
+export interface ThresholdSensitivityResponse {
+  ok: boolean;
+  run_id: string;
+  primary_relevance_threshold: number;
+  k: number;
+  method: string;
+  caveat: string;
+  thresholds: ThresholdSensitivityThreshold[];
+}
