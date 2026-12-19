@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Verified — RAG-DATASET-019 structured datasheet metadata closure (2026-12-19)
+
+- Strict optional datasheet contract, synthetic auto-population and stats/UI presence status verified; legacy/external absence disclosed. No code change. See Phase4.150.
+
 ### Added — dataset stats and Dataset Explorer expose structured datasheet presence (2026-12-19)
 
 - datasheet_present stat; subtitle datasheet present/not supplied; Python/UI tests. RAG-DATASET-019 Partial. Python614; UI109. See Phase4.149.

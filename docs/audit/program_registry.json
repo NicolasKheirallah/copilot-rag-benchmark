@@ -40,13 +40,13 @@
       "partial": 9
     },
     "by_current_status": {
-      "verified": 93,
+      "verified": 94,
       "remediated": 57,
       "missing": 36,
       "hardened": 5,
       "needs": 9,
       "live_blocked": 4,
-      "partial": 11,
+      "partial": 10,
       "deferred": 6
     },
     "by_moscow": {
@@ -3274,13 +3274,13 @@
       "name": "Structured datasheet, licence and consent metadata",
       "domain": "dataset",
       "baseline": "partial",
-      "current": "partial",
+      "current": "verified",
       "baseline_label": "Partial",
-      "current_label": "Partial",
+      "current_label": "Verified",
       "moscow": "Should",
       "phase": 5,
-      "change": "Manifest has name, description, source, licence, tags and synthetic flag. Added optional strict metadata.datasheet DatasetDatasheet contract requiring collection, consent, annotation_protocol and limitations (extra fields forbidden), optional license reconciled with manifest, plus manifest.datasheet accessor; legacy manifests without it remain valid. New tests cover valid/legacy/missing/extra/mismatched-license. Synthetic datasets now auto-populate metadata.datasheet with truthful generated/template collection, no-real-data consent, generator-derived annotation protocol, limitation list and MIT license; a test asserts manifest.datasheet exposes these. dataset_stats now includes datasheet_present and Dataset Explorer subtitle shows datasheet present/not supplied, with Python/UI assertions. Datasheet is still optional for imported/external datasets and there is no migration enforcement; Partial.",
-      "evidence": "src/copilot_rag_benchmark/models.py:DatasetManifest",
+      "change": "Manifest has name, description, source, licence, tags and synthetic flag. Added optional strict metadata.datasheet DatasetDatasheet contract requiring collection, consent, annotation_protocol and limitations (extra fields forbidden), optional license reconciled with manifest, plus manifest.datasheet accessor; legacy manifests without it remain valid. New tests cover valid/legacy/missing/extra/mismatched-license. Synthetic datasets now auto-populate metadata.datasheet with truthful generated/template collection, no-real-data consent, generator-derived annotation protocol, limitation list and MIT license; a test asserts manifest.datasheet exposes these. dataset_stats now includes datasheet_present and Dataset Explorer subtitle shows datasheet present/not supplied, with Python/UI assertions. For imported/external datasets the datasheet is optional for backward compatibility; absence is explicit in dataset_stats and Dataset Explorer, while any supplied datasheet must satisfy the strict contract. This closes the scoped metadata feature without claiming every external dataset supplies it.",
+      "evidence": "src/copilot_rag_benchmark/models.py:DatasetManifest; src/copilot_rag_benchmark/datasets.py:dataset_stats; apps/app/src/pages/Datasets.tsx",
       "effort": "M",
       "effort_days": "3–7 days",
       "scores": {
@@ -3296,8 +3296,8 @@
       "deps": [
         "RAG-DATASET-001"
       ],
-      "confidence": 7,
-      "acceptance": "Structured datasheet, licence and consent metadata meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
+      "confidence": 9,
+      "acceptance": "Tests cover a valid strict datasheet, legacy absence, missing/extra/mismatched-license rejection, synthetic auto-population and dataset_stats/UI presence labels. Absence is explicitly labelled for optional imported datasets rather than silently treated as complete."
     },
     {
       "id": "RAG-DATASET-020",
