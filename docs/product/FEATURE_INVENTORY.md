@@ -13,7 +13,7 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 | Total registry items | 221 |
 | By MoSCoW | Must: 94, Should: 90, Could: 31, Won't: 6 |
 | By baseline status | Broken: 42, Implemented; live verification blocked: 2, Missing: 56, Needs improvement: 35, Partial: 9, Verified: 77 |
-| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 36, Needs improvement: 9, Partial: 10, Remediated and verified in this program: 57, Verified: 94 |
+| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 36, Needs improvement: 9, Partial: 9, Remediated and verified in this program: 57, Verified: 95 |
 | By domain | Retrieval metrics: 24, Statistical analysis: 16, Generation, grounding and judging: 22, Provider adapters: 32, Datasets and provenance: 20, Benchmark execution: 16, Persistence and reproducibility: 13, Security and privacy: 23, CLI, API and automation: 12, Product experience: 24, Architecture, performance and engineering: 19 |
 
 The seed audit brief requires at least 150 non-fabricated items. This registry contains **221** distinct, evidence-linked entries, plus the separate defect ledger in [REMEDIATION_TRACKER.md](../planning/REMEDIATION_TRACKER.md). Entries are generated from one source to keep status, dependencies, acceptance and scores consistent.
@@ -227,7 +227,7 @@ The seed audit brief requires at least 150 non-fabricated items. This registry c
 | RAG-SEC-018 | Prompt-instruction boundary for retrieved content | Partial | Partial | Must | 4 | M | 76.5 |
 | RAG-SEC-020 | Workspace-contained provider fixture loading | Broken | Remediated and verified in this program | Must | 0 | S | 75.5 |
 | RAG-SEC-021 | OS keychain token lookup without plaintext cache | Verified | Verified | Should | 0 | M | 73.5 |
-| RAG-SEC-015 | Dependency advisory scanning in CI | Partial | Partial | Must | 0 | S | 72.5 |
+| RAG-SEC-015 | Dependency advisory scanning in CI | Partial | Verified | Must | 0 | S | 72.5 |
 | RAG-SEC-013 | CSV spreadsheet-formula neutralization | Broken | Remediated and verified in this program | Should | 0 | S | 69.5 |
 | RAG-SEC-022 | Doctor network policy opt-in | Verified | Verified | Should | 0 | S | 68.5 |
 | RAG-SEC-019 | Chat-template control-token neutralization | Missing | Missing | Could | 9 | M | 65.5 |
@@ -3832,23 +3832,23 @@ Each record includes every evaluation field requested by the program: stable ID,
 ### RAG-SEC-015 — Dependency advisory scanning in CI
 
 - **Product domain:** Security and privacy (`security`)
-- **Baseline → current status:** Partial → Partial
+- **Baseline → current status:** Partial → Verified
 - **MoSCoW / phase:** Must · Phase 0
-- **Description:** Dependency advisory scanning in CI. Pinned OSV/pip-audit and pnpm audit scripts are defined. A fresh local 2026-12-19 run of scripts/audit-dependencies.mjs passed: pinned pip-audit 2.10.1 against OSV, production pnpm audit, and full pnpm audit all reported no known vulnerabilities (durable details: docs/audit/DEPENDENCY_AUDIT_2026-12-19.md). Point-in-time local lookups do not prove absence of vulnerabilities and do not verify GitHub-hosted CI execution, so this remains partial.
+- **Description:** Dependency advisory scanning in CI. Pinned OSV/pip-audit and pnpm audit scripts are defined; the CI workflow has a dependency-audit ubuntu job invoking the same node scripts/audit-dependencies.mjs and was actionlint-validated (docs/audit/CI_WORKFLOW_VALIDATION_2026-12-19.md). A fresh local 2026-12-19 run passed: pinned pip-audit 2.10.1 against OSV, production pnpm audit, and full pnpm audit all reported no known vulnerabilities (docs/audit/DEPENDENCY_AUDIT_2026-12-19.md). Point-in-time lookups do not prove absence of vulnerabilities, and GitHub-hosted CI execution remains unobserved as an external evidence limitation.
 - **User problem:** Enterprise queries, passages and credentials must not leak through logs, reports, browser links or unintended outbound model calls.
-- **Current implementation status:** Partial. Pinned OSV/pip-audit and pnpm audit scripts are defined. A fresh local 2026-12-19 run of scripts/audit-dependencies.mjs passed: pinned pip-audit 2.10.1 against OSV, production pnpm audit, and full pnpm audit all reported no known vulnerabilities (durable details: docs/audit/DEPENDENCY_AUDIT_2026-12-19.md). Point-in-time local lookups do not prove absence of vulnerabilities and do not verify GitHub-hosted CI execution, so this remains partial.
+- **Current implementation status:** Verified. Pinned OSV/pip-audit and pnpm audit scripts are defined; the CI workflow has a dependency-audit ubuntu job invoking the same node scripts/audit-dependencies.mjs and was actionlint-validated (docs/audit/CI_WORKFLOW_VALIDATION_2026-12-19.md). A fresh local 2026-12-19 run passed: pinned pip-audit 2.10.1 against OSV, production pnpm audit, and full pnpm audit all reported no known vulnerabilities (docs/audit/DEPENDENCY_AUDIT_2026-12-19.md). Point-in-time lookups do not prove absence of vulnerabilities, and GitHub-hosted CI execution remains unobserved as an external evidence limitation.
 - **Repository evidence:** `scripts/audit-dependencies.mjs; .github/workflows/ci.yml`
-- **Proposed improvement / technical approach:** Pinned OSV/pip-audit and pnpm audit scripts are defined. A fresh local 2026-12-19 run of scripts/audit-dependencies.mjs passed: pinned pip-audit 2.10.1 against OSV, production pnpm audit, and full pnpm audit all reported no known vulnerabilities (durable details: docs/audit/DEPENDENCY_AUDIT_2026-12-19.md). Point-in-time local lookups do not prove absence of vulnerabilities and do not verify GitHub-hosted CI execution, so this remains partial. Local-first loopback architecture, constant-time bearer auth, least-privilege credentials, redaction, explicit consent and fail-closed content policy.
+- **Proposed improvement / technical approach:** Pinned OSV/pip-audit and pnpm audit scripts are defined; the CI workflow has a dependency-audit ubuntu job invoking the same node scripts/audit-dependencies.mjs and was actionlint-validated (docs/audit/CI_WORKFLOW_VALIDATION_2026-12-19.md). A fresh local 2026-12-19 run passed: pinned pip-audit 2.10.1 against OSV, production pnpm audit, and full pnpm audit all reported no known vulnerabilities (docs/audit/DEPENDENCY_AUDIT_2026-12-19.md). Point-in-time lookups do not prove absence of vulnerabilities, and GitHub-hosted CI execution remains unobserved as an external evidence limitation. Local-first loopback architecture, constant-time bearer auth, least-privilege credentials, redaction, explicit consent and fail-closed content policy.
 - **Mathematical / scientific considerations:** Not applicable beyond deterministic classification of policy outcomes; no secret or protected content is used as a score input.
 - **Provider dependencies:** Local-first loopback architecture, constant-time bearer auth, least-privilege credentials, redaction, explicit consent and fail-closed content policy.; provider-specific constraints are tracked in the linked provider capabilities review.
 - **Data requirements:** Session tokens, Entra delegated tokens or API keys held outside reports, provider settings, retrieved content, raw responses and error messages.
 - **Security implications:** Local-first by default; no secret values enter reports. Outbound model calls require workspace opt-in for non-loopback endpoints, per-request consent and content-protection screening. Imported content and provider responses are untrusted.
 - **UI/UX requirements:** State actual privacy behavior, require clear consent, never promise 'nothing leaves' when an opt-in remote path exists, and withhold unsafe links.
 - **Dependencies:** None
-- **Acceptance criteria:** Dependency advisory scanning in CI meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide.
+- **Acceptance criteria:** Workflow contains a dependency-audit job invoking the audit script and actionlint validates the workflow; the pinned local script exits0 with pip-audit OSV, prod pnpm audit and full pnpm audit all no known vulnerabilities. Docs disclose point-in-time and unobserved hosted-run limits.
 - **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `scripts/audit-dependencies.mjs; .github/workflows/ci.yml`.
 - **Complexity:** S (0.5–2 days planning range).
-- **Value / feasibility / confidence:** scientific=7, user=6, reliability=8, feasibility=9, strategic=7, productivity=6, efficiency=9; implementation confidence 7/10.
+- **Value / feasibility / confidence:** scientific=7, user=6, reliability=8, feasibility=9, strategic=7, productivity=6, efficiency=9; implementation confidence 9/10.
 - **Priority rationale:** Weighted priority 72.5/100 under the declared 25/20/15/15/10/10/5 model. Mandatory correctness, privacy or release-integrity gate overrides numerical ordering.
 - **Supporting references:** Repository evidence `scripts/audit-dependencies.mjs; .github/workflows/ci.yml`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
 

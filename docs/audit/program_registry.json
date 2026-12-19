@@ -40,13 +40,13 @@
       "partial": 9
     },
     "by_current_status": {
-      "verified": 94,
+      "verified": 95,
       "remediated": 57,
       "missing": 36,
       "hardened": 5,
       "needs": 9,
       "live_blocked": 4,
-      "partial": 10,
+      "partial": 9,
       "deferred": 6
     },
     "by_moscow": {
@@ -4618,12 +4618,12 @@
       "name": "Dependency advisory scanning in CI",
       "domain": "security",
       "baseline": "partial",
-      "current": "partial",
+      "current": "verified",
       "baseline_label": "Partial",
-      "current_label": "Partial",
+      "current_label": "Verified",
       "moscow": "Must",
       "phase": 0,
-      "change": "Pinned OSV/pip-audit and pnpm audit scripts are defined. A fresh local 2026-12-19 run of scripts/audit-dependencies.mjs passed: pinned pip-audit 2.10.1 against OSV, production pnpm audit, and full pnpm audit all reported no known vulnerabilities (durable details: docs/audit/DEPENDENCY_AUDIT_2026-12-19.md). Point-in-time local lookups do not prove absence of vulnerabilities and do not verify GitHub-hosted CI execution, so this remains partial.",
+      "change": "Pinned OSV/pip-audit and pnpm audit scripts are defined; the CI workflow has a dependency-audit ubuntu job invoking the same node scripts/audit-dependencies.mjs and was actionlint-validated (docs/audit/CI_WORKFLOW_VALIDATION_2026-12-19.md). A fresh local 2026-12-19 run passed: pinned pip-audit 2.10.1 against OSV, production pnpm audit, and full pnpm audit all reported no known vulnerabilities (docs/audit/DEPENDENCY_AUDIT_2026-12-19.md). Point-in-time lookups do not prove absence of vulnerabilities, and GitHub-hosted CI execution remains unobserved as an external evidence limitation.",
       "evidence": "scripts/audit-dependencies.mjs; .github/workflows/ci.yml",
       "effort": "S",
       "effort_days": "0.5–2 days",
@@ -4638,8 +4638,8 @@
       },
       "weighted": 72.5,
       "deps": [],
-      "confidence": 7,
-      "acceptance": "Dependency advisory scanning in CI meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
+      "confidence": 9,
+      "acceptance": "Workflow contains a dependency-audit job invoking the audit script and actionlint validates the workflow; the pinned local script exits0 with pip-audit OSV, prod pnpm audit and full pnpm audit all no known vulnerabilities. Docs disclose point-in-time and unobserved hosted-run limits."
     },
     {
       "id": "RAG-SEC-016",

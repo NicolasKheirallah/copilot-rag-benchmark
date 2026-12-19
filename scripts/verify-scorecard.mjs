@@ -240,6 +240,7 @@ try {
   assert(scorecard.includes("## Phase 4.149 progress — dataset stats and Dataset Explorer expose structured datasheet presence (2026-12-19)"), "scorecard is missing the dataset datasheet presence UI section");
   assert(scorecard.includes("## Phase 4.150 progress — RAG-DATASET-019 verified: structured datasheet contract, synthetic auto-population and visible presence status (2026-12-19)"), "scorecard is missing the RAG-DATASET-019 closure section");
   assert(scorecard.includes("## Phase 4.151 progress — local large-report export stress probe (2026-12-19)"), "scorecard is missing the report export stress probe section");
+  assert(scorecard.includes("## Phase 4.152 progress — RAG-SEC-015 verified: dependency advisory scanning defined in CI and locally validated (2026-12-19)"), "scorecard is missing the RAG-SEC-015 closure section");
   assert(scorecard.includes("the dev launcher starts/stops a source-checkout engine"), "scorecard must distinguish the development launcher from packaged desktop distribution");
   assert(!scorecard.includes("no Python sidecar/runtime, signing, installer, updater, or clean-VM run"), "scorecard must not retain the stale Tauri runtime limitation");
   assert(scorecard.includes("## Limited live tenant smoke — 2026-12-19"), "scorecard is missing the limited live-tenant smoke section");

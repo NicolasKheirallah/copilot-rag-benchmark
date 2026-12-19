@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Verified — RAG-SEC-015 dependency advisory scanning in CI closure (2026-12-19)
+
+- CI dependency-audit job invokes validated script; local pinned pip-audit OSV/prod+full pnpm audit all no known vulnerabilities; external hosted-CI and point-in-time limits explicitly retained. See Phase4.152.
+
 ### Verified — local large-report export load probe (2026-12-19)
 
 - 540 query ids x2 local providers: JSON17.84MiB/0.252s, MD0.11MiB/0.281s, HTML0.19MiB/0.002s, peak RSS250.8MiB; record added. Streaming still open, RAG-STORE-008 Partial. See Phase4.151.

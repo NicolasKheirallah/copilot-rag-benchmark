@@ -19,7 +19,7 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 
 | Effort | Item count | Open/partial/deferred count |
 |---|---|---|
-| S | 57 | 10 |
+| S | 57 | 9 |
 | M | 113 | 21 |
 | L | 44 | 28 |
 | XL | 7 | 6 |
