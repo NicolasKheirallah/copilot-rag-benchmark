@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — consolidated third-party licence inventory and consistency test (2026-12-19)
+
+- THIRD_PARTY_NOTICES.md from Node/Python pinned inventories lists 287 Node entries/292 pairs and23 Python distributions grouped by licence, with explicit non-legal-notice limits. SEC-016/ARCH-015 remain Partial. Python649. See Phase4.177.
+
 ### Added — OpenAPI 3.1 local API publication and contract tests (2026-12-19)
 
 - docs/api/openapi.json + generator covers31 paths/33 ops, bearer auth, params/report formats/idempotency headers; docs/API README + tests. RAG-ARCH-003 Verified with generic success schema scope. Python648. See Phase4.176.
