@@ -1,14 +1,19 @@
 # Screenshots
 
-These are real captures of the built Fluent UI app served by the local Python engine, captured with Playwright at 1440×1000 on 2026-12-18. They use the **synthetic** demo dataset and a local Playwright test workspace/run; numbers are fixture-like sample evidence for UI verification, not vendor or enterprise performance claims. No live Microsoft tenant was involved.
+These are current captures of the built Fluent UI app served by the local Python engine. Playwright captured them at 1440×1000 on 2026-12-19 against a disposable workspace with the synthetic demo dataset and local reference providers. They are sample UI evidence, not vendor or enterprise performance claims. No live Microsoft tenant was involved.
+
+The LLM generation and judge creation captures use a fake loopback OpenAI-compatible endpoint. They show the consent and review flow only. No live model provider was called.
 
 | Image | View |
 |---|---|
-| [overview.png](overview.png) | Overview with latest synthetic run, provider summary, quality trend, and synthetic-data warning |
-| [run-dashboard.png](run-dashboard.png) | Run dashboard: comparability, provider metrics with intervals, and chart area |
-| [query-inspector.png](query-inspector.png) | Query Inspector overlay: retrieved evidence, grades, provider choice, and raw/trace access |
-| [compare.png](compare.png) | Paired comparison: run/provider selectors, comparability panel, metric differences table |
-| [evaluation-lab.png](evaluation-lab.png) | Evaluation Lab: explicit not-enabled status, planned grounded-answer/judge guardrails |
-| [reports.png](reports.png) | Reports: format controls and safe HTML preview generated locally |
+| [overview.png](overview.png) | Overview with the latest synthetic benchmark, quality trend, provider summary and synthetic-data warning |
+| [run-dashboard.png](run-dashboard.png) | Run dashboard with the comparability verdict, provider metrics and bootstrap intervals |
+| [query-inspector.png](query-inspector.png) | Query Inspector Evidence tab with ranked hit cards, relevance grades and source links |
+| [compare.png](compare.png) | Paired comparison with metric differences, bootstrap intervals and open power/MDE planning |
+| [evaluation-lab.png](evaluation-lab.png) | Stored deterministic answer-artifact evaluation with citation metrics, coverage and intervals |
+| [evaluation-lab-llm-generation.png](evaluation-lab-llm-generation.png) | Evaluation Lab after a fake loopback LLM generated an answer artifact, ready for review and evaluation |
+| [evaluation-lab-judge-creation.png](evaluation-lab-judge-creation.png) | Stored uncalibrated LLM-judge estimates after a fake loopback judge run, with the ground-truth warning visible |
+| [reports.png](reports.png) | Reports page with format controls and the script-free HTML preview |
+| [reports-evaluation-supplement.png](reports-evaluation-supplement.png) | HTML report preview showing the separate stored evaluation supplement |
 
-The screenshots intentionally show warnings/limitations. They are not marketing claims of live Microsoft 365 performance, grounded-answer quality, or production readiness.
+The screenshots include warnings and limitations. They do not claim live Microsoft 365 performance, calibrated grounded-answer quality or production readiness.

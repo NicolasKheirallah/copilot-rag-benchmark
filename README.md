@@ -17,6 +17,7 @@ The current weighted quality assessment is **8.48/10**. The internal target of 9
 - [Providers and fair comparisons](#providers-and-fair-comparisons)
 - [Answer evaluation and judge estimates](#answer-evaluation-and-judge-estimates)
 - [The Fluent UI application](#the-fluent-ui-application)
+- [Screens](#screens)
 - [Data, storage and privacy](#data-storage-and-privacy)
 - [Runs, reports and reproducibility](#runs-reports-and-reproducibility)
 - [Architecture and project map](#architecture-and-project-map)
@@ -178,7 +179,37 @@ Human calibration helpers exist: `answers calibration-template` creates a blind 
 
 ## The Fluent UI application
 
-The browser application uses Fluent UI React v9 and Fluent 2 layout and theme tokens. It is not affiliated with or endorsed by Microsoft and does not use Microsoft logos. Screenshots are in [docs/screenshots](docs/screenshots/README.md).
+The browser application uses Fluent UI React v9 and Fluent 2 layout and theme tokens. It is not affiliated with or endorsed by Microsoft and does not use Microsoft logos. The current screenshot index is in [docs/screenshots](docs/screenshots/README.md).
+
+### Screens
+
+These captures come from the Playwright flow against the synthetic demo dataset and local reference providers. The LLM generation and judge views use a fake loopback endpoint, so they show the review and consent flow rather than model quality.
+
+![Overview page with a synthetic-data warning, latest benchmark summary and quality trend](docs/screenshots/overview.png)
+
+*Overview: the synthetic-data warning is part of the page, not a footnote.*
+
+![Run dashboard showing a comparable run and provider metrics with confidence intervals](docs/screenshots/run-dashboard.png)
+
+*Run dashboard: comparability, provider metrics, intervals and query-level evidence.*
+
+![Query Inspector dialog showing ranked retrieved evidence, relevance grades and source links](docs/screenshots/query-inspector.png)
+
+*Query Inspector: the Evidence tab connects each ranked hit to its judgment and source details.*
+
+![Paired comparison showing metric differences, confidence intervals and power planning](docs/screenshots/compare.png)
+
+*Compare: paired metric differences with bootstrap intervals and the power/MDE planning section expanded.*
+
+![Evaluation Lab showing a stored deterministic answer-artifact evaluation and citation metrics](docs/screenshots/evaluation-lab.png)
+
+*Evaluation Lab: a stored deterministic answer evaluation, its coverage and citation metrics.*
+
+![Reports page showing a script-free HTML report preview and export controls](docs/screenshots/reports.png)
+
+*Reports: HTML preview, export controls and the comparability warning shown in the report itself.*
+
+The rest of the gallery, including the fake-endpoint LLM generation and judge views and the report supplement, is in [docs/screenshots/README.md](docs/screenshots/README.md).
 
 The app has twelve routes:
 

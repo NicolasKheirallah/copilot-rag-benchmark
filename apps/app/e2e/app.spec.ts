@@ -265,6 +265,8 @@ test("builder → run → evidence inspection → compare → reports works with
   await expect(page.getByRole("dialog", { name: "Query inspector" })).toBeVisible();
   await expect(page.getByText("Retrieved results (5 within top-5)")).toBeVisible();
   await expect(page.getByText("Judged relevant", { exact: false }).first()).toBeVisible();
+  await page.waitForTimeout(700);
+  await page.screenshot({ path: "test-results/query-inspector.png", fullPage: false });
   await page.getByRole("tab", { name: "Metrics", exact: true }).click();
   await expect(page.getByText("Per-query metrics by provider")).toBeVisible();
   await page.getByRole("tab", { name: /Trace/ }).click();
@@ -304,6 +306,8 @@ test("builder → run → evidence inspection → compare → reports works with
   await expect(reportFrame.locator("body")).toContainText("Playwright UI benchmark");
   expect(await reportFrame.locator("script").count()).toBe(0);
   await axeSmoke(page, "Reports");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: "test-results/reports.png", fullPage: false });
 
   await page.getByRole("tab", { name: "Markdown", exact: true }).click();
   await expect(page.locator("pre.report-preview-pre")).toContainText("Benchmark report");
@@ -492,6 +496,12 @@ test("builder → run → evidence inspection → compare → reports works with
     page.getByRole("heading", { name: "Supplementary answer-artifact evaluations" }),
   ).toBeVisible();
   await axeSmoke(page, "Rendered report HTML with evaluation supplement");
+
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1, name: "Overview" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Latest benchmark", exact: true })).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: "test-results/overview.png", fullPage: false });
 });
 
 
