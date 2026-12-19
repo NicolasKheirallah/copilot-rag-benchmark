@@ -360,6 +360,10 @@ function EvaluationResultPanel({
   );
 }
 
+function isAbortError(error: unknown): boolean {
+  return typeof error === "object" && error !== null && (error as { name?: unknown }).name === "AbortError";
+}
+
 export function EvaluationLabPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -439,6 +443,9 @@ export function EvaluationLabPage() {
     [runQuery.data],
   );
 
+  const llmAbortController = useRef<AbortController | null>(null);
+  const judgeAbortController = useRef<AbortController | null>(null);
+
   const evaluationMutation = useMutation({
     mutationFn: (variables: {
       runId: string;
@@ -498,15 +505,26 @@ export function EvaluationLabPage() {
   });
 
   const llmGenerationMutation = useMutation({
-    mutationFn: (variables: { runId: string; providerId: string }) =>
-      api.generateLlmAnswers(variables.runId, {
-        provider_id: variables.providerId,
-        endpoint: llmEndpoint.trim(),
-        model: llmModel.trim(),
-        allow_content_upload: llmConsent,
-        temperature: llmTemperature,
-        max_tokens: llmMaxTokens,
-      }),
+    mutationFn: async (variables: { runId: string; providerId: string }) => {
+      const controller = new AbortController();
+      llmAbortController.current = controller;
+      try {
+        return await api.generateLlmAnswers(
+          variables.runId,
+          {
+            provider_id: variables.providerId,
+            endpoint: llmEndpoint.trim(),
+            model: llmModel.trim(),
+            allow_content_upload: llmConsent,
+            temperature: llmTemperature,
+            max_tokens: llmMaxTokens,
+          },
+          controller.signal,
+        );
+      } finally {
+        if (llmAbortController.current === controller) llmAbortController.current = null;
+      }
+    },
     onSuccess: (response) => {
       fileReadGeneration.current += 1;
       setAnswersDocument(response.document);
@@ -520,15 +538,26 @@ export function EvaluationLabPage() {
   });
 
   const judgeCreationMutation = useMutation({
-    mutationFn: (variables: { runId: string; providerId: string; document: Record<string, unknown> }) =>
-      api.createJudgeEvaluation(variables.runId, {
-        provider_id: variables.providerId,
-        answers: variables.document,
-        endpoint: judgeEndpoint.trim(),
-        model: judgeModel.trim(),
-        allow_content_upload: judgeConsent,
-        repeats: judgeRepeats,
-      }),
+    mutationFn: async (variables: { runId: string; providerId: string; document: Record<string, unknown> }) => {
+      const controller = new AbortController();
+      judgeAbortController.current = controller;
+      try {
+        return await api.createJudgeEvaluation(
+          variables.runId,
+          {
+            provider_id: variables.providerId,
+            answers: variables.document,
+            endpoint: judgeEndpoint.trim(),
+            model: judgeModel.trim(),
+            allow_content_upload: judgeConsent,
+            repeats: judgeRepeats,
+          },
+          controller.signal,
+        );
+      } finally {
+        if (judgeAbortController.current === controller) judgeAbortController.current = null;
+      }
+    },
     onSuccess: (response, variables) => {
       const created = response.evaluation;
       queryClient.setQueryData(["judgeEvaluation", created.id], response);
@@ -769,6 +798,14 @@ export function EvaluationLabPage() {
     evaluationMutation.isPending;
   const longLlmRequestPending = llmGenerationMutation.isPending || judgeCreationMutation.isPending;
   const longLlmElapsedSeconds = useElapsedSeconds(longLlmRequestPending);
+  const longLlmCancelled =
+    (llmGenerationMutation.isError && isAbortError(llmGenerationMutation.error)) ||
+    (judgeCreationMutation.isError && isAbortError(judgeCreationMutation.error));
+
+  function cancelLongLlmRequest(): void {
+    llmAbortController.current?.abort();
+    judgeAbortController.current?.abort();
+  }
 
   return (
     <>
@@ -787,8 +824,22 @@ export function EvaluationLabPage() {
           <InlineNotice intent="info" title="Long-running LLM request in progress">
             <span role="status">
               {longLlmElapsedSeconds}s elapsed. Navigating away does not cancel this request.
-              Cancellation is not available; wait for the response before starting another LLM action.
             </span>
+            <div className="row" style={{ marginTop: 8 }}>
+              <Button appearance="secondary" onClick={cancelLongLlmRequest}>
+                Stop waiting for LLM request
+              </Button>
+              <span className="small muted">
+                Stops waiting in this browser only; the server may still finish the request and its result is not
+                collected here.
+              </span>
+            </div>
+          </InlineNotice>
+        ) : null}
+        {longLlmCancelled ? (
+          <InlineNotice intent="info" title="Stopped waiting for the LLM request">
+            This browser stopped waiting. The server may still process the request; no result from it will be
+            collected in this page.
           </InlineNotice>
         ) : null}
         <section className="lab-hero" aria-labelledby="lab-heading">
@@ -1157,9 +1208,16 @@ export function EvaluationLabPage() {
                     </span>
                   </div>
                   {llmGenerationMutation.isError ? (
-                    <InlineNotice intent="error" title="LLM answer generation failed">
-                      {formatApiError(llmGenerationMutation.error)}
-                    </InlineNotice>
+                    isAbortError(llmGenerationMutation.error) ? (
+                      <InlineNotice intent="info" title="Stopped waiting for LLM answer generation">
+                        This browser stopped waiting. The server may still finish the request; no result from it is
+                        collected here.
+                      </InlineNotice>
+                    ) : (
+                      <InlineNotice intent="error" title="LLM answer generation failed">
+                        {formatApiError(llmGenerationMutation.error)}
+                      </InlineNotice>
+                    )
                   ) : null}
                   {llmGenerationMutation.isSuccess && llmGenerationMutation.data ? (
                     <>
@@ -1512,9 +1570,16 @@ export function EvaluationLabPage() {
               </span>
             </div>
             {judgeCreationMutation.isError ? (
-              <InlineNotice intent="error" title="The judge evaluation could not be created">
-                {formatApiError(judgeCreationMutation.error)}
-              </InlineNotice>
+              isAbortError(judgeCreationMutation.error) ? (
+                <InlineNotice intent="info" title="Stopped waiting for the judge request">
+                  This browser stopped waiting. The server may still finish the request; no result from it is
+                  collected here.
+                </InlineNotice>
+              ) : (
+                <InlineNotice intent="error" title="The judge evaluation could not be created">
+                  {formatApiError(judgeCreationMutation.error)}
+                </InlineNotice>
+              )
             ) : null}
             {judgeCreationMutation.isSuccess && judgeCreationMutation.data ? (
               <InlineNotice intent="success" title="LLM-judge evaluation stored">

@@ -868,7 +868,7 @@ describe("EvaluationLabPage", () => {
         allow_content_upload: true,
         temperature: 0,
         max_tokens: 900,
-      }),
+      }, expect.any(AbortSignal)),
     );
     await screen.findByText("LLM-generated answers loaded");
     expect(screen.getByText(/Generated 27\/27 answers: 24 answered, 3 abstained, 1 generated claim/)).toBeInTheDocument();
@@ -961,6 +961,34 @@ describe("EvaluationLabPage", () => {
     expect(llmEndpointInput).not.toBeDisabled();
     expect(llmModelInput).not.toBeDisabled();
     expect(llmConsentInput).not.toBeDisabled();
+  });
+
+  it("stops waiting for a pending LLM generation request and shows the server-work caveat", async () => {
+    let capturedSignal: AbortSignal | undefined;
+    vi.mocked(api.generateLlmAnswers).mockImplementation((_runId, _payload, signal) => {
+      capturedSignal = signal;
+      return new Promise<LLMAnswerGenerationResult>((_resolve, reject) => {
+        signal?.addEventListener("abort", () => reject(Object.assign(new Error("aborted"), { name: "AbortError" })));
+      });
+    });
+    vi.mocked(api.runs).mockResolvedValue({ ok: true, runs: [makeRunListItem()] });
+    vi.mocked(api.run).mockResolvedValue(makeRunDetail());
+    vi.mocked(api.answerEvaluations).mockResolvedValue({ ok: true, run_id: "run_1", evaluations: [] });
+    renderLab();
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText("LLM endpoint URL"), "http://127.0.0.1:11434/v1/chat/completions");
+    await user.type(screen.getByLabelText("LLM model identifier"), "fixture-llm");
+    await user.click(screen.getByLabelText(/I confirm the selected questions and recorded evidence may be sent/));
+    await user.click(screen.getByRole("button", { name: "Generate with LLM endpoint" }));
+    await waitFor(() => expect(api.generateLlmAnswers).toHaveBeenCalledTimes(1));
+    expect(capturedSignal).toBeDefined();
+    expect(capturedSignal?.aborted).toBe(false);
+    await user.click(screen.getByRole("button", { name: "Stop waiting for LLM request" }));
+    expect(capturedSignal?.aborted).toBe(true);
+    expect(await screen.findByText("Stopped waiting for the LLM request")).toBeInTheDocument();
+    expect(screen.getByText(/server may still process the request/)).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Stop waiting for LLM request" })).not.toBeInTheDocument());
+    expect(api.generateLlmAnswers).toHaveBeenCalledTimes(1);
   });
 
   it("locks the other generation path and judge consent while extractive generation is pending", async () => {
@@ -1127,7 +1155,7 @@ describe("EvaluationLabPage", () => {
         model: "fixture-judge",
         allow_content_upload: true,
         repeats: 2,
-      }),
+      }, expect.any(AbortSignal)),
     );
     expect(await screen.findByText("LLM-judge evaluation stored")).toBeInTheDocument();
     expect(await screen.findByText("Uncalibrated · single judge")).toBeInTheDocument();

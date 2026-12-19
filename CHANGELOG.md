@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — client-side abort/cancel-waiting for pending LLM generation and judge requests (2026-12-19)
+
+- Per-request AbortSignal + Stop waiting button + neutral server-continuation notice. RAG-UX-013 still partial. UI115/18. See Phase4.198.
+
 ### Added — accessible elapsed-time notice for long-running Evaluation Lab LLM operations (2026-12-19)
 
 - useElapsedSeconds hook + role=status notice; honest no-cancel/no-recovery copy. RAG-UX-013 partial. UI114/18; refreshed stale counts. See Phase4.197.
