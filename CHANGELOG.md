@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Fixed — Stored judge list and detail survive failed background refreshes (2026-12-19)
+
+- StoredJudgeEstimates listQuery/detailQuery isError with cached data now shows InlineNotice with Retry over retained judge selector/metrics; no-data errors unchanged. Two direct tests invalidate/reject and assert warnings plus prior content. UI96; RAG-UX-021 remains Partial. See Phase4.108.
+
 ### Fixed — Evaluation Lab retains stored answer-evaluation detail through background refresh failure (2026-12-19)
 
 - answerEvaluation detailQuery.isError with cached data now shows an InlineNotice with Retry while stored EvaluationResultPanel/partial coverage remains; no-data errors unchanged. Test invalidates and rejects, then asserts warning+heading+coverage. UI94; Vite report gzip160.47; RAG-UX-021 remains Partial. See Phase4.107.

@@ -1672,9 +1672,17 @@ export function StoredJudgeEstimates({
         No human calibration, completeness metric, separate semantic groundedness metric, composite score or
         leaderboard is provided.
       </InlineNotice>
+      {listQuery.isError && listQuery.data ? (
+        <InlineNotice intent="warning" title="Stored judge estimates refresh interrupted">
+          Showing the last loaded stored judge estimates; a background refresh failed.{" "}
+          <Button size="small" appearance="subtle" onClick={() => void listQuery.refetch()}>
+            Retry
+          </Button>
+        </InlineNotice>
+      ) : null}
       {listQuery.isLoading ? (
         <LoadingBlock label="Loading stored judge estimates…" />
-      ) : listQuery.isError ? (
+      ) : listQuery.isError && !listQuery.data ? (
         <ErrorBlock
           title="Could not load stored judge estimates"
           message={formatApiError(listQuery.error)}
@@ -1703,9 +1711,17 @@ export function StoredJudgeEstimates({
               ))}
             </select>
           </div>
+          {detailQuery.isError && detailQuery.data ? (
+            <InlineNotice intent="warning" title="Stored judge evaluation refresh interrupted">
+              Showing the last loaded stored judge evaluation; a background refresh failed.{" "}
+              <Button size="small" appearance="subtle" onClick={() => void detailQuery.refetch()}>
+                Retry
+              </Button>
+            </InlineNotice>
+          ) : null}
           {detailQuery.isLoading ? (
             <LoadingBlock label="Loading the stored judge evaluation…" />
-          ) : detailQuery.isError ? (
+          ) : detailQuery.isError && !detailQuery.data ? (
             <ErrorBlock
               title="Could not load this judge evaluation"
               message={formatApiError(detailQuery.error)}

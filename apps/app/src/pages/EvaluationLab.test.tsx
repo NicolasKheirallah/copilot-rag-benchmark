@@ -1205,6 +1205,54 @@ describe("EvaluationLabPage", () => {
     await screen.findByText(/No judge estimates are stored for this run/);
   });
 
+  it("keeps loaded stored judge estimates and warns when their list refresh fails", async () => {
+    const detail = makeJudgeDetail();
+    vi.mocked(api.judgeEvaluations)
+      .mockResolvedValueOnce({ ok: true, run_id: "run_1", evaluations: [judgeListItem(detail)] })
+      .mockRejectedValueOnce(new Error("judge list refresh failed"));
+    vi.mocked(api.judgeEvaluation).mockResolvedValue({ ok: true, evaluation: detail });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <StoredJudgeEstimates runId="run_1" queryTextById={new Map()} />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByLabelText("Stored judge evaluation")).toBeInTheDocument();
+    await act(async () => {
+      await client.invalidateQueries({ queryKey: ["judgeEvaluations"] });
+    });
+    await waitFor(() => expect(api.judgeEvaluations).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText("Stored judge estimates refresh interrupted")).toBeInTheDocument();
+    expect(screen.getByLabelText("Stored judge evaluation")).toBeInTheDocument();
+  });
+
+  it("keeps loaded judge evaluation detail and warns when its refresh fails", async () => {
+    const detail = makeJudgeDetail();
+    vi.mocked(api.judgeEvaluations).mockResolvedValue({
+      ok: true,
+      run_id: "run_1",
+      evaluations: [judgeListItem(detail)],
+    });
+    vi.mocked(api.judgeEvaluation)
+      .mockResolvedValueOnce({ ok: true, evaluation: detail })
+      .mockRejectedValueOnce(new Error("judge detail refresh failed"));
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <StoredJudgeEstimates runId="run_1" queryTextById={new Map()} />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText("Uncalibrated · single judge")).toBeInTheDocument();
+    await waitFor(() => expect(api.judgeEvaluation).toHaveBeenCalledTimes(1));
+    await act(async () => {
+      await client.invalidateQueries({ queryKey: ["judgeEvaluation"] });
+    });
+    await waitFor(() => expect(api.judgeEvaluation).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText("Stored judge evaluation refresh interrupted")).toBeInTheDocument();
+    expect(screen.getByText("Uncalibrated · single judge")).toBeInTheDocument();
+    expect(screen.getByText("Faithfulness (claim support)")).toBeInTheDocument();
+  });
+
   it("displays stored uncalibrated judge estimates and per-query detail read-only", async () => {
     const detail = makeJudgeDetail();
     vi.mocked(api.runs).mockResolvedValue({ ok: true, runs: [makeRunListItem()] });

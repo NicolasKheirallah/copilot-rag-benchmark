@@ -11,7 +11,7 @@ Baseline commit `73fe86361aeeeab3392c1f496c7a99ad45295047` was audited across me
 **Current weighted quality assessment: 7.87/10; target ≥9.4 not met.** The gap is dominated by missing representative enterprise data, uncalibrated LLM judges/semantic groundedness, limited live Microsoft tenant evidence, incomplete total-deadline/cooperative transport cancellation and load evidence, no fresh advisory scan/SBOM, and unverified Tauri packaging. The historical phase records below remain valuable change evidence but older counts (289 Python / 81 UI / 83–86% coverage / 3 E2E flows) are superseded by this snapshot:
 
 - **Python:** 600 passed (289 baseline; +311, including 250 randomized metric-oracle cases), 86% combined statement/branch coverage over 7,871 statements (baseline 83%), Ruff clean.
-- **UI:** 17 files / 94 tests passed, TypeScript typecheck passed, production build passed.
+- **UI:** 17 files / 96 tests passed, TypeScript typecheck passed, production build passed.
 - **Browser E2E + axe smoke:** 4/4 flows passed; comparability now asserts 12 passed checks. Axe remains limited to a 1440×1000 desktop viewport.
 - **Performance probe:** median 0.0600 s post-remediation vs 0.0615 s baseline on the same 54-pair synthetic local workload (52 documents, 27 queries, 99 judgments); difference is within noise, no speedup claim.
 - **Rust/Tauri:** offline Cargo resolution was blocked by unavailable cached crates during this program; no new build/installer evidence. Target machine is macOS arm64; Linux/Windows CI is defined but not observed.
@@ -28,7 +28,7 @@ All commands below were run from the repository root while building this snapsho
 |---|---|---|
 | Python unit/scientific/integration/CLI/API/security | `uv run pytest -q` | **600 passed** on the latest snapshot (baseline source count: 289 passed); includes statistical validity, content-policy, hardening regressions and 250 randomized independent metric-oracle cases. Deprecation warnings originate from Typer's `is_flag` parameter path (external library, not project code). |
 | Python coverage | `uv run pytest -q --cov=copilot_rag_benchmark --cov-report=term-missing:skip-covered` | **86%** combined statement/branch coverage over 7,871 statements (fresh program baseline 83%; legacy phase evidence reported 86% on older counts). Not a target or guarantee; optional extras/live paths lower coverage. |
-| UI unit/component | `pnpm --dir apps/app test` | **17 files / 94 tests passed** (baseline: 81 tests passed). Covers format/safe URL helpers, ComparabilityPanel, client session/401 flow, SessionGate, Builder defaults/privacy race, Query Inspector, Reports, Compare (including the engine-backed regression-gate form), Run Dashboard/URL sync, trend series, deep links, guarded answer-file reads, and the Evaluation Lab workflows. |
+| UI unit/component | `pnpm --dir apps/app test` | **17 files / 96 tests passed** (baseline: 81 tests passed). Covers format/safe URL helpers, ComparabilityPanel, client session/401 flow, SessionGate, Builder defaults/privacy race, Query Inspector, Reports, Compare (including the engine-backed regression-gate form), Run Dashboard/URL sync, trend series, deep links, guarded answer-file reads, and the Evaluation Lab workflows. |
 | UI typecheck | `pnpm --dir apps/app typecheck` | Success. |
 | UI production build | `pnpm --dir apps/app build` | Success; route-level lazy loading: entry 529.60 kB raw / 160.18 kB zlib-gzip (Vite reports 160.47 kB), eleven lazy page chunks, 17 JS chunks total after the dataset JSON import UI; the shared charts chunk (417.5 kB) is not in the entry. One CSS asset ~47.3 kB (~8.0 kB gzip). |
 | Limited live tenant smoke (not a CI gate) | Authenticated one-off harness in the signed-in Avarante tenant; sanitized record in [LIVE_VALIDATION.md](LIVE_VALIDATION.md) | Delegated PKCE sign-in succeeded. Graph Search: all 4 calls returned through the adapter; 3 queries returned 3 hits each (provider-reported totals 49, 158, 107), one returned 0; scores null. Copilot Retrieval: HTTP 403 `Authorization Failed - User does not have valid license`. Work IQ: not enabled (no service principal), no call. No tenant text, raw payload or token recorded in the repo. |
@@ -49,7 +49,7 @@ The objective sets a target of **≥9.2/10 overall**, with no unresolved critica
 | Dimension | Measured current evidence | Assessment against the production-grade 9.2 target |
 |---|---|---|
 | Scientific validity | Retrieval metrics have independent worked-example tests, deterministic contracts, seeded bootstrap intervals and withheld-ranking comparability gates. Answer/judge layers are explicitly experimental. No human-calibrated semantic judge or separate groundedness/completeness metric exists. | Bounded retrieval evidence is strong; production-grade semantic evaluation is **not met**. |
-| Functional correctness | 31/31 gates, 600 Python tests, 94 Vitest tests across 17 files, 4 Chromium flows, CLI/API/UI exercised against the real local engine, typecheck/build clean. | **Strong for the documented v0.1 scope**, not evidence of broad live correctness. |
+| Functional correctness | 31/31 gates, 600 Python tests, 96 Vitest tests across 17 files, 4 Chromium flows, CLI/API/UI exercised against the real local engine, typecheck/build clean. | **Strong for the documented v0.1 scope**, not evidence of broad live correctness. |
 | Security/privacy | Auth/Host/Origin/CSP/path/secret/raw-boundary/report-suppression tests pass; report metadata leak and redirect-token issues found and fixed; review ledger has no known unresolved critical finding. | Strong local boundaries; **not independently verified** and no penetration test/fuzzing program. |
 | Reliability | Checkpointed runner, pause/resume/cancel/retry, SQLite schema guards, atomic writes, deterministic fixtures and error isolation are tested. | Strong local fault handling; no production load/soak evidence or desktop lifecycle. |
 | Architecture | Provider-independent engine, versioned contracts, shared CLI/API/UI analysis, local-first SQLite, trusted plugin contract, response/report safety boundaries. | **Substantially delivered**, with explicitly trusted in-process plugins and no packaged runtime. |
@@ -1023,6 +1023,14 @@ EvaluationLabPage's answerEvaluation detailQuery previously replaced the loaded 
 
 **Scope:** Evaluation Lab stored answer-evaluation detail refetch handling only; one new UI test.
 
+## Phase 4.108 progress — Evaluation Lab retains stored judge list and judge detail through failed background refreshes (2026-12-19)
+
+StoredJudgeEstimates previously replaced its judge selector/list with ErrorBlock on listQuery.isError and replaced the LLM-judge detail with ErrorBlock on detailQuery.isError. Now cached list data shows InlineNotice "Stored judge estimates refresh interrupted" with Retry while the selector/enumeration remains; cached detail shows "Stored judge evaluation refresh interrupted" with Retry while the loaded detail metrics (faithfulness and per-query estimates) remain. No-data errors still use ErrorBlock. Added two direct component regressions: invalidate the judge list then reject, and invalidate judge detail then reject; both assert warnings plus prior content. RAG-UX-021 remains Partial with Evaluation Lab run-detail's older inline notice still to review.
+
+**Evidence for Phase 4.108:** Vitest 17 files/96 passed; typecheck; build; bundle budget; docs verifiers; full31 gates reverified. Python counts unchanged (600 passing, 86% over7,880 statements, miss907, branch2784, partial409). UI96/17; 4 Playwright. Entry bundle 529.60 kB raw /160.18 kB gate gzip (Vite reports160.47). Docs/changelog updated.
+
+**Scope:** StoredJudgeEstimates list/detail refetch handling only; two new UI tests.
+
 ## Frontend bundle splitting and G15 — 2026-12-19
 
 The production UI previously shipped one JS entry chunk of 1,181.78 kB raw (328.24 kB Vite gzip). All twelve page routes are now loaded through `React.lazy` named-export adapters in `App.tsx`; a Suspense boundary around `AppShell`'s `Outlet` keeps the sidebar/command chrome mounted and shows the existing accessible `LoadingBlock` while a route chunk loads. Shared chart and UI dependencies remain in shared chunks (the `charts` chunk is 416.30 kB raw) and are loaded only by routes that import them; the first route's full network cost is not the entry alone.
@@ -1072,7 +1080,7 @@ The CLI-only regression gate was promoted to one engine rule in `analysis.regres
 | Checkpointed runner and control | Verified | Pause/resume/cancel/retry/claim/failure tests, API/UI E2E run |
 | Datasets import/export/validation/store | Verified | Roundtrip, tamper, validation, traversal tests; BEIR drops metadata by format |
 | CLI and loopback API | Verified | CLI tests, API security tests, gate workflow, E2E server |
-| Fluent 2 browser application | Verified in Chromium against a real local engine | 94 Vitest tests across 17 files, production build, Playwright flows, axe smoke; review-round responsive checks used a mocked Vite preview at 1024/900/700 px |
+| Fluent 2 browser application | Verified in Chromium against a real local engine | 96 Vitest tests across 17 files, production build, Playwright flows, axe smoke; review-round responsive checks used a mocked Vite preview at 1024/900/700 px |
 | Reports (HTML/MD/JSON/CSV) | Verified for safety and content | Reporting tests and E2E preview; not a legal-certification artifact |
 | Copilot Retrieval adapter | Implemented; fixture-tested; **live request reached service but HTTP 403 licence** | Request/normalization/cost tests with injected transport. 2026-12-19: `ProviderAuthError` from HTTP 403 `Authorization Failed - User does not have valid license`; no hits, retry or cost. Not live-verified. |
 | Graph Search adapter | Implemented; fixture-tested; **limited live smoke succeeded** | Order/score/filter/transport tests, including unsafe KQL-bearing query preflight refusal. 2026-12-19: 4 live unfiltered calls with driveItem+listItem, limit 3; 3 returned 3 hits (provider totals 49/158/107), one 0; see [LIVE_VALIDATION.md](LIVE_VALIDATION.md). Filters, paging, ACLs and quality unverified live. |
@@ -1192,7 +1200,7 @@ One docs-review note was **not** changed: `GATES.md`'s `OWNS: **` line was treat
 - **G1 Research documents:** eight sourced docs exist and pass structural/source/placeholder checks.
 - **G2 Python tests:** 600 passed; 86% statement/branch coverage measured separately.
 - **G3 Clean CLI workflow:** clean temp workspace init→validate→real local run→safe resume refusal→compare→four reports→dataset export; passed.
-- **G4 UI tests/build:** 94 Vitest tests in 17 files passed; typecheck and production build succeed.
+- **G4 UI tests/build:** 96 Vitest tests in 17 files passed; typecheck and production build succeed.
 - **G5 Browser E2E:** four Chromium flows against the engine pass, including builder→run→evidence→compare→reports→Evaluation Lab answer import, generated-answer and judge creation against fake loopback endpoints, Datasets synthetic generation → canonical JSON download → changed id/version import → detail accessibility smoke, direct-link token stripping and isolated onboarding.
 - **G6 Security slice:** secret handling, KQL injection, Graph filter-scope refusal, report safety, PKCE state flow, CSP, auth/Host/Origin/path traversal, fixture/raw boundaries, and the review-round security regressions pass.
 - **G7 Project docs/CI/scorecard:** repository docs, license, contribution paths, CI definition, templates, examples, the live-validation and regression-gating records, this scorecard, and local Markdown link resolution (188 links across 36 project Markdown files) are checked by the documentation gate; required sections are present.
