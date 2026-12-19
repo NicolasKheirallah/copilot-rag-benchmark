@@ -44,8 +44,8 @@
       "remediated": 57,
       "hardened": 5,
       "needs": 7,
-      "partial": 14,
-      "missing": 20,
+      "partial": 15,
+      "missing": 19,
       "live_blocked": 4,
       "deferred": 6
     },
@@ -5212,13 +5212,13 @@
       "name": "Reusable GitHub Action and scheduled regression workflow",
       "domain": "cli",
       "baseline": "missing",
-      "current": "missing",
+      "current": "partial",
       "baseline_label": "Missing",
-      "current_label": "Missing",
+      "current_label": "Partial",
       "moscow": "Could",
       "phase": 9,
-      "change": "No packaged action, baseline artifact convention or scheduled benchmark template exists beyond sample workflow snippets.",
-      "evidence": ".github/workflows/ci.yml; docs/REGRESSION_GATING.md",
+      "change": "Added local composite GitHub Action .github/actions/regression-gate/action.yml that passes inputs via environment variables and runs the shared compare CLI with --fail-on-regression --require-gate-evidence, writes JUnit/SARIF/JSON via the round194 formatters and preserves exit status. Added scheduled workflow template examples/github-actions/scheduled-regression-gate.yml with baseline-workspace artifact convention/repository variables, local candidate run and evidence upload. Structural tests cover wiring; PyYAML parses both files and local actionlint accepts them. No workflow has actually run on GitHub and template uses version-tag pinned external actions, so partial.",
+      "evidence": ".github/actions/regression-gate/action.yml; examples/github-actions/scheduled-regression-gate.yml; docs/CI_AUTOMATION.md; tests/test_ci_automation.py",
       "effort": "M",
       "effort_days": "3–7 days",
       "scores": {
@@ -5235,7 +5235,7 @@
         "RAG-STATS-010",
         "RAG-CLI-004"
       ],
-      "confidence": 5,
+      "confidence": 7,
       "acceptance": "Reusable GitHub Action and scheduled regression workflow meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
     },
     {

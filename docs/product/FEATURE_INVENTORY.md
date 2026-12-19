@@ -13,7 +13,7 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 | Total registry items | 221 |
 | By MoSCoW | Must: 94, Should: 90, Could: 31, Won't: 6 |
 | By baseline status | Broken: 42, Implemented; live verification blocked: 2, Missing: 56, Needs improvement: 35, Partial: 9, Verified: 77 |
-| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 20, Needs improvement: 7, Partial: 14, Remediated and verified in this program: 57, Verified: 108 |
+| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 19, Needs improvement: 7, Partial: 15, Remediated and verified in this program: 57, Verified: 108 |
 | By domain | Retrieval metrics: 24, Statistical analysis: 16, Generation, grounding and judging: 22, Provider adapters: 32, Datasets and provenance: 20, Benchmark execution: 16, Persistence and reproducibility: 13, Security and privacy: 23, CLI, API and automation: 12, Product experience: 24, Architecture, performance and engineering: 19 |
 
 The seed audit brief requires at least 150 non-fabricated items. This registry contains **221** distinct, evidence-linked entries, plus the separate defect ledger in [REMEDIATION_TRACKER.md](../planning/REMEDIATION_TRACKER.md). Entries are generated from one source to keep status, dependencies, acceptance and scores consistent.
@@ -247,7 +247,7 @@ The seed audit brief requires at least 150 non-fabricated items. This registry c
 | RAG-CLI-002 | Structured JSON errors and stable exit codes | Verified | Verified | Must | 2 | M | 81.5 |
 | RAG-CLI-011 | Idempotent API run creation and retry | Missing | Verified | Should | 8 | M | 73.5 |
 | RAG-CLI-003 | Config-file type validation and unknown-key rejection | Needs improvement | Verified | Should | 8 | M | 72.5 |
-| RAG-CLI-012 | Reusable GitHub Action and scheduled regression workflow | Missing | Missing | Could | 9 | M | 71.0 |
+| RAG-CLI-012 | Reusable GitHub Action and scheduled regression workflow | Missing | Partial | Could | 9 | M | 71.0 |
 | RAG-CLI-008 | GitHub Actions workflow definition | Partial | Verified | Should | 9 | S | 66.5 |
 | RAG-CLI-009 | Observed Linux and Windows test evidence | Missing | Verified | Should | 9 | M | 64.0 |
 | RAG-CLI-010 | JUnit and SARIF machine-readable gate output | Missing | Verified | Could | 8 | S | 61.5 |
@@ -4292,13 +4292,13 @@ Each record includes every evaluation field requested by the program: stable ID,
 ### RAG-CLI-012 — Reusable GitHub Action and scheduled regression workflow
 
 - **Product domain:** CLI, API and automation (`cli`)
-- **Baseline → current status:** Missing → Missing
+- **Baseline → current status:** Missing → Partial
 - **MoSCoW / phase:** Could · Phase 9
-- **Description:** Reusable GitHub Action and scheduled regression workflow. No packaged action, baseline artifact convention or scheduled benchmark template exists beyond sample workflow snippets.
+- **Description:** Reusable GitHub Action and scheduled regression workflow. Added local composite GitHub Action .github/actions/regression-gate/action.yml that passes inputs via environment variables and runs the shared compare CLI with --fail-on-regression --require-gate-evidence, writes JUnit/SARIF/JSON via the round194 formatters and preserves exit status. Added scheduled workflow template examples/github-actions/scheduled-regression-gate.yml with baseline-workspace artifact convention/repository variables, local candidate run and evidence upload. Structural tests cover wiring; PyYAML parses both files and local actionlint accepts them. No workflow has actually run on GitHub and template uses version-tag pinned external actions, so partial.
 - **User problem:** Headless users and CI need the same engine semantics, machine-readable errors and fail-closed gates as the desktop workflow.
-- **Current implementation status:** Missing. No packaged action, baseline artifact convention or scheduled benchmark template exists beyond sample workflow snippets.
-- **Repository evidence:** `.github/workflows/ci.yml; docs/REGRESSION_GATING.md`
-- **Proposed improvement / technical approach:** No packaged action, baseline artifact convention or scheduled benchmark template exists beyond sample workflow snippets. Thin Typer and loopback API adapters over shared engine functions, structured outputs and explicit exit codes.
+- **Current implementation status:** Partial. Added local composite GitHub Action .github/actions/regression-gate/action.yml that passes inputs via environment variables and runs the shared compare CLI with --fail-on-regression --require-gate-evidence, writes JUnit/SARIF/JSON via the round194 formatters and preserves exit status. Added scheduled workflow template examples/github-actions/scheduled-regression-gate.yml with baseline-workspace artifact convention/repository variables, local candidate run and evidence upload. Structural tests cover wiring; PyYAML parses both files and local actionlint accepts them. No workflow has actually run on GitHub and template uses version-tag pinned external actions, so partial.
+- **Repository evidence:** `.github/actions/regression-gate/action.yml; examples/github-actions/scheduled-regression-gate.yml; docs/CI_AUTOMATION.md; tests/test_ci_automation.py`
+- **Proposed improvement / technical approach:** Added local composite GitHub Action .github/actions/regression-gate/action.yml that passes inputs via environment variables and runs the shared compare CLI with --fail-on-regression --require-gate-evidence, writes JUnit/SARIF/JSON via the round194 formatters and preserves exit status. Added scheduled workflow template examples/github-actions/scheduled-regression-gate.yml with baseline-workspace artifact convention/repository variables, local candidate run and evidence upload. Structural tests cover wiring; PyYAML parses both files and local actionlint accepts them. No workflow has actually run on GitHub and template uses version-tag pinned external actions, so partial. Thin Typer and loopback API adapters over shared engine functions, structured outputs and explicit exit codes.
 - **Mathematical / scientific considerations:** CI gates reuse the same paired regression decision; no separate metric implementation exists in CLI, API or browser.
 - **Provider dependencies:** Thin Typer and loopback API adapters over shared engine functions, structured outputs and explicit exit codes.; provider-specific constraints are tracked in the linked provider capabilities review.
 - **Data requirements:** Command/config input, JSON responses, report artifacts, exit status and gate decisions.
@@ -4306,11 +4306,11 @@ Each record includes every evaluation field requested by the program: stable ID,
 - **UI/UX requirements:** Keep CLI help, API errors and browser gate labels consistent with the engine decisions.
 - **Dependencies:** RAG-STATS-010, RAG-CLI-004
 - **Acceptance criteria:** Reusable GitHub Action and scheduled regression workflow meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide.
-- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `.github/workflows/ci.yml; docs/REGRESSION_GATING.md`.
+- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `.github/actions/regression-gate/action.yml; examples/github-actions/scheduled-regression-gate.yml; docs/CI_AUTOMATION.md; tests/test_ci_automation.py`.
 - **Complexity:** M (3–7 days planning range).
-- **Value / feasibility / confidence:** scientific=6, user=7, reliability=7, feasibility=9, strategic=7, productivity=7, efficiency=8; implementation confidence 5/10.
+- **Value / feasibility / confidence:** scientific=6, user=7, reliability=7, feasibility=9, strategic=7, productivity=7, efficiency=8; implementation confidence 7/10.
 - **Priority rationale:** Weighted priority 71.0/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
-- **Supporting references:** Repository evidence `.github/workflows/ci.yml; docs/REGRESSION_GATING.md`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
+- **Supporting references:** Repository evidence `.github/actions/regression-gate/action.yml; examples/github-actions/scheduled-regression-gate.yml; docs/CI_AUTOMATION.md; tests/test_ci_automation.py`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
 
 ### RAG-UX-001 — Fluent UI React v9 component foundation
 

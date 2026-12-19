@@ -1,0 +1,75 @@
+# Template only: copy to .github/workflows and configure repository variables.
+# Requires a baseline workspace artifact named copilot-rag-benchmark-baseline
+# containing a prior run, plus:
+#   COPILOT_RAG_BASELINE_ARTIFACT_RUN_ID - workflow run that holds the artifact
+#   COPILOT_RAG_BASELINE_RUN_ID          - baseline run id inside that workspace
+# Adapt providers/dataset commands to your deployment; do not change the
+# pre-declared gate metric/tolerance after seeing candidate results.
+name: Scheduled Copilot RAG regression gate
+
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+    inputs:
+      baseline_artifact_run_id:
+        description: Workflow run id containing the baseline workspace artifact
+        required: false
+        type: string
+      baseline_run:
+        description: Baseline run id inside the workspace
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  regression-gate:
+    runs-on: ubuntu-latest
+    env:
+      BASELINE_ARTIFACT_RUN_ID: ${{ inputs.baseline_artifact_run_id || vars.COPILOT_RAG_BASELINE_ARTIFACT_RUN_ID }}
+      BASELINE_RUN: ${{ inputs.baseline_run || vars.COPILOT_RAG_BASELINE_RUN_ID }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.11"
+          enable-cache: true
+      - name: Install Python dependencies
+        run: uv sync --extra dev
+      - name: Require baseline variables
+        run: |
+          set -euo pipefail
+          [ -n "$BASELINE_ARTIFACT_RUN_ID" ] || { echo 'Set COPILOT_RAG_BASELINE_ARTIFACT_RUN_ID'; exit 1; }
+          [ -n "$BASELINE_RUN" ] || { echo 'Set COPILOT_RAG_BASELINE_RUN_ID'; exit 1; }
+      - name: Download baseline workspace artifact
+        run: |
+          set -euo pipefail
+          gh run download "$BASELINE_ARTIFACT_RUN_ID" --name copilot-rag-benchmark-baseline --dir .copilot-rag-benchmark
+      - name: Run local candidate providers
+        run: |
+          set -euo pipefail
+          uv run copilot-rag-benchmark -w .copilot-rag-benchmark run \
+            --provider local-bm25 --provider local-hybrid --k 5 \
+            --name "scheduled candidate" --json > candidate-run.json
+          echo "CANDIDATE_RUN=$(python -c 'import json; print(json.load(open("candidate-run.json"))["run_id"])')" >> "$GITHUB_ENV"
+      - name: Enforce regression gate
+        uses: ./.github/actions/regression-gate
+        with:
+          workspace: .copilot-rag-benchmark
+          baseline-run: ${{ env.BASELINE_RUN }}
+          baseline-provider: local-bm25
+          candidate-run: ${{ env.CANDIDATE_RUN }}
+          candidate-provider: local-hybrid
+          gate-metric: ndcg@5
+          max-drop: "0.02"
+      - name: Upload gate evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: copilot-rag-benchmark-gate-evidence
+          path: ${{ runner.temp }}/copilot-rag-benchmark-regression-gate/
+          if-no-files-found: warn

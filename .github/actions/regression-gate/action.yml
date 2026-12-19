@@ -1,0 +1,79 @@
+name: Copilot RAG Benchmark regression gate
+description: Compare two local benchmark runs and emit JUnit, SARIF and JSON gate evidence using the shared engine.
+inputs:
+  workspace:
+    description: Workspace path passed to -w.
+    required: false
+    default: .copilot-rag-benchmark
+  baseline-run:
+    description: Baseline run id in the workspace.
+    required: true
+  baseline-provider:
+    description: Baseline provider id.
+    required: true
+  candidate-run:
+    description: Candidate run id in the workspace.
+    required: true
+  candidate-provider:
+    description: Candidate provider id.
+    required: true
+  gate-metric:
+    description: Pre-declared paired metric key.
+    required: false
+    default: ndcg@5
+  max-drop:
+    description: Pre-declared allowed drop in metric units.
+    required: false
+    default: "0.02"
+  working-directory:
+    description: Directory from which uv should run the CLI.
+    required: false
+    default: "."
+outputs:
+  junit-path:
+    description: Path to the JUnit XML gate decision.
+    value: ${{ steps.gate.outputs.junit }}
+  sarif-path:
+    description: Path to the SARIF 2.1.0 gate decision.
+    value: ${{ steps.gate.outputs.sarif }}
+  json-path:
+    description: Path to the JSON comparison and gate decision.
+    value: ${{ steps.gate.outputs.json }}
+runs:
+  using: composite
+  steps:
+    - name: Compare runs and enforce the regression gate
+      id: gate
+      shell: bash
+      env:
+        CRB_WORKING_DIRECTORY: ${{ inputs.working-directory }}
+        CRB_WORKSPACE: ${{ inputs.workspace }}
+        CRB_BASELINE_RUN: ${{ inputs.baseline-run }}
+        CRB_BASELINE_PROVIDER: ${{ inputs.baseline-provider }}
+        CRB_CANDIDATE_RUN: ${{ inputs.candidate-run }}
+        CRB_CANDIDATE_PROVIDER: ${{ inputs.candidate-provider }}
+        CRB_GATE_METRIC: ${{ inputs.gate-metric }}
+        CRB_MAX_DROP: ${{ inputs.max-drop }}
+      run: |
+        set -euo pipefail
+        out="$RUNNER_TEMP/copilot-rag-benchmark-regression-gate"
+        mkdir -p "$out"
+        junit="$out/regression-gate.junit.xml"
+        sarif="$out/regression-gate.sarif.json"
+        json="$out/regression-gate.json"
+        {
+          echo "junit=$junit"
+          echo "sarif=$sarif"
+          echo "json=$json"
+        } >> "$GITHUB_OUTPUT"
+        cd "$CRB_WORKING_DIRECTORY"
+        set +e
+        uv run copilot-rag-benchmark -w "$CRB_WORKSPACE" compare \
+          "$CRB_BASELINE_RUN" "$CRB_BASELINE_PROVIDER" \
+          "$CRB_CANDIDATE_RUN" "$CRB_CANDIDATE_PROVIDER" \
+          --gate-metric "$CRB_GATE_METRIC" --max-drop "$CRB_MAX_DROP" \
+          --fail-on-regression --require-gate-evidence \
+          --junit-output "$junit" --sarif-output "$sarif" --json | tee "$json"
+        status=${PIPESTATUS[0]}
+        set -e
+        exit "$status"

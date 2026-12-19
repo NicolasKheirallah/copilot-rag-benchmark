@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — reusable local regression-gate GitHub Action and scheduled workflow template (2026-12-19)
+
+- Composite action wraps compare CLI/JUnit/SARIF with env-passed inputs; template baseline artifact convention. Static actionlint/YAML + tests only; RAG-CLI-012 partial. Python657. See Phase4.188.
+
 ### Fixed — experiment manifest privacy: provider notes and host fields no longer serialize (2026-12-19)
 
 - Provider notes removed after redaction; environment omits host machine/timezone; tests inject a note and verify absence. Phase4.187.
