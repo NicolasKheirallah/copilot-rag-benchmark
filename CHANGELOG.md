@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Docs — RAG-EVAL-011 corrected to Partial based on existing judge faithfulness metric (2026-12-19)
+
+- Existing labelled claim-support faithfulness has evaluator/prompt provenance and repeats but no human calibration; status missing→partial. See Phase4.180.
+
 ### Tests — bounded deterministic judge/generator output-parser fuzz campaign (2026-12-19)
 
 - 2000 shared malformed/mutation inputs,0 unexpected exceptions; JSON/MD evidence + 200-case regression; not coverage-guided/no mutation score. RAG-ARCH-013 partial. Python651. See Phase4.179.

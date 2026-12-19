@@ -44,9 +44,9 @@
       "remediated": 57,
       "hardened": 5,
       "needs": 7,
-      "missing": 27,
+      "partial": 10,
+      "missing": 26,
       "live_blocked": 4,
-      "partial": 9,
       "deferred": 6
     },
     "by_moscow": {
@@ -1480,13 +1480,13 @@
       "name": "Semantic groundedness / faithfulness metric",
       "domain": "eval",
       "baseline": "missing",
-      "current": "missing",
+      "current": "partial",
       "baseline_label": "Missing",
-      "current_label": "Missing",
+      "current_label": "Partial",
       "moscow": "Should",
       "phase": 5,
-      "change": "Not implemented; lexical overlap must not be presented as semantic entailment. Add a separately labelled evaluator with model/prompt provenance and calibration.",
-      "evidence": "docs/benchmark/EVALUATION_METHODOLOGY.md; src/copilot_rag_benchmark/answer_evaluation.py",
+      "change": "Existing opt-in LLM judge computes a separately labelled semantic faithfulness metric: per-answer fraction of supplied claims judged supported by recorded evidence, averaged over valid repeats; JSON judge/evidence claims and strict schema provide the basis. Outputs carry judge evaluator id/version, prompt version, config model/temperature/seed/repeats provenance, per-repeat results and repeat agreement diagnostics. Definitions explicitly call it a model estimate, not ground truth/correctness, and non-live tests/fixtures only. No human-calibrated semantic groundedness benchmark or validated independent entailment metric exists; calibration remains RAG-EVAL-010, so partial.",
+      "evidence": "src/copilot_rag_benchmark/llm_judge.py:JUDGE_METRIC_DEFINITIONS; tests/test_llm_judge.py; docs/benchmark/EVALUATION_METHODOLOGY.md",
       "effort": "L",
       "effort_days": "8–20 days",
       "scores": {
@@ -1502,7 +1502,7 @@
       "deps": [
         "RAG-EVAL-010"
       ],
-      "confidence": 5,
+      "confidence": 7,
       "acceptance": "Semantic groundedness / faithfulness metric meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
     },
     {

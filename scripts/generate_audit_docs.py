@@ -368,9 +368,9 @@ A("eval", "Repeated-judge averaging and raw agreement", "verified", "verified", 
 A("eval", "Human calibration packet workflow", "needs", "needs", "Must", 7,
   "Calibration packet/scoring computes agreement, Spearman/Kendall and kappa when ratings exist, but no representative human calibration study has been executed.",
   "src/copilot_rag_benchmark/judge_calibration.py; tests/test_judge_calibration.py; docs/benchmark/JUDGE_CALIBRATION.md", "L", (9, 8, 8, 9, 9, 7, 7), deps=("RAG-EVAL-009",))
-A("eval", "Semantic groundedness / faithfulness metric", "missing", "missing", "Should", 5,
-  "Not implemented; lexical overlap must not be presented as semantic entailment. Add a separately labelled evaluator with model/prompt provenance and calibration.",
-  "docs/benchmark/EVALUATION_METHODOLOGY.md; src/copilot_rag_benchmark/answer_evaluation.py", "L", (9, 9, 8, 7, 8, 7, 6), deps=("RAG-EVAL-010",))
+A("eval", "Semantic groundedness / faithfulness metric", "missing", "partial", "Should", 5,
+  "Existing opt-in LLM judge computes a separately labelled semantic faithfulness metric: per-answer fraction of supplied claims judged supported by recorded evidence, averaged over valid repeats; JSON judge/evidence claims and strict schema provide the basis. Outputs carry judge evaluator id/version, prompt version, config model/temperature/seed/repeats provenance, per-repeat results and repeat agreement diagnostics. Definitions explicitly call it a model estimate, not ground truth/correctness, and non-live tests/fixtures only. No human-calibrated semantic groundedness benchmark or validated independent entailment metric exists; calibration remains RAG-EVAL-010, so partial.",
+  "src/copilot_rag_benchmark/llm_judge.py:JUDGE_METRIC_DEFINITIONS; tests/test_llm_judge.py; docs/benchmark/EVALUATION_METHODOLOGY.md", "L", (9, 9, 8, 7, 8, 7, 6), deps=("RAG-EVAL-010",)),
 A("eval", "Answer completeness metric", "missing", "missing", "Should", 5,
   "Reference-answer fact coverage is absent; needs required-fact extraction or human rubric and must remain separate from groundedness.",
   "src/copilot_rag_benchmark/answer_evaluation.py; docs/research/EVALUATION_METHODOLOGY.md", "L", (8, 9, 7, 8, 7, 6, 7), deps=("RAG-EVAL-011",))

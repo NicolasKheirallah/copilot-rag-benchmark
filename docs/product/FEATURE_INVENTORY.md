@@ -13,7 +13,7 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 | Total registry items | 221 |
 | By MoSCoW | Must: 94, Should: 90, Could: 31, Won't: 6 |
 | By baseline status | Broken: 42, Implemented; live verification blocked: 2, Missing: 56, Needs improvement: 35, Partial: 9, Verified: 77 |
-| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 27, Needs improvement: 7, Partial: 9, Remediated and verified in this program: 57, Verified: 106 |
+| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 26, Needs improvement: 7, Partial: 10, Remediated and verified in this program: 57, Verified: 106 |
 | By domain | Retrieval metrics: 24, Statistical analysis: 16, Generation, grounding and judging: 22, Provider adapters: 32, Datasets and provenance: 20, Benchmark execution: 16, Persistence and reproducibility: 13, Security and privacy: 23, CLI, API and automation: 12, Product experience: 24, Architecture, performance and engineering: 19 |
 
 The seed audit brief requires at least 150 non-fabricated items. This registry contains **221** distinct, evidence-linked entries, plus the separate defect ledger in [REMEDIATION_TRACKER.md](../planning/REMEDIATION_TRACKER.md). Entries are generated from one source to keep status, dependencies, acceptance and scores consistent.
@@ -90,7 +90,7 @@ The seed audit brief requires at least 150 non-fabricated items. This registry c
 | RAG-EVAL-010 | Human calibration packet workflow | Needs improvement | Needs improvement | Must | 7 | L | 83.5 |
 | RAG-EVAL-007 | Consent-gated LLM answer generation | Verified | Verified | Should | 4 | L | 81.0 |
 | RAG-EVAL-008 | Strict LLM-judge output contract | Verified | Verified | Should | 4 | L | 81.0 |
-| RAG-EVAL-011 | Semantic groundedness / faithfulness metric | Missing | Missing | Should | 5 | L | 81.0 |
+| RAG-EVAL-011 | Semantic groundedness / faithfulness metric | Missing | Partial | Should | 5 | L | 81.0 |
 | RAG-EVAL-019 | Judge/generator prompt, rubric and model provenance | Verified | Verified | Should | 4 | M | 80.5 |
 | RAG-EVAL-022 | End-to-end generation/grounding evaluation workflow | Missing | Missing | Should | 5 | L | 80.5 |
 | RAG-EVAL-004 | Claim coverage, relevance and quote verification | Verified | Verified | Should | 4 | M | 80.0 |
@@ -1417,13 +1417,13 @@ Each record includes every evaluation field requested by the program: stable ID,
 ### RAG-EVAL-011 — Semantic groundedness / faithfulness metric
 
 - **Product domain:** Generation, grounding and judging (`eval`)
-- **Baseline → current status:** Missing → Missing
+- **Baseline → current status:** Missing → Partial
 - **MoSCoW / phase:** Should · Phase 5
-- **Description:** Semantic groundedness / faithfulness metric. Not implemented; lexical overlap must not be presented as semantic entailment. Add a separately labelled evaluator with model/prompt provenance and calibration.
+- **Description:** Semantic groundedness / faithfulness metric. Existing opt-in LLM judge computes a separately labelled semantic faithfulness metric: per-answer fraction of supplied claims judged supported by recorded evidence, averaged over valid repeats; JSON judge/evidence claims and strict schema provide the basis. Outputs carry judge evaluator id/version, prompt version, config model/temperature/seed/repeats provenance, per-repeat results and repeat agreement diagnostics. Definitions explicitly call it a model estimate, not ground truth/correctness, and non-live tests/fixtures only. No human-calibrated semantic groundedness benchmark or validated independent entailment metric exists; calibration remains RAG-EVAL-010, so partial.
 - **User problem:** Retrieval quality must not be conflated with generated-answer correctness, grounding, citation support or judge reliability.
-- **Current implementation status:** Missing. Not implemented; lexical overlap must not be presented as semantic entailment. Add a separately labelled evaluator with model/prompt provenance and calibration.
-- **Repository evidence:** `docs/benchmark/EVALUATION_METHODOLOGY.md; src/copilot_rag_benchmark/answer_evaluation.py`
-- **Proposed improvement / technical approach:** Not implemented; lexical overlap must not be presented as semantic entailment. Add a separately labelled evaluator with model/prompt provenance and calibration. Separate answer-artifact contracts, deterministic citation/lexical checks, explicit-consent model calls and labelled uncalibrated judge records.
+- **Current implementation status:** Partial. Existing opt-in LLM judge computes a separately labelled semantic faithfulness metric: per-answer fraction of supplied claims judged supported by recorded evidence, averaged over valid repeats; JSON judge/evidence claims and strict schema provide the basis. Outputs carry judge evaluator id/version, prompt version, config model/temperature/seed/repeats provenance, per-repeat results and repeat agreement diagnostics. Definitions explicitly call it a model estimate, not ground truth/correctness, and non-live tests/fixtures only. No human-calibrated semantic groundedness benchmark or validated independent entailment metric exists; calibration remains RAG-EVAL-010, so partial.
+- **Repository evidence:** `src/copilot_rag_benchmark/llm_judge.py:JUDGE_METRIC_DEFINITIONS; tests/test_llm_judge.py; docs/benchmark/EVALUATION_METHODOLOGY.md`
+- **Proposed improvement / technical approach:** Existing opt-in LLM judge computes a separately labelled semantic faithfulness metric: per-answer fraction of supplied claims judged supported by recorded evidence, averaged over valid repeats; JSON judge/evidence claims and strict schema provide the basis. Outputs carry judge evaluator id/version, prompt version, config model/temperature/seed/repeats provenance, per-repeat results and repeat agreement diagnostics. Definitions explicitly call it a model estimate, not ground truth/correctness, and non-live tests/fixtures only. No human-calibrated semantic groundedness benchmark or validated independent entailment metric exists; calibration remains RAG-EVAL-010, so partial. Separate answer-artifact contracts, deterministic citation/lexical checks, explicit-consent model calls and labelled uncalibrated judge records.
 - **Mathematical / scientific considerations:** Deterministic evidence/citation accounting is distinct from model-generated ordinal verdicts; repeated-judge agreement is repeatability, not human calibration.
 - **Provider dependencies:** Separate answer-artifact contracts, deterministic citation/lexical checks, explicit-consent model calls and labelled uncalibrated judge records.; provider-specific constraints are tracked in the linked provider capabilities review.
 - **Data requirements:** Recorded top-K evidence, answer artifacts with claims/citations, human reference answers, calibration ratings and judge metadata.
@@ -1431,11 +1431,11 @@ Each record includes every evaluation field requested by the program: stable ID,
 - **UI/UX requirements:** Label deterministic checks, LLM estimates and uncalibrated status separately; require explicit disclosure before outbound model calls.
 - **Dependencies:** RAG-EVAL-010
 - **Acceptance criteria:** Semantic groundedness / faithfulness metric meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide.
-- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `docs/benchmark/EVALUATION_METHODOLOGY.md; src/copilot_rag_benchmark/answer_evaluation.py`.
+- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `src/copilot_rag_benchmark/llm_judge.py:JUDGE_METRIC_DEFINITIONS; tests/test_llm_judge.py; docs/benchmark/EVALUATION_METHODOLOGY.md`.
 - **Complexity:** L (8–20 days planning range).
-- **Value / feasibility / confidence:** scientific=9, user=9, reliability=8, feasibility=7, strategic=8, productivity=7, efficiency=6; implementation confidence 5/10.
+- **Value / feasibility / confidence:** scientific=9, user=9, reliability=8, feasibility=7, strategic=8, productivity=7, efficiency=6; implementation confidence 7/10.
 - **Priority rationale:** Weighted priority 81.0/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
-- **Supporting references:** Repository evidence `docs/benchmark/EVALUATION_METHODOLOGY.md; src/copilot_rag_benchmark/answer_evaluation.py`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
+- **Supporting references:** Repository evidence `src/copilot_rag_benchmark/llm_judge.py:JUDGE_METRIC_DEFINITIONS; tests/test_llm_judge.py; docs/benchmark/EVALUATION_METHODOLOGY.md`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
 
 ### RAG-EVAL-012 — Answer completeness metric
 
