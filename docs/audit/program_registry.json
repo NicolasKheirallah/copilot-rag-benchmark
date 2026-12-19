@@ -40,13 +40,13 @@
       "partial": 9
     },
     "by_current_status": {
-      "verified": 85,
+      "verified": 84,
       "remediated": 57,
       "needs": 16,
       "missing": 37,
       "hardened": 5,
       "live_blocked": 4,
-      "partial": 11,
+      "partial": 12,
       "deferred": 6
     },
     "by_moscow": {
@@ -5843,12 +5843,12 @@
       "name": "Retain loaded evidence across transient refetch errors",
       "domain": "ux",
       "baseline": "needs",
-      "current": "verified",
+      "current": "partial",
       "baseline_label": "Needs improvement",
-      "current_label": "Verified",
+      "current_label": "Partial",
       "moscow": "Should",
       "phase": 6,
-      "change": "All evidence-bearing views retain loaded data on a failed background refresh: RunDashboard, both Compare queries, Overview, Runs, ResultsRedirect, both Reports queries, Query Inspector and Evaluation Lab runs/stored-evaluation/judge queries. Most show a cached-content warning with Retry; ResultsRedirect uses cached latest or a warning on its empty state; Reports keeps exports disabled after failed preview; Query Inspector keeps only same-query detail. Only no-data errors use ErrorBlock. WorkspaceGate deliberately remains fail-closed on statusQuery error because it is a security boundary, not evidence.",
+      "change": "Retained-data success→invalidate→reject fixes cover RunDashboard, both Compare queries, Overview, Runs, ResultsRedirect, both Reports queries, QueryInspector, Evaluation Lab queries and StoredJudgeEstimates. A post-verification full isError sweep found additional fatal branches not yet covered: Settings overview, BenchmarkBuilder datasets/providers, Datasets list/detail and Providers; the earlier Verified status was withdrawn. WorkspaceGate statusQuery remains intentionally fail-closed because it is a security boundary, not evidence.",
       "evidence": "apps/app/src/pages/RunDashboard.tsx; Compare.tsx; Overview.tsx; Runs.tsx; ResultsRedirect.tsx; Reports.tsx; apps/app/src/components/QueryInspector.tsx; apps/app/src/pages/EvaluationLab.tsx; docs/design/UX_AUDIT.md",
       "effort": "M",
       "effort_days": "3–7 days",
@@ -5865,8 +5865,8 @@
       "deps": [
         "RAG-UX-006"
       ],
-      "confidence": 9,
-      "acceptance": "The full Vitest suite covers the success path and explicit invalidate-then-reject regressions for every evidence-bearing view; no-data errors stay on ErrorBlock. WorkspaceGate remains intentionally fail-closed on statusQuery error and the exception is documented in docs/design/UX_AUDIT.md."
+      "confidence": 7,
+      "acceptance": "Retain loaded evidence across transient refetch errors meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
     },
     {
       "id": "RAG-UX-022",

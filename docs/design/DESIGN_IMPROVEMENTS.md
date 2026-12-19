@@ -8,13 +8,14 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 
 ## Completed in this program
 
-Trust-critical copy and meaning fixes (provenance labels, privacy/consent disclosure, judge calibration status), comparability withholding for interim runs, dataset/synthetic trend identity, metric n/missing/ITT display, safe URLs, threshold-aware inspector badges, non-negative ETA, accessible route/sidebar names, and stale-data retention across all evidence-bearing views with warning and Retry. WorkspaceGate remains intentionally fail-closed on status errors because it is a security boundary. Automated tests/typecheck cover the changed components (see quality scorecard for measured evidence).
+Trust-critical copy and meaning fixes (provenance labels, privacy/consent disclosure, judge calibration status), comparability withholding for interim runs, dataset/synthetic trend identity, metric n/missing/ITT display, safe URLs, threshold-aware inspector badges, non-negative ETA, accessible route/sidebar names, and partial stale-data retention with warning and Retry on RunDashboard, Compare, Overview, Runs, Reports, Query Inspector, ResultsRedirect, Evaluation Lab and StoredJudgeEstimates. WorkspaceGate remains intentionally fail-closed on status errors because it is a security boundary. Automated tests/typecheck cover the changed components (see quality scorecard for measured evidence).
 
 ## High-priority remaining improvements
 
 | Priority | Improvement | Acceptance |
 |---|---|---|
 | P1 | Evaluation Lab long-request progress and stop-waiting control | Show elapsed/stage state and let the user abort browser waiting while stating server/remote work may continue |
+| P1 | Finish ledger-wide stale-data retention | Cover Settings overview, BenchmarkBuilder datasets/providers, Datasets list/detail and Providers with last-loaded content plus warning/Retry and invalidate→reject tests |
 | P1 | Progress/cancel for long generation/judge jobs | User sees elapsed stage and can cancel without losing completed artifact; no unhandled update after unmount |
 | P1 | Interim report labels/download names | Active/nonterminal run exports visibly marked interim in preview, filename and metadata |
 | P1 | Responsive accessibility test matrix | Axe contrast/aria rules at mobile/tablet/desktop; keyboard-only and screen-reader manual checklist |

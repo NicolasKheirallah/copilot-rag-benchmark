@@ -1057,6 +1057,8 @@ ResultsRedirect previously replaced the loaded results page with ErrorBlock when
 
 ## Phase 4.112 progress — RAG-UX-021 verified: evidence-bearing views retain loaded data; WorkspaceGate deliberately fails closed (2026-12-19)
 
+> **Superseded by Phase 4.116:** the verified claim below was premature; a broader isError sweep found uncovered evidence pages and RAG-UX-021 is Partial again.
+
 Closed the remaining stale-data retention backlog across every evidence-bearing view: RunDashboard, both Compare queries, Overview, Runs, ResultsRedirect, both Reports queries, Query Inspector and Evaluation Lab (runs, stored evaluations, stored evaluation detail, run providers, stored judge list/detail). Each has success-path coverage plus an invalidate-then-reject regression; cached data remains with warning+Retry (ResultsRedirect uses cached latest or warning on empty state; Reports exports stay disabled after failed preview; Query Inspector retains same-query detail only). No-data errors still use ErrorBlock. A sweep found one intentional exception: WorkspaceGate statusQuery remains fail-closed because it guards first-run initialization, and the exception is now documented in UX_AUDIT.md and DESIGN_IMPROVEMENTS.md. RAG-UX-021 current status is Verified (registry counts verified 85, partial 11; weighted quality remains7.87). UX-10 is Fixed.
 
 **Evidence for Phase 4.112:** Vitest 17 files/99 passed; typecheck; build; bundle budget; docs verifiers; full31 gates reverified. Python counts unchanged (600 passing, 86% over7,880 statements, miss907, branch2784, partial409). UI99/17; 4 Playwright. Entry bundle 529.60 kB raw /160.18 kB gate gzip (Vite reports160.47). Docs/changelog updated; no production code changed this phase (closure/documentation from prior verified fixes).
@@ -1086,6 +1088,14 @@ Added `datasets history <dataset_id> [--version] [--json]`. It resolves the requ
 **Evidence for Phase 4.115:** Python 602 passed (43 warnings), 86% over7,963 statements (miss918, branch2820, partial416); ruff; docs/changelog. UI99/17 from unchanged snapshot; all31 gates reverified. Entry bundle unchanged529.60 kB raw /160.18 kB gate gzip (Vite reports160.47).
 
 **Scope:** CLI history command + extension of existing CLI test; no storage/API changes.
+
+## Phase 4.116 correction — RAG-UX-021 verification withdrawn; broader isError sweep found uncovered pages (2026-12-19)
+
+Phase4.112 prematurely marked RAG-UX-021 Verified after checking only the pages listed in that phase. A full page/component isError sweep for Round126 found additional fatal cached-data branches that were missed by the earlier narrow grep (it did not match `isError || !data`): Settings overviewQuery, BenchmarkBuilder datasetsQuery/providersQuery, Datasets datasetsQuery and detailQuery, and Providers providersQuery. RAG-UX-021 is restored to Partial and UX-10 is reopened. Verified retained-data work still stands for RunDashboard, both Compare queries, Overview, Runs, ResultsRedirect, both Reports queries, Query Inspector, Evaluation Lab queries and StoredJudgeEstimates. WorkspaceGate statusQuery remains intentionally fail-closed. No production code changed in this correction.
+
+**Evidence for Phase 4.116:** full isError source sweep and updated generator registry/UX guides; docs verifiers and all31 gates reverified. Counts unchanged: Python602, coverage86% over7,963 statements (miss918, branch2820, partial416); UI99/17; entry bundle unchanged529.60 kB raw /160.18 kB gate gzip (Vite reports160.47).
+
+**Scope:** correction of registry/guidance only; verification claim withdrawn.
 
 ## Frontend bundle splitting and G15 — 2026-12-19
 

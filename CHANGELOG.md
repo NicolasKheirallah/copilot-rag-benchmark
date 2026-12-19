@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Corrected — RAG-UX-021 restored to Partial after broader retention audit (2026-12-19)
+
+- Earlier Verified claim scoped only to selected pages. Full isError sweep found missed fatal branches in Settings overview, BenchmarkBuilder datasets/providers, Datasets list/detail and Providers; RAG-UX-021/UX-10 reopened and gap list documented. No code change this phase. See Phase4.116.
+
 ### Added — CLI dataset history inspection (2026-12-19)
 
 - `datasets history <id> [--version] [--json]` prints archived manifests oldest-first and current/revision digests, matching the API payload. CLI lifecycle test extended for replace/history/404. 602 Python tests; RAG-DATASET-014 remains Partial. See Phase4.115.
