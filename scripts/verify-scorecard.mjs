@@ -234,6 +234,7 @@ try {
   assert(scorecard.includes("## Phase 4.143 progress — CI workflow statically validated with actionlint (2026-12-19)"), "scorecard is missing the CI workflow static validation section");
   assert(scorecard.includes("## Phase 4.144 progress — reproducible Python CycloneDX SBOM checked in (2026-12-19)"), "scorecard is missing the Python CycloneDX SBOM section");
   assert(scorecard.includes("## Phase 4.145 progress — normalized Node third-party licence inventory added (2026-12-19)"), "scorecard is missing the Node licence inventory section");
+  assert(scorecard.includes("## Phase 4.146 progress — normalized Python runtime licence inventory added (2026-12-19)"), "scorecard is missing the Python licence inventory section");
   assert(scorecard.includes("the dev launcher starts/stops a source-checkout engine"), "scorecard must distinguish the development launcher from packaged desktop distribution");
   assert(!scorecard.includes("no Python sidecar/runtime, signing, installer, updater, or clean-VM run"), "scorecard must not retain the stale Tauri runtime limitation");
   assert(scorecard.includes("## Limited live tenant smoke — 2026-12-19"), "scorecard is missing the limited live-tenant smoke section");

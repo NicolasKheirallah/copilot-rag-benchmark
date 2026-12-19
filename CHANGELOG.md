@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — normalized Python runtime licence inventory (2026-12-19)
+
+- 23 installed .venv distributions metadata; metadata-only, optional extras/licence texts/Node SBOM absent. RAG-SEC-016 Partial. See Phase4.146.
+
 ### Added — path-free normalized Node third-party licence inventory (2026-12-19)
 
 - 287 entries / 292 name-version pairs from pnpm licenses list --json; metadata only, no licence texts/Node SBOM. RAG-SEC-016 remains Partial. See Phase4.145.

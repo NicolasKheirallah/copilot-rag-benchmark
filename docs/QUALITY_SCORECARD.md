@@ -1329,6 +1329,14 @@ Ran pnpm --dir apps/app licenses list --json and wrote path-free docs/audit/lice
 
 **Scope:** Node licence inventory artifact and evidence note; no application code/lockfile changes.
 
+## Phase 4.146 progress — normalized Python runtime licence inventory added (2026-12-19)
+
+Wrote path-free docs/audit/licenses/python-runtime.json from importlib.metadata for23 installed .venv distributions (project and development/test tools), normalized licence labels/counts, and docs/audit/PYTHON_LICENSE_INVENTORY_2026-12-19.md. Clearly disclosed metadata-only scope, not all optional extras represented in the114-component all-groups SBOM, no full licence texts/NOTICE obligations and Node SBOM/signing missing. RAG-SEC-016 remains Partial.
+
+**Evidence for Phase 4.146:** inventory parses with23 distributions; docs verifiers; full31 gates reverified. Counts unchanged: Python612, coverage86% over8,142 statements (miss926, branch2918, partial425); UI108/17. Entry bundle unchanged530.34 kB raw /160.30 kB gate gzip (Vite reports160.59).
+
+**Scope:** Python runtime licence inventory artifact and evidence note.
+
 ## Frontend bundle splitting and G15 — 2026-12-19
 
 The production UI previously shipped one JS entry chunk of 1,181.78 kB raw (328.24 kB Vite gzip). All twelve page routes are now loaded through `React.lazy` named-export adapters in `App.tsx`; a Suspense boundary around `AppShell`'s `Outlet` keeps the sidebar/command chrome mounted and shows the existing accessible `LoadingBlock` while a route chunk loads. Shared chart and UI dependencies remain in shared chunks (the `charts` chunk is 416.30 kB raw) and are loaded only by routes that import them; the first route's full network cost is not the entry alone.
