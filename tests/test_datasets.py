@@ -349,7 +349,7 @@ def test_advanced_synthetic_profile_adds_adversarial_unanswerable_and_counterfac
     advanced = generate_synthetic_dataset(seed=20260717, include_advanced=True)
     assert (len(advanced.documents), len(advanced.queries), len(advanced.judgments)) == (57, 32, 111)
     assert advanced.manifest.metadata["include_advanced"] is True
-    assert default.manifest.metadata["include_advanced"] is False
+    assert "include_advanced" not in default.manifest.metadata
     assert content_sha256(default) != content_sha256(advanced)
     assert content_sha256(generate_synthetic_dataset(seed=20260717, include_advanced=True)) == content_sha256(advanced)
     categories = {query.category for query in advanced.queries}

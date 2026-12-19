@@ -41,10 +41,10 @@
     },
     "by_current_status": {
       "verified": 109,
-      "remediated": 66,
+      "remediated": 67,
       "hardened": 5,
       "needs": 3,
-      "partial": 18,
+      "partial": 17,
       "live_blocked": 4,
       "missing": 10,
       "deferred": 6
@@ -4173,31 +4173,31 @@
       "name": "Experiment lineage and cross-run manifest export",
       "domain": "store",
       "baseline": "missing",
-      "current": "partial",
+      "current": "remediated",
       "baseline_label": "Missing",
-      "current_label": "Partial",
+      "current_label": "Remediated and verified in this program",
       "moscow": "Could",
       "phase": 8,
-      "change": "Added unsigned portable experiment manifest builder and CLI experiment-export RUN_ID... --output: schema v1 links multiple runs by dataset content/manifest digests, environment/app version/git commit, redacted provider settings (run+provider notes omitted; fixture_path reduced to basename; EnvironmentSnapshot.machine CPU-architecture field/timezone excluded; terminal runs only), comparability status/totals, answer/judge evaluation ids and evaluator metadata/answers SHA, report_snapshot_sha256 over canonical reduced run detail and manifest_sha256 over canonical content excluding timestamp; dataset_groups group runs sharing id/version/content; raw responses/answers/secrets/notes excluded and explicitly unsigned. Two-run tests cover stable digest/dedup/links/no raw keys; CLI export receipt test. No signature/trusted attestation exists, so partial.",
+      "change": "Portable experiment manifest links terminal runs by dataset content/manifest digests, redacted provider config, environment, comparability/totals and evaluator lineage, plus stable content digest and report-snapshot digest. Added optional HMAC-SHA256 signing (`--sign --signing-key-env`, key from environment only, minimum 32 UTF-8 bytes, never printed) and `experiment-verify [--require-signed]`; verification checks schema, digest, signature presence/key/kind and constant-time HMAC and fails closed on tampering or wrong key. Tests cover unsigned/signed roundtrip, wrong/missing key, digest tamper, rehashed-with-stale-signature, required signature and CLI export/verify. HMAC is symmetric shared-key authentication, not public-key identity or trusted timestamp; independent attestation remains external.",
       "evidence": "src/copilot_rag_benchmark/experiment_manifest.py; src/copilot_rag_benchmark/cli.py; tests/test_experiment_manifest.py; docs/benchmark/EXPERIMENT_MANIFEST.md",
       "effort": "L",
       "effort_days": "8–20 days",
       "scores": {
-        "scientific": 7,
-        "user": 7,
-        "reliability": 8,
+        "scientific": 8,
+        "user": 8,
+        "reliability": 9,
         "feasibility": 9,
-        "strategic": 7,
-        "productivity": 7,
-        "efficiency": 7
+        "strategic": 8,
+        "productivity": 8,
+        "efficiency": 8
       },
-      "weighted": 74.5,
+      "weighted": 83.0,
       "deps": [
         "RAG-STORE-005",
         "RAG-STORE-009"
       ],
-      "confidence": 7,
-      "acceptance": "Experiment lineage and cross-run manifest export meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
+      "confidence": 9,
+      "acceptance": "The shipped behavior for Experiment lineage and cross-run manifest export is exercised by its named tests and a full regression run; the documented undefined/failure/caveat states remain observable in API and report outputs."
     },
     {
       "id": "RAG-SEC-001",

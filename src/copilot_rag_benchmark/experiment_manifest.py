@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import copy
+import hashlib
+import hmac
 from collections.abc import Sequence
 from typing import Any
 
@@ -15,6 +18,103 @@ from .workspace import Workspace
 
 EXPERIMENT_MANIFEST_SCHEMA = "copilot-rag-benchmark-experiment-manifest-v1"
 TERMINAL_RUN_STATUSES = {"completed", "completed_with_errors", "failed", "cancelled"}
+MIN_SIGNING_KEY_BYTES = 32
+
+
+def _manifest_digest_input(manifest: dict[str, Any]) -> dict[str, Any]:
+    """Content covered by manifest_sha256; signature metadata is excluded."""
+
+    return {
+        key: value
+        for key, value in manifest.items()
+        if key not in {"generated_at_utc", "manifest_sha256", "signature"}
+    }
+
+
+def _signature_message(manifest: dict[str, Any]) -> str:
+    payload = {key: value for key, value in manifest.items() if key != "signature"}
+    return canonical_json(payload)
+
+
+def sign_experiment_manifest(
+    manifest: dict[str, Any],
+    signing_key: str,
+    *,
+    signing_key_source: str = "caller-supplied",
+) -> dict[str, Any]:
+    """Attach a symmetric HMAC-SHA256 signature; never serializes the key.
+
+    HMAC proves knowledge of the shared key to a verifier that already holds
+    that key. It is not a public-key identity, trusted timestamp or independent
+    organizational attestation; key distribution remains the caller's duty.
+    """
+
+    if not isinstance(signing_key, str) or len(signing_key.encode("utf-8")) < MIN_SIGNING_KEY_BYTES:
+        raise ConfigError(f"Signing key must contain at least {MIN_SIGNING_KEY_BYTES} UTF-8 bytes.")
+    signed = copy.deepcopy(manifest)
+    digest = hmac.new(
+        signing_key.encode("utf-8"), _signature_message(signed).encode("utf-8"), hashlib.sha256
+    ).hexdigest()
+    signed["signature"] = {
+        "signed": True,
+        "kind": "hmac-sha256",
+        "algorithm": "HMAC-SHA256",
+        "value": digest,
+        "key_source": signing_key_source,
+        "authenticated_scope": "canonical manifest content excluding signature",
+        "notice": (
+            "Symmetric HMAC proves possession of a shared key to verifiers holding that key. "
+            "It is not public-key identity, a trusted timestamp, or independent organizational attestation."
+        ),
+    }
+    return signed
+
+
+def verify_experiment_manifest(
+    manifest: dict[str, Any],
+    *,
+    signing_key: str | None = None,
+    require_signed: bool = False,
+) -> dict[str, Any]:
+    """Verify manifest digest and optional HMAC signature without mutating input."""
+
+    if not isinstance(manifest, dict):
+        return {"ok": False, "digest_valid": False, "signature_status": "invalid", "reason": "Manifest is not a JSON object."}
+    if manifest.get("schema") != EXPERIMENT_MANIFEST_SCHEMA:
+        return {"ok": False, "digest_valid": False, "signature_status": "invalid", "reason": "Unsupported experiment manifest schema."}
+    expected_digest = sha256_text(canonical_json(_manifest_digest_input(manifest)))
+    digest_valid = hmac.compare_digest(str(manifest.get("manifest_sha256") or ""), expected_digest)
+    signature = manifest.get("signature") if isinstance(manifest.get("signature"), dict) else {}
+    signed = signature.get("signed") is True
+    base = {
+        "manifest_sha256": manifest.get("manifest_sha256"),
+        "recomputed_manifest_sha256": expected_digest,
+        "digest_valid": digest_valid,
+    }
+    if not digest_valid:
+        return {**base, "ok": False, "signature_status": "invalid", "reason": "Manifest digest mismatch (content modified or digest invalid)."}
+    if not signed:
+        if require_signed:
+            return {**base, "ok": False, "signature_status": "unsigned", "reason": "A signed manifest is required."}
+        return {**base, "ok": True, "signature_status": "unsigned", "reason": "Digest valid; manifest is unsigned and provides no signer authenticity."}
+    if signature.get("kind") != "hmac-sha256" or signature.get("algorithm") != "HMAC-SHA256":
+        return {**base, "ok": False, "signature_status": "invalid", "reason": "Unsupported signature kind/algorithm."}
+    if signing_key is None:
+        return {**base, "ok": False, "signature_status": "key_required", "reason": "Manifest is signed; a signing key is required for verification."}
+    if not isinstance(signing_key, str) or len(signing_key.encode("utf-8")) < MIN_SIGNING_KEY_BYTES:
+        return {**base, "ok": False, "signature_status": "invalid", "reason": "Signing key is too short or invalid."}
+    expected_signature = hmac.new(
+        signing_key.encode("utf-8"), _signature_message(manifest).encode("utf-8"), hashlib.sha256
+    ).hexdigest()
+    if not hmac.compare_digest(str(signature.get("value") or ""), expected_signature):
+        return {**base, "ok": False, "signature_status": "invalid", "reason": "HMAC signature mismatch."}
+    return {
+        **base,
+        "ok": True,
+        "signature_status": "verified",
+        "authenticated_scope": "canonical manifest content excluding signature",
+        "notice": "Verified HMAC with the supplied shared key; not independent identity or timestamp attestation.",
+    }
 
 
 def _evaluation_lineage(items: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -44,6 +144,8 @@ def build_experiment_manifest(
     run_ids: Sequence[str],
     *,
     generated_at_utc: str | None = None,
+    signing_key: str | None = None,
+    signing_key_source: str = "caller-supplied",
 ) -> dict[str, Any]:
     """Build a portable lineage manifest for one or more runs.
 
@@ -150,6 +252,11 @@ def build_experiment_manifest(
             "Evaluator lineage is metadata only; uncalibrated judge estimates remain estimates.",
         ],
     }
-    digest_input = {key: value for key, value in manifest.items() if key not in {"generated_at_utc", "manifest_sha256"}}
-    manifest["manifest_sha256"] = sha256_text(canonical_json(digest_input))
+    # Signature metadata is never part of the content digest, so unsigned and
+    # signed forms bind the same content and signing cannot create a cycle.
+    manifest["manifest_sha256"] = sha256_text(canonical_json(_manifest_digest_input(manifest)))
+    if signing_key is not None:
+        manifest = sign_experiment_manifest(
+            manifest, signing_key, signing_key_source=signing_key_source
+        )
     return manifest

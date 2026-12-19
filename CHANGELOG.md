@@ -4,6 +4,13 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — optional HMAC experiment-manifest signing and verification (2026-12-19)
+
+- `experiment-export --sign --signing-key-env NAME` attaches HMAC-SHA256 over canonical manifest content; keys are read only from the named environment variable, must be at least 32 UTF-8 bytes, and are never serialized. Content `manifest_sha256` excludes signature metadata so unsigned and signed forms bind the same content.
+- `experiment-verify PATH [--require-signed]` validates schema/content digest/signature kind/key/constant-time HMAC and fails closed (exit 2) on tamper, stale rehash, wrong/missing key or missing required signature. HMAC is shared-key authentication, not public-key identity or trusted timestamp; independent attestation remains external.
+- Registry: RAG-STORE-013 advanced to remediated. Full verification: 700 Python passed, 88% over 9,214 statements (934 miss, 3,342 branch, 466 partial), Ruff clean; weighted self-assessment 8.07/10 vs ≥9.4 target — not met.
+
+
 ### Added — deterministic Node SBOM and collected third-party licence/notice texts (2026-12-19)
 
 - Added `scripts/generate_node_sbom.py` producing CycloneDX 1.5 `docs/audit/sboms/node-20.cdx.json` (292 npm components, unique bom-refs/purls, deterministic serial, protocol evidence properties; no package integrity hashes or signature claimed).

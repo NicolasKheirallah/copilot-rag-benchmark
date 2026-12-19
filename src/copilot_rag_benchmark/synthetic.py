@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import random
 from dataclasses import dataclass
+from typing import Any
 
 from .models import (
     AccessContext,
@@ -771,6 +772,27 @@ def generate_synthetic_dataset(
                 if not (principals & set(document.allowed_principals)):
                     raise AssertionError(f"synthetic qrel {query.id} -> {document.id} violates ACL")
 
+    metadata: dict[str, Any] = {
+        "generator": "synthetic-enterprise-v1",
+        "seed": seed,
+        "created_by": "copilot-rag-benchmark",
+        "limitations": "Synthetic benchmark; do not use to estimate production retrieval quality.",
+        "ordering_fingerprint": sha256_text(canonical_json([doc.id for doc in shuffled_docs]))
+        [:16],
+        "datasheet": {
+            "collection": "Generated locally from deterministic synthetic-enterprise-v1 templates; no external or user data collected.",
+            "consent": "No real personal or organizational data is present; synthetic fixture content is redistributable under the MIT license.",
+            "annotation_protocol": "Relevance judgments are derived from generator-controlled known relevant document IDs, not independent human annotation.",
+            "limitations": [
+                "Synthetic benchmark; do not use to estimate production retrieval quality.",
+                "Deterministically constructed queries and labels have no independent human validation or external validity.",
+            ],
+            "license": "MIT",
+        },
+    }
+    if include_advanced:
+        metadata["include_advanced"] = True
+
     manifest = DatasetManifest(
         id=dataset_id,
         version=version,
@@ -784,25 +806,7 @@ def generate_synthetic_dataset(
         license="MIT",
         source="copilot-rag-benchmark synthetic generator v1",
         tags=["synthetic", "retrieval", "permissions", "multilingual", "multi-hop"],
-        metadata={
-            "generator": "synthetic-enterprise-v1",
-            "seed": seed,
-            "include_advanced": include_advanced,
-            "created_by": "copilot-rag-benchmark",
-            "limitations": "Synthetic benchmark; do not use to estimate production retrieval quality.",
-            "ordering_fingerprint": sha256_text(canonical_json([doc.id for doc in shuffled_docs]))
-            [:16],
-            "datasheet": {
-                "collection": "Generated locally from deterministic synthetic-enterprise-v1 templates; no external or user data collected.",
-                "consent": "No real personal or organizational data is present; synthetic fixture content is redistributable under the MIT license.",
-                "annotation_protocol": "Relevance judgments are derived from generator-controlled known relevant document IDs, not independent human annotation.",
-                "limitations": [
-                    "Synthetic benchmark; do not use to estimate production retrieval quality.",
-                    "Deterministically constructed queries and labels have no independent human validation or external validity.",
-                ],
-                "license": "MIT",
-            },
-        },
+        metadata=metadata,
     )
     return DatasetBundle(
         manifest=manifest,

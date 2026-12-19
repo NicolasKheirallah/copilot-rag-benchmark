@@ -40,7 +40,10 @@ from .errors import (
     NotFoundError,
     RunStateError,
 )
-from .experiment_manifest import build_experiment_manifest
+from .experiment_manifest import (
+    build_experiment_manifest,
+    verify_experiment_manifest,
+)
 from .extractive_answers import generate_extractive_answers_for_run
 from .judge_calibration import (
     build_calibration_template,
@@ -1352,14 +1355,34 @@ def experiment_export_command(
     ctx: typer.Context,
     run_ids: list[str] = typer.Argument(..., help="One or more run ids to link in the experiment manifest."),
     output: Path = typer.Option(..., "--output", "-o", help="Destination JSON path for the unsigned lineage manifest."),
+    sign: bool = typer.Option(False, "--sign", help="Attach an HMAC-SHA256 signature using a key from the environment."),
+    signing_key_env: str = typer.Option(
+        "COPILOT_RAG_MANIFEST_SIGNING_KEY",
+        "--signing-key-env",
+        help="Environment variable holding an at-least-32-byte signing key (never written to output).",
+    ),
     json_output: bool = typer.Option(False, "--json", is_flag=True, help="Emit a machine-readable receipt."),
 ) -> None:
-    """Export an unsigned portable lineage manifest linking settings, dataset digests and evaluator references."""
+    """Export a portable lineage manifest; optional HMAC signing uses an environment key."""
 
     with _errors(json_output):
         workspace = _open_workspace(ctx)
+        signing_key: str | None = None
+        if sign:
+            signing_key = os.environ.get(signing_key_env, "").strip()
+            if len(signing_key.encode("utf-8")) < 32:
+                raise ConfigError(
+                    f"--sign requires environment variable {signing_key_env} to contain at least 32 UTF-8 bytes; "
+                    "key values are never printed."
+                )
         with RunStore(workspace) as store:
-            manifest = build_experiment_manifest(store, workspace, run_ids)
+            manifest = build_experiment_manifest(
+                store,
+                workspace,
+                run_ids,
+                signing_key=signing_key,
+                signing_key_source=f"environment:{signing_key_env}",
+            )
         destination = output.expanduser().resolve()
         text = json.dumps(manifest, indent=2, ensure_ascii=False) + "\n"
         atomic_write_text(destination, text)
@@ -1369,14 +1392,54 @@ def experiment_export_command(
             "run_ids": [run["run_id"] for run in manifest["runs"]],
             "manifest_sha256": manifest["manifest_sha256"],
             "bytes": len(text.encode("utf-8")),
-            "signed": False,
+            "signed": manifest["signature"]["signed"],
+            "signature_kind": manifest["signature"]["kind"],
         }
         if json_output:
             _json_out(receipt)
         else:
-            typer.echo(f"Wrote unsigned experiment manifest: {destination}")
+            typer.echo(
+                f"Wrote {'HMAC-signed' if receipt['signed'] else 'unsigned'} experiment manifest: {destination}"
+            )
             typer.echo(f"Runs: {', '.join(receipt['run_ids'])}")
             typer.echo(f"Manifest digest: {receipt['manifest_sha256']}")
+
+
+@app.command("experiment-verify")
+def experiment_verify_command(
+    manifest_path: Path = typer.Argument(..., help="Experiment manifest JSON file to verify."),
+    signing_key_env: str = typer.Option(
+        "COPILOT_RAG_MANIFEST_SIGNING_KEY",
+        "--signing-key-env",
+        help="Environment variable holding the shared HMAC signing key.",
+    ),
+    require_signed: bool = typer.Option(False, "--require-signed", help="Reject a valid but unsigned manifest."),
+    json_output: bool = typer.Option(False, "--json", is_flag=True, help="Emit a machine-readable verification report."),
+) -> None:
+    """Verify manifest content digest and, when present, HMAC-SHA256 signature."""
+
+    with _errors(json_output):
+        path = manifest_path.expanduser().resolve()
+        if path.is_symlink() or not path.is_file():
+            raise ConfigError(f"Experiment manifest must be a regular file: {path}")
+        if path.stat().st_size > 16 * 1024 * 1024:
+            raise ConfigError("Experiment manifest exceeds the 16 MiB verification limit.")
+        try:
+            raw = json.loads(path.read_text(encoding="utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise ConfigError(f"Experiment manifest is not valid UTF-8 JSON: {exc}") from exc
+        key = os.environ.get(signing_key_env)
+        report = verify_experiment_manifest(
+            raw, signing_key=key.strip() if key else None, require_signed=require_signed
+        )
+        receipt = {"ok": report["ok"], "path": str(path), **report}
+        if not report["ok"]:
+            raise ConfigError(f"Experiment manifest verification failed: {report['reason']}")
+        if json_output:
+            _json_out(receipt)
+        else:
+            typer.echo(f"Manifest {report['signature_status']}: {path}")
+            typer.echo(f"Manifest digest: {report['manifest_sha256']}")
 
 
 @app.command("doctor")
