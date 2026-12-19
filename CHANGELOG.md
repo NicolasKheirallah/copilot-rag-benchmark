@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — OpenAPI 3.1 local API publication and contract tests (2026-12-19)
+
+- docs/api/openapi.json + generator covers31 paths/33 ops, bearer auth, params/report formats/idempotency headers; docs/API README + tests. RAG-ARCH-003 Verified with generic success schema scope. Python648. See Phase4.176.
+
 ### Security — control-token guard traverses tuples; RAG-SEC-018 scoped Verified (2026-12-19)
 
 - Four nested-shape tests found tuple recursion gap; guard now walks tuples. RAG-SEC-018 Verified for prompt/control boundary; tokenizer-specific hardening remains RAG-EVAL-020. Python646. See Phase4.175.

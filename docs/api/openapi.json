@@ -1,0 +1,1433 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Copilot RAG Benchmark local HTTP API",
+    "version": "0.1.0",
+    "description": "Loopback-only bearer-authenticated API for the local Copilot RAG Benchmark workspace. This is not the Microsoft Graph, Copilot Retrieval or Work IQ upstream API. Start via 'copilot-rag-benchmark serve', use the loopback origin shown by the launcher, and send 'Authorization: Bearer <session-token>'. Requires matching loopback Host; POST also validates Origin. Default error response has {ok:false,error:{code,message}}. Health is also authenticated. This is a hand-maintained contract snapshot validated against tests, not a generated JSON Schema of every response field."
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:<port>",
+      "description": "Loopback server with a per-process session token; port is chosen by the running server."
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "system"
+    },
+    {
+      "name": "workspace"
+    },
+    {
+      "name": "providers"
+    },
+    {
+      "name": "datasets"
+    },
+    {
+      "name": "runs"
+    },
+    {
+      "name": "comparisons"
+    },
+    {
+      "name": "evaluations"
+    },
+    {
+      "name": "jobs"
+    }
+  ],
+  "paths": {
+    "/api/health": {
+      "get": {
+        "operationId": "getHealth",
+        "summary": "Health and workspace-initialized status",
+        "tags": [
+          "system"
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful JSON response; endpoint-specific fields are in the response body. See API_CAPABILITIES.md and tests for exact shapes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonObject"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        }
+      }
+    },
+    "/api/workspace/status": {
+      "get": {
+        "operationId": "getWorkspaceStatus",
+        "summary": "Read workspace/auth/readiness status",
+        "tags": [
+          "workspace"
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful JSON response; endpoint-specific fields are in the response body. See API_CAPABILITIES.md and tests for exact shapes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonObject"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        }
+      }
+    },
+    "/api/overview": {
+      "get": {
+        "operationId": "getOverview",
+        "summary": "Dashboard overview counts and recent run summaries",
+        "tags": [
+          "runs"
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful JSON response; endpoint-specific fields are in the response body. See API_CAPABILITIES.md and tests for exact shapes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonObject"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        }
+      }
+    },
+    "/api/providers": {
+      "get": {
+        "operationId": "listProviders",
+        "summary": "List provider capability declarations and readiness",
+        "tags": [
+          "providers"
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful JSON response; endpoint-specific fields are in the response body. See API_CAPABILITIES.md and tests for exact shapes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonObject"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        }
+      }
+    },
+    "/api/datasets": {
+      "get": {
+        "operationId": "listDatasets",
+        "summary": "List local dataset summaries",
+        "tags": [
+          "datasets"
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful JSON response; endpoint-specific fields are in the response body. See API_CAPABILITIES.md and tests for exact shapes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonObject"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        }
+      }
+    },
+    "/api/datasets/{dataset_id}": {
+      "get": {
+        "operationId": "getDataset",
+        "summary": "Read a dataset, judgments and validation summary",
+        "tags": [
+          "datasets"
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful JSON response; endpoint-specific fields are in the response body. See API_CAPABILITIES.md and tests for exact shapes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonObject"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": false,
+            "description": "Dataset version; defaults to the current version.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "revision",
+            "in": "query",
+            "required": false,
+            "description": "Archived revision id for dataset history lookup.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/datasets/{dataset_id}/history": {
+      "get": {
+        "operationId": "getDatasetHistory",
+        "summary": "List archived revisions for a dataset version",
+        "tags": [
+          "datasets"
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful JSON response; endpoint-specific fields are in the response body. See API_CAPABILITIES.md and tests for exact shapes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonObject"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": false,
+            "description": "Dataset version; defaults to the current version.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/datasets/{dataset_id}/export": {
+      "get": {
+        "operationId": "exportDataset",
+        "summary": "Download a dataset JSON export",
+        "tags": [
+          "datasets"
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful JSON response; endpoint-specific fields are in the response body. See API_CAPABILITIES.md and tests for exact shapes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonObject"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": false,
+            "description": "Dataset version; defaults to the current version.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/runs": {
+      "get": {
+        "operationId": "listRuns",
+        "summary": "List benchmark run summaries",
+        "tags": [
+          "runs"
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful JSON response; endpoint-specific fields are in the response body. See API_CAPABILITIES.md and tests for exact shapes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonObject"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        }
+      }
+    },
+    "/api/runs/{run_id}": {
+      "get": {
+        "operationId": "getRun",
+        "summary": "Read run detail, provider summaries and query matrix",
+        "tags": [
+          "runs"
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful JSON response; endpoint-specific fields are in the response body. See API_CAPABILITIES.md and tests for exact shapes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonObject"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/runs/{run_id}/queries/{query_id}": {
+      "get": {
+        "operationId": "getRunQuery",
+        "summary": "Read one query's provider evidence and raw payloads",
+        "tags": [
+          "runs"
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful JSON response; endpoint-specific fields are in the response body. See API_CAPABILITIES.md and tests for exact shapes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonObject"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "parameters": [
+          {
+            "name": "query_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/runs/{run_id}/threshold-sensitivity": {
+      "get": {
+        "operationId": "getRunThresholdSensitivity",
+        "summary": "Recompute completed-only auxiliary metrics across thresholds",
+        "tags": [
+          "runs"
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful JSON response; endpoint-specific fields are in the response body. See API_CAPABILITIES.md and tests for exact shapes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonObject"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "thresholds",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated positive integers; defaults to an auxiliary threshold sweep.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/runs/{run_id}/report": {
+      "get": {
+        "operationId": "getRunReport",
+        "summary": "Download a rendered report in the selected format",
+        "tags": [
+          "runs"
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Rendered report download; raw provider responses are excluded from standard reports.",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "text/markdown": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonObject"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "description": "One of html, md, json or csv (default html).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "html",
+                "md",
+                "json",
+                "csv"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "/api/runs/{run_id}/answer-evaluations": {
+      "get": {
+        "operationId": "listRunAnswerEvaluations",
+        "summary": "List persisted deterministic answer evaluations for the run",
+        "tags": [
+          "evaluations"
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful JSON response; endpoint-specific fields are in the response body. See API_CAPABILITIES.md and tests for exact shapes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonObject"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "post": {
+        "operationId": "createAnswerEvaluation",
+        "summary": "Persist a deterministic answer evaluation",
+        "tags": [
+          "evaluations"
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful JSON response; endpoint-specific fields are in the response body. See API_CAPABILITIES.md and tests for exact shapes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonObject"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "JSON object payload validated by the endpoint; unknown fields are rejected where documented.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JsonObject"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/runs/{run_id}/judge-evaluations": {
+      "get": {
+        "operationId": "listRunJudgeEvaluations",
+        "summary": "List persisted uncalibrated judge evaluations for the run",
+        "tags": [
+          "evaluations"
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful JSON response; endpoint-specific fields are in the response body. See API_CAPABILITIES.md and tests for exact shapes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonObject"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "post": {
+        "operationId": "createJudgeEvaluation",
+        "summary": "Opt-in uncalibrated LLM judge evaluation of answer artifacts",
+        "tags": [
+          "evaluations"
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful JSON response; endpoint-specific fields are in the response body. See API_CAPABILITIES.md and tests for exact shapes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonObject"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "JSON object payload validated by the endpoint; unknown fields are rejected where documented.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JsonObject"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/jobs/{job_id}": {
+      "get": {
+        "operationId": "getJob",
+        "summary": "Read background benchmark job status",
+        "tags": [
+          "jobs"
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful JSON response; endpoint-specific fields are in the response body. See API_CAPABILITIES.md and tests for exact shapes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonObject"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/answer-evaluations/{evaluation_id}": {
+      "get": {
+        "operationId": "getAnswerEvaluation",
+        "summary": "Read one deterministic answer evaluation",
+        "tags": [
+          "evaluations"
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful JSON response; endpoint-specific fields are in the response body. See API_CAPABILITIES.md and tests for exact shapes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonObject"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "parameters": [
+          {
+            "name": "evaluation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/judge-evaluations/{evaluation_id}": {
+      "get": {
+        "operationId": "getJudgeEvaluation",
+        "summary": "Read one judge evaluation",
+        "tags": [
+          "evaluations"
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful JSON response; endpoint-specific fields are in the response body. See API_CAPABILITIES.md and tests for exact shapes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonObject"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "parameters": [
+          {
+            "name": "evaluation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/compare": {
+      "get": {
+        "operationId": "compareRuns",
+        "summary": "Compare paired run/provider metrics on a shared frozen dataset",
+        "tags": [
+          "comparisons"
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful JSON response; endpoint-specific fields are in the response body. See API_CAPABILITIES.md and tests for exact shapes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonObject"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "parameters": [
+          {
+            "name": "left_run",
+            "in": "query",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "left_provider",
+            "in": "query",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "right_run",
+            "in": "query",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "right_provider",
+            "in": "query",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "gate_metric",
+            "in": "query",
+            "required": false,
+            "description": "Optional paired metric key for an engine-side regression gate.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "max_drop",
+            "in": "query",
+            "required": false,
+            "description": "Optional tolerance in [0,1]; requires gate_metric; default 0.02 when gated.",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "power_simulation",
+            "in": "query",
+            "required": false,
+            "description": "1/true/yes adds simulation-based power diagnostics.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "equivalence_margin",
+            "in": "query",
+            "required": false,
+            "description": "Positive finite pre-registered margin; adds per-metric paired TOST results.",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "cluster_by",
+            "in": "query",
+            "required": false,
+            "description": "Only category is supported; adds category-clustered paired bootstrap results.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "category"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "/api/workspace/initialize": {
+      "post": {
+        "operationId": "initializeWorkspace",
+        "summary": "Initialize an empty local workspace (optional demo seed)",
+        "tags": [
+          "workspace"
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful JSON response; endpoint-specific fields are in the response body. See API_CAPABILITIES.md and tests for exact shapes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonObject"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "JSON object payload validated by the endpoint; unknown fields are rejected where documented.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JsonObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/workspace/demo-dataset": {
+      "post": {
+        "operationId": "createDemoDataset",
+        "summary": "Seed the deterministic synthetic demo dataset",
+        "tags": [
+          "workspace"
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful JSON response; endpoint-specific fields are in the response body. See API_CAPABILITIES.md and tests for exact shapes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonObject"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "JSON object payload validated by the endpoint; unknown fields are rejected where documented.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JsonObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/datasets/generate": {
+      "post": {
+        "operationId": "generateSyntheticDataset",
+        "summary": "Generate and store a deterministic synthetic dataset",
+        "tags": [
+          "datasets"
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful JSON response; endpoint-specific fields are in the response body. See API_CAPABILITIES.md and tests for exact shapes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonObject"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "JSON object payload validated by the endpoint; unknown fields are rejected where documented.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JsonObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/datasets/import": {
+      "post": {
+        "operationId": "importDatasetBundle",
+        "summary": "Import a validated dataset bundle",
+        "tags": [
+          "datasets"
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful JSON response; endpoint-specific fields are in the response body. See API_CAPABILITIES.md and tests for exact shapes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonObject"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "JSON object payload validated by the endpoint; unknown fields are rejected where documented.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JsonObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/benchmarks/preflight": {
+      "post": {
+        "operationId": "preflightBenchmark",
+        "summary": "Validate a benchmark plan without starting provider calls",
+        "tags": [
+          "runs"
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful JSON response; endpoint-specific fields are in the response body. See API_CAPABILITIES.md and tests for exact shapes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonObject"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "JSON object payload validated by the endpoint; unknown fields are rejected where documented.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JsonObject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/benchmarks": {
+      "post": {
+        "operationId": "startBenchmark",
+        "summary": "Create and queue a benchmark run",
+        "tags": [
+          "runs"
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful JSON response; endpoint-specific fields are in the response body. See API_CAPABILITIES.md and tests for exact shapes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonObject"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "JSON object payload validated by the endpoint; unknown fields are rejected where documented.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JsonObject"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "Optional 1-200 visible ASCII idempotency key for the scope benchmarks.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/runs/{run_id}/retry-failed": {
+      "post": {
+        "operationId": "retryFailedRun",
+        "summary": "Create a new run for failed queries",
+        "tags": [
+          "runs"
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful JSON response; endpoint-specific fields are in the response body. See API_CAPABILITIES.md and tests for exact shapes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonObject"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "JSON object payload validated by the endpoint; unknown fields are rejected where documented.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JsonObject"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "Optional 1-200 visible ASCII idempotency key for this run's retry scope.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/runs/{run_id}/pause": {
+      "post": {
+        "operationId": "pauseRun",
+        "summary": "Request a running run to pause",
+        "tags": [
+          "runs"
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful JSON response; endpoint-specific fields are in the response body. See API_CAPABILITIES.md and tests for exact shapes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonObject"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "JSON object payload validated by the endpoint; unknown fields are rejected where documented.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JsonObject"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/runs/{run_id}/cancel": {
+      "post": {
+        "operationId": "cancelRun",
+        "summary": "Request a running run to cancel",
+        "tags": [
+          "runs"
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful JSON response; endpoint-specific fields are in the response body. See API_CAPABILITIES.md and tests for exact shapes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonObject"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "JSON object payload validated by the endpoint; unknown fields are rejected where documented.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JsonObject"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/runs/{run_id}/resume": {
+      "post": {
+        "operationId": "resumeRun",
+        "summary": "Resume a paused run from durable checkpoints",
+        "tags": [
+          "runs"
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful JSON response; endpoint-specific fields are in the response body. See API_CAPABILITIES.md and tests for exact shapes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonObject"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "JSON object payload validated by the endpoint; unknown fields are rejected where documented.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JsonObject"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/runs/{run_id}/extractive-answers": {
+      "post": {
+        "operationId": "createExtractiveAnswers",
+        "summary": "Generate and persist the extractive answer baseline",
+        "tags": [
+          "evaluations"
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful JSON response; endpoint-specific fields are in the response body. See API_CAPABILITIES.md and tests for exact shapes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonObject"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "JSON object payload validated by the endpoint; unknown fields are rejected where documented.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JsonObject"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/runs/{run_id}/llm-answers": {
+      "post": {
+        "operationId": "createLlmAnswers",
+        "summary": "Opt-in LLM answer generation from bounded recorded evidence",
+        "tags": [
+          "evaluations"
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful JSON response; endpoint-specific fields are in the response body. See API_CAPABILITIES.md and tests for exact shapes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonObject"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ErrorEnvelope"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "JSON object payload validated by the endpoint; unknown fields are rejected where documented.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JsonObject"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Random per-process session token printed by the local server; never a Microsoft Graph token."
+      }
+    },
+    "schemas": {
+      "JsonObject": {
+        "type": "object",
+        "additionalProperties": true,
+        "description": "Endpoint-specific JSON response body."
+      },
+      "ErrorEnvelope": {
+        "type": "object",
+        "required": [
+          "ok",
+          "error"
+        ],
+        "properties": {
+          "ok": {
+            "const": false
+          },
+          "error": {
+            "type": "object",
+            "required": [
+              "code",
+              "message"
+            ],
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "responses": {
+      "ErrorEnvelope": {
+        "description": "Typed HTTP error envelope with non-2xx status; see error.code for the stable machine-readable reason.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorEnvelope"
+            }
+          }
+        }
+      }
+    }
+  }
+}
