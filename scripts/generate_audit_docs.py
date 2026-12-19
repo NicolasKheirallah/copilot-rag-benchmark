@@ -696,8 +696,8 @@ A("security", "Report HTML/Markdown escaping", "verified", "verified", "Should",
 A("security", "Dependency advisory scanning in CI", "partial", "partial", "Must", 0,
   "Pinned OSV/pip-audit and pnpm audit scripts are defined. A fresh local 2026-12-19 run of scripts/audit-dependencies.mjs passed: pinned pip-audit 2.10.1 against OSV, production pnpm audit, and full pnpm audit all reported no known vulnerabilities (durable details: docs/audit/DEPENDENCY_AUDIT_2026-12-19.md). Point-in-time local lookups do not prove absence of vulnerabilities and do not verify GitHub-hosted CI execution, so this remains partial.",
   "scripts/audit-dependencies.mjs; .github/workflows/ci.yml", "S", (7, 6, 8, 9, 7, 6, 9), deps=())
-A("security", "SBOM and third-party license notices", "missing", "missing", "Should", 9,
-  "No CycloneDX/SPDX SBOM or complete transitive licence notice bundle is checked in; required before binary distribution.",
+A("security", "SBOM and third-party license notices", "missing", "partial", "Should", 9,
+  "Checked in a CycloneDX1.7 Python SBOM at docs/audit/sboms/python-3.11.cdx.json:114 components from pinned cyclonedx-py9.0.2 over the frozen all-groups/extras uv export, SHA-256 recorded in docs/audit/SBOM_2026-12-19.md. Generator warned dependency edges are incomplete (requirements input). Node SBOM and complete transitive licence notices are still absent; required before binary distribution.",
   "pyproject.toml; apps/app/package.json; LICENSE", "M", (5, 6, 7, 9, 6, 6, 8), deps=("RAG-SEC-015",))
 A("security", "Encryption at rest for local workspace content", "missing", "missing", "Could", 9,
   "SQLite and raw provider payloads are plaintext local files; rely on OS full-disk encryption or add an explicit encrypted-store design, not ad-hoc crypto.",

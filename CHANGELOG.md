@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — reproducible Python CycloneDX SBOM with disclosed incomplete graph (2026-12-19)
+
+- python-3.11.cdx.json: CycloneDX1.7,114 components, cyclonedx-py9.0.2, SHA recorded; node SBOM/licence notices absent; RAG-SEC-016 Partial. See Phase4.144.
+
 ### Verified — CI workflow static validation with actionlint (2026-12-19)
 
 - actionlint1.7.12 exited0 on ci.yml; recorded hash/jobs/scope limits. Hosted GitHub matrices still unobserved so RAG-CLI-008 stays Partial. See Phase4.143.

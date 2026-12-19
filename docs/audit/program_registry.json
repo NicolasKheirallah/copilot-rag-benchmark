@@ -42,11 +42,11 @@
     "by_current_status": {
       "verified": 93,
       "remediated": 57,
-      "missing": 37,
+      "missing": 36,
       "hardened": 5,
       "needs": 9,
       "live_blocked": 4,
-      "partial": 10,
+      "partial": 11,
       "deferred": 6
     },
     "by_moscow": {
@@ -4646,12 +4646,12 @@
       "name": "SBOM and third-party license notices",
       "domain": "security",
       "baseline": "missing",
-      "current": "missing",
+      "current": "partial",
       "baseline_label": "Missing",
-      "current_label": "Missing",
+      "current_label": "Partial",
       "moscow": "Should",
       "phase": 9,
-      "change": "No CycloneDX/SPDX SBOM or complete transitive licence notice bundle is checked in; required before binary distribution.",
+      "change": "Checked in a CycloneDX1.7 Python SBOM at docs/audit/sboms/python-3.11.cdx.json:114 components from pinned cyclonedx-py9.0.2 over the frozen all-groups/extras uv export, SHA-256 recorded in docs/audit/SBOM_2026-12-19.md. Generator warned dependency edges are incomplete (requirements input). Node SBOM and complete transitive licence notices are still absent; required before binary distribution.",
       "evidence": "pyproject.toml; apps/app/package.json; LICENSE",
       "effort": "M",
       "effort_days": "3–7 days",
@@ -4668,7 +4668,7 @@
       "deps": [
         "RAG-SEC-015"
       ],
-      "confidence": 5,
+      "confidence": 7,
       "acceptance": "SBOM and third-party license notices meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
     },
     {

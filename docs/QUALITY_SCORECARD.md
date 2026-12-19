@@ -1313,6 +1313,14 @@ Ran actionlint1.7.12 on .github/workflows/ci.yml (workflow SHA-256 88369d9f...),
 
 **Scope:** local static workflow validation and durable evidence record; no workflow or application code change.
 
+## Phase 4.144 progress — reproducible Python CycloneDX SBOM checked in (2026-12-19)
+
+Generated docs/audit/sboms/python-3.11.cdx.json using pinned cyclonedx-py9.0.2 from the frozen uv all-groups/all-extras export and pyproject metadata: CycloneDX1.7, main copilot-rag-benchmark0.1.0,114 components. Recorded SHA-256 and reproducible command in docs/audit/SBOM_2026-12-19.md. Disclosed generator warning that dependency edges are incomplete, Node SBOM attempts produced invalid zero/nonsense components and were not committed, and licence notices/signing remain absent. RAG-SEC-016 current status Partial.
+
+**Evidence for Phase 4.144:** SBOM JSON parsed with bomFormat/specVersion/114 components and SHA-256 recorded; docs verifiers; full31 gates reverified. Counts unchanged: Python612, coverage86% over8,142 statements (miss926, branch2918, partial425); UI108/17. Entry bundle unchanged530.34 kB raw /160.30 kB gate gzip (Vite reports160.59).
+
+**Scope:** Python SBOM artifact and evidence note; no application code/lockfile changes.
+
 ## Frontend bundle splitting and G15 — 2026-12-19
 
 The production UI previously shipped one JS entry chunk of 1,181.78 kB raw (328.24 kB Vite gzip). All twelve page routes are now loaded through `React.lazy` named-export adapters in `App.tsx`; a Suspense boundary around `AppShell`'s `Outlet` keeps the sidebar/command chrome mounted and shows the existing accessible `LoadingBlock` while a route chunk loads. Shared chart and UI dependencies remain in shared chunks (the `charts` chunk is 416.30 kB raw) and are loaded only by routes that import them; the first route's full network cost is not the entry alone.

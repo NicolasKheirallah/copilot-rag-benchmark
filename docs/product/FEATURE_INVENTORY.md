@@ -13,7 +13,7 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 | Total registry items | 221 |
 | By MoSCoW | Must: 94, Should: 90, Could: 31, Won't: 6 |
 | By baseline status | Broken: 42, Implemented; live verification blocked: 2, Missing: 56, Needs improvement: 35, Partial: 9, Verified: 77 |
-| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 37, Needs improvement: 9, Partial: 10, Remediated and verified in this program: 57, Verified: 93 |
+| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 36, Needs improvement: 9, Partial: 11, Remediated and verified in this program: 57, Verified: 93 |
 | By domain | Retrieval metrics: 24, Statistical analysis: 16, Generation, grounding and judging: 22, Provider adapters: 32, Datasets and provenance: 20, Benchmark execution: 16, Persistence and reproducibility: 13, Security and privacy: 23, CLI, API and automation: 12, Product experience: 24, Architecture, performance and engineering: 19 |
 
 The seed audit brief requires at least 150 non-fabricated items. This registry contains **221** distinct, evidence-linked entries, plus the separate defect ledger in [REMEDIATION_TRACKER.md](../planning/REMEDIATION_TRACKER.md). Entries are generated from one source to keep status, dependencies, acceptance and scores consistent.
@@ -231,7 +231,7 @@ The seed audit brief requires at least 150 non-fabricated items. This registry c
 | RAG-SEC-013 | CSV spreadsheet-formula neutralization | Broken | Remediated and verified in this program | Should | 0 | S | 69.5 |
 | RAG-SEC-022 | Doctor network policy opt-in | Verified | Verified | Should | 0 | S | 68.5 |
 | RAG-SEC-019 | Chat-template control-token neutralization | Missing | Missing | Could | 9 | M | 65.5 |
-| RAG-SEC-016 | SBOM and third-party license notices | Missing | Missing | Should | 9 | M | 64.5 |
+| RAG-SEC-016 | SBOM and third-party license notices | Missing | Partial | Should | 9 | M | 64.5 |
 | RAG-SEC-023 | Provider plugin trust-boundary documentation and containment | Needs improvement | Needs improvement | Should | 9 | L | 62.5 |
 | RAG-SEC-017 | Encryption at rest for local workspace content | Missing | Missing | Could | 9 | L | 58.5 |
 
@@ -3855,13 +3855,13 @@ Each record includes every evaluation field requested by the program: stable ID,
 ### RAG-SEC-016 — SBOM and third-party license notices
 
 - **Product domain:** Security and privacy (`security`)
-- **Baseline → current status:** Missing → Missing
+- **Baseline → current status:** Missing → Partial
 - **MoSCoW / phase:** Should · Phase 9
-- **Description:** SBOM and third-party license notices. No CycloneDX/SPDX SBOM or complete transitive licence notice bundle is checked in; required before binary distribution.
+- **Description:** SBOM and third-party license notices. Checked in a CycloneDX1.7 Python SBOM at docs/audit/sboms/python-3.11.cdx.json:114 components from pinned cyclonedx-py9.0.2 over the frozen all-groups/extras uv export, SHA-256 recorded in docs/audit/SBOM_2026-12-19.md. Generator warned dependency edges are incomplete (requirements input). Node SBOM and complete transitive licence notices are still absent; required before binary distribution.
 - **User problem:** Enterprise queries, passages and credentials must not leak through logs, reports, browser links or unintended outbound model calls.
-- **Current implementation status:** Missing. No CycloneDX/SPDX SBOM or complete transitive licence notice bundle is checked in; required before binary distribution.
+- **Current implementation status:** Partial. Checked in a CycloneDX1.7 Python SBOM at docs/audit/sboms/python-3.11.cdx.json:114 components from pinned cyclonedx-py9.0.2 over the frozen all-groups/extras uv export, SHA-256 recorded in docs/audit/SBOM_2026-12-19.md. Generator warned dependency edges are incomplete (requirements input). Node SBOM and complete transitive licence notices are still absent; required before binary distribution.
 - **Repository evidence:** `pyproject.toml; apps/app/package.json; LICENSE`
-- **Proposed improvement / technical approach:** No CycloneDX/SPDX SBOM or complete transitive licence notice bundle is checked in; required before binary distribution. Local-first loopback architecture, constant-time bearer auth, least-privilege credentials, redaction, explicit consent and fail-closed content policy.
+- **Proposed improvement / technical approach:** Checked in a CycloneDX1.7 Python SBOM at docs/audit/sboms/python-3.11.cdx.json:114 components from pinned cyclonedx-py9.0.2 over the frozen all-groups/extras uv export, SHA-256 recorded in docs/audit/SBOM_2026-12-19.md. Generator warned dependency edges are incomplete (requirements input). Node SBOM and complete transitive licence notices are still absent; required before binary distribution. Local-first loopback architecture, constant-time bearer auth, least-privilege credentials, redaction, explicit consent and fail-closed content policy.
 - **Mathematical / scientific considerations:** Not applicable beyond deterministic classification of policy outcomes; no secret or protected content is used as a score input.
 - **Provider dependencies:** Local-first loopback architecture, constant-time bearer auth, least-privilege credentials, redaction, explicit consent and fail-closed content policy.; provider-specific constraints are tracked in the linked provider capabilities review.
 - **Data requirements:** Session tokens, Entra delegated tokens or API keys held outside reports, provider settings, retrieved content, raw responses and error messages.
@@ -3871,7 +3871,7 @@ Each record includes every evaluation field requested by the program: stable ID,
 - **Acceptance criteria:** SBOM and third-party license notices meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide.
 - **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `pyproject.toml; apps/app/package.json; LICENSE`.
 - **Complexity:** M (3–7 days planning range).
-- **Value / feasibility / confidence:** scientific=5, user=6, reliability=7, feasibility=9, strategic=6, productivity=6, efficiency=8; implementation confidence 5/10.
+- **Value / feasibility / confidence:** scientific=5, user=6, reliability=7, feasibility=9, strategic=6, productivity=6, efficiency=8; implementation confidence 7/10.
 - **Priority rationale:** Weighted priority 64.5/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
 - **Supporting references:** Repository evidence `pyproject.toml; apps/app/package.json; LICENSE`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
 
