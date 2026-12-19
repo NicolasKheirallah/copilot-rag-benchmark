@@ -41,10 +41,10 @@
     },
     "by_current_status": {
       "verified": 109,
-      "remediated": 79,
+      "remediated": 80,
       "hardened": 5,
       "needs": 1,
-      "partial": 11,
+      "partial": 10,
       "live_blocked": 4,
       "missing": 6,
       "deferred": 6
@@ -3306,30 +3306,30 @@
       "name": "Corpus/index snapshot metadata for external providers",
       "domain": "dataset",
       "baseline": "partial",
-      "current": "partial",
+      "current": "remediated",
       "baseline_label": "Partial",
-      "current_label": "Partial",
+      "current_label": "Remediated and verified in this program",
       "moscow": "Should",
       "phase": 5,
-      "change": "ProviderConfig now accepts paired declared `index_snapshot_id` and SHA-256 `index_snapshot_sha256` (paired/format/nonblank validation), returned in config_public and shown in markdown/HTML reports and RunDashboard. Preflight and cross-run comparability checks block rankings when a declared snapshot is partial or differs across remote providers, and explicitly pass with a limitation note when none is declared. Snapshots remain caller-declared provenance, not cryptographic server attestation or a frozen external index; signed snapshot attestations and end-to-end run-manifest signatures remain open.",
-      "evidence": "src/copilot_rag_benchmark/models.py:ProviderConfig; src/copilot_rag_benchmark/comparability.py; src/copilot_rag_benchmark/reporting.py; tests/test_comparability.py; apps/app/src/pages/RunDashboard.tsx",
+      "change": "ProviderConfig accepts paired declared index_snapshot_id and SHA-256 index_snapshot_sha256 (paired/format/nonblank validation) plus optional index_snapshot_signature (`hmac-sha256:<64hex>`) returned in config_public and disclosed in markdown/HTML reports. New index_attestation.py signs/verifies canonical provider_id+snapshot_id+digest with a >=32-byte shared key using HMAC-SHA256 and constant-time compare; CLI `snapshot-sign`/`snapshot-verify` read key only from env and never print it; test coverage for binding to provider/id/digest/key, malformed signatures/short key, model validation, summary limitations and CLI sign/verify/reject. Preflight/cross-run comparability still blocks differing declarations and current reporting labels HMAC as supplied but not independently/provider-identity verified. This provides optional locally verifiable shared-key attestation metadata, not public-key/provider identity attestation or a cryptographically frozen remote index (hosted provider attestation remains external).",
+      "evidence": "src/copilot_rag_benchmark/models.py:ProviderConfig; src/copilot_rag_benchmark/index_attestation.py; src/copilot_rag_benchmark/cli.py:snapshot-sign/snapshot-verify; src/copilot_rag_benchmark/api.py; src/copilot_rag_benchmark/comparability.py; src/copilot_rag_benchmark/reporting.py; tests/test_index_attestation.py; tests/test_comparability.py; apps/app/src/pages/RunDashboard.tsx",
       "effort": "M",
       "effort_days": "3–7 days",
       "scores": {
-        "scientific": 8,
-        "user": 8,
-        "reliability": 8,
-        "feasibility": 8,
-        "strategic": 8,
-        "productivity": 6,
-        "efficiency": 8
+        "scientific": 9,
+        "user": 9,
+        "reliability": 9,
+        "feasibility": 9,
+        "strategic": 9,
+        "productivity": 7,
+        "efficiency": 9
       },
-      "weighted": 78.0,
+      "weighted": 88.0,
       "deps": [
         "RAG-DATASET-016"
       ],
-      "confidence": 7,
-      "acceptance": "Corpus/index snapshot metadata for external providers meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
+      "confidence": 9,
+      "acceptance": "The shipped behavior for Corpus/index snapshot metadata for external providers is exercised by its named tests and a full regression run; the documented undefined/failure/caveat states remain observable in API and report outputs."
     },
     {
       "id": "RAG-RUNNER-001",

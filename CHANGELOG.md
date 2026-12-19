@@ -4,6 +4,11 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — optional shared-key HMAC attestation for declared index snapshot metadata (2026-12-19)
+
+- Added `index_attestation.py` and CLI `snapshot-sign` / `snapshot-verify`: canonical HMAC-SHA256 over purpose + provider_id + snapshot_id + snapshot_sha256 with >=32-byte key read only from an environment variable and never printed; verification uses constant-time comparison and rejects malformed/mismatched metadata. ProviderConfig accepts optional `index_snapshot_signature` (`hmac-sha256:<64hex>`) only alongside paired snapshot fields; API parsing and config_public/report disclosures propagate presence while explicitly labeling it shared-key supplied, not independent or provider-identity verified. Preflight/cross-run comparability unchanged. Tests cover key/provider/id/digest binding, malformed inputs, model constraints, summary limitations and CLI sign/verify/reject. Registry RAG-DATASET-020 advanced to remediated for optional locally verifiable attestation metadata; public-key provider identity attestation and freezing remote index state remain external.
+- Full verification: 755 Python tests passed, 87.88% exact coverage over 9,970 statements (987 miss, 3,656 branch, 502 partial), Ruff clean; weighted self-assessment 8.28/10 vs ≥9.4 target — not met.
+
 ### Added — bounded multi-cycle SQLite contention soak evidence (2026-12-19)
 
 - Added `scripts/sqlite_soak_probe.py`, repeating complete contention probes in independent temporary workspaces and checking writer/reader counts, integrity, WAL, payload/item roundtrips, worker errors and live threads each cycle; preserves machine-specific per-cycle latency summaries. Max workload 7-cycle run: 19.058s, 5,600/5,600 completed writer runs, 4,238 reader snapshots, zero failures/alive threads/errors, writer p95 69.0–104.1ms and reader p95 75.6–101.9ms per cycle (docs/audit/SQLITE_SOAK_2026-12-19.json). Added wrapper aggregation/failure tests.
