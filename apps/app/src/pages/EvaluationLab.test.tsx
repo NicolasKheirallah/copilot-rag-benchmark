@@ -723,6 +723,33 @@ describe("EvaluationLabPage", () => {
     expect(screen.getByText("1 answers · partial coverage · reference F1 0.750")).toBeInTheDocument();
   });
 
+  it("keeps the stored answer evaluation and warns when its background refresh fails", async () => {
+    const detail = makeAnswerDetail({ partial: true });
+    vi.mocked(api.runs).mockResolvedValue({ ok: true, runs: [makeRunListItem()] });
+    vi.mocked(api.run).mockResolvedValue(makeRunDetail());
+    vi.mocked(api.answerEvaluations).mockResolvedValue({
+      ok: true,
+      run_id: "run_1",
+      evaluations: [toListItem(detail)],
+    });
+    vi.mocked(api.answerEvaluation)
+      .mockResolvedValueOnce({ ok: true, evaluation: detail })
+      .mockRejectedValueOnce(new Error("answer evaluation refresh failed"));
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    renderLab(queryClient);
+    expect(await screen.findByRole("heading", { name: "Stored answer evaluation" })).toBeInTheDocument();
+    await waitFor(() => expect(api.answerEvaluation).toHaveBeenCalledTimes(1));
+    await act(async () => {
+      await queryClient.invalidateQueries({
+        queryKey: ["answerEvaluation", "answer_20261219T100000_abcdef"],
+      });
+    });
+    await waitFor(() => expect(api.answerEvaluation).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText("Stored answer evaluation refresh interrupted")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Stored answer evaluation" })).toBeInTheDocument();
+    expect(screen.getByText("Partial coverage")).toBeInTheDocument();
+  });
+
   it("rejects a non-object JSON file before enabling any evaluation request", async () => {
     vi.mocked(api.runs).mockResolvedValue({ ok: true, runs: [makeRunListItem()] });
     vi.mocked(api.run).mockResolvedValue(makeRunDetail());

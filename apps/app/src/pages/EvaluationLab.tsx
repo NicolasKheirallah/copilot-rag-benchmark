@@ -1341,17 +1341,31 @@ export function EvaluationLabPage() {
         )}
 
         {runsQuery.isSuccess && eligibleRuns.length > 0 && selectedEvaluationId ? (
-          detailQuery.isLoading ? (
-            <LoadingBlock label="Loading the stored answer evaluation…" />
-          ) : detailQuery.isError ? (
-            <ErrorBlock
-              title="Could not load this answer evaluation"
-              message={formatApiError(detailQuery.error)}
-              onRetry={() => void detailQuery.refetch()}
-            />
-          ) : selectedEvaluation ? (
-            <EvaluationResultPanel evaluation={selectedEvaluation} queryTextById={queryTextById} />
-          ) : null
+          <>
+            {detailQuery.isError && detailQuery.data ? (
+              <InlineNotice intent="warning" title="Stored answer evaluation refresh interrupted">
+                Showing the last loaded stored answer evaluation; a background refresh failed.{" "}
+                <Button
+                  appearance="secondary"
+                  size="small"
+                  onClick={() => void detailQuery.refetch()}
+                >
+                  Retry
+                </Button>
+              </InlineNotice>
+            ) : null}
+            {detailQuery.isLoading ? (
+              <LoadingBlock label="Loading the stored answer evaluation…" />
+            ) : detailQuery.isError && !detailQuery.data ? (
+              <ErrorBlock
+                title="Could not load this answer evaluation"
+                message={formatApiError(detailQuery.error)}
+                onRetry={() => void detailQuery.refetch()}
+              />
+            ) : selectedEvaluation ? (
+              <EvaluationResultPanel evaluation={selectedEvaluation} queryTextById={queryTextById} />
+            ) : null}
+          </>
         ) : null}
 
         {runsQuery.isSuccess && eligibleRuns.length > 0 && selectedRunId ? (
