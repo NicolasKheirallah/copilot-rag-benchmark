@@ -2044,12 +2044,12 @@ Session gate, Settings, Builder and product docs now disclose the consent-gated 
 
 ## Residual risks and operational boundaries
 
-- **No encryption at rest** beyond OS/disk controls; raw responses and SQLite may contain enterprise text.
-- **In-process plugins are not sandboxed**; installing a plugin is equivalent to executing trusted local code.
+- **In-place encryption at rest is not provided**; optional `backup-encrypt`/`restore-decrypt` protects stopped-workspace backups with chunked AES-256-GCM, but live SQLite/raw responses remain plaintext beyond OS/disk controls.
+- **Plugins remain trusted code**: top-level import/registration runs in the engine process; optional subprocess isolation confines only factory/query execution, and optional macOS OS sandbox adds writes/network confinement for the child. No cross-platform OS sandbox or import-time confinement.
 - **Tokenizer-specific prompt control sequences** are not fully neutralized; structural JSON boundary and strict parsing reduce but do not eliminate injection.
 - **Redaction is best-effort**, not a formal taint-tracking data-loss prevention system. Never include credentials in error messages; prefer error codes/categories over free text from providers.
-- **No freshly completed online dependency advisory audit, SBOM or signed notices**; CI definitions are not observed evidence.
-- **At-rest workspace backup** and secure deletion/retention policies are not implemented as product features.
+- **No freshly completed online dependency advisory audit or independent trusted signature verification**; offline component-inventory SBOM/licence material and HMAC manifest signing evidence exist, but CI definitions are not observed evidence.
+- **In-place encryption**, secure deletion/retention and managed key lifecycle policies are not implemented product features; optional encrypted stopped-workspace backups are described above.
 - **External endpoints:** validate HTTPS (except explicit loopback), do not log URLs containing credentials, and treat redirects carefully.
 
 ## Security release checklist
