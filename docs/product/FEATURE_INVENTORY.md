@@ -13,7 +13,7 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 | Total registry items | 221 |
 | By MoSCoW | Must: 94, Should: 90, Could: 31, Won't: 6 |
 | By baseline status | Broken: 42, Implemented; live verification blocked: 2, Missing: 56, Needs improvement: 35, Partial: 9, Verified: 77 |
-| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 28, Needs improvement: 7, Partial: 8, Remediated and verified in this program: 57, Verified: 106 |
+| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 27, Needs improvement: 7, Partial: 9, Remediated and verified in this program: 57, Verified: 106 |
 | By domain | Retrieval metrics: 24, Statistical analysis: 16, Generation, grounding and judging: 22, Provider adapters: 32, Datasets and provenance: 20, Benchmark execution: 16, Persistence and reproducibility: 13, Security and privacy: 23, CLI, API and automation: 12, Product experience: 24, Architecture, performance and engineering: 19 |
 
 The seed audit brief requires at least 150 non-fabricated items. This registry contains **221** distinct, evidence-linked entries, plus the separate defect ledger in [REMEDIATION_TRACKER.md](../planning/REMEDIATION_TRACKER.md). Entries are generated from one source to keep status, dependencies, acceptance and scores consistent.
@@ -290,7 +290,7 @@ The seed audit brief requires at least 150 non-fabricated items. This registry c
 | RAG-ARCH-002 | Typed Pydantic data contracts with explicit schema versions | Verified | Verified | Should | 1 | M | 76.0 |
 | RAG-ARCH-012 | Raise and sustain automated test coverage | Needs improvement | Needs improvement | Should | 6 | L | 73.0 |
 | RAG-ARCH-010 | Current-truth documentation and generated audit traceability | Needs improvement | Hardened and verified in this program | Must | 0 | M | 72.5 |
-| RAG-ARCH-013 | Mutation testing and coverage-guided fuzzing | Missing | Missing | Should | 9 | L | 69.5 |
+| RAG-ARCH-013 | Mutation testing and coverage-guided fuzzing | Missing | Partial | Should | 9 | L | 69.5 |
 | RAG-ARCH-006 | Reproducible local performance probe | Verified | Verified | Should | 6 | M | 68.5 |
 | RAG-ARCH-016 | In-process Python engine boundary | Verified | Verified | Should | 0 | S | 65.5 |
 | RAG-ARCH-003 | OpenAPI schema for the local HTTP API | Missing | Verified | Could | 8 | M | 65.0 |
@@ -5143,13 +5143,13 @@ Each record includes every evaluation field requested by the program: stable ID,
 ### RAG-ARCH-013 — Mutation testing and coverage-guided fuzzing
 
 - **Product domain:** Architecture, performance and engineering (`architecture`)
-- **Baseline → current status:** Missing → Missing
+- **Baseline → current status:** Missing → Partial
 - **MoSCoW / phase:** Should · Phase 9
-- **Description:** Mutation testing and coverage-guided fuzzing. No mutation score or fuzz campaign exists; malformed-import tests are hand-built and should be extended around parsers/auth/API boundaries.
+- **Description:** Mutation testing and coverage-guided fuzzing. Added deterministic mutation-style fuzz campaign scripts/fuzz_output_parsers.py for parse_judge_response and parse_generated_answer: 2000 shared malformed/random/near-valid inputs at seed20261219 produced judge3 accepted/1997 typed rejections and generator18 accepted/1982 typed rejections,0 unexpected exceptions in0.022s. JSON evidence and a 200-case subprocess regression fail on raw parser exceptions. This is not coverage-guided fuzzing and no mutation score exists; broader parser/API/auth/native campaigns and mutation testing remain open, so partial.
 - **User problem:** The platform needs maintainable boundaries, measurable performance and current documentation without unnecessary infrastructure.
-- **Current implementation status:** Missing. No mutation score or fuzz campaign exists; malformed-import tests are hand-built and should be extended around parsers/auth/API boundaries.
-- **Repository evidence:** `tests/test_import_robustness.py; .github/workflows/ci.yml`
-- **Proposed improvement / technical approach:** No mutation score or fuzz campaign exists; malformed-import tests are hand-built and should be extended around parsers/auth/API boundaries. Incremental module boundaries, shared engine, deterministic probes, explicit debt tracking and evidence-backed release gates.
+- **Current implementation status:** Partial. Added deterministic mutation-style fuzz campaign scripts/fuzz_output_parsers.py for parse_judge_response and parse_generated_answer: 2000 shared malformed/random/near-valid inputs at seed20261219 produced judge3 accepted/1997 typed rejections and generator18 accepted/1982 typed rejections,0 unexpected exceptions in0.022s. JSON evidence and a 200-case subprocess regression fail on raw parser exceptions. This is not coverage-guided fuzzing and no mutation score exists; broader parser/API/auth/native campaigns and mutation testing remain open, so partial.
+- **Repository evidence:** `scripts/fuzz_output_parsers.py; docs/audit/FUZZ_CAMPAIGN_2026-12-19.md; docs/audit/FUZZ_CAMPAIGN_2026-12-19.json; tests/test_fuzz_contracts.py`
+- **Proposed improvement / technical approach:** Added deterministic mutation-style fuzz campaign scripts/fuzz_output_parsers.py for parse_judge_response and parse_generated_answer: 2000 shared malformed/random/near-valid inputs at seed20261219 produced judge3 accepted/1997 typed rejections and generator18 accepted/1982 typed rejections,0 unexpected exceptions in0.022s. JSON evidence and a 200-case subprocess regression fail on raw parser exceptions. This is not coverage-guided fuzzing and no mutation score exists; broader parser/API/auth/native campaigns and mutation testing remain open, so partial. Incremental module boundaries, shared engine, deterministic probes, explicit debt tracking and evidence-backed release gates.
 - **Mathematical / scientific considerations:** Performance changes are reported only through repeated measured runs; complexity claims are labelled asymptotic or measured.
 - **Provider dependencies:** Incremental module boundaries, shared engine, deterministic probes, explicit debt tracking and evidence-backed release gates.; provider-specific constraints are tracked in the linked provider capabilities review.
 - **Data requirements:** Source modules, tests, locks, CI workflows, probe results and documentation evidence.
@@ -5157,11 +5157,11 @@ Each record includes every evaluation field requested by the program: stable ID,
 - **UI/UX requirements:** Documentation and diagnostics should reflect actual shipped behavior and limitations.
 - **Dependencies:** RAG-ARCH-012
 - **Acceptance criteria:** Mutation testing and coverage-guided fuzzing meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide.
-- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `tests/test_import_robustness.py; .github/workflows/ci.yml`.
+- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `scripts/fuzz_output_parsers.py; docs/audit/FUZZ_CAMPAIGN_2026-12-19.md; docs/audit/FUZZ_CAMPAIGN_2026-12-19.json; tests/test_fuzz_contracts.py`.
 - **Complexity:** L (8–20 days planning range).
-- **Value / feasibility / confidence:** scientific=7, user=5, reliability=8, feasibility=9, strategic=6, productivity=7, efficiency=7; implementation confidence 5/10.
+- **Value / feasibility / confidence:** scientific=7, user=5, reliability=8, feasibility=9, strategic=6, productivity=7, efficiency=7; implementation confidence 7/10.
 - **Priority rationale:** Weighted priority 69.5/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
-- **Supporting references:** Repository evidence `tests/test_import_robustness.py; .github/workflows/ci.yml`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
+- **Supporting references:** Repository evidence `scripts/fuzz_output_parsers.py; docs/audit/FUZZ_CAMPAIGN_2026-12-19.md; docs/audit/FUZZ_CAMPAIGN_2026-12-19.json; tests/test_fuzz_contracts.py`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
 
 ### RAG-ARCH-014 — Workspace backup/restore runbook and integrity audit command
 

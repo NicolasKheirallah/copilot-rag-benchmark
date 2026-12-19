@@ -44,9 +44,9 @@
       "remediated": 57,
       "hardened": 5,
       "needs": 7,
-      "missing": 28,
+      "missing": 27,
       "live_blocked": 4,
-      "partial": 8,
+      "partial": 9,
       "deferred": 6
     },
     "by_moscow": {
@@ -6321,13 +6321,13 @@
       "name": "Mutation testing and coverage-guided fuzzing",
       "domain": "architecture",
       "baseline": "missing",
-      "current": "missing",
+      "current": "partial",
       "baseline_label": "Missing",
-      "current_label": "Missing",
+      "current_label": "Partial",
       "moscow": "Should",
       "phase": 9,
-      "change": "No mutation score or fuzz campaign exists; malformed-import tests are hand-built and should be extended around parsers/auth/API boundaries.",
-      "evidence": "tests/test_import_robustness.py; .github/workflows/ci.yml",
+      "change": "Added deterministic mutation-style fuzz campaign scripts/fuzz_output_parsers.py for parse_judge_response and parse_generated_answer: 2000 shared malformed/random/near-valid inputs at seed20261219 produced judge3 accepted/1997 typed rejections and generator18 accepted/1982 typed rejections,0 unexpected exceptions in0.022s. JSON evidence and a 200-case subprocess regression fail on raw parser exceptions. This is not coverage-guided fuzzing and no mutation score exists; broader parser/API/auth/native campaigns and mutation testing remain open, so partial.",
+      "evidence": "scripts/fuzz_output_parsers.py; docs/audit/FUZZ_CAMPAIGN_2026-12-19.md; docs/audit/FUZZ_CAMPAIGN_2026-12-19.json; tests/test_fuzz_contracts.py",
       "effort": "L",
       "effort_days": "8–20 days",
       "scores": {
@@ -6343,7 +6343,7 @@
       "deps": [
         "RAG-ARCH-012"
       ],
-      "confidence": 5,
+      "confidence": 7,
       "acceptance": "Mutation testing and coverage-guided fuzzing meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
     },
     {

@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Tests — bounded deterministic judge/generator output-parser fuzz campaign (2026-12-19)
+
+- 2000 shared malformed/mutation inputs,0 unexpected exceptions; JSON/MD evidence + 200-case regression; not coverage-guided/no mutation score. RAG-ARCH-013 partial. Python651. See Phase4.179.
+
 ### Added — dataset validation warnings for normalized duplicate text and query-title overlap (2026-12-19)
 
 - validate_bundle adds DUPLICATE_DOCUMENT_TEXT, DUPLICATE_QUERY_TEXT and AMBIGUOUS_QUERY_TITLE_MATCH warnings; focused test. RAG-DATASET-008 still Needs improvement. Python650; coverage8330/miss866. See Phase4.178.
