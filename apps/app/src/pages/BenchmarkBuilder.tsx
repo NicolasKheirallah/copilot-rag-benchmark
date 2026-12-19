@@ -317,7 +317,7 @@ export function BenchmarkBuilderPage() {
       </>
     );
   }
-  if (datasetsQuery.isError || providersQuery.isError) {
+  if ((datasetsQuery.isError && !datasetsQuery.data) || (providersQuery.isError && !providersQuery.data)) {
     return (
       <>
         {header}
@@ -331,10 +331,26 @@ export function BenchmarkBuilderPage() {
       </>
     );
   }
+  const metadataRefreshNotice = datasetsQuery.isError || providersQuery.isError ? (
+    <InlineNotice intent="warning" title="Builder metadata refresh interrupted">
+      Showing the last loaded datasets and provider declarations; a background refresh failed.{" "}
+      <Button
+        size="small"
+        appearance="subtle"
+        onClick={() => {
+          void datasetsQuery.refetch();
+          void providersQuery.refetch();
+        }}
+      >
+        Retry
+      </Button>
+    </InlineNotice>
+  ) : null;
   if (datasets.length === 0) {
     return (
       <>
         {header}
+        {metadataRefreshNotice}
         <div className="panel">
           <EmptyBlock icon={<SearchRegular />} title="No dataset is available to benchmark">
             Run <code>copilot-rag-benchmark init --demo</code> (or import a dataset with{" "}
@@ -353,6 +369,7 @@ export function BenchmarkBuilderPage() {
   return (
     <>
       {header}
+      {metadataRefreshNotice}
       <div className="builder-layout">
         <aside className="panel" aria-label="Benchmark steps">
           <SectionHeader title="Steps" note="Nothing runs until the final review" />

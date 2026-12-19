@@ -175,7 +175,7 @@ export function ProvidersPage() {
       </>
     );
   }
-  if (providersQuery.isError || !providersQuery.data) {
+  if (!providersQuery.data) {
     return (
       <>
         {header}
@@ -192,6 +192,14 @@ export function ProvidersPage() {
     <>
       {header}
       <div className="stack">
+        {providersQuery.isError ? (
+          <InlineNotice intent="warning" title="Provider declarations refresh interrupted">
+            Showing the last loaded provider declarations; a background refresh failed.{" "}
+            <Button size="small" appearance="subtle" onClick={() => void providersQuery.refetch()}>
+              Retry
+            </Button>
+          </InlineNotice>
+        ) : null}
         <InlineNotice intent="warning" title="Documented capability is not the same as live verification">
           Microsoft Retrieval, Graph Search, and Work IQ adapters implement the documented request shape and are
           covered by raw-response fixture tests. No credentials were available in this workspace, so live tenant

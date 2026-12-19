@@ -6,6 +6,7 @@ import { api } from "../api/client";
 import type { Overview, RunListItem } from "../api/types";
 import { makeRunListItem } from "../test/fixtures";
 import { OverviewPage } from "./Overview";
+import { SettingsPage } from "./Settings";
 import { RunsPage } from "./Runs";
 
 vi.mock("../api/client", async (importOriginal) => {
@@ -111,5 +112,26 @@ describe("query-subset visibility outside the run dashboard", () => {
     renderWithClient(<RunsPage />);
     expect(await screen.findByRole("link", { name: "Retry failed · CLI" })).toBeInTheDocument();
     expect(screen.getByText("Query selection · 2 queries")).toBeInTheDocument();
+  });
+});
+
+
+describe("Settings workspace configuration retained data", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("keeps the loaded workspace configuration and warns when its background refresh fails", async () => {
+    vi.mocked(api.overview)
+      .mockResolvedValueOnce(makeOverview(null))
+      .mockRejectedValueOnce(new Error("settings overview refresh failed"));
+    const { queryClient } = renderWithClient(<SettingsPage />);
+    expect(await screen.findByText("/tmp/workspace")).toBeInTheDocument();
+    await act(async () => {
+      await queryClient.invalidateQueries({ queryKey: ["overview"] });
+    });
+    await waitFor(() => expect(api.overview).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText("Workspace configuration refresh interrupted")).toBeInTheDocument();
+    expect(screen.getByText("/tmp/workspace")).toBeInTheDocument();
   });
 });

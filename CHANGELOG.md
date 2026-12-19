@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Fixed — complete stale-data retention sweep and re-verify RAG-UX-021 (2026-12-19)
+
+- Added retained-data warnings + invalidate→reject tests for Providers, Datasets list/detail, Settings overview and BenchmarkBuilder datasets/providers. Full ErrorBlock/isError sweep now only shows deliberate fail-closed WorkspaceGate statusQuery and per-payload BenchmarkBuilder preflightQuery; RAG-UX-021 re-verified after Phase4.116 withdrawal. UI104. See Phase4.117.
+
 ### Corrected — RAG-UX-021 restored to Partial after broader retention audit (2026-12-19)
 
 - Earlier Verified claim scoped only to selected pages. Full isError sweep found missed fatal branches in Settings overview, BenchmarkBuilder datasets/providers, Datasets list/detail and Providers; RAG-UX-021/UX-10 reopened and gap list documented. No code change this phase. See Phase4.116.

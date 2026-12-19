@@ -190,6 +190,21 @@ describe("BenchmarkBuilder workspace defaults", () => {
     expect(rawSwitch).toBeChecked();
   });
 
+  it("keeps the loaded builder step and warns when datasets metadata refresh fails", async () => {
+    vi.mocked(api.overview).mockResolvedValue(makeOverview());
+    vi.mocked(api.datasets)
+      .mockResolvedValueOnce({ ok: true, datasets: [makeDatasetSummary()] })
+      .mockRejectedValueOnce(new Error("builder datasets refresh failed"));
+    const { queryClient } = renderBuilder();
+    expect(await screen.findByRole("heading", { name: "1. Select a dataset" })).toBeInTheDocument();
+    await act(async () => {
+      await queryClient.invalidateQueries({ queryKey: ["datasets"] });
+    });
+    await waitFor(() => expect(api.datasets).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText("Builder metadata refresh interrupted")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "1. Select a dataset" })).toBeInTheDocument();
+  });
+
   it("omits store_raw_responses from preflight and start payloads while overview is unavailable", async () => {
     const user = userEvent.setup();
     vi.mocked(api.overview).mockReturnValue(new Promise<Overview>(() => undefined));

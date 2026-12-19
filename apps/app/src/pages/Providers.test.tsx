@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../api/client";
@@ -20,6 +20,32 @@ vi.mock("../api/client", async (importOriginal) => {
 describe("Provider Manager readiness fields", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it("keeps loaded provider declarations and warns when a background refresh fails", async () => {
+    vi.mocked(api.providers)
+      .mockResolvedValueOnce({
+        ok: true,
+        providers: [makeProviderDefinition({ name: "Retained provider declaration" })],
+      })
+      .mockRejectedValueOnce(new Error("providers refresh failed"));
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={["/providers"]}>
+          <Routes>
+            <Route path="/providers" element={<ProvidersPage />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByRole("article", { name: "Retained provider declaration" })).toBeInTheDocument();
+    await act(async () => {
+      await queryClient.invalidateQueries({ queryKey: ["providers"] });
+    });
+    await waitFor(() => expect(api.providers).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText("Provider declarations refresh interrupted")).toBeInTheDocument();
+    expect(screen.getByRole("article", { name: "Retained provider declaration" })).toBeInTheDocument();
   });
 
   it("uses runnable_now, live_verified and execution_modes instead of inferring from family", async () => {

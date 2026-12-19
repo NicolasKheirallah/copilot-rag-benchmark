@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -389,3 +389,58 @@ describe("DatasetDetailPage zero-judgment relevance coverage", () => {
   });
 });
 
+
+
+describe("Datasets retained data", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("keeps the loaded dataset inventory and warns when a background refresh fails", async () => {
+    vi.mocked(api.datasets)
+      .mockResolvedValueOnce({ ok: true, datasets: [makeDatasetSummary()] })
+      .mockRejectedValueOnce(new Error("datasets refresh failed"));
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={["/datasets"]}>
+          <DatasetsPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByRole("heading", { name: "Dataset inventory" })).toBeInTheDocument();
+    await act(async () => {
+      await queryClient.invalidateQueries({ queryKey: ["datasets"] });
+    });
+    await waitFor(() => expect(api.datasets).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText("Datasets refresh interrupted")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Dataset inventory" })).toBeInTheDocument();
+  });
+
+  it("keeps the loaded dataset detail and warns when its background refresh fails", async () => {
+    const detail = datasetDetailForTest();
+    vi.mocked(api.dataset)
+      .mockResolvedValueOnce(detail)
+      .mockRejectedValueOnce(new Error("dataset detail refresh failed"));
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={["/datasets/synthetic-enterprise?version=1.0.0"]}>
+          <Routes>
+            <Route path="/datasets/:datasetId" element={<DatasetDetailPage />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByRole("button", { name: "Download dataset JSON" })).toBeInTheDocument();
+    await waitFor(() => expect(api.dataset).toHaveBeenCalledTimes(1));
+    await act(async () => {
+      await queryClient.invalidateQueries({
+        queryKey: ["dataset", "synthetic-enterprise", "1.0.0"],
+      });
+    });
+    await waitFor(() => expect(api.dataset).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText("Dataset snapshot refresh interrupted")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Download dataset JSON" })).toBeInTheDocument();
+  });
+});

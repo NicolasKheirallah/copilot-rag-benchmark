@@ -162,7 +162,7 @@ export function DatasetsPage() {
       </>
     );
   }
-  if (datasetsQuery.isError || !datasetsQuery.data) {
+  if (!datasetsQuery.data) {
     return (
       <>
         {header}
@@ -171,6 +171,14 @@ export function DatasetsPage() {
     );
   }
   const datasets = datasetsQuery.data.datasets;
+  const datasetsRefreshNotice = datasetsQuery.isError ? (
+    <InlineNotice intent="warning" title="Datasets refresh interrupted">
+      Showing the last loaded dataset inventory; a background refresh failed.{" "}
+      <Button size="small" appearance="subtle" onClick={() => void datasetsQuery.refetch()}>
+        Retry
+      </Button>
+    </InlineNotice>
+  ) : null;
   const needle = deferredSearch.trim().toLowerCase();
   const filtered = datasets.filter((item) =>
     `${item.manifest.id} ${item.manifest.version} ${item.manifest.name} ${item.manifest.description} ${item.manifest.tags.join(" ")}`
@@ -182,6 +190,7 @@ export function DatasetsPage() {
     <>
       {header}
       <div className="stack">
+        {datasetsRefreshNotice}
         <div className="panel panel-muted">
           <div className="row" style={{ justifyContent: "space-between" }}>
             <div>
@@ -661,7 +670,7 @@ export function DatasetDetailPage() {
       </>
     );
   }
-  if (detailQuery.isError || !detail) {
+  if (!detail) {
     return (
       <>
         <PageHeader eyebrow="Datasets" title="Dataset explorer" subtitle={datasetId} />
@@ -669,6 +678,14 @@ export function DatasetDetailPage() {
       </>
     );
   }
+  const datasetRefreshNotice = detailQuery.isError ? (
+    <InlineNotice intent="warning" title="Dataset snapshot refresh interrupted">
+      Showing the last loaded dataset snapshot; a background refresh failed.{" "}
+      <Button size="small" appearance="subtle" onClick={() => void detailQuery.refetch()}>
+        Retry
+      </Button>
+    </InlineNotice>
+  ) : null;
   const manifest = detail.manifest;
   const stats = detail.stats;
   const categories = Object.keys(stats.categories).sort();
@@ -739,6 +756,7 @@ export function DatasetDetailPage() {
         }
       />
       <div className="stack">
+        {datasetRefreshNotice}
         {datasetDownloadError ? (
           <InlineNotice intent="error" title="Dataset download failed">
             {datasetDownloadError}

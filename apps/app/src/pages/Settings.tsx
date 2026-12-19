@@ -1,4 +1,4 @@
-import { Radio, RadioGroup, Switch } from "@fluentui/react-components";
+import { Button, Radio, RadioGroup, Switch } from "@fluentui/react-components";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
 import type { Density, ThemePreference } from "../api/types";
@@ -160,11 +160,22 @@ export function SettingsPage() {
             <span className="sr-only" id="workspace-settings-heading">
               Local workspace
             </span>
+            {overviewQuery.isError && overview ? (
+              <InlineNotice intent="warning" title="Workspace configuration refresh interrupted">
+                Showing the last loaded workspace configuration; a background refresh failed.{" "}
+                <Button size="small" appearance="subtle" onClick={() => void overviewQuery.refetch()}>
+                  Retry
+                </Button>
+              </InlineNotice>
+            ) : null}
             {overviewQuery.isLoading ? (
               <p className="small muted">Reading workspace configuration…</p>
-            ) : overviewQuery.isError || !overview ? (
+            ) : !overview ? (
               <InlineNotice intent="warning" title="Workspace configuration could not be read">
-                The local engine is unavailable. Appearance settings still work from this browser profile.
+                The local engine is unavailable. Appearance settings still work from this browser profile.{" "}
+                <Button size="small" appearance="subtle" onClick={() => void overviewQuery.refetch()}>
+                  Retry
+                </Button>
               </InlineNotice>
             ) : (
               <>

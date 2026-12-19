@@ -11,7 +11,7 @@ Baseline commit `73fe86361aeeeab3392c1f496c7a99ad45295047` was audited across me
 **Current weighted quality assessment: 7.87/10; target ≥9.4 not met.** The gap is dominated by missing representative enterprise data, uncalibrated LLM judges/semantic groundedness, limited live Microsoft tenant evidence, incomplete total-deadline/cooperative transport cancellation and load evidence, no fresh advisory scan/SBOM, and unverified Tauri packaging. The historical phase records below remain valuable change evidence but older counts (289 Python / 81 UI / 83–86% coverage / 3 E2E flows) are superseded by this snapshot:
 
 - **Python:** 602 passed (289 baseline; +311, including 250 randomized metric-oracle cases), 86% combined statement/branch coverage over 7,963 statements (baseline 83%), Ruff clean.
-- **UI:** 17 files / 99 tests passed, TypeScript typecheck passed, production build passed.
+- **UI:** 17 files / 104 tests passed, TypeScript typecheck passed, production build passed.
 - **Browser E2E + axe smoke:** 4/4 flows passed; comparability now asserts 12 passed checks. Axe remains limited to a 1440×1000 desktop viewport.
 - **Performance probe:** median 0.0600 s post-remediation vs 0.0615 s baseline on the same 54-pair synthetic local workload (52 documents, 27 queries, 99 judgments); difference is within noise, no speedup claim.
 - **Rust/Tauri:** offline Cargo resolution was blocked by unavailable cached crates during this program; no new build/installer evidence. Target machine is macOS arm64; Linux/Windows CI is defined but not observed.
@@ -28,7 +28,7 @@ All commands below were run from the repository root while building this snapsho
 |---|---|---|
 | Python unit/scientific/integration/CLI/API/security | `uv run pytest -q` | **602 passed** on the latest snapshot (baseline source count: 289 passed); includes statistical validity, content-policy, hardening regressions and 250 randomized independent metric-oracle cases. Deprecation warnings originate from Typer's `is_flag` parameter path (external library, not project code). |
 | Python coverage | `uv run pytest -q --cov=copilot_rag_benchmark --cov-report=term-missing:skip-covered` | **86%** combined statement/branch coverage over 7,963 statements (fresh program baseline 83%; legacy phase evidence reported 86% on older counts). Not a target or guarantee; optional extras/live paths lower coverage. |
-| UI unit/component | `pnpm --dir apps/app test` | **17 files / 99 tests passed** (baseline: 81 tests passed). Covers format/safe URL helpers, ComparabilityPanel, client session/401 flow, SessionGate, Builder defaults/privacy race, Query Inspector, Reports, Compare (including the engine-backed regression-gate form), Run Dashboard/URL sync, trend series, deep links, guarded answer-file reads, and the Evaluation Lab workflows. |
+| UI unit/component | `pnpm --dir apps/app test` | **17 files / 104 tests passed** (baseline: 81 tests passed). Covers format/safe URL helpers, ComparabilityPanel, client session/401 flow, SessionGate, Builder defaults/privacy race, Query Inspector, Reports, Compare (including the engine-backed regression-gate form), Run Dashboard/URL sync, trend series, deep links, guarded answer-file reads, and the Evaluation Lab workflows. |
 | UI typecheck | `pnpm --dir apps/app typecheck` | Success. |
 | UI production build | `pnpm --dir apps/app build` | Success; route-level lazy loading: entry 529.60 kB raw / 160.18 kB zlib-gzip (Vite reports 160.47 kB), eleven lazy page chunks, 17 JS chunks total after the dataset JSON import UI; the shared charts chunk (417.5 kB) is not in the entry. One CSS asset ~47.3 kB (~8.0 kB gzip). |
 | Limited live tenant smoke (not a CI gate) | Authenticated one-off harness in the signed-in Avarante tenant; sanitized record in [LIVE_VALIDATION.md](LIVE_VALIDATION.md) | Delegated PKCE sign-in succeeded. Graph Search: all 4 calls returned through the adapter; 3 queries returned 3 hits each (provider-reported totals 49, 158, 107), one returned 0; scores null. Copilot Retrieval: HTTP 403 `Authorization Failed - User does not have valid license`. Work IQ: not enabled (no service principal), no call. No tenant text, raw payload or token recorded in the repo. |
@@ -49,7 +49,7 @@ The objective sets a target of **≥9.2/10 overall**, with no unresolved critica
 | Dimension | Measured current evidence | Assessment against the production-grade 9.2 target |
 |---|---|---|
 | Scientific validity | Retrieval metrics have independent worked-example tests, deterministic contracts, seeded bootstrap intervals and withheld-ranking comparability gates. Answer/judge layers are explicitly experimental. No human-calibrated semantic judge or separate groundedness/completeness metric exists. | Bounded retrieval evidence is strong; production-grade semantic evaluation is **not met**. |
-| Functional correctness | 31/31 gates, 602 Python tests, 99 Vitest tests across 17 files, 4 Chromium flows, CLI/API/UI exercised against the real local engine, typecheck/build clean. | **Strong for the documented v0.1 scope**, not evidence of broad live correctness. |
+| Functional correctness | 31/31 gates, 602 Python tests, 104 Vitest tests across 17 files, 4 Chromium flows, CLI/API/UI exercised against the real local engine, typecheck/build clean. | **Strong for the documented v0.1 scope**, not evidence of broad live correctness. |
 | Security/privacy | Auth/Host/Origin/CSP/path/secret/raw-boundary/report-suppression tests pass; report metadata leak and redirect-token issues found and fixed; review ledger has no known unresolved critical finding. | Strong local boundaries; **not independently verified** and no penetration test/fuzzing program. |
 | Reliability | Checkpointed runner, pause/resume/cancel/retry, SQLite schema guards, atomic writes, deterministic fixtures and error isolation are tested. | Strong local fault handling; no production load/soak evidence or desktop lifecycle. |
 | Architecture | Provider-independent engine, versioned contracts, shared CLI/API/UI analysis, local-first SQLite, trusted plugin contract, response/report safety boundaries. | **Substantially delivered**, with explicitly trusted in-process plugins and no packaged runtime. |
@@ -1057,7 +1057,7 @@ ResultsRedirect previously replaced the loaded results page with ErrorBlock when
 
 ## Phase 4.112 progress — RAG-UX-021 verified: evidence-bearing views retain loaded data; WorkspaceGate deliberately fails closed (2026-12-19)
 
-> **Superseded by Phase 4.116:** the verified claim below was premature; a broader isError sweep found uncovered evidence pages and RAG-UX-021 is Partial again.
+> **Superseded by Phase 4.116 and restored in Phase 4.117:** the verified claim below was premature; a broader isError sweep found uncovered evidence pages. After those pages were fixed with tests, RAG-UX-021 was re-verified in Phase 4.117.
 
 Closed the remaining stale-data retention backlog across every evidence-bearing view: RunDashboard, both Compare queries, Overview, Runs, ResultsRedirect, both Reports queries, Query Inspector and Evaluation Lab (runs, stored evaluations, stored evaluation detail, run providers, stored judge list/detail). Each has success-path coverage plus an invalidate-then-reject regression; cached data remains with warning+Retry (ResultsRedirect uses cached latest or warning on empty state; Reports exports stay disabled after failed preview; Query Inspector retains same-query detail only). No-data errors still use ErrorBlock. A sweep found one intentional exception: WorkspaceGate statusQuery remains fail-closed because it guards first-run initialization, and the exception is now documented in UX_AUDIT.md and DESIGN_IMPROVEMENTS.md. RAG-UX-021 current status is Verified (registry counts verified 85, partial 11; weighted quality remains7.87). UX-10 is Fixed.
 
@@ -1096,6 +1096,14 @@ Phase4.112 prematurely marked RAG-UX-021 Verified after checking only the pages 
 **Evidence for Phase 4.116:** full isError source sweep and updated generator registry/UX guides; docs verifiers and all31 gates reverified. Counts unchanged: Python602, coverage86% over7,963 statements (miss918, branch2820, partial416); UI99/17; entry bundle unchanged529.60 kB raw /160.18 kB gate gzip (Vite reports160.47).
 
 **Scope:** correction of registry/guidance only; verification claim withdrawn.
+
+## Phase 4.117 progress — remaining retention gaps fixed and RAG-UX-021 re-verified after a full isError sweep (2026-12-19)
+
+Closed the four page groups exposed by the Phase4.116 correction: Providers keeps provider cards with "Provider declarations refresh interrupted" + Retry; Datasets list and detail keep cached inventory/snapshot with "Datasets refresh interrupted"/"Dataset snapshot refresh interrupted"; Settings overview keeps loaded workspace configuration with "Workspace configuration refresh interrupted"; BenchmarkBuilder datasets/providers keeps the wizard step with "Builder metadata refresh interrupted". Each added success→invalidate→reject test; no-data errors remain ErrorBlock. Full isError/ErrorBlock grep finds no remaining unguarded evidence query. Deliberate fail-closed exceptions: WorkspaceGate statusQuery (security boundary) and BenchmarkBuilder preflightQuery (fresh per payload, gcTime0; stale preflight must never authorize start); AppShell is a status indicator not evidence. RAG-UX-021 restored to Verified; UX-10 Fixed. UI104 tests across17 files.
+
+**Evidence for Phase 4.117:** Vitest 17 files/104 passed; typecheck; build; bundle budget; docs verifiers; full31 gates reverified. Python counts unchanged (602 passing, 86% over7,963 statements, miss918, branch2820, partial416). UI104/17; 4 Playwright. Entry bundle 529.60 kB raw /160.18 kB gate gzip (Vite reports160.47). Docs/changelog updated.
+
+**Scope:** retention branches/tests for Providers, Datasets list/detail, Settings and BenchmarkBuilder; registry re-verification.
 
 ## Frontend bundle splitting and G15 — 2026-12-19
 
