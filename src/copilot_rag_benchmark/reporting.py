@@ -1136,7 +1136,9 @@ def _csv_safe_cell(value: Any) -> Any:
     return value
 
 
-def render_csv(detail: dict[str, Any]) -> str:
+def iter_csv_report(detail: dict[str, Any], *, chunk_chars: int = 65_536) -> Iterator[str]:
+    if chunk_chars < 1:
+        raise ValueError("chunk_chars must be at least 1")
     buffer = io.StringIO(newline="")
     metric_keys = sorted(
         {
@@ -1165,6 +1167,14 @@ def render_csv(detail: dict[str, Any]) -> str:
     ]
     writer = csv.DictWriter(buffer, fieldnames=fieldnames, lineterminator="\n")
     writer.writeheader()
+    emitted = buffer.getvalue()
+    buffer.seek(0)
+    buffer.truncate(0)
+    while len(emitted) > chunk_chars:
+        yield emitted[:chunk_chars]
+        emitted = emitted[chunk_chars:]
+    if emitted:
+        yield emitted
     for row in detail.get("query_results", []):
         query = row.get("query", {})
         for provider in row.get("providers", []):
@@ -1198,7 +1208,18 @@ def render_csv(detail: dict[str, Any]) -> str:
             # prefix formula-leading cells so Excel/Sheets do not evaluate
             # query ids, names, or error messages as formulas.
             writer.writerow({key: _csv_safe_cell(value) for key, value in record.items()})
-    return buffer.getvalue()
+            emitted = buffer.getvalue()
+            buffer.seek(0)
+            buffer.truncate(0)
+            while len(emitted) > chunk_chars:
+                yield emitted[:chunk_chars]
+                emitted = emitted[chunk_chars:]
+            if emitted:
+                yield emitted
+
+
+def render_csv(detail: dict[str, Any]) -> str:
+    return "".join(iter_csv_report(detail))
 
 
 def _json_report_export(detail: dict[str, Any]) -> dict[str, Any]:

@@ -82,6 +82,31 @@ def atomic_write_text(path: str | Path, text: str, *, mode: int | None = None) -
         raise
 
 
+def atomic_write_text_chunks(path: str | Path, chunks: Iterable[str], *, mode: int | None = None) -> int:
+    """Atomically write UTF-8 text chunks while counting bytes, without joining a full report."""
+    target = Path(path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    temporary = target.with_name(f".{target.name}.{secrets.token_hex(4)}.tmp")
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
+    descriptor = os.open(temporary, flags, mode if mode is not None else 0o644)
+    written = 0
+    try:
+        with os.fdopen(descriptor, "w", encoding="utf-8", newline="\n") as handle:
+            for chunk in chunks:
+                handle.write(chunk)
+                written += len(chunk.encode("utf-8"))
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary, target)
+        if mode is not None:
+            os.chmod(target, mode)
+    except BaseException:
+        with contextlib.suppress(OSError):
+            temporary.unlink()
+        raise
+    return written
+
+
 def chunks(items: list[Any], size: int) -> Iterable[list[Any]]:
     for start in range(0, len(items), size):
         yield items[start : start + size]

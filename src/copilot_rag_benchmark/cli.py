@@ -63,7 +63,14 @@ from .providers import (
     provider_definitions,
 )
 from .providers.registry import _DEFINITIONS
-from .reporting import SUPPORTED_REPORT_FORMATS, attach_evaluation_supplement, render_report
+from .reporting import (
+    SUPPORTED_REPORT_FORMATS,
+    attach_evaluation_supplement,
+    iter_csv_report,
+    iter_json_report,
+    iter_markdown_report,
+    render_report,
+)
 from .reviews import (
     build_review_queue,
     record_annotation_review,
@@ -78,7 +85,7 @@ from .runner import (
     preflight_config,
 )
 from .store import RunStore
-from .util import atomic_write_text
+from .util import atomic_write_text, atomic_write_text_chunks
 from .workspace import Workspace, bootstrap_workspace
 from .workspace_backup import backup_workspace, restore_workspace
 from .workspace_encryption import decrypt_workspace_backup, encrypt_workspace_backup
@@ -1246,16 +1253,27 @@ def report_command(
                 answer_evaluations=store.list_answer_evaluations(run_id),
                 judge_evaluations=store.list_judge_evaluations(run_id),
             )
-        content = render_report(detail, normalized)
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(content, encoding="utf-8")
-        receipt = {
-            "ok": True,
-            "run_id": run_id,
-            "format": normalized,
-            "output": str(target),
-            "bytes": len(content.encode("utf-8")),
-        }
+        stream_factory = {
+            "json": iter_json_report,
+            "md": iter_markdown_report,
+            "markdown": iter_markdown_report,
+            "csv": iter_csv_report,
+        }.get(normalized)
+        if stream_factory is not None:
+            written_bytes = atomic_write_text_chunks(target, stream_factory(detail))
+            receipt = {"ok": True, "run_id": run_id, "format": normalized,
+                       "output": str(target), "bytes": written_bytes}
+        else:
+            content = render_report(detail, normalized)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(content, encoding="utf-8")
+            receipt = {
+                "ok": True,
+                "run_id": run_id,
+                "format": normalized,
+                "output": str(target),
+                "bytes": len(content.encode("utf-8")),
+            }
         if json_output:
             _json_out(receipt)
         else:

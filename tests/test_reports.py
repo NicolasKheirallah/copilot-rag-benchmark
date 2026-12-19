@@ -21,8 +21,10 @@ from copilot_rag_benchmark.models import (
 from copilot_rag_benchmark.providers import default_provider_config
 from copilot_rag_benchmark.reporting import (
     attach_evaluation_supplement,
+    iter_csv_report,
     iter_json_report,
     iter_markdown_report,
+    render_csv,
     render_json,
     render_markdown,
     render_report,
@@ -638,3 +640,17 @@ def test_iter_markdown_report_streams_same_text_in_bounded_chunks(workspace: Wor
     assert "# Benchmark report:" in chunks[0]
     with pytest.raises(ValueError, match="chunk_chars"):
         list(iter_markdown_report(detail, chunk_chars=0))
+
+
+
+def test_iter_csv_report_streams_rows_with_exact_rendering(workspace: Workspace, run_local) -> None:
+    run_id = run_local(name="streamed csv report", bootstrap_samples=5)["run_id"]
+    detail = _completed_detail(workspace, run_id)
+    rendered = render_csv(detail)
+    assert "".join(iter_csv_report(detail)) == rendered
+    chunks = list(iter_csv_report(detail, chunk_chars=32))
+    assert len(chunks) > 2 and all(len(chunk) <= 32 for chunk in chunks)
+    assert "".join(chunks) == rendered
+    assert chunks[0].startswith("run_id,query_id,query_category,")
+    with pytest.raises(ValueError, match="chunk_chars"):
+        list(iter_csv_report(detail, chunk_chars=0))

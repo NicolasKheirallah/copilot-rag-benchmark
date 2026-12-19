@@ -4,6 +4,11 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — streamed CSV reports and atomic chunked CLI export (2026-12-19)
+
+- Added iter_csv_report(detail, chunk_chars) producing bounded CSV chunks while preserving formula-injection escaping/order; HTTP report?format=csv now pre-counts and streams text/csv with existing headers/413 behavior, render_csv joins for compatibility. CLI report command writes JSON/Markdown/CSV via atomic_write_text_chunks (temp file, fsync, atomic replace) with byte-count receipt; HTML remains whole renderer. Tests cover CSV chunk bounds/exact output/header, report API formats and CLI receipts. Registry RAG-STORE-008 remains partial only because HTML renderer materializes its full template string.
+- Full verification: 787 Python tests passed, 88.83% exact coverage over 11,081 statements (963 miss, 4,054 branch, 570 partial), Ruff clean; weighted self-assessment 8.48/10 vs ≥9.4 target — not met.
+
 ### Added — incremental Markdown report rendering and HTTP streaming (2026-12-19)
 
 - Converted Markdown report renderer to an incremental line generator (_iter_markdown / iter_markdown_report with bounded chunk_chars), preserving render_markdown output exactly. HTTP report?format=md/markdown pre-counts then streams bounded text/markdown chunks with existing 413/HEAD headers. Tests verify chunk bound, exact equality, invalid chunk size and existing API report formats. Registry RAG-STORE-008 remains partial: HTML/CSV renderers and CLI writers still materialize full strings.
