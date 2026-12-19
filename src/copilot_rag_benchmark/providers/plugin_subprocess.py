@@ -7,16 +7,18 @@ import contextlib
 import json
 import os
 import queue
+import shutil
 import subprocess
 import sys
 import threading
 import time
 from typing import Any
 
-from ..errors import ProviderError
+from ..errors import ConfigError, ProviderError
 from ..models import DatasetBundle, ProviderCapabilities, ProviderConfig, Query, RetrievalResponse
 from ..workspace import Workspace
 from .base import Provider
+from .plugin_policy import plugin_os_sandbox_enabled
 
 
 class SubprocessPluginProvider(Provider):
@@ -36,8 +38,19 @@ class SubprocessPluginProvider(Provider):
         self._stderr: collections.deque[str] = collections.deque(maxlen=40)
         env = os.environ.copy()
         env["COPILOT_RAG_PLUGIN_ISOLATION"] = "0"
+        command = [sys.executable, "-m", "copilot_rag_benchmark.providers.plugin_worker"]
+        if plugin_os_sandbox_enabled():
+            if sys.platform != "darwin" or shutil.which("sandbox-exec") is None:
+                raise ConfigError("OS plugin sandbox is currently implemented only with macOS sandbox-exec.")
+            profile = (
+                "(version 1)(deny default)(allow process*)(allow sysctl-read)"
+                "(allow mach-lookup)(allow file-read*)"
+                '(allow file-write-data (literal "/dev/null"))'
+            )
+            command = ["sandbox-exec", "-p", profile, *command]
+            env["COPILOT_RAG_PLUGIN_OS_SANDBOX"] = "0"
         self._process = subprocess.Popen(
-            [sys.executable, "-m", "copilot_rag_benchmark.providers.plugin_worker"],
+            command,
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
             text=True, bufsize=1, env=env,
         )

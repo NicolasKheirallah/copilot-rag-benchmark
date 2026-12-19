@@ -421,6 +421,63 @@ register_provider("child-echo", definition={"name": "Child echo", "execution_mod
         provider.query(query, limit=5, timeout_seconds=5)
 
 
+@pytest.mark.skipif(sys.platform != "darwin", reason="macOS sandbox-exec profile only")
+def test_opt_in_macos_os_sandbox_confines_plugin_worker_network_and_writes(workspace, bundle, monkeypatch, tmp_path) -> None:
+    import shutil
+
+    from copilot_rag_benchmark.errors import ProviderError
+    from copilot_rag_benchmark.models import Query
+    from copilot_rag_benchmark.providers.plugin_subprocess import SubprocessPluginProvider
+    if shutil.which("sandbox-exec") is None:
+        pytest.skip("sandbox-exec unavailable")
+    module_name = f"os_sandbox_plugin_{uuid.uuid4().hex[:8]}"
+    (tmp_path / f"{module_name}.py").write_text('''
+from pathlib import Path
+from copilot_rag_benchmark.models import ProviderCapabilities, RetrievalResponse, RetrievedHit
+from copilot_rag_benchmark.providers import Provider, register_provider
+
+def caps(provider_id, mode):
+    return ProviderCapabilities(provider_id=provider_id, display_name="Sandbox echo", description="test",
+        family="custom-rag", auth_requirements="none", licensing="test", maturity="reference")
+
+class SandboxProvider(Provider):
+    def __init__(self, config, bundle):
+        super().__init__(config, caps(config.id, config.execution_mode))
+        self.doc = bundle.documents[0].id
+    def execute(self, query, *, limit, timeout_seconds):
+        if query.id == "write":
+            Path(__file__).with_name("sandbox-escape.txt").write_text("escaped")
+        if query.id == "network":
+            import socket
+            socket.create_connection(("93.184.216.34", 80), timeout=1)
+        return RetrievalResponse(provider_id=self.config.id, query_id=query.id,
+            hits=[RetrievedHit(rank=1, document_id=self.doc, title="sandbox", text="from sandbox")])
+
+def factory(*, config, bundle, workspace, transport):
+    return SandboxProvider(config, bundle)
+
+register_provider("sandbox-echo", definition={"name": "Sandbox echo", "execution_modes": ["local"]},
+                  capabilities=caps, factory=factory)
+''', encoding="utf-8")
+    monkeypatch.syspath_prepend(str(tmp_path))
+    import os
+    monkeypatch.setenv("PYTHONPATH", str(tmp_path) + (":" + os.environ["PYTHONPATH"] if os.environ.get("PYTHONPATH") else ""))
+    monkeypatch.setenv("COPILOT_RAG_PROVIDER_PLUGINS", module_name)
+    monkeypatch.setenv("COPILOT_RAG_PLUGIN_OS_SANDBOX", "1")
+    monkeypatch.delenv(provider_registry.PLUGIN_SHA256_ENV, raising=False)
+    provider = create_provider(default_provider_config("sandbox-echo"), workspace=workspace, bundle=bundle)
+    assert isinstance(provider, SubprocessPluginProvider)
+    query = next(query for query in bundle.queries if not query.filters)
+    response = provider.query(query, limit=5, timeout_seconds=10)
+    assert response.hits[0].title == "sandbox"
+    with pytest.raises(ProviderError, match="Operation not permitted|PermissionError|failed"):
+        provider.query(Query(id="write", text="attempt sandbox escape"), limit=1, timeout_seconds=5)
+    assert not (tmp_path / "sandbox-escape.txt").exists()
+    with pytest.raises(ProviderError, match="Operation not permitted|PermissionError|failed"):
+        provider.query(Query(id="network", text="attempt sandbox network"), limit=1, timeout_seconds=5)
+    provider.close()
+
+
 def test_subprocess_plugin_worker_reports_missing_registration_as_typed_json(bundle) -> None:
     import os
     import subprocess

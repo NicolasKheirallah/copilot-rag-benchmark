@@ -13,6 +13,7 @@ from ..errors import ConfigError
 
 PLUGIN_CONFINEMENT_ENV = "COPILOT_RAG_PLUGIN_CONFINEMENT"
 PLUGIN_ISOLATION_ENV = "COPILOT_RAG_PLUGIN_ISOLATION"
+PLUGIN_OS_SANDBOX_ENV = "COPILOT_RAG_PLUGIN_OS_SANDBOX"
 ALLOWED_IMPORT_ROOTS = frozenset(
     {
         "copilot_rag_benchmark", "__future__", "math", "statistics", "decimal",
@@ -68,3 +69,8 @@ def audit_plugin_source(source: str, *, module_name: str) -> dict:
 
 def plugin_isolation_enabled() -> bool:
     return os.environ.get(PLUGIN_ISOLATION_ENV, "").strip().lower() in {"1", "true", "yes", "on"}
+
+
+
+def plugin_os_sandbox_enabled() -> bool:
+    return os.environ.get(PLUGIN_OS_SANDBOX_ENV, "").strip().lower() in {"1", "true", "yes", "on"}

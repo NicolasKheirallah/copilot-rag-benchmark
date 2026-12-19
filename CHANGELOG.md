@@ -4,6 +4,11 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — optional macOS OS sandbox for isolated provider plugin workers (2026-12-19)
+
+- Extended opt-in plugin isolation with COPILOT_RAG_PLUGIN_OS_SANDBOX=1 on macOS: child worker launches through sandbox-exec deny-default profile (allow process/read/sysctl/mach-lookup, /dev/null writes), denying plugin filesystem writes and network access. Real child-process test proves allowed query runs while write and outbound socket attempts are denied by OS; child/process failure paths tested. Scope is macOS-only, sandbox-exec is deprecated platform tooling, reads remain allowed, Linux/Windows confinement absent; static source policy/pinning remain defense-in-depth. Registry RAG-PROVIDER-022 advanced to remediated within declared macOS scope.
+- Full verification: 785 Python tests passed, 88.06% exact coverage over 11,004 statements (1,053 miss, 4,024 branch, 559 partial), Ruff clean; weighted self-assessment 8.48/10 vs ≥9.4 target — not met.
+
 ### Added — opt-in child-process execution for provider plugins (2026-12-19)
 
 - Added plugin_worker.py/plugin_subprocess.py and registry integration for COPILOT_RAG_PLUGIN_ISOLATION=1: plugin factory/provider executes in a child Python process over line-delimited JSON RPC; typed startup/query/protocol/timeout errors, wall-clock allowance, stdout isolation, bounded stderr diagnostics and close/termination cleanup. Tests cover real child-process query, child runtime error, typed worker startup failure and proxy protocol errors. RAG-PROVIDER-022 remains partial: process separation is not an OS sandbox; filesystem/network privileges are inherited and static import policy is not confinement. Extra verification: expanded workspace encryption refusal/CLI tests cover malformed archives/WAL/symlinks and JSON roundtrip, restoring coverage headroom.

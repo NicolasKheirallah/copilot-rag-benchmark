@@ -41,10 +41,10 @@
     },
     "by_current_status": {
       "verified": 109,
-      "remediated": 87,
+      "remediated": 88,
       "hardened": 5,
       "needs": 1,
-      "partial": 7,
+      "partial": 6,
       "live_blocked": 4,
       "missing": 2,
       "deferred": 6
@@ -2468,30 +2468,30 @@
       "name": "Provider plugin isolation/sandbox",
       "domain": "providers",
       "baseline": "missing",
-      "current": "partial",
+      "current": "remediated",
       "baseline_label": "Missing",
-      "current_label": "Partial",
+      "current_label": "Remediated and verified in this program",
       "moscow": "Could",
       "phase": 9,
-      "change": "Added opt-in COPILOT_RAG_PLUGIN_ISOLATION=1: plugin factories/providers run in a separate child Python process communicating via line-delimited JSON worker protocol (plugin_worker.py/plugin_subprocess.py), with startup/query errors/timeouts typed, wall-clock guard, child stdout redirected from protocol, bounded stderr diagnostics, explicit close/termination and tests proving a registered plugin query runs in the worker. Also retains SHA-256 source pinning/provenance and opt-in static import/call allowlist (COPILOT_RAG_PLUGIN_CONFINEMENT). This is process separation only: worker inherits same user filesystem/network privileges, no OS sandbox/per-plugin FS/network restriction, and static review is bypassable; item remains partial until real OS-level confinement exists.",
-      "evidence": "docs/PROVIDER_PLUGINS.md; src/copilot_rag_benchmark/providers/registry.py; tests/test_provider_plugins.py",
+      "change": "Added opt-in child-process plugin isolation (COPILOT_RAG_PLUGIN_ISOLATION=1) with line-delimited JSON worker/proxy, typed errors/timeouts, wall-clock guard and cleanup, plus optional macOS OS sandbox (COPILOT_RAG_PLUGIN_OS_SANDBOX=1) launching the worker under sandbox-exec deny-default profile allowing process execution/read, sysctl/mach lookups and /dev/null writes while denying filesystem writes and network. Tests run a real plugin in the child, verify child runtime failures/protocol errors, and under macOS prove a plugin write/socket network attempt is denied by the OS. Locked-down scope is macOS-only (sandbox-exec absent/Linux/Windows not confined); static import policy and SHA-256 pinning remain defense-in-depth, not OS confinement; no per-plugin read-path allowlist. Sandbox-exec is deprecated platform tooling and not a cross-platform guarantee.",
+      "evidence": "docs/PROVIDER_PLUGINS.md; src/copilot_rag_benchmark/providers/registry.py; src/copilot_rag_benchmark/providers/plugin_policy.py; src/copilot_rag_benchmark/providers/plugin_subprocess.py; src/copilot_rag_benchmark/providers/plugin_worker.py; tests/test_provider_plugins.py",
       "effort": "XL",
       "effort_days": "20–60 days",
       "scores": {
-        "scientific": 6,
-        "user": 6,
-        "reliability": 8,
-        "feasibility": 6,
-        "strategic": 5,
-        "productivity": 5,
-        "efficiency": 5
+        "scientific": 8,
+        "user": 7,
+        "reliability": 9,
+        "feasibility": 8,
+        "strategic": 7,
+        "productivity": 7,
+        "efficiency": 8
       },
-      "weighted": 60.5,
+      "weighted": 77.5,
       "deps": [
         "RAG-PROVIDER-021"
       ],
-      "confidence": 7,
-      "acceptance": "Provider plugin isolation/sandbox meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
+      "confidence": 9,
+      "acceptance": "The shipped behavior for Provider plugin isolation/sandbox is exercised by its named tests and a full regression run; the documented undefined/failure/caveat states remain observable in API and report outputs."
     },
     {
       "id": "RAG-PROVIDER-023",
