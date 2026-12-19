@@ -380,3 +380,32 @@ def test_clustered_bootstrap_keeps_cluster_pairs_and_reduces_to_ordinary_when_si
         {"q1": 0.2}, {"q1": 0.3}, {"q1": "only"}, samples=10
     )
     assert single["available"] is False and single["clusters"] == 1
+
+
+def test_compare_runs_closes_capability_probe_providers(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    bundle = _tiny_bundle()
+    workspace = Workspace(tmp_path / "workspace")
+    workspace.initialize()
+    DatasetStore(workspace).save(bundle)
+    with RunStore(workspace) as store:
+        baseline = run_benchmark(
+            store=store, workspace=workspace, bundle=bundle, config=_config(bundle, "Baseline")
+        )
+        candidate = run_benchmark(
+            store=store, workspace=workspace, bundle=bundle, config=_config(bundle, "Candidate")
+        )
+        closed: list[str] = []
+        monkeypatch.setattr(
+            LocalRetrievalProvider, "close", lambda self: closed.append(self.config.id)
+        )
+        compare_runs(
+            store,
+            workspace,
+            left_run_id=baseline["run_id"],
+            left_provider_id="local-bm25",
+            right_run_id=candidate["run_id"],
+            right_provider_id="local-bm25",
+        )
+        assert closed == ["local-bm25"] * 4  # two capability probes + two preflight comparability checks

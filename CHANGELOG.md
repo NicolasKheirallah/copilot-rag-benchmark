@@ -4,6 +4,8 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Fixed — compare capability probe now closes temporary providers (2026-12-19)
+
 ### Fixed — provider lifecycle cleanup for partial construction and preflight ownership (2026-12-19)
 
 ### Fixed — scorecard header reflects generated 8.48 weighted assessment (2026-12-19)

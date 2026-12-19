@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 from collections import defaultdict
 from typing import Any
 
@@ -827,7 +828,12 @@ def compare_runs(
     def selected_capabilities(record: BenchmarkRunRecord, bundle: Any, provider_id: str) -> Any:
         provider_config = next(p for p in record.config.providers if p.id == provider_id)
         try:
-            return create_provider(provider_config, workspace=workspace, bundle=bundle).capabilities
+            provider = create_provider(provider_config, workspace=workspace, bundle=bundle)
+            try:
+                return provider.capabilities
+            finally:
+                with contextlib.suppress(Exception):
+                    provider.close()
         except Exception as exc:
             cross_check_errors.append(f"{provider_id}: {type(exc).__name__}: {str(exc)[:200]}")
             return None
