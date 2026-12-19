@@ -277,6 +277,26 @@ export const api = {
     if (!response.ok) throw await parseError(response);
     return await response.text();
   },
+  datasetRevisionExportText: async (
+    datasetId: string,
+    version: string,
+    revision: string,
+    signal?: AbortSignal,
+  ): Promise<string> => {
+    const headers = { Accept: "application/json", ...authHeaders() };
+    let response: Response;
+    try {
+      response = await fetch(
+        `/api/datasets/${encodeURIComponent(datasetId)}/export?version=${encodeURIComponent(version)}&revision=${encodeURIComponent(revision)}`,
+        { method: "GET", headers, signal, cache: "no-store" },
+      );
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") throw error;
+      throw new ApiError(0, "ENGINE_UNREACHABLE", "The local engine is not reachable.");
+    }
+    if (!response.ok) throw await parseError(response);
+    return await response.text();
+  },
   providers: (signal?: AbortSignal) =>
     apiGet<{ ok: boolean; providers: ProviderDefinition[] }>("/providers", signal),
   runs: (signal?: AbortSignal) =>

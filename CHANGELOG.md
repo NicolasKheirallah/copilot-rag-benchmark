@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — archived dataset revision download from Dataset Explorer; RAG-DATASET-014 verified (2026-12-19)
+
+- export?revision=<sha> returns verified archived bundle with archive-specific filename; Dataset Explorer per-revision Download archived JSON with busy/error states; API/UI tests. RAG-DATASET-014 verified; unbounded retention/pre-existing over­write limitations disclosed. 602 Python,105 UI; bundle530.20/160.25 (Vite160.54). See Phase4.120.
+
 ### Added — archived dataset revision detail by API SHA (2026-12-19)
 
 - GET /api/datasets/{id}?version=...&revision=<sha> returns checksum-verified archived full detail; missing/invalid digest 404. Test asserts archived seed preserved vs current replacement. UI copy clarifies API vs CLI. 602 Python; RAG-DATASET-014 Partial. See Phase4.119.

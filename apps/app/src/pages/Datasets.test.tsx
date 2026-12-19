@@ -23,6 +23,7 @@ vi.mock("../api/client", async (importOriginal) => {
         current_sha256: null,
         revisions: [],
       }),
+      datasetRevisionExportText: vi.fn(),
       importDataset: vi.fn(),
       generateSyntheticDataset: vi.fn(),
       datasetExportText: vi.fn(),
@@ -488,5 +489,22 @@ describe("DatasetDetailPage archived revision history", () => {
     expect(screen.getByText(archivedSha)).toBeInTheDocument();
     expect(api.datasetHistory).toHaveBeenCalledWith("synthetic-enterprise", "1.0.0", expect.anything());
     expect(screen.getByText(detail.manifest.content_sha256 ?? "missing current")).toBeInTheDocument();
+
+    vi.mocked(api.datasetRevisionExportText).mockResolvedValue('{"archived":true}\n');
+    const createObjectURL = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:archived-export");
+    const revokeObjectURL = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
+    let downloadedFilename = "";
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+      downloadedFilename = this.download;
+    });
+    await userEvent.setup().click(screen.getByRole("button", { name: "Download archived JSON" }));
+    await waitFor(() =>
+      expect(api.datasetRevisionExportText).toHaveBeenCalledWith("synthetic-enterprise", "1.0.0", archivedSha),
+    );
+    expect(downloadedFilename).toBe("synthetic-enterprise-1.0.0-aaaaaaaaaaaa.dataset.json");
+    expect(createObjectURL).toHaveBeenCalledTimes(1);
+    clickSpy.mockRestore();
+    createObjectURL.mockRestore();
+    revokeObjectURL.mockRestore();
   });
 });

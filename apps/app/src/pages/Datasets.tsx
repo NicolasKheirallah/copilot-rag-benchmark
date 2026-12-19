@@ -611,6 +611,8 @@ export function DatasetDetailPage() {
   const [missingPositiveOnly, setMissingPositiveOnly] = useState(false);
   const [datasetDownloading, setDatasetDownloading] = useState(false);
   const [datasetDownloadError, setDatasetDownloadError] = useState("");
+  const [archivedDownloadingSha, setArchivedDownloadingSha] = useState<string | null>(null);
+  const [archivedDownloadError, setArchivedDownloadError] = useState("");
 
   const detailQuery = useQuery({
     queryKey: ["dataset", datasetId, requestedVersion],
@@ -717,6 +719,29 @@ export function DatasetDetailPage() {
       setDatasetDownloadError(formatApiError(error));
     } finally {
       setDatasetDownloading(false);
+    }
+  }
+
+  async function downloadArchivedDatasetJson(revision: NonNullable<typeof historyRevisions[number]>): Promise<void> {
+    const digest = revision.content_sha256;
+    if (!digest || archivedDownloadingSha) return;
+    setArchivedDownloadingSha(digest);
+    setArchivedDownloadError("");
+    try {
+      const text = await api.datasetRevisionExportText(manifest.id, manifest.version, digest);
+      const blob = new Blob([text], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `${manifest.id}-${manifest.version}-${digest.slice(0, 12)}.dataset.json`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (error) {
+      setArchivedDownloadError(formatApiError(error));
+    } finally {
+      setArchivedDownloadingSha(null);
     }
   }
 
@@ -835,6 +860,11 @@ export function DatasetDetailPage() {
           <summary style={{ cursor: "pointer", fontWeight: 600 }}>
             Archived revision history ({historyQuery.isLoading && !historyQuery.data ? "…" : historyRevisions.length})
           </summary>
+          {archivedDownloadError ? (
+            <InlineNotice intent="error" title="Archived dataset download failed">
+              {archivedDownloadError}
+            </InlineNotice>
+          ) : null}
           {historyQuery.isLoading && !historyQuery.data ? (
             <LoadingBlock label="Loading archived revisions…" />
           ) : null}
@@ -871,7 +901,18 @@ export function DatasetDetailPage() {
                   {historyRevisions.map((revision) => (
                     <li key={revision.content_sha256 ?? `${revision.id}@${revision.version}`}>
                       <code>{revision.content_sha256 ?? "unverified"}</code> · created{" "}
-                      {formatDateTime(revision.created_at)}
+                      {formatDateTime(revision.created_at)}{" "}
+                      <Button
+                        size="small"
+                        appearance="subtle"
+                        icon={<ArrowDownloadRegular />}
+                        disabled={!revision.content_sha256 || archivedDownloadingSha !== null}
+                        onClick={() => void downloadArchivedDatasetJson(revision)}
+                      >
+                        {archivedDownloadingSha === revision.content_sha256
+                          ? "Preparing archived JSON…"
+                          : "Download archived JSON"}
+                      </Button>
                     </li>
                   ))}
                 </ul>

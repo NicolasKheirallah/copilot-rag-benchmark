@@ -1105,11 +1105,18 @@ class LocalAPIHandler(BaseHTTPRequestHandler):
                 "jsonl, beir, csv or parquet.",
             )
         version = query.get("version", [None])[0]
-        bundle = DatasetStore(self.server.workspace).load(dataset_id, version)
+        revision = query.get("revision", [None])[0]
+        store = DatasetStore(self.server.workspace)
+        if revision:
+            current = store.resolve_manifest(dataset_id, version)
+            bundle = store.load_history(dataset_id, current.version, revision)
+            filename = f"{bundle.manifest.id}-{bundle.manifest.version}-{revision[:12]}.dataset.json"
+        else:
+            bundle = store.load(dataset_id, version)
+            filename = f"{bundle.manifest.id}-{bundle.manifest.version}.dataset.json"
         body = (
             json.dumps(bundle.model_dump(mode="json"), ensure_ascii=False, indent=2) + "\n"
         ).encode("utf-8")
-        filename = f"{bundle.manifest.id}-{bundle.manifest.version}.dataset.json"
         self._send_bytes(
             200,
             body,
