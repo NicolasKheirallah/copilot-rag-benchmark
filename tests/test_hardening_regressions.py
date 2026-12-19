@@ -534,6 +534,9 @@ def test_http_error_body_reset_preserves_http_status(monkeypatch: pytest.MonkeyP
         def read(self, _size: int) -> bytes:
             raise ConnectionResetError(54, "reset during error body")
 
+        def close(self) -> None:
+            return None
+
     class ResettingOpener:
         def open(self, request: Any, timeout: float) -> Any:
             raise urllib.error.HTTPError(request.full_url, 302, "Found", {}, ResettingBody())

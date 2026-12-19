@@ -698,6 +698,86 @@ def test_workiq_live_schema_rejects_drift_and_digest_is_canonical() -> None:
         )
 
 
+def test_workiq_live_mcp_session_blocks_drift_and_returns_schema_digest(
+    workspace: Workspace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import sys
+    import types
+
+    schema_state = {
+        "schema": {
+            "type": "object",
+            "properties": {"query": {"type": "string"}, "strategy": {"type": "string"}},
+            "required": ["query", "strategy", "unadvertised_required"],
+        }
+    }
+    calls: list[tuple[str, dict[str, Any]]] = []
+
+    class FakeTool:
+        name = "retrieve"
+
+        def model_dump(self, **_kwargs: Any) -> dict[str, Any]:
+            return {"inputSchema": schema_state["schema"]}
+
+    class FakeSession:
+        def __init__(self, _read: Any, _write: Any) -> None:
+            pass
+
+        async def __aenter__(self) -> FakeSession:
+            return self
+
+        async def __aexit__(self, *_args: Any) -> bool:
+            return False
+
+        async def initialize(self) -> None:
+            return None
+
+        async def list_tools(self) -> Any:
+            return types.SimpleNamespace(tools=[FakeTool()])
+
+        async def call_tool(self, name: str, arguments: dict[str, Any]) -> dict[str, Any]:
+            calls.append((name, arguments))
+            return {"ok": True}
+
+    class FakeStreamContext:
+        async def __aenter__(self) -> tuple[Any, Any, Any]:
+            return None, None, None
+
+        async def __aexit__(self, *_args: Any) -> bool:
+            return False
+
+    mcp = types.ModuleType("mcp")
+    mcp.__path__ = []  # type: ignore[attr-defined]
+    mcp.ClientSession = FakeSession  # type: ignore[attr-defined]
+    client = types.ModuleType("mcp.client")
+    client.__path__ = []  # type: ignore[attr-defined]
+    stream = types.ModuleType("mcp.client.streamable_http")
+    stream.streamablehttp_client = lambda *_args, **_kwargs: FakeStreamContext()  # type: ignore[attr-defined]
+    for name, module in (
+        ("mcp", mcp),
+        ("mcp.client", client),
+        ("mcp.client.streamable_http", stream),
+    ):
+        monkeypatch.setitem(sys.modules, name, module)
+
+    monkeypatch.setattr(workiq_module, "resolve_token", lambda *_args, **_kwargs: "fake-token")
+    provider = create_provider(default_provider_config("workiq-retrieval"), workspace=workspace, bundle=tiny_bundle())
+    arguments = provider._arguments(make_query())
+    with pytest.raises(ProviderInputError, match="requires argument.*unadvertised_required"):
+        provider._call_live(arguments, timeout_seconds=1.0)
+    assert calls == []
+
+    schema_state["schema"] = {
+        "type": "object",
+        "properties": {"query": {"type": "string"}, "strategy": {"type": "string"}},
+        "required": ["query", "strategy"],
+    }
+    payload, diagnostics = provider._call_live(arguments, timeout_seconds=1.0)
+    assert payload == {"ok": True}
+    assert calls == [("retrieve", arguments)]
+    assert len(diagnostics["live_schema_sha256"]) == 64
+
+
 def test_workiq_live_schema_digest_reaches_response_diagnostics(
     workspace: Workspace, monkeypatch: pytest.MonkeyPatch
 ) -> None:

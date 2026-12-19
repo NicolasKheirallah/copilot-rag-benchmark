@@ -4,6 +4,11 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — fake MCP SDK live-path coverage for Work IQ schema validation (2026-12-19)
+
+- New integration test exercises real _call_live coroutine: invalid required-field schema blocks call_tool; valid schema calls retrieve once and returns payload plus 64-char schema digest; no warning regression after adding fake body close.
+- Python 594 passed, coverage 86% over 7,761 statements (miss903, branch2736, partial406); UI84 across17; 4 Playwright; 31 gates. See Phase 4.84.
+
 ### Fixed — HTTP error body resets preserve status; unknown provider-selection fields rejected (2026-12-19)
 
 - UrllibTransport HTTPError body reads now catch TimeoutError/OSError resets and return the original status/headers with empty body instead of leaking a raw socket exception; ProviderError limits still propagate. Added deterministic 302 reset regression.

@@ -172,6 +172,7 @@ try {
   assert(scorecard.includes("## Phase 4.81 progress — v2.0 zero-gain duplicate-slot methodology wording corrected across reports and docs (2026-12-19)"), "scorecard is missing the duplicate-slot wording correction section");
   assert(scorecard.includes("## Phase 4.82 progress — API benchmark payload rejects unknown top-level fields (2026-12-19)"), "scorecard is missing the API payload validation section");
   assert(scorecard.includes("## Phase 4.83 progress — HTTP error-response body reset preserves HTTP status (2026-12-19)"), "scorecard is missing the HTTP error body reset section");
+  assert(scorecard.includes("## Phase 4.84 progress — Work IQ live MCP schema path covered end to end with a fake SDK (2026-12-19)"), "scorecard is missing the WorkIQ live MCP path test section");
   assert(scorecard.includes("the dev launcher starts/stops a source-checkout engine"), "scorecard must distinguish the development launcher from packaged desktop distribution");
   assert(!scorecard.includes("no Python sidecar/runtime, signing, installer, updater, or clean-VM run"), "scorecard must not retain the stale Tauri runtime limitation");
   assert(scorecard.includes("## Limited live tenant smoke — 2026-12-19"), "scorecard is missing the limited live-tenant smoke section");
@@ -196,7 +197,7 @@ try {
 
   const evidence = scorecard.split("## Measured verification evidence")[1]?.split("### What the 289 Python tests include")[0] ?? "";
   assert((evidence.match(/^\|.*\|$/gm) ?? []).length >= 8, "measured-evidence table is missing rows");
-  assert(/593 passed/.test(evidence), "scorecard must record the observed Python test count");
+  assert(/594 passed/.test(evidence), "scorecard must record the observed Python test count");
   assert(/84 tests passed|84 passed/.test(evidence), "scorecard must record the observed Vitest count");
   assert(/4 passed/.test(evidence), "scorecard must record the observed Playwright pass count");
   assert(/86%/.test(evidence), "scorecard must record the measured Python coverage");
