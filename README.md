@@ -34,7 +34,7 @@ It is deliberately local-first:
 | Local API/UI server | Bearer-protected loopback API, Host/Origin checks, CSP, path traversal protection, static SPA serving |
 | Fluent 2 UI | React 18 + Fluent UI React v9, twelve routes, command palette, Query Inspector, compare view, reports, settings |
 | Reports | Self-contained script-free HTML, Markdown, JSON, CSV; escaping and CSV formula mitigation |
-| Tests | 664 Python tests (including 250 randomized metric-oracle cases), 113 Vitest tests across 17 files, 8 Playwright tests (4 desktop flows + 4 responsive tablet/mobile) with accessibility smoke checks including responsive color-contrast; 87% Python statement/branch coverage |
+| Tests | 671 Python tests (including 250 randomized metric-oracle cases), 114 Vitest tests across 18 files, 8 Playwright tests (4 desktop flows + 4 responsive tablet/mobile) with accessibility smoke checks including responsive color-contrast; 87% Python statement/branch coverage |
 
 ### Deliberately not claimed
 
@@ -230,9 +230,9 @@ Measured verification on 2026-12-18, updated for the **post-remediation snapshot
 
 | Check | Command | Result |
 |---|---|---|
-| Python suites | `uv run pytest -q` | 664 passed (289 baseline); 87% statement/branch coverage (83% baseline) |
+| Python suites | `uv run pytest -q` | 671 passed (289 baseline); 87% statement/branch coverage (83% baseline) |
 | Python static lint | `uv run ruff check . --no-cache` | All checks passed; zero findings (gate G12; CI runs `ruff check`) |
-| UI unit/component | `pnpm --dir apps/app test` | 113 passed across 17 files (81 baseline) |
+| UI unit/component | `pnpm --dir apps/app test` | 114 passed across 18 files (81 baseline) |
 | UI typecheck / production build | `pnpm --dir apps/app typecheck`; `pnpm --dir apps/app build` | both passed |
 | Browser E2E + axe smoke | `pnpm --dir apps/app exec playwright test` | 8 passed: 4 desktop flows + 4 responsive tablet/mobile tests; responsive axe includes color-contrast; manual screen-reader audit still open |
 | CLI workflow | `node scripts/verify-cli-demo.mjs` | passed |

@@ -10,6 +10,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, formatApiError } from "../api/client";
+import { useElapsedSeconds } from "../lib/useElapsedSeconds";
 import type {
   AnswerCitationResolution,
   AnswerEvaluationDetail,
@@ -766,6 +767,8 @@ export function EvaluationLabPage() {
     llmGenerationMutation.isPending ||
     judgeCreationMutation.isPending ||
     evaluationMutation.isPending;
+  const longLlmRequestPending = llmGenerationMutation.isPending || judgeCreationMutation.isPending;
+  const longLlmElapsedSeconds = useElapsedSeconds(longLlmRequestPending);
 
   return (
     <>
@@ -780,6 +783,14 @@ export function EvaluationLabPage() {
         }
       />
       <div className="stack">
+        {longLlmRequestPending ? (
+          <InlineNotice intent="info" title="Long-running LLM request in progress">
+            <span role="status">
+              {longLlmElapsedSeconds}s elapsed. Navigating away does not cancel this request.
+              Cancellation is not available; wait for the response before starting another LLM action.
+            </span>
+          </InlineNotice>
+        ) : null}
         <section className="lab-hero" aria-labelledby="lab-heading">
           <div className="lab-hero-icon" aria-hidden>
             <BeakerRegular />

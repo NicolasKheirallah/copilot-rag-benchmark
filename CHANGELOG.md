@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — accessible elapsed-time notice for long-running Evaluation Lab LLM operations (2026-12-19)
+
+- useElapsedSeconds hook + role=status notice; honest no-cancel/no-recovery copy. RAG-UX-013 partial. UI114/18; refreshed stale counts. See Phase4.197.
+
 ### Tests — judge ensemble refusal and human-output branch coverage (2026-12-19)
 
 - Duplicate ids, malformed query id, single-judge claim branch and CLI text path. Python671; miss884/partial424. See Phase4.196.

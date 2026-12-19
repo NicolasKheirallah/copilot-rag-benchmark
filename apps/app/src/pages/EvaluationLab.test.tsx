@@ -951,6 +951,8 @@ describe("EvaluationLabPage", () => {
     expect(llmEndpointInput).toBeDisabled();
     expect(llmModelInput).toBeDisabled();
     expect(llmConsentInput).toBeDisabled();
+    expect(screen.getByText(/Navigating away does not cancel this request/)).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(/\d+s elapsed/);
     resolveGeneration(generation);
     await screen.findByText("LLM-generated answers loaded");
     await waitFor(() => expect(runSelect).not.toBeDisabled());

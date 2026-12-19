@@ -44,8 +44,8 @@
       "remediated": 57,
       "hardened": 5,
       "needs": 7,
-      "partial": 17,
-      "missing": 16,
+      "partial": 18,
+      "missing": 15,
       "live_blocked": 4,
       "deferred": 6
     },
@@ -5602,29 +5602,29 @@
       "name": "Long-running generation/judge progress and cancellation",
       "domain": "ux",
       "baseline": "missing",
-      "current": "missing",
+      "current": "partial",
       "baseline_label": "Missing",
-      "current_label": "Missing",
+      "current_label": "Partial",
       "moscow": "Should",
       "phase": 7,
-      "change": "Lab calls can block controls for minutes with no progress or cancel path; add cancellable jobs or at minimum elapsed-time/cancel controls and navigation safety.",
-      "evidence": "apps/app/src/pages/EvaluationLab.tsx; apps/app/src/api/client.ts",
+      "change": "Added useElapsedSeconds hook and Evaluation Lab long-running-operation InlineNotice for pending LLM answer generation or judge creation: role=status displays seconds elapsed and explicitly says navigating away does not cancel the request and cancellation is not available. Hook and pending UI tests assert elapsed/reset behavior and notice. Still no actual cancellation/abort control and no in-app navigation block (request continues; no result recovery after leaving), so partial.",
+      "evidence": "apps/app/src/lib/useElapsedSeconds.ts; apps/app/src/lib/useElapsedSeconds.test.ts; apps/app/src/pages/EvaluationLab.tsx; apps/app/src/pages/EvaluationLab.test.tsx",
       "effort": "L",
       "effort_days": "8–20 days",
       "scores": {
-        "scientific": 6,
-        "user": 8,
+        "scientific": 5,
+        "user": 9,
         "reliability": 8,
-        "feasibility": 9,
-        "strategic": 7,
+        "feasibility": 8,
+        "strategic": 6,
         "productivity": 7,
         "efficiency": 8
       },
-      "weighted": 74.5,
+      "weighted": 71.5,
       "deps": [
-        "RAG-UX-011"
+        "RAG-UX-002"
       ],
-      "confidence": 5,
+      "confidence": 7,
       "acceptance": "Long-running generation/judge progress and cancellation meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
     },
     {
