@@ -58,6 +58,10 @@ test("Overview/tablet and mobile viewports have no overflow or color-contrast/ax
   const nav = page.getByRole("navigation", { name: "Primary navigation" });
   await expect(nav).toBeVisible();
   await expect(page.getByRole("main")).toBeVisible();
+  // The Compare action is intentionally disabled until overview data resolves;
+  // Fluent's disabled style is excluded from WCAG contrast, so wait for the
+  // loaded state rather than auditing a transient disabled button.
+  await expect(page.getByRole("button", { name: "Compare" })).toBeEnabled();
   await responsiveAxeSmoke(page, `Overview ${testInfo.project.name}`);
 
   await page.getByRole("link", { name: "Settings", exact: true }).click();
