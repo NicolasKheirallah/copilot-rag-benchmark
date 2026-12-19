@@ -4,6 +4,11 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Changed — ownership tokens and TTL recovery for stale idempotency claims (2026-12-19)
+
+- Pending claims carry an ownership token; after 15m an expired claim can be reclaimed with a new token. Old owner cannot complete/release reclaimed claim. RAG-RUNNER-014 Verified; CLI/client automatic idempotency key remains Partial. Tests cover takeover and retired token.
+- Python 598 passed, 86% over 7,871 statements (miss907, branch2778, partial409); UI84; 4 Playwright; 31 gates. See Phase4.93.
+
 ### Added — real-browser assertion for Compare power/MDE planning disclosure (2026-12-19)
 
 - Compare Playwright flow opens Power & MDE planning, asserts generated MDE text is visible and reruns axe smoke. Counts unchanged. See Phase4.92.

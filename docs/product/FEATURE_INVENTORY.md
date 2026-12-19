@@ -13,7 +13,7 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 | Total registry items | 221 |
 | By MoSCoW | Must: 94, Should: 90, Could: 31, Won't: 6 |
 | By baseline status | Broken: 42, Implemented; live verification blocked: 2, Missing: 56, Needs improvement: 35, Partial: 9, Verified: 77 |
-| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 38, Needs improvement: 17, Partial: 13, Remediated and verified in this program: 57, Verified: 81 |
+| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 37, Needs improvement: 17, Partial: 13, Remediated and verified in this program: 57, Verified: 82 |
 | By domain | Retrieval metrics: 24, Statistical analysis: 16, Generation, grounding and judging: 22, Provider adapters: 32, Datasets and provenance: 20, Benchmark execution: 16, Persistence and reproducibility: 13, Security and privacy: 23, CLI, API and automation: 12, Product experience: 24, Architecture, performance and engineering: 19 |
 
 The seed audit brief requires at least 150 non-fabricated items. This registry contains **221** distinct, evidence-linked entries, plus the separate defect ledger in [REMEDIATION_TRACKER.md](../planning/REMEDIATION_TRACKER.md). Entries are generated from one source to keep status, dependencies, acceptance and scores consistent.
@@ -186,7 +186,7 @@ The seed audit brief requires at least 150 non-fabricated items. This registry c
 | RAG-RUNNER-015 | Raw response storage toggle and omission | Verified | Verified | Should | 2 | S | 82.0 |
 | RAG-RUNNER-012 | Cooperative cancellation of in-flight HTTP calls | Missing | Missing | Should | 5 | L | 76.5 |
 | RAG-RUNNER-013 | Adaptive provider throttling and rate budgets | Needs improvement | Needs improvement | Should | 5 | L | 74.5 |
-| RAG-RUNNER-014 | Idempotent benchmark submission keys | Missing | Partial | Should | 8 | M | 73.5 |
+| RAG-RUNNER-014 | Idempotent benchmark submission keys | Missing | Verified | Should | 8 | M | 73.5 |
 | RAG-RUNNER-016 | Paused/idle clock and non-negative ETA handling | Broken | Remediated and verified in this program | Should | 2 | S | 70.5 |
 
 ### Persistence and reproducibility (13)
@@ -245,7 +245,7 @@ The seed audit brief requires at least 150 non-fabricated items. This registry c
 | RAG-CLI-007 | Loopback HTTP API resource routes | Verified | Verified | Should | 2 | L | 86.5 |
 | RAG-CLI-006 | JSON, CSV, Markdown and HTML report export | Verified | Verified | Should | 4 | L | 82.5 |
 | RAG-CLI-002 | Structured JSON errors and stable exit codes | Verified | Verified | Must | 2 | M | 81.5 |
-| RAG-CLI-011 | Idempotent API run creation and retry | Missing | Missing | Should | 8 | M | 73.5 |
+| RAG-CLI-011 | Idempotent API run creation and retry | Missing | Partial | Should | 8 | M | 73.5 |
 | RAG-CLI-003 | Config-file type validation and unknown-key rejection | Needs improvement | Verified | Should | 8 | M | 72.5 |
 | RAG-CLI-012 | Reusable GitHub Action and scheduled regression workflow | Missing | Missing | Could | 9 | M | 71.0 |
 | RAG-CLI-008 | GitHub Actions workflow definition | Partial | Partial | Should | 9 | S | 66.5 |
@@ -3142,25 +3142,25 @@ Each record includes every evaluation field requested by the program: stable ID,
 ### RAG-RUNNER-014 — Idempotent benchmark submission keys
 
 - **Product domain:** Benchmark execution (`runner`)
-- **Baseline → current status:** Missing → Partial
+- **Baseline → current status:** Missing → Verified
 - **MoSCoW / phase:** Should · Phase 8
-- **Description:** Idempotent benchmark submission keys. Optional Idempotency-Key on POST /api/benchmarks and retry-failed replays the stored 202 response for the same canonical payload (Idempotency-Replayed: true), rejects a reused key with changed payload as 409 CONFLICT, validates blank/oversize keys, and stores responses in the SQLite api_idempotency table (schema v3) so replay survives server restart. claim_idempotency_request uses BEGIN IMMEDIATE for an atomic cross-process claim: a concurrent server sees 409 IDEMPOTENCY_IN_PROGRESS, a changed payload sees 409 CONFLICT, and a failed dispatch releases the claim. A stale pending claim after an abrupt owner crash has no automatic expiry/reclaim and stays in-progress (manual cleanup), so status remains Partial.
+- **Description:** Idempotent benchmark submission keys. Optional Idempotency-Key on POST /api/benchmarks and retry-failed replays the stored 202 response for the same canonical payload (Idempotency-Replayed: true), rejects a reused key with changed payload as 409 CONFLICT, validates blank/oversize keys, and stores responses in the SQLite api_idempotency table (schema v3) so replay survives server restart. claim_idempotency_request uses BEGIN IMMEDIATE for an atomic cross-process claim: a concurrent server sees 409 IDEMPOTENCY_IN_PROGRESS, a changed payload sees 409 CONFLICT, and a failed dispatch releases the claim. Pending claims carry an ownership token; after the 15-minute TTL a stale pending claim is reclaimable, and the displaced owner token cannot complete or release the reclaimed row.
 - **User problem:** Long-running provider calls fail, throttle, pause and race with controls; losing completed evidence or duplicating paid calls is unacceptable.
-- **Current implementation status:** Partial. Optional Idempotency-Key on POST /api/benchmarks and retry-failed replays the stored 202 response for the same canonical payload (Idempotency-Replayed: true), rejects a reused key with changed payload as 409 CONFLICT, validates blank/oversize keys, and stores responses in the SQLite api_idempotency table (schema v3) so replay survives server restart. claim_idempotency_request uses BEGIN IMMEDIATE for an atomic cross-process claim: a concurrent server sees 409 IDEMPOTENCY_IN_PROGRESS, a changed payload sees 409 CONFLICT, and a failed dispatch releases the claim. A stale pending claim after an abrupt owner crash has no automatic expiry/reclaim and stays in-progress (manual cleanup), so status remains Partial.
-- **Repository evidence:** `src/copilot_rag_benchmark/api.py; tests/test_api.py; apps/app/src/api/client.ts`
-- **Proposed improvement / technical approach:** Optional Idempotency-Key on POST /api/benchmarks and retry-failed replays the stored 202 response for the same canonical payload (Idempotency-Replayed: true), rejects a reused key with changed payload as 409 CONFLICT, validates blank/oversize keys, and stores responses in the SQLite api_idempotency table (schema v3) so replay survives server restart. claim_idempotency_request uses BEGIN IMMEDIATE for an atomic cross-process claim: a concurrent server sees 409 IDEMPOTENCY_IN_PROGRESS, a changed payload sees 409 CONFLICT, and a failed dispatch releases the claim. A stale pending claim after an abrupt owner crash has no automatic expiry/reclaim and stays in-progress (manual cleanup), so status remains Partial. Durable per-item checkpoints, bounded retries/concurrency, cross-process leases, atomic finalization and failure-penalized reporting.
+- **Current implementation status:** Verified. Optional Idempotency-Key on POST /api/benchmarks and retry-failed replays the stored 202 response for the same canonical payload (Idempotency-Replayed: true), rejects a reused key with changed payload as 409 CONFLICT, validates blank/oversize keys, and stores responses in the SQLite api_idempotency table (schema v3) so replay survives server restart. claim_idempotency_request uses BEGIN IMMEDIATE for an atomic cross-process claim: a concurrent server sees 409 IDEMPOTENCY_IN_PROGRESS, a changed payload sees 409 CONFLICT, and a failed dispatch releases the claim. Pending claims carry an ownership token; after the 15-minute TTL a stale pending claim is reclaimable, and the displaced owner token cannot complete or release the reclaimed row.
+- **Repository evidence:** `src/copilot_rag_benchmark/api.py; tests/test_api.py; tests/test_hardening_regressions.py; apps/app/src/api/client.ts`
+- **Proposed improvement / technical approach:** Optional Idempotency-Key on POST /api/benchmarks and retry-failed replays the stored 202 response for the same canonical payload (Idempotency-Replayed: true), rejects a reused key with changed payload as 409 CONFLICT, validates blank/oversize keys, and stores responses in the SQLite api_idempotency table (schema v3) so replay survives server restart. claim_idempotency_request uses BEGIN IMMEDIATE for an atomic cross-process claim: a concurrent server sees 409 IDEMPOTENCY_IN_PROGRESS, a changed payload sees 409 CONFLICT, and a failed dispatch releases the claim. Pending claims carry an ownership token; after the 15-minute TTL a stale pending claim is reclaimable, and the displaced owner token cannot complete or release the reclaimed row. Durable per-item checkpoints, bounded retries/concurrency, cross-process leases, atomic finalization and failure-penalized reporting.
 - **Mathematical / scientific considerations:** Intent-to-treat failure penalty is the worst bounded value (0 higher-is-better, 1 lower-is-better) only when the metric is structurally eligible.
 - **Provider dependencies:** Durable per-item checkpoints, bounded retries/concurrency, cross-process leases, atomic finalization and failure-penalized reporting.; provider-specific constraints are tracked in the linked provider capabilities review.
 - **Data requirements:** Run configuration, run items, attempt counters, provider errors, progress events and lease ownership.
 - **Security implications:** Local-first by default; no secret values enter reports. Outbound model calls require workspace opt-in for non-loopback endpoints, per-request consent and content-protection screening. Imported content and provider responses are untrusted.
 - **UI/UX requirements:** Show live progress/failures/cancel controls, preserve partial evidence as diagnostic, and withhold rankings until terminal completion.
 - **Dependencies:** RAG-CLI-007
-- **Acceptance criteria:** Idempotent benchmark submission keys meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide.
-- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `src/copilot_rag_benchmark/api.py; tests/test_api.py; apps/app/src/api/client.ts`.
+- **Acceptance criteria:** The shipped behavior for Idempotent benchmark submission keys is exercised by its named tests and a full regression run; the documented undefined/failure/caveat states remain observable in API and report outputs.
+- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `src/copilot_rag_benchmark/api.py; tests/test_api.py; tests/test_hardening_regressions.py; apps/app/src/api/client.ts`.
 - **Complexity:** M (3–7 days planning range).
-- **Value / feasibility / confidence:** scientific=6, user=7, reliability=8, feasibility=10, strategic=6, productivity=7, efficiency=9; implementation confidence 7/10.
+- **Value / feasibility / confidence:** scientific=6, user=7, reliability=8, feasibility=10, strategic=6, productivity=7, efficiency=9; implementation confidence 9/10.
 - **Priority rationale:** Weighted priority 73.5/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
-- **Supporting references:** Repository evidence `src/copilot_rag_benchmark/api.py; tests/test_api.py; apps/app/src/api/client.ts`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
+- **Supporting references:** Repository evidence `src/copilot_rag_benchmark/api.py; tests/test_api.py; tests/test_hardening_regressions.py; apps/app/src/api/client.ts`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
 
 ### RAG-RUNNER-015 — Raw response storage toggle and omission
 
@@ -4269,13 +4269,13 @@ Each record includes every evaluation field requested by the program: stable ID,
 ### RAG-CLI-011 — Idempotent API run creation and retry
 
 - **Product domain:** CLI, API and automation (`cli`)
-- **Baseline → current status:** Missing → Missing
+- **Baseline → current status:** Missing → Partial
 - **MoSCoW / phase:** Should · Phase 8
-- **Description:** Idempotent API run creation and retry. Client retries of benchmark/retry POST can create duplicate paid runs; add explicit idempotency key persistence and conflict replay.
+- **Description:** Idempotent API run creation and retry. The loopback API now accepts optional durable Idempotency-Key replay/conflict semantics for benchmark and retry-failed POST. The first-party UI/client does not yet generate/send the header or surface Idempotency-Replayed automatically, so automatic client retry support remains open.
 - **User problem:** Headless users and CI need the same engine semantics, machine-readable errors and fail-closed gates as the desktop workflow.
-- **Current implementation status:** Missing. Client retries of benchmark/retry POST can create duplicate paid runs; add explicit idempotency key persistence and conflict replay.
+- **Current implementation status:** Partial. The loopback API now accepts optional durable Idempotency-Key replay/conflict semantics for benchmark and retry-failed POST. The first-party UI/client does not yet generate/send the header or surface Idempotency-Replayed automatically, so automatic client retry support remains open.
 - **Repository evidence:** `src/copilot_rag_benchmark/api.py; apps/app/src/api/client.ts`
-- **Proposed improvement / technical approach:** Client retries of benchmark/retry POST can create duplicate paid runs; add explicit idempotency key persistence and conflict replay. Thin Typer and loopback API adapters over shared engine functions, structured outputs and explicit exit codes.
+- **Proposed improvement / technical approach:** The loopback API now accepts optional durable Idempotency-Key replay/conflict semantics for benchmark and retry-failed POST. The first-party UI/client does not yet generate/send the header or surface Idempotency-Replayed automatically, so automatic client retry support remains open. Thin Typer and loopback API adapters over shared engine functions, structured outputs and explicit exit codes.
 - **Mathematical / scientific considerations:** CI gates reuse the same paired regression decision; no separate metric implementation exists in CLI, API or browser.
 - **Provider dependencies:** Thin Typer and loopback API adapters over shared engine functions, structured outputs and explicit exit codes.; provider-specific constraints are tracked in the linked provider capabilities review.
 - **Data requirements:** Command/config input, JSON responses, report artifacts, exit status and gate decisions.
@@ -4285,7 +4285,7 @@ Each record includes every evaluation field requested by the program: stable ID,
 - **Acceptance criteria:** Idempotent API run creation and retry meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide.
 - **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `src/copilot_rag_benchmark/api.py; apps/app/src/api/client.ts`.
 - **Complexity:** M (3–7 days planning range).
-- **Value / feasibility / confidence:** scientific=6, user=7, reliability=8, feasibility=10, strategic=6, productivity=7, efficiency=9; implementation confidence 5/10.
+- **Value / feasibility / confidence:** scientific=6, user=7, reliability=8, feasibility=10, strategic=6, productivity=7, efficiency=9; implementation confidence 7/10.
 - **Priority rationale:** Weighted priority 73.5/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
 - **Supporting references:** Repository evidence `src/copilot_rag_benchmark/api.py; apps/app/src/api/client.ts`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
 

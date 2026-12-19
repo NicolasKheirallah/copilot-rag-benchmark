@@ -831,7 +831,7 @@ class LocalAPIHandler(BaseHTTPRequestHandler):
                         self._dispatch_post(path, payload)
                     else:
                         with RunStore(self.server.workspace) as store:
-                            claim = store.claim_idempotency_request(scope, key, fingerprint)
+                            claim, claim_token = store.claim_idempotency_request(scope, key, fingerprint)
                             cached = store.get_idempotency_response(scope, key) if claim == "replay" else None
                         if claim == "conflict":
                             raise ConflictError(
@@ -857,14 +857,19 @@ class LocalAPIHandler(BaseHTTPRequestHandler):
                                 if response is not None and response[0] == 202:
                                     with RunStore(self.server.workspace) as store:
                                         store.complete_idempotency_request(
-                                            scope, key, fingerprint, response[0], response[1]
+                                            scope,
+                                            key,
+                                            fingerprint,
+                                            claim_token or "",
+                                            response[0],
+                                            response[1],
                                         )
                                 else:
                                     with RunStore(self.server.workspace) as store:
-                                        store.release_idempotency_request(scope, key, fingerprint)
+                                        store.release_idempotency_request(scope, key, fingerprint, claim_token or "")
                             except BaseException:
                                 with RunStore(self.server.workspace) as store:
-                                    store.release_idempotency_request(scope, key, fingerprint)
+                                    store.release_idempotency_request(scope, key, fingerprint, claim_token or "")
                                 raise
         except Abort as exc:
             self._error(exc.status, exc.code, exc.message)

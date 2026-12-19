@@ -40,10 +40,10 @@
       "partial": 9
     },
     "by_current_status": {
-      "verified": 81,
+      "verified": 82,
       "remediated": 57,
       "needs": 17,
-      "missing": 38,
+      "missing": 37,
       "hardened": 5,
       "live_blocked": 4,
       "partial": 13,
@@ -3722,13 +3722,13 @@
       "name": "Idempotent benchmark submission keys",
       "domain": "runner",
       "baseline": "missing",
-      "current": "partial",
+      "current": "verified",
       "baseline_label": "Missing",
-      "current_label": "Partial",
+      "current_label": "Verified",
       "moscow": "Should",
       "phase": 8,
-      "change": "Optional Idempotency-Key on POST /api/benchmarks and retry-failed replays the stored 202 response for the same canonical payload (Idempotency-Replayed: true), rejects a reused key with changed payload as 409 CONFLICT, validates blank/oversize keys, and stores responses in the SQLite api_idempotency table (schema v3) so replay survives server restart. claim_idempotency_request uses BEGIN IMMEDIATE for an atomic cross-process claim: a concurrent server sees 409 IDEMPOTENCY_IN_PROGRESS, a changed payload sees 409 CONFLICT, and a failed dispatch releases the claim. A stale pending claim after an abrupt owner crash has no automatic expiry/reclaim and stays in-progress (manual cleanup), so status remains Partial.",
-      "evidence": "src/copilot_rag_benchmark/api.py; tests/test_api.py; apps/app/src/api/client.ts",
+      "change": "Optional Idempotency-Key on POST /api/benchmarks and retry-failed replays the stored 202 response for the same canonical payload (Idempotency-Replayed: true), rejects a reused key with changed payload as 409 CONFLICT, validates blank/oversize keys, and stores responses in the SQLite api_idempotency table (schema v3) so replay survives server restart. claim_idempotency_request uses BEGIN IMMEDIATE for an atomic cross-process claim: a concurrent server sees 409 IDEMPOTENCY_IN_PROGRESS, a changed payload sees 409 CONFLICT, and a failed dispatch releases the claim. Pending claims carry an ownership token; after the 15-minute TTL a stale pending claim is reclaimable, and the displaced owner token cannot complete or release the reclaimed row.",
+      "evidence": "src/copilot_rag_benchmark/api.py; tests/test_api.py; tests/test_hardening_regressions.py; apps/app/src/api/client.ts",
       "effort": "M",
       "effort_days": "3–7 days",
       "scores": {
@@ -3744,8 +3744,8 @@
       "deps": [
         "RAG-CLI-007"
       ],
-      "confidence": 7,
-      "acceptance": "Idempotent benchmark submission keys meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
+      "confidence": 9,
+      "acceptance": "The shipped behavior for Idempotent benchmark submission keys is exercised by its named tests and a full regression run; the documented undefined/failure/caveat states remain observable in API and report outputs."
     },
     {
       "id": "RAG-RUNNER-015",
@@ -5182,12 +5182,12 @@
       "name": "Idempotent API run creation and retry",
       "domain": "cli",
       "baseline": "missing",
-      "current": "missing",
+      "current": "partial",
       "baseline_label": "Missing",
-      "current_label": "Missing",
+      "current_label": "Partial",
       "moscow": "Should",
       "phase": 8,
-      "change": "Client retries of benchmark/retry POST can create duplicate paid runs; add explicit idempotency key persistence and conflict replay.",
+      "change": "The loopback API now accepts optional durable Idempotency-Key replay/conflict semantics for benchmark and retry-failed POST. The first-party UI/client does not yet generate/send the header or surface Idempotency-Replayed automatically, so automatic client retry support remains open.",
       "evidence": "src/copilot_rag_benchmark/api.py; apps/app/src/api/client.ts",
       "effort": "M",
       "effort_days": "3–7 days",
@@ -5204,7 +5204,7 @@
       "deps": [
         "RAG-CLI-007"
       ],
-      "confidence": 5,
+      "confidence": 7,
       "acceptance": "Idempotent API run creation and retry meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
     },
     {

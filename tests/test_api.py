@@ -1571,7 +1571,7 @@ def test_benchmark_idempotency_key_replays_same_run_and_rejects_payload_reuse(ap
     canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     pending_digest = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
     with RunStore(api["workspace"]) as pending_store:
-        assert pending_store.claim_idempotency_request("benchmarks", "in-flight-key-001", pending_digest) == "claimed"
+        assert pending_store.claim_idempotency_request("benchmarks", "in-flight-key-001", pending_digest)[0] == "claimed"
     status, in_progress, _ = client.json(
         "POST",
         "/api/benchmarks",

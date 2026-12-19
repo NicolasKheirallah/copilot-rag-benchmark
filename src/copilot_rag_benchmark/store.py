@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import json
+import secrets
 import sqlite3
 import threading
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager, suppress
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from .errors import ConfigError, NotFoundError, RunStateError
@@ -23,6 +24,7 @@ from .models import (
 from .util import new_id, parse_utc, utc_now_iso
 from .workspace import SQLITE_SCHEMA_VERSION, Workspace
 
+IDEMPOTENCY_CLAIM_TTL_SECONDS = 15 * 60
 ACTIVE_STATUSES = {"pending", "running", "paused", "cancelling"}
 TERMINAL_STATUSES = {"cancelled", "completed", "completed_with_errors", "failed"}
 
@@ -355,59 +357,84 @@ class RunStore:
             return None
         return str(row["request_sha256"]), int(row["response_status"]), json.loads(row["response_json"])
 
-    def claim_idempotency_request(self, scope: str, key: str, request_sha256: str) -> str:
-        """Atomically claim a key; return claimed/replay/in_progress/conflict.
+    def claim_idempotency_request(
+        self, scope: str, key: str, request_sha256: str, *, now: datetime | None = None
+    ) -> tuple[str, str | None]:
+        """Atomically claim a key; return (outcome, owner_token).
 
         BEGIN IMMEDIATE takes SQLite's write lock, so two server processes
-        sharing a workspace cannot both reserve the same key. A pending row
-        (response_status 0) is completed by its owner or released on failure.
+        sharing a workspace cannot both reserve the same key. Pending rows carry
+        an ownership token in response_json. After IDEMPOTENCY_CLAIM_TTL_SECONDS
+        a stale pending claim is reclaimable; the token prevents its old owner
+        from completing or releasing the reclaimed row.
         """
 
+        claim_token = secrets.token_hex(16)
+        current = now or datetime.now(UTC)
         with self.immediate_transaction() as connection:
             row = connection.execute(
-                "SELECT request_sha256, response_status FROM api_idempotency "
+                "SELECT request_sha256, response_status, created_at FROM api_idempotency "
                 "WHERE scope = ? AND idempotency_key = ?",
                 (scope, key),
             ).fetchone()
             if row is None:
                 connection.execute(
                     "INSERT INTO api_idempotency(scope, idempotency_key, request_sha256, "
-                    "response_status, response_json, created_at) VALUES (?, ?, ?, 0, '', ?)",
-                    (scope, key, request_sha256, utc_now_iso()),
+                    "response_status, response_json, created_at) VALUES (?, ?, ?, 0, ?, ?)",
+                    (scope, key, request_sha256, claim_token, current.isoformat()),
                 )
-                return "claimed"
+                return "claimed", claim_token
             if str(row["request_sha256"]) != request_sha256:
-                return "conflict"
-            return "replay" if int(row["response_status"]) > 0 else "in_progress"
+                return "conflict", None
+            if int(row["response_status"]) > 0:
+                return "replay", None
+            age_seconds = (current - parse_utc(str(row["created_at"]))).total_seconds()
+            if age_seconds >= IDEMPOTENCY_CLAIM_TTL_SECONDS:
+                connection.execute(
+                    "UPDATE api_idempotency SET response_json = ?, created_at = ? "
+                    "WHERE scope = ? AND idempotency_key = ? AND response_status = 0 "
+                    "AND request_sha256 = ?",
+                    (claim_token, current.isoformat(), scope, key, request_sha256),
+                )
+                return "claimed", claim_token
+            return "in_progress", None
 
     def complete_idempotency_request(
-        self, scope: str, key: str, request_sha256: str, response_status: int, response: dict[str, Any]
+        self,
+        scope: str,
+        key: str,
+        request_sha256: str,
+        claim_token: str,
+        response_status: int,
+        response: dict[str, Any],
     ) -> None:
         """Atomically turn this owner's pending claim into a replayable response."""
 
         with self.transaction() as connection:
             cursor = connection.execute(
                 "UPDATE api_idempotency SET response_status = ?, response_json = ? "
-                "WHERE scope = ? AND idempotency_key = ? AND request_sha256 = ? AND response_status = 0",
+                "WHERE scope = ? AND idempotency_key = ? AND request_sha256 = ? "
+                "AND response_status = 0 AND response_json = ?",
                 (
                     response_status,
                     json.dumps(response, ensure_ascii=False, allow_nan=False),
                     scope,
                     key,
                     request_sha256,
+                    claim_token,
                 ),
             )
             if cursor.rowcount != 1:
                 raise RunStateError("Idempotency claim was not pending for this request.")
 
-    def release_idempotency_request(self, scope: str, key: str, request_sha256: str) -> None:
+    def release_idempotency_request(self, scope: str, key: str, request_sha256: str, claim_token: str) -> None:
         """Release this owner's pending claim after a failed submission."""
 
         with self.transaction() as connection:
             connection.execute(
                 "DELETE FROM api_idempotency WHERE scope = ? AND idempotency_key = ? "
-                "AND request_sha256 = ? AND response_status = 0",
-                (scope, key, request_sha256),
+                "AND request_sha256 = ? AND response_status = 0 AND response_json = ?",
+                (scope, key, request_sha256, claim_token),
             )
 
     def list_runs(self) -> list[dict[str, Any]]:

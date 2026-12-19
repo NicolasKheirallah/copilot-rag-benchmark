@@ -599,9 +599,9 @@ A("runner", "Cooperative cancellation of in-flight HTTP calls", "missing", "miss
 A("runner", "Adaptive provider throttling and rate budgets", "needs", "needs", "Should", 5,
   "Retries and per-call timeouts exist, but concurrency is global and not lowered per provider on throttling; add per-provider budgets/backoff with deterministic tests.",
   "src/copilot_rag_benchmark/runner.py; src/copilot_rag_benchmark/models.py:RunConfig", "L", (7, 7, 9, 8, 7, 7, 7), deps=("RAG-RUNNER-002",))
-A("runner", "Idempotent benchmark submission keys", "missing", "partial", "Should", 8,
-  "Optional Idempotency-Key on POST /api/benchmarks and retry-failed replays the stored 202 response for the same canonical payload (Idempotency-Replayed: true), rejects a reused key with changed payload as 409 CONFLICT, validates blank/oversize keys, and stores responses in the SQLite api_idempotency table (schema v3) so replay survives server restart. claim_idempotency_request uses BEGIN IMMEDIATE for an atomic cross-process claim: a concurrent server sees 409 IDEMPOTENCY_IN_PROGRESS, a changed payload sees 409 CONFLICT, and a failed dispatch releases the claim. A stale pending claim after an abrupt owner crash has no automatic expiry/reclaim and stays in-progress (manual cleanup), so status remains Partial.",
-  "src/copilot_rag_benchmark/api.py; tests/test_api.py; apps/app/src/api/client.ts", "M", (6, 7, 8, 10, 6, 7, 9), deps=("RAG-CLI-007",))
+A("runner", "Idempotent benchmark submission keys", "missing", "verified", "Should", 8,
+  "Optional Idempotency-Key on POST /api/benchmarks and retry-failed replays the stored 202 response for the same canonical payload (Idempotency-Replayed: true), rejects a reused key with changed payload as 409 CONFLICT, validates blank/oversize keys, and stores responses in the SQLite api_idempotency table (schema v3) so replay survives server restart. claim_idempotency_request uses BEGIN IMMEDIATE for an atomic cross-process claim: a concurrent server sees 409 IDEMPOTENCY_IN_PROGRESS, a changed payload sees 409 CONFLICT, and a failed dispatch releases the claim. Pending claims carry an ownership token; after the 15-minute TTL a stale pending claim is reclaimable, and the displaced owner token cannot complete or release the reclaimed row.",
+  "src/copilot_rag_benchmark/api.py; tests/test_api.py; tests/test_hardening_regressions.py; apps/app/src/api/client.ts", "M", (6, 7, 8, 10, 6, 7, 9), deps=("RAG-CLI-007",))
 A("runner", "Raw response storage toggle and omission", "verified", "verified", "Should", 2,
   "store_raw_responses=false persists no raw payload and strips sensitive header/cost metadata; reports omit raw responses by default.",
   "src/copilot_rag_benchmark/store.py; tests/test_runner.py; tests/test_reports.py", "S", (8, 8, 9, 10, 7, 6, 9), deps=("RAG-RUNNER-003",))
@@ -752,8 +752,8 @@ A("cli", "Observed Linux and Windows test evidence", "missing", "missing", "Shou
 A("cli", "JUnit and SARIF machine-readable gate output", "missing", "missing", "Could", 8,
   "JSON and CSV exist; CI systems consuming JUnit test or SARIF annotation formats need dedicated formatters from the same gate data.",
   "src/copilot_rag_benchmark/reporting.py", "S", (4, 6, 6, 10, 4, 7, 9), deps=("RAG-CLI-005",))
-A("cli", "Idempotent API run creation and retry", "missing", "missing", "Should", 8,
-  "Client retries of benchmark/retry POST can create duplicate paid runs; add explicit idempotency key persistence and conflict replay.",
+A("cli", "Idempotent API run creation and retry", "missing", "partial", "Should", 8,
+  "The loopback API now accepts optional durable Idempotency-Key replay/conflict semantics for benchmark and retry-failed POST. The first-party UI/client does not yet generate/send the header or surface Idempotency-Replayed automatically, so automatic client retry support remains open.",
   "src/copilot_rag_benchmark/api.py; apps/app/src/api/client.ts", "M", (6, 7, 8, 10, 6, 7, 9), deps=("RAG-CLI-007",))
 A("cli", "Reusable GitHub Action and scheduled regression workflow", "missing", "missing", "Could", 9,
   "No packaged action, baseline artifact convention or scheduled benchmark template exists beyond sample workflow snippets.",
@@ -2459,7 +2459,7 @@ score_dims = [
     ("Runner reliability and lifecycle", 8.3, 0.10, "Leases, atomic finalization, orphan recovery, checkpoint error handling tested; in-flight HTTP cancellation and load soak missing."),
     ("Provider correctness and honesty", 6.9, 0.10, "Fixture contracts/ranking/filter/content protection hardened; Graph pagination now declared unsupported; provider-bound credential env and HTTP-date Retry-After. Live Microsoft evidence limited, Copilot 403, Work IQ schema drift/cursor pagination unimplemented."),
     ("Security and privacy posture", 7.9, 0.10, "Loopback auth, upload gate, consent, contentProtection, recursive/free-form redaction (schemes/camelCase/quoted), provider-bound credentials, URL/CSV hardening; no fresh advisory scan/SBOM, encryption, or plugin sandbox."),
-    ("Test and verification quality", 8.4, 0.10, "598 Python tests including 250 randomized oracle cases, 84 UI tests across 17 files, 4 E2E flows, coverage 86% over 7,861 statements, ruff/typecheck/build; matrix breadth, mutation/fuzz and mobile axe missing."),
+    ("Test and verification quality", 8.4, 0.10, "598 Python tests including 250 randomized oracle cases, 84 UI tests across 17 files, 4 E2E flows, coverage 86% over 7,871 statements, ruff/typecheck/build; matrix breadth, mutation/fuzz and mobile axe missing."),
     ("UX and accessibility", 7.5, 0.08, "Trust-critical labeling/denominators/withholding/nav fixes and Lab stale-file-read race guard; long model-job progress/cancel, stale-refetch consistency and full WCAG audit open."),
     ("Performance and scalability", 6.9, 0.06, "Small deterministic probe shows no material regression; large corpus/concurrency/DB/API/frontend load unmeasured."),
     ("Architecture and maintainability", 8.0, 0.04, "Clear shared engine; unused reset helper removed; persisted RunConfig.metrics compatibility question, transport design and plugin trust boundary remain; Tauri scaffold unverified."),
@@ -2489,7 +2489,7 @@ Measurements on this working tree (macOS arm64, local machine) unless marked bas
 | Check | Result | Evidence / boundary |
 |---|---|---|
 | Python test suite | **598 passed** (baseline 289), 42 warnings from Typer deprecations, ~19.2 s with coverage | `uv run pytest`; includes statistical validity, content policy, hardening regressions and 250 randomized independent metric-oracle cases |
-| Python coverage | **86%** statements (`7861 stmts, 908 miss, 2774 branch, 410 partial`), baseline 83% | `uv run pytest --cov=copilot_rag_benchmark --cov-report=term-missing:skip-covered`; not all modules/branches exercised |
+| Python coverage | **86%** statements (`7871 stmts, 907 miss, 2778 branch, 409 partial`), baseline 83% | `uv run pytest --cov=copilot_rag_benchmark --cov-report=term-missing:skip-covered`; not all modules/branches exercised |
 | Python lint | **passed** | `uv run ruff check src tests --no-cache` |
 | UI component tests | **17 files / 84 tests passed** (baseline 16 files / 81) | `pnpm --dir apps/app test` |
 | UI typecheck | **passed** | `pnpm --dir apps/app typecheck` (`tsc --noEmit`) |

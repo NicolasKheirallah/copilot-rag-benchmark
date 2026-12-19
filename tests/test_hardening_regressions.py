@@ -550,22 +550,39 @@ def test_http_error_body_reset_preserves_http_status(monkeypatch: pytest.MonkeyP
 
 
 def test_idempotency_claim_is_atomic_and_survives_reopen(workspace: Workspace) -> None:
+    from datetime import UTC, datetime, timedelta
+
+    from copilot_rag_benchmark.store import IDEMPOTENCY_CLAIM_TTL_SECONDS
+
     scope, key, digest = "benchmarks", "atomic-claim-001", "a" * 64
     with RunStore(workspace) as store:
         assert store.get_idempotency_response(scope, key) is None
-        assert store.claim_idempotency_request(scope, key, digest) == "claimed"
-        assert store.claim_idempotency_request(scope, key, digest) == "in_progress"
-        assert store.claim_idempotency_request(scope, key, "b" * 64) == "conflict"
+        outcome, token = store.claim_idempotency_request(scope, key, digest)
+        assert outcome == "claimed" and token
+        assert store.claim_idempotency_request(scope, key, digest)[0] == "in_progress"
+        assert store.claim_idempotency_request(scope, key, "b" * 64)[0] == "conflict"
         assert store.get_idempotency_response(scope, key) is None
         response = {"ok": True, "run_id": "run-idempotent", "job_id": "job-1"}
-        store.complete_idempotency_request(scope, key, digest, 202, response)
+        store.complete_idempotency_request(scope, key, digest, token, 202, response)
         assert store.get_idempotency_response(scope, key) == (digest, 202, response)
-        assert store.claim_idempotency_request(scope, key, digest) == "replay"
-        assert store.claim_idempotency_request(scope, key, "b" * 64) == "conflict"
+        assert store.claim_idempotency_request(scope, key, digest)[0] == "replay"
+        assert store.claim_idempotency_request(scope, key, "b" * 64)[0] == "conflict"
     with RunStore(workspace) as reopened:
-        assert reopened.claim_idempotency_request(scope, key, digest) == "replay"
+        assert reopened.claim_idempotency_request(scope, key, digest)[0] == "replay"
         assert reopened.get_idempotency_response(scope, key)[1:] == (202, response)
         pending_key, pending_digest = "releasable-claim-001", "c" * 64
-        assert reopened.claim_idempotency_request(scope, pending_key, pending_digest) == "claimed"
-        reopened.release_idempotency_request(scope, pending_key, pending_digest)
-        assert reopened.claim_idempotency_request(scope, pending_key, pending_digest) == "claimed"
+        outcome, token = reopened.claim_idempotency_request(scope, pending_key, pending_digest)
+        assert outcome == "claimed" and token
+        stale_now = datetime.now(UTC) + timedelta(seconds=IDEMPOTENCY_CLAIM_TTL_SECONDS + 1)
+        outcome, fresh_token = reopened.claim_idempotency_request(
+            scope, pending_key, pending_digest, now=stale_now
+        )
+        assert outcome == "claimed" and fresh_token != token
+        with pytest.raises(RunStateError):
+            reopened.complete_idempotency_request(scope, pending_key, pending_digest, token, 202, response)
+        reopened.release_idempotency_request(scope, pending_key, pending_digest, token)
+        assert reopened.claim_idempotency_request(scope, pending_key, pending_digest, now=stale_now)[0] == "in_progress"
+        reopened.complete_idempotency_request(
+            scope, pending_key, pending_digest, fresh_token, 202, response
+        )
+        assert reopened.claim_idempotency_request(scope, pending_key, pending_digest, now=stale_now)[0] == "replay"
