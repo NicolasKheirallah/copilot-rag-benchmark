@@ -1243,7 +1243,7 @@ write(
 - **Providers:** adapters are fixture-tested and normalized conservatively, but Microsoft live evidence is limited to a Graph smoke in one tenant; Copilot licence and Work IQ enablement remain external blockers.
 - **Datasets:** provenance and interchange are hardened, but representative consented enterprise data, human review and annotation lineage are missing.
 - **Runner/persistence:** crash/race/checkpoint defects, cooperative in-flight HTTP cancellation and per-provider adaptive concurrency are fixed and tested; extended load/soak qualification and backup/restore evidence remain.
-- **Security:** loopback, token, upload-policy, content-protection and free-form redaction invariants are materially stronger; complete SBOM/licence packaging and plugin isolation need work.
+- **Security:** loopback, token, upload-policy, content-protection and free-form redaction invariants are materially stronger; offline SBOM/licence material exists and optional plugin child-process/macOS sandbox isolation is implemented, while top-level plugin import remains trusted/unconfined and fresh online advisory scanning remains outstanding.
 - **UX:** evidence labels and responsive navigation flaws were corrected; async Lab read races are fixed with partial client-side cancel-waiting; server-side job cancellation, SPA navigation blocking and broader manual accessibility testing remain.
 """,
 )
@@ -1906,7 +1906,7 @@ The Python package is the single behavioral authority. CLI and API delegate to t
 
 1. **External state cannot be frozen.** Microsoft 365 index/permission state, hosted model snapshots and throttling vary. Manifest captures declared binding/freshness but cannot attest remote content.
 2. **HTTP transport cancellation is incomplete.** Response body is capped and deadlines are checked between chunks, but blocking socket I/O is not cooperatively cancellable and retries can still abandon slow calls at their per-attempt timeout.
-3. **Plugin trust equals workspace trust.** Python plugins execute in-process; isolation is intentionally out of scope but must be disclosed.
+3. **Plugin trust equals workspace trust at import time.** Top-level plugin import/registration executes in the parent; optional subprocess isolation and macOS sandbox confine only factory construction/query execution. Disclose this remaining boundary.
 4. **API idempotency absent.** Network retries of create/retry POST can start duplicate paid work until idempotency keys exist.
 5. **Tauri packaging not evidenced.** Rust offline build was blocked in baseline by unavailable crates; clean-machine signed installer flow remains unverified.
 6. **Representative data/calibration gap dominates scientific validity.** No architecture refactor substitutes for a consented enterprise dataset and human calibration.

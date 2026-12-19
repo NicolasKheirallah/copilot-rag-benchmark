@@ -4,6 +4,8 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Fixed — refresh remaining plugin-isolation statements in architecture review, gap map, roadmap and features (2026-12-19)
+
 ### Fixed — refresh stale provider capability matrix and encrypted-backup runbook claims (2026-12-19)
 
 ### Fixed — refresh stale security-review residual claims for encrypted backups, plugin isolation and SBOM evidence (2026-12-19)

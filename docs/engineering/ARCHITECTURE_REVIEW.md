@@ -54,7 +54,7 @@ The Python package is the single behavioral authority. CLI and API delegate to t
 
 1. **External state cannot be frozen.** Microsoft 365 index/permission state, hosted model snapshots and throttling vary. Manifest captures declared binding/freshness but cannot attest remote content.
 2. **HTTP transport cancellation is incomplete.** Response body is capped and deadlines are checked between chunks, but blocking socket I/O is not cooperatively cancellable and retries can still abandon slow calls at their per-attempt timeout.
-3. **Plugin trust equals workspace trust.** Python plugins execute in-process; isolation is intentionally out of scope but must be disclosed.
+3. **Plugin trust equals workspace trust at import time.** Top-level plugin import/registration executes in the parent; optional subprocess isolation and macOS sandbox confine only factory construction/query execution. Disclose this remaining boundary.
 4. **API idempotency absent.** Network retries of create/retry POST can start duplicate paid work until idempotency keys exist.
 5. **Tauri packaging not evidenced.** Rust offline build was blocked in baseline by unavailable crates; clean-machine signed installer flow remains unverified.
 6. **Representative data/calibration gap dominates scientific validity.** No architecture refactor substitutes for a consented enterprise dataset and human calibration.
