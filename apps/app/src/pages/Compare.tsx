@@ -925,6 +925,38 @@ export function ComparePage() {
                       </tbody>
                     </table>
                   </div>
+                  <details style={{ marginTop: 12 }}>
+                    <summary className="small">Power &amp; MDE planning</summary>
+                    <p className="small muted" style={{ margin: "8px 0" }}>
+                      Normal-approximation planning aid over observed paired differences — not a significance test.
+                      It ignores multiplicity, clustering and non-normality. Gate decisions do not use it.
+                    </p>
+                    <ul className="small" style={{ margin: 0, paddingLeft: 20 }}>
+                      {metricEntries.map(([key, item]) => {
+                        const guidance = item.power_guidance;
+                        if (!guidance?.available) {
+                          return (
+                            <li key={key}>
+                              {humanizeKey(key)}: unavailable
+                              {guidance?.reason ? ` — ${guidance.reason}` : " for this metric."}
+                            </li>
+                          );
+                        }
+                        return (
+                          <li key={key}>
+                            {humanizeKey(key)}: MDE at n={item.n} is{" "}
+                            {formatMetric(guidance.mde_at_observed_n ?? null)}
+                            {guidance.required_pairs_for_observed_effect == null
+                              ? "; no finite pair count for a zero observed mean."
+                              : `; about ${guidance.required_pairs_for_observed_effect} paired queries for the observed effect at ${Math.round((guidance.target_power ?? 0.8) * 100)}% power.`}{" "}
+                            {guidance.achievable_power_at_observed_n == null
+                              ? null
+                              : `Implied power at n: ${Math.round(guidance.achievable_power_at_observed_n * 100)}%.`}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </details>
                   <div style={{ marginTop: 16 }}>
                     <DifferencePlot metrics={metricEntries} />
                   </div>

@@ -4,6 +4,11 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — Compare page power/MDE planning disclosure with explicit caveats (2026-12-19)
+
+- PowerGuidance types; collapsed Power & MDE planning section in Compare displaying observed-n MDE, required pairs, implied power or unavailable reason; existing tests assert values. Coverage text notes gate decisions do not use this planning aid.
+- Phase4.91; UI84/17; Python598; 31 gates. See STATISTICAL_METHODS.
+
 ### Added — compare metrics expose additive power_guidance metadata (2026-12-19)
 
 - Every paired_bootstrap_difference result, including the undefined no-pairs path, now includes power_guidance from paired_power_guidance; existing difference, CI, p-value and gate behavior unchanged. Documented in STATISTICAL_METHODS; assertions in the bootstrap test. See Phase4.90.

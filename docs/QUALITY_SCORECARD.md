@@ -887,6 +887,14 @@ Extended all three paired_bootstrap_difference return paths with an additive pow
 
 **Scope:** additive CLI/API JSON planning metadata; no simulation-based tolerance tables or dedicated comparison UI guidance yet.
 
+## Phase 4.91 progress — Compare page renders the power/MDE planning disclosure accessibly (2026-12-19)
+
+Added PowerGuidance TypeScript types for the additive comparison field and a collapsed "Power & MDE planning" disclosure beneath the differences table. It shows the observed-n MDE, approximate required paired queries for the observed effect at target power and implied power, or the unavailable reason; a persistent caveat says normal approximation is a planning aid, not a significance test, ignores multiplicity/clustering/non-normality, and does not affect gate decisions. Compare test fixture now includes power_guidance with assertions for the disclosure and required-pairs text. UI test count and bundle remain unchanged (84 tests, 529.14 kB raw /159.92 zlib-gzip). RAG-STATS-013 still Needs improvement.
+
+**Evidence for Phase 4.91:** Vitest 17 files/84 pass; typecheck; production build; docs verifiers; full31 gates reverified. Python counts unchanged (598 at 86% over 7,861 statements; miss908, branch2774, partial410). UI84/17, 4 Playwright. Bundle unchanged 529.14 kB raw /159.92 zlib-gzip (Vite reports160.2 kB). Docs/changelog updated.
+
+**Scope:** accessible comparison UI disclosure for existing planning metadata; simulation-based tolerance tables and report/export integration remain open.
+
 ## Frontend bundle splitting and G15 — 2026-12-19
 
 The production UI previously shipped one JS entry chunk of 1,181.78 kB raw (328.24 kB Vite gzip). All twelve page routes are now loaded through `React.lazy` named-export adapters in `App.tsx`; a Suspense boundary around `AppShell`'s `Outlet` keeps the sidebar/command chrome mounted and shows the existing accessible `LoadingBlock` while a route chunk loads. Shared chart and UI dependencies remain in shared chunks (the `charts` chunk is 416.30 kB raw) and are loaded only by routes that import them; the first route's full network cost is not the entry alone.

@@ -325,7 +325,7 @@ A("stats", "Order-invariant comparison seed and draw selection", "needs", "remed
   "Comparison seed uses the symmetric minimum of both run seeds and samples use the smaller declared budget unless explicitly passed; both sides are recorded.",
   "src/copilot_rag_benchmark/analysis.py:compare_runs; tests/test_runner.py", "S", (7, 6, 9, 10, 5, 6, 9), deps=("RAG-STATS-003",))
 A("stats", "Statistical power and minimum detectable effect guidance", "missing", "needs", "Should", 6,
-  "Added paired_power_guidance: normal-approximation two-sided planning over observed per-query differences (MDE at observed n, required pairs for the observed effect, implied power, explicit assumptions/degenerate cases) and documented its limits. Compare payloads expose it additively as each paired metric's power_guidance field; gate decisions are unchanged. Simulation-based power/MDE tables conditioned on observed paired variance and declared tolerance, and dedicated UI/report integration, remain open.",
+  "Added paired_power_guidance: normal-approximation two-sided planning over observed per-query differences (MDE at observed n, required pairs for the observed effect, implied power, explicit assumptions/degenerate cases) and documented its limits. Compare payloads expose it additively as each paired metric's power_guidance field and the Compare page renders a collapsed Power & MDE planning disclosure (observed-n MDE, required pairs, implied power or why unavailable); gate decisions are unchanged. Simulation-based power/MDE tables conditioned on observed paired variance and declared tolerance, and report/export integration, remain open.",
   "src/copilot_rag_benchmark/statistics.py; tests/test_statistical_validity.py; docs/benchmark/STATISTICAL_METHODS.md", "M", (8, 8, 7, 9, 7, 7, 8), deps=("RAG-STATS-003", "RAG-STATS-011"))
 A("stats", "Dependence-aware / clustered bootstrap", "missing", "missing", "Could", 6,
   "Current resampling treats queries as exchangeable; add cluster/bootstrap by topic or document overlap with diagnostics when query dependence is material.",
@@ -1657,7 +1657,9 @@ Comparison bootstrap draw count uses an explicit override or the minimum of both
 
 ## Planning requirements
 
-Current reliability is bounded by benchmark sample size and construction. Before a high-stakes live evaluation, pre-register the primary metric, K, tolerance, sample size/MDE and stopping plan. Power/MDE simulation, dependence-aware/cluster bootstrap and formal equivalence tests remain roadmap items (`RAG-STATS-013` to `015`).
+Current reliability is bounded by benchmark sample size and construction. Before a high-stakes live evaluation, pre-register the primary metric, K, tolerance, sample size/MDE and stopping plan.
+
+`statistics.paired_power_guidance(differences, alpha=0.05, target_power=0.80)` provides a bounded **normal-approximation** planning aid over observed per-query metric differences. It reports the MDE at the observed n, the approximate number of pairs required to detect the observed mean with the requested power, and the implied power at n. It is explicitly not a significance test: it treats observed differences as the effect/variance model, ignores multiplicity, clustering and non-normality, and requires at least two non-constant differences. Compare payloads expose this under each paired metric's additive `power_guidance` field, and the Compare page renders it in a collapsed **Power & MDE planning** disclosure; it is planning metadata only and does not alter differences, p-values, confidence intervals or regression-gate decisions. Formal simulation-based power/MDE tables, dependence-aware/cluster bootstrap and equivalence tests remain roadmap items (`RAG-STATS-013` to `015`).
 """,
 )
 

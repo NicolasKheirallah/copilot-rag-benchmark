@@ -65,6 +65,9 @@ describe("Compare", () => {
 
     await screen.findByRole("heading", { name: "Metric differences" });
     expect(screen.getByText("0.900")).toBeInTheDocument();
+    expect(screen.getByText("Power & MDE planning")).toBeInTheDocument();
+    expect(screen.getByText(/MDE at n=27 is 0\.060/)).toBeInTheDocument();
+    expect(screen.getByText(/about 17 paired queries/)).toBeInTheDocument();
     expect(screen.getByText("0.880")).toBeInTheDocument();
     expect(screen.queryByText(/Coverage \(micro\)/)).not.toBeInTheDocument();
     expect(screen.queryByText("not estimated")).not.toBeInTheDocument();

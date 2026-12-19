@@ -179,6 +179,7 @@ try {
   assert(scorecard.includes("## Phase 4.88 progress — atomic cross-process idempotency claim and in-progress semantics (2026-12-19)"), "scorecard is missing the atomic idempotency claim section");
   assert(scorecard.includes("## Phase 4.89 progress — bounded paired power/MDE planning guidance (2026-12-19)"), "scorecard is missing the power/MDE guidance section");
   assert(scorecard.includes("## Phase 4.90 progress — compare metric payloads expose additive power_guidance planning metadata (2026-12-19)"), "scorecard is missing the compare power_guidance section");
+  assert(scorecard.includes("## Phase 4.91 progress — Compare page renders the power/MDE planning disclosure accessibly (2026-12-19)"), "scorecard is missing the Compare power/MDE UI section");
   assert(scorecard.includes("the dev launcher starts/stops a source-checkout engine"), "scorecard must distinguish the development launcher from packaged desktop distribution");
   assert(!scorecard.includes("no Python sidecar/runtime, signing, installer, updater, or clean-VM run"), "scorecard must not retain the stale Tauri runtime limitation");
   assert(scorecard.includes("## Limited live tenant smoke — 2026-12-19"), "scorecard is missing the limited live-tenant smoke section");

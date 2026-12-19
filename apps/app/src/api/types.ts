@@ -626,6 +626,22 @@ export interface Overview {
   supported_report_formats: string[];
 }
 
+export interface PowerGuidance {
+  available: boolean;
+  reason?: string;
+  method?: string;
+  alpha?: number;
+  target_power?: number;
+  observed_n?: number;
+  observed_mean_difference?: number;
+  observed_sd_difference?: number;
+  observed_effect_dz?: number | null;
+  mde_at_observed_n?: number | null;
+  required_pairs_for_observed_effect?: number | null;
+  achievable_power_at_observed_n?: number | null;
+  assumptions?: string;
+}
+
 export interface PairedMetricResult {
   left_mean: number | null;
   right_mean: number | null;
@@ -647,6 +663,7 @@ export interface PairedMetricResult {
   p_value_method?: string | null;
   p_value_holm?: number | null;
   effect_size_cohens_dz?: number | null;
+  power_guidance?: PowerGuidance;
   small_sample_warning?: string | null;
   probability_improved_definition?: string;
   multiple_comparison_correction?: string;
