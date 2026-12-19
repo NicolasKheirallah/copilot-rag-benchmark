@@ -14,7 +14,7 @@ Baseline commit `73fe86361aeeeab3392c1f496c7a99ad45295047` was audited across me
 - **UI:** 18 files / 116 tests passed, TypeScript typecheck passed, production build passed.
 - **Browser E2E + axe smoke:** 8 tests passed — 4 desktop flows (1440×1000) plus 4 responsive tests across tablet 768×1024 and mobile 390×844. The responsive projects check axe including `color-contrast`, no document overflow, skip-link focus and reading order. Manual screen-reader/assistive-technology audit remains open.
 - **Performance probe:** median 0.0600 s post-remediation vs 0.0615 s baseline on the same 54-pair synthetic local workload (52 documents, 27 queries, 99 judgments); difference is within noise, no speedup claim.
-- **Rust/Tauri:** fresh offline Tauri scaffold verification passed (`node scripts/verify-desktop.mjs`): Rust fmt, clippy with warnings denied, cargo check, one Rust loopback URL-validation test and six desktop-launcher tests; `cargo check --offline` and `cargo build --offline` exited 0; the latter produced `apps/desktop/src-tauri/target/debug/copilot-rag-benchmark-desktop`. No signed installer, bundled sidecar or clean-machine evidence claim. Target machine is macOS arm64; Linux/Windows CI is defined but not observed.
+- **Rust/Tauri:** fresh offline Tauri scaffold verification passed (`node scripts/verify-desktop.mjs`): Rust fmt, clippy with warnings denied, cargo check, one Rust loopback URL-validation test and six desktop-launcher tests; `cargo check --offline` and `cargo build --offline` exited 0; the latter produced `apps/desktop/src-tauri/target/debug/copilot-rag-benchmark-desktop`; `cargo build --release --offline` also exited 0 after ~1m and produced the optimized ~3.2 MB `target/release/copilot-rag-benchmark-desktop`. No signed installer, bundled sidecar or clean-machine evidence claim. Target machine is macOS arm64; Linux/Windows CI is defined but not observed.
 
 ## Executive statement
 
@@ -35,7 +35,7 @@ All commands below were run from the repository root while building this snapsho
 | Browser E2E | `pnpm --dir apps/app exec playwright test` | **4 passed** in Chromium on the post-remediation snapshot (baseline: 3 passed). Builder → run → Query Inspector → compare → reports → Evaluation Lab answer import/persisted result → extractive baseline generate → download → review generated quotes → evaluate → stored producer identity → LLM generation → consent-gated judge creation; pre-run navigation/command palette; token deep-link strip; first-run onboarding; dataset generation/import/export flow. |
 | Accessibility smoke inside E2E | axe-core 4.14 via `page.addScriptTag`, 13 rule families | **Zero violations** for Overview, Run dashboard, Compare, Reports, and the Evaluation Lab result at the tested states. Not a full WCAG audit; see limitations. |
 | CLI workflow gate | `node scripts/verify-cli-demo.mjs` | Passed on a clean temporary workspace: init, validate, 54-call local benchmark, terminal resume refusal (no replay), paired compare, four reports, dataset export. |
-| Desktop scaffold compile | `node scripts/verify-desktop.mjs`; `cargo check --offline`; `cargo build --offline` | Verified 2026-12-19: fmt, clippy warnings-denied, cargo check, one Rust URL-validation test and six launcher tests passed; offline build produced the debug binary. Scaffold only; no signed installer, bundled sidecar or clean-machine claim. |
+| Desktop scaffold compile | `node scripts/verify-desktop.mjs`; `cargo check --offline`; `cargo build --offline` | Verified 2026-12-19: fmt, clippy warnings-denied, cargo check, one Rust URL-validation test and six launcher tests passed; offline debug and release (~3.2 MB native) builds succeeded. Scaffold only; no signed installer, bundled sidecar or clean-machine claim. |
 | Desktop scaffold Rust unit | `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml --lib` | **1 passed** (loopback-http-only URL validation). No GUI launch, sidecar bundling, packaging, signing, or clean-VM test. |
 | Research docs | `node scripts/verify-docs.mjs` | **8/8** research documents passed existence, title, date, source-domain, and placeholder checks. |
 | Python static lint (G12 and CI) | `uv run ruff check . --no-cache` | **Clean:** All checks passed (zero findings). Rules E, F, I, UP, B and SIM over source, tests, scripts and project code; CLI module has an explicit B008 exception for Typer option declarations. |
@@ -1860,6 +1860,10 @@ With the available Cargo cache, ran `cargo check --offline` (exit0) and `node sc
 ## Phase 4.217 progress — Tauri offline debug binary build confirmed (2026-12-19)
 
 Ran `cargo build --offline --manifest-path apps/desktop/src-tauri/Cargo.toml` (exit 0); produced the 30.9 MB debug `copilot-rag-benchmark-desktop` binary in target/debug. Updated scorecard evidence to add build success while retaining scaffold-only boundary (no signed installer, bundled sidecar or clean-machine claim). No counts changed.
+
+## Phase 4.218 progress — Tauri offline release-profile build succeeds (2026-12-19)
+
+Ran `cargo build --release --offline --manifest-path apps/desktop/src-tauri/Cargo.toml`: exit0 after ~1m02s, compiled Tauri 2.13.1 and produced optimized 3.2 MB `target/release/copilot-rag-benchmark-desktop`. Updated scorecard/README evidence while retaining scaffold-only boundary: no GUI launch, signed installer, sidecar bundle or clean-machine claim.
 
 ## Frontend bundle splitting and G15 — 2026-12-19
 
