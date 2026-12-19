@@ -343,35 +343,71 @@ class RunStore:
         return record
 
     def get_idempotency_response(self, scope: str, key: str) -> tuple[str, int, dict[str, Any]] | None:
-        """Return (request_sha256, response_status, response) for a stored key."""
+        """Return a completed (request_sha256, response_status, response), if stored."""
 
         with self._lock:
             row = self._connection.execute(
                 "SELECT request_sha256, response_status, response_json FROM api_idempotency "
-                "WHERE scope = ? AND idempotency_key = ?",
+                "WHERE scope = ? AND idempotency_key = ? AND response_status > 0",
                 (scope, key),
             ).fetchone()
         if row is None:
             return None
         return str(row["request_sha256"]), int(row["response_status"]), json.loads(row["response_json"])
 
-    def save_idempotency_response(
+    def claim_idempotency_request(self, scope: str, key: str, request_sha256: str) -> str:
+        """Atomically claim a key; return claimed/replay/in_progress/conflict.
+
+        BEGIN IMMEDIATE takes SQLite's write lock, so two server processes
+        sharing a workspace cannot both reserve the same key. A pending row
+        (response_status 0) is completed by its owner or released on failure.
+        """
+
+        with self.immediate_transaction() as connection:
+            row = connection.execute(
+                "SELECT request_sha256, response_status FROM api_idempotency "
+                "WHERE scope = ? AND idempotency_key = ?",
+                (scope, key),
+            ).fetchone()
+            if row is None:
+                connection.execute(
+                    "INSERT INTO api_idempotency(scope, idempotency_key, request_sha256, "
+                    "response_status, response_json, created_at) VALUES (?, ?, ?, 0, '', ?)",
+                    (scope, key, request_sha256, utc_now_iso()),
+                )
+                return "claimed"
+            if str(row["request_sha256"]) != request_sha256:
+                return "conflict"
+            return "replay" if int(row["response_status"]) > 0 else "in_progress"
+
+    def complete_idempotency_request(
         self, scope: str, key: str, request_sha256: str, response_status: int, response: dict[str, Any]
     ) -> None:
-        """Persist a successful run-creation response for replay after restart."""
+        """Atomically turn this owner's pending claim into a replayable response."""
 
         with self.transaction() as connection:
-            connection.execute(
-                "INSERT INTO api_idempotency(scope, idempotency_key, request_sha256, response_status, "
-                "response_json, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+            cursor = connection.execute(
+                "UPDATE api_idempotency SET response_status = ?, response_json = ? "
+                "WHERE scope = ? AND idempotency_key = ? AND request_sha256 = ? AND response_status = 0",
                 (
+                    response_status,
+                    json.dumps(response, ensure_ascii=False, allow_nan=False),
                     scope,
                     key,
                     request_sha256,
-                    response_status,
-                    json.dumps(response, ensure_ascii=False, allow_nan=False),
-                    utc_now_iso(),
                 ),
+            )
+            if cursor.rowcount != 1:
+                raise RunStateError("Idempotency claim was not pending for this request.")
+
+    def release_idempotency_request(self, scope: str, key: str, request_sha256: str) -> None:
+        """Release this owner's pending claim after a failed submission."""
+
+        with self.transaction() as connection:
+            connection.execute(
+                "DELETE FROM api_idempotency WHERE scope = ? AND idempotency_key = ? "
+                "AND request_sha256 = ? AND response_status = 0",
+                (scope, key, request_sha256),
             )
 
     def list_runs(self) -> list[dict[str, Any]]:

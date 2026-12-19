@@ -547,3 +547,25 @@ def test_http_error_body_reset_preserves_http_status(monkeypatch: pytest.MonkeyP
     )
     assert response.status == 302
     assert response.body == b""
+
+
+def test_idempotency_claim_is_atomic_and_survives_reopen(workspace: Workspace) -> None:
+    scope, key, digest = "benchmarks", "atomic-claim-001", "a" * 64
+    with RunStore(workspace) as store:
+        assert store.get_idempotency_response(scope, key) is None
+        assert store.claim_idempotency_request(scope, key, digest) == "claimed"
+        assert store.claim_idempotency_request(scope, key, digest) == "in_progress"
+        assert store.claim_idempotency_request(scope, key, "b" * 64) == "conflict"
+        assert store.get_idempotency_response(scope, key) is None
+        response = {"ok": True, "run_id": "run-idempotent", "job_id": "job-1"}
+        store.complete_idempotency_request(scope, key, digest, 202, response)
+        assert store.get_idempotency_response(scope, key) == (digest, 202, response)
+        assert store.claim_idempotency_request(scope, key, digest) == "replay"
+        assert store.claim_idempotency_request(scope, key, "b" * 64) == "conflict"
+    with RunStore(workspace) as reopened:
+        assert reopened.claim_idempotency_request(scope, key, digest) == "replay"
+        assert reopened.get_idempotency_response(scope, key)[1:] == (202, response)
+        pending_key, pending_digest = "releasable-claim-001", "c" * 64
+        assert reopened.claim_idempotency_request(scope, pending_key, pending_digest) == "claimed"
+        reopened.release_idempotency_request(scope, pending_key, pending_digest)
+        assert reopened.claim_idempotency_request(scope, pending_key, pending_digest) == "claimed"

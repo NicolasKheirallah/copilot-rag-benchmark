@@ -4,6 +4,11 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Changed — atomic durable Idempotency-Key claims and in-progress semantics (2026-12-19)
+
+- RunStore.claim_idempotency_request now uses BEGIN IMMEDIATE to atomically reserve keys across server processes; concurrent same-payload request gets 409 IDEMPOTENCY_IN_PROGRESS, changed payload 409 CONFLICT, successful dispatch completes the row, failed dispatch releases it. Added queue-full release and two-connection state-machine tests. Stale pending claims after abrupt crash still require manual cleanup; RAG-RUNNER-014 stays Partial.
+- Python 597 passed, 86% over 7,836 statements (miss901, branch2764, partial411); UI84; 4 Playwright; 31 gates. See Phase4.88.
+
 ### Added — SQLite schema v3 durable Idempotency-Key store (2026-12-19)
 
 - New api_idempotency table stores scope/key/request SHA-256/status/response JSON/created_at; API replay reads it after restart instead of memory. Explicit additive v1→v3 and v2→v3 migrations preserve runs and stamp3; tests cover both paths and persistence. SCHEMA_COMPATIBILITY, ARCHITECTURE, DATA_INTEGRITY updated.

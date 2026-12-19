@@ -608,14 +608,27 @@ def test_overview_regression_baseline_skips_a_replaced_dataset_snapshot(
 def test_benchmark_creation_cleans_up_when_job_submission_is_rejected(api, monkeypatch) -> None:
     client: APIClient = api["client"]
     before = client.json("GET", "/api/runs")[1]["runs"]
+    original_submit = api["server"].jobs.submit
 
     def reject_submit(_run_id: str) -> dict[str, Any]:
         raise ConflictError("local job queue is full")
 
+    idempotency = {"Idempotency-Key": "queue-full-release-001"}
     monkeypatch.setattr(api["server"].jobs, "submit", reject_submit)
-    status, payload, _ = client.json("POST", "/api/benchmarks", body=benchmark_payload())
+    status, payload, _ = client.json(
+        "POST", "/api/benchmarks", body=benchmark_payload(), headers=idempotency
+    )
     assert status == 409 and payload["ok"] is False
     assert client.json("GET", "/api/runs")[1]["runs"] == before
+    # A failed dispatch must release its pending Idempotency-Key claim so the
+    # client's retry is not permanently stuck as in-progress.
+    monkeypatch.setattr(api["server"].jobs, "submit", original_submit)
+    status, retried, _ = client.json(
+        "POST", "/api/benchmarks", body=benchmark_payload(), headers=idempotency
+    )
+    assert status == 202 and retried["ok"] is True
+    job = wait_for_job(client, retried["job_id"])
+    assert job["status"] == "settled"
 
 
 def test_retry_failed_creates_a_new_subset_run_and_keeps_the_source(
@@ -1552,6 +1565,20 @@ def test_benchmark_idempotency_key_replays_same_run_and_rejects_payload_reuse(ap
     with RunStore(api["workspace"]) as reopened_store:
         persisted = reopened_store.get_idempotency_response("benchmarks", "submit-retry-001")
     assert persisted is not None and persisted[1:] == (202, first)
+
+    import hashlib
+
+    canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    pending_digest = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+    with RunStore(api["workspace"]) as pending_store:
+        assert pending_store.claim_idempotency_request("benchmarks", "in-flight-key-001", pending_digest) == "claimed"
+    status, in_progress, _ = client.json(
+        "POST",
+        "/api/benchmarks",
+        body=payload,
+        headers={"Idempotency-Key": "in-flight-key-001"},
+    )
+    assert status == 409 and in_progress["error"]["code"] == "IDEMPOTENCY_IN_PROGRESS"
 
     changed = benchmark_payload()
     changed["k"] = 6

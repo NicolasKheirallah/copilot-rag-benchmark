@@ -826,29 +826,46 @@ class LocalAPIHandler(BaseHTTPRequestHandler):
             else:
                 scope, key, fingerprint = idempotency
                 with self.server.idempotency_lock:
-                    cached = None
-                    if self.server.workspace.database_path.exists():
+                    has_database = self.server.workspace.database_path.exists()
+                    if not has_database:
+                        self._dispatch_post(path, payload)
+                    else:
                         with RunStore(self.server.workspace) as store:
-                            cached = store.get_idempotency_response(scope, key)
-                    if cached is not None:
-                        previous_fingerprint, previous_status, previous_payload = cached
-                        if previous_fingerprint != fingerprint:
+                            claim = store.claim_idempotency_request(scope, key, fingerprint)
+                            cached = store.get_idempotency_response(scope, key) if claim == "replay" else None
+                        if claim == "conflict":
                             raise ConflictError(
                                 "Idempotency-Key was already used for a different request payload on this route."
                             )
-                        self._json(
-                            previous_status,
-                            previous_payload,
-                            headers={"Idempotency-Replayed": "true"},
-                        )
-                    else:
-                        self._dispatch_post(path, payload)
-                        response = self._last_json_response
-                        if response is not None and response[0] == 202:
-                            with RunStore(self.server.workspace) as store:
-                                store.save_idempotency_response(
-                                    scope, key, fingerprint, response[0], response[1]
-                                )
+                        if claim == "in_progress":
+                            raise ConflictError(
+                                "A request with this Idempotency-Key is already in progress; retry after it completes.",
+                                code="IDEMPOTENCY_IN_PROGRESS",
+                            )
+                        if claim == "replay":
+                            if cached is None:  # pragma: no cover - defensive against external row edits
+                                raise RunStateError("Completed idempotency response is missing.")
+                            self._json(
+                                cached[1],
+                                cached[2],
+                                headers={"Idempotency-Replayed": "true"},
+                            )
+                        else:
+                            try:
+                                self._dispatch_post(path, payload)
+                                response = self._last_json_response
+                                if response is not None and response[0] == 202:
+                                    with RunStore(self.server.workspace) as store:
+                                        store.complete_idempotency_request(
+                                            scope, key, fingerprint, response[0], response[1]
+                                        )
+                                else:
+                                    with RunStore(self.server.workspace) as store:
+                                        store.release_idempotency_request(scope, key, fingerprint)
+                            except BaseException:
+                                with RunStore(self.server.workspace) as store:
+                                    store.release_idempotency_request(scope, key, fingerprint)
+                                raise
         except Abort as exc:
             self._error(exc.status, exc.code, exc.message)
         except BenchmarkError as exc:
