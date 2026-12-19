@@ -5,7 +5,7 @@ import {
   PlayCircleRegular,
   SearchRegular,
 } from "@fluentui/react-icons";
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { useDeferredValue, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api, formatApiError } from "../api/client";
@@ -31,13 +31,27 @@ export function RunsPage() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const deferredSearch = useDeferredValue(search);
-  const runsQuery = useQuery({
-    queryKey: ["runs"],
-    queryFn: ({ signal }) => api.runs(signal),
-    refetchInterval: (query) =>
-      query.state.data?.runs.some((run) => isActiveStatus(run.status)) ? 1500 : 15000,
+  const runsQuery = useInfiniteQuery({
+    queryKey: ["runs", deferredSearch],
+    queryFn: ({ signal, pageParam }) =>
+      api.runs(signal, { limit: 50, q: deferredSearch.trim() || undefined, cursor: pageParam }),
+    initialPageParam: null as string | null,
+    getNextPageParam: (lastPage) => lastPage.next_cursor ?? undefined,
+    refetchInterval: (query) => {
+      const loadedRuns = query.state.data?.pages.flatMap((page) => page.runs) ?? [];
+      if (loadedRuns.some((run) => run.status === "pending" || run.status === "running" || run.status === "cancelling")) {
+        return 1500;
+      }
+      // Paused work does not advance without an operator; stop the fast active
+      // poll loop and check infrequently instead.
+      if (loadedRuns.some((run) => run.status === "paused")) return 30_000;
+      return 15_000;
+    },
   });
-  const runs = useMemo(() => runsQuery.data?.runs ?? [], [runsQuery.data]);
+  const runs = useMemo(
+    () => runsQuery.data?.pages.flatMap((page) => page.runs) ?? [],
+    [runsQuery.data],
+  );
   const statuses = useMemo(() => [...new Set(runs.map((run) => run.status))].sort(), [runs]);
   const filtered = useMemo(() => {
     const needle = deferredSearch.trim().toLowerCase();
@@ -137,7 +151,7 @@ export function RunsPage() {
                   </select>
                 </div>
                 <span className="table-count">
-                  Showing {filtered.length} of {runs.length} runs · active runs refresh automatically
+                  Loaded {runs.length} runs · active runs refresh automatically · paused runs poll slowly
                 </span>
               </div>
               <span className="sr-only" id="runs-table-heading">
@@ -249,6 +263,17 @@ export function RunsPage() {
                 </table>
               </div>
             )}
+            {runsQuery.hasNextPage ? (
+              <div style={{ padding: "12px 18px 16px" }}>
+                <Button
+                  size="small"
+                  onClick={() => void runsQuery.fetchNextPage()}
+                  disabled={runsQuery.isFetchingNextPage}
+                >
+                  {runsQuery.isFetchingNextPage ? "Loading older runs…" : "Load older runs"}
+                </Button>
+              </div>
+            ) : null}
           </section>
         )}
       </div>

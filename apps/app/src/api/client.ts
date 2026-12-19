@@ -303,8 +303,23 @@ export const api = {
   },
   providers: (signal?: AbortSignal) =>
     apiGet<{ ok: boolean; providers: ProviderDefinition[] }>("/providers", signal),
-  runs: (signal?: AbortSignal) =>
-    apiGet<{ ok: boolean; runs: RunListItem[] }>("/runs", signal),
+  runs: (
+    signal?: AbortSignal,
+    options?: { limit?: number; q?: string; cursor?: string | null },
+  ) => {
+    const params = new URLSearchParams();
+    if (options?.limit !== undefined) params.set("limit", String(options.limit));
+    if (options?.q) params.set("q", options.q);
+    if (options?.cursor) params.set("cursor", options.cursor);
+    const suffix = params.size ? `?${params.toString()}` : "";
+    return apiGet<{
+      ok: boolean;
+      runs: RunListItem[];
+      next_cursor?: string | null;
+      limit?: number;
+      search?: string | null;
+    }>(`/runs${suffix}`, signal);
+  },
   run: (runId: string, signal?: AbortSignal) =>
     apiGet<RunDetail>(`/runs/${encodeURIComponent(runId)}`, signal),
   runThresholdSensitivity: (runId: string, signal?: AbortSignal) =>

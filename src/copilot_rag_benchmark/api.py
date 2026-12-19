@@ -1158,11 +1158,27 @@ class LocalAPIHandler(BaseHTTPRequestHandler):
                 f"{item['manifest']['id']}@{item['manifest']['version']}": item["manifest"]["synthetic"]
                 for item in DatasetStore(self.server.workspace).list_summaries()
             }
+            raw_limit = query.get("limit", ["100"])[0]
+            try:
+                limit = int(raw_limit)
+            except ValueError as exc:
+                raise ConfigError("limit must be an integer from 1 to 200.") from exc
+            if not 1 <= limit <= 200:
+                raise ConfigError("limit must be an integer from 1 to 200.")
+            cursor = query.get("cursor", [None])[0] or None
+            search = query.get("q", [None])[0] or None
             with RunStore(self.server.workspace) as store:
-                runs = store.list_runs()
+                page = store.list_runs_page(limit=limit, cursor=cursor, search=search)
+            runs = page["runs"]
             for run in runs:
                 run["synthetic"] = dataset_lookup.get(f"{run['dataset_id']}@{run['dataset_version']}")
-            self._json(200, {"ok": True, "runs": runs})
+            self._json(200, {
+                "ok": True,
+                "runs": runs,
+                "next_cursor": page["next_cursor"],
+                "limit": page["limit"],
+                "search": search,
+            })
             return
         if len(segments) >= 3 and segments[:2] == ["api", "runs"]:
             if len(segments) == 4 and segments[3] == "judge-ensemble":

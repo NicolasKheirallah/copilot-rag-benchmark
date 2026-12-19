@@ -19,19 +19,31 @@ export default defineConfig({
     screenshot: "only-on-failure",
     actionTimeout: 20_000,
     navigationTimeout: 30_000,
-    bypassCSP: true,
   },
   projects: [
-    { name: "desktop", testIgnore: "**/responsive.spec.ts" },
+    {
+      name: "desktop",
+      testIgnore: ["**/responsive.spec.ts", "**/csp.spec.ts"],
+      // Existing audit flows inject axe through a script tag; keep that bypass
+      // isolated here rather than applying it to every browser test.
+      use: { bypassCSP: true },
+    },
     {
       name: "responsive-tablet",
       testMatch: "**/responsive.spec.ts",
-      use: { viewport: { width: 768, height: 1024 } },
+      use: { viewport: { width: 768, height: 1024 }, bypassCSP: true },
     },
     {
       name: "responsive-mobile",
       testMatch: "**/responsive.spec.ts",
-      use: { viewport: { width: 390, height: 844 } },
+      use: { viewport: { width: 390, height: 844 }, bypassCSP: true },
+    },
+    {
+      // Production build served with the engine's real CSP headers. No audit
+      // script injection is isolated into this project: it must pass as served.
+      name: "production-csp",
+      testMatch: "**/csp.spec.ts",
+      use: { bypassCSP: false },
     },
   ],
 });

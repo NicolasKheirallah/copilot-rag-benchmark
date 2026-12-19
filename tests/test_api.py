@@ -2105,3 +2105,35 @@ def test_job_history_is_bounded_and_active_jobs_are_never_evicted(workspace, mon
         assert manager.get("job_5") is None
     finally:
         manager.shutdown()
+
+
+def test_run_history_cursor_pagination_and_server_search(api, workspace, bundle, config_factory) -> None:
+    from urllib.parse import urlencode
+
+    from copilot_rag_benchmark.runner import create_run
+
+    config = config_factory(keys=("local-bm25",), query_ids=[bundle.queries[0].id], k=5)
+    created_ids: list[str] = []
+    with RunStore(workspace) as store:
+        for index in range(5):
+            record = create_run(
+                store, workspace=workspace, bundle=bundle,
+                config=config.model_copy(update={"name": f"Paged history {index}"}),
+            )
+            created_ids.append(record.id)
+    status, first, _ = api["client"].json("GET", "/api/runs?limit=2")
+    assert status == 200 and len(first["runs"]) == 2 and first["limit"] == 2
+    assert first["next_cursor"]
+    status, second, _ = api["client"].json(
+        "GET", "/api/runs?" + urlencode({"limit": 2, "cursor": first["next_cursor"]})
+    )
+    assert status == 200 and len(second["runs"]) == 2
+    assert not ({run["id"] for run in first["runs"]} & {run["id"] for run in second["runs"]})
+    status, older, _ = api["client"].json(
+        "GET", "/api/runs?" + urlencode({"limit": 2, "q": "Paged history 0"})
+    )
+    assert status == 200 and [run["name"] for run in older["runs"]] == ["Paged history 0"]
+    status, invalid, _ = api["client"].json("GET", "/api/runs?limit=0")
+    assert status == 400 and invalid["ok"] is False
+    status, invalid_cursor, _ = api["client"].json("GET", "/api/runs?cursor=not-a-cursor")
+    assert status == 400 and invalid_cursor["ok"] is False

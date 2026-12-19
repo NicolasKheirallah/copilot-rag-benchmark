@@ -680,6 +680,108 @@ class RunStore:
             )
         return result
 
+    @staticmethod
+    def _run_summary_from_row(row: sqlite3.Row) -> dict[str, Any]:
+        config = RunConfig.model_validate_json(row["config_json"])
+        total = int(row["total_items"] or 0)
+        completed = int(row["completed_items"] or 0)
+        failed = int(row["failed_items"] or 0)
+        cancelled = int(row["cancelled_items"] or 0)
+        return {
+            "id": row["id"],
+            "name": row["name"],
+            "status": row["status"],
+            "created_at": row["created_at"],
+            "started_at": row["started_at"],
+            "finished_at": row["finished_at"],
+            "updated_at": row["updated_at"],
+            "total_items": total,
+            "completed_items": completed,
+            "failed_items": failed,
+            "cancelled_items": cancelled,
+            "progress": round((completed + failed) / total, 4) if total else 0.0,
+            "mean_latency_ms": round(row["mean_latency_ms"], 3) if row["mean_latency_ms"] is not None else None,
+            "dataset_id": config.dataset_id,
+            "dataset_version": config.dataset_version,
+            "dataset_sha256": config.dataset_sha256,
+            "selected_query_count": len(set(config.query_ids)) if config.query_ids else 0,
+            "relevance_threshold": config.relevance_threshold,
+            "k": config.k,
+            "providers": [{"id": p.id, "name": p.name, "provider": p.provider} for p in config.providers],
+            "synthetic": None,
+        }
+
+    def list_runs_page(
+        self,
+        *,
+        limit: int = 100,
+        cursor: str | None = None,
+        search: str | None = None,
+    ) -> dict[str, Any]:
+        """Keyset-paginated run summaries with bounded page size and server search.
+
+        Ordering is created_at DESC, id DESC. The opaque cursor encodes the last
+        returned pair so inserts/deletes do not shift later pages. Search covers
+        id, name, status, dataset/config fields and provider names in config_json.
+        """
+        import base64
+
+        bounded = max(1, min(int(limit), 200))
+        clauses: list[str] = []
+        params: list[Any] = []
+        needle = (search or "").strip()
+        if needle:
+            escaped = needle.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+            like = f"%{escaped}%"
+            clauses.append(
+                "(r.id LIKE ? ESCAPE '\\' OR r.name LIKE ? ESCAPE '\\' "
+                "OR r.status LIKE ? ESCAPE '\\' OR r.config_json LIKE ? ESCAPE '\\')"
+            )
+            params.extend([like, like, like, like])
+        before: tuple[str, str] | None = None
+        if cursor:
+            try:
+                decoded = json.loads(base64.urlsafe_b64decode(cursor.encode("ascii")).decode("utf-8"))
+                before = (str(decoded[0]), str(decoded[1]))
+            except Exception as exc:
+                raise ConfigError("Invalid run-list cursor.") from exc
+            clauses.append("(r.created_at < ? OR (r.created_at = ? AND r.id < ?))")
+            params.extend([before[0], before[0], before[1]])
+        where = ("WHERE " + " AND ".join(clauses)) if clauses else ""
+        with self._lock:
+            rows = self._connection.execute(
+                f"""
+                SELECT r.id, r.name, r.status, r.created_at, r.started_at, r.finished_at, r.updated_at,
+                       r.config_json,
+                       COUNT(i.query_id) AS total_items,
+                       SUM(CASE WHEN i.status = 'completed' THEN 1 ELSE 0 END) AS completed_items,
+                       SUM(CASE WHEN i.status = 'failed' THEN 1 ELSE 0 END) AS failed_items,
+                       SUM(CASE WHEN i.status = 'cancelled' THEN 1 ELSE 0 END) AS cancelled_items,
+                       COALESCE(AVG(CASE WHEN i.status = 'completed' THEN i.latency_ms END), NULL) AS mean_latency_ms
+                FROM runs r
+                LEFT JOIN run_items i ON i.run_id = r.id
+                {where}
+                GROUP BY r.id
+                ORDER BY r.created_at DESC, r.id DESC
+                LIMIT ?
+                """,  # noqa: S608 - where fragments are fixed clauses with bound values
+                (*params, bounded + 1),
+            ).fetchall()
+        has_more = len(rows) > bounded
+        visible = rows[:bounded]
+        next_cursor = None
+        if has_more and visible:
+            last = visible[-1]
+            token = json.dumps([last["created_at"], last["id"]]).encode("utf-8")
+            next_cursor = base64.urlsafe_b64encode(token).decode("ascii").rstrip("=")
+            # Restore padding for the documented urlsafe base64 cursor.
+            next_cursor += "=" * (-len(next_cursor) % 4)
+        return {
+            "runs": [self._run_summary_from_row(row) for row in visible],
+            "next_cursor": next_cursor,
+            "limit": bounded,
+        }
+
     def set_run_status(
         self,
         run_id: str,
