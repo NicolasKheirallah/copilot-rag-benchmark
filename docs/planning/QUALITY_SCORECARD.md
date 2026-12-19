@@ -8,7 +8,7 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 
 ## Executive assessment
 
-**Weighted quality score: 8.02 / 10. Target: ≥9.4. Gap: 1.38.** The product is a credible local-first Microsoft retrieval audit foundation with materially improved scientific and reliability integrity. It is **not yet** a fully validated enterprise evaluation platform because representative data, judge calibration, licensed live provider evidence, transport/load qualification and release packaging remain incomplete. No score is inflated to reach the target.
+**Weighted quality score: 8.05 / 10. Target: ≥9.4. Gap: 1.35.** The product is a credible local-first Microsoft retrieval audit foundation with materially improved scientific and reliability integrity. It is **not yet** a fully validated enterprise evaluation platform because representative data, judge calibration, licensed live provider evidence, transport/load qualification and release packaging remain incomplete. No score is inflated to reach the target.
 
 ## Weighted dimensions
 
@@ -19,12 +19,12 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 | Reproducibility and provenance | 8.3 | 0.10 | 0.83 | Content+manifest digest, metric version, environment, deterministic seeds, locks, append-only review lineage and paired declared index-snapshot identity with cross-run mismatch blocking; snapshots remain self-declared and external provider state cannot be frozen. |
 | Runner reliability and lifecycle | 8.7 | 0.10 | 0.87 | Leases, atomic finalization, orphan recovery, checkpoint error handling, context-propagated cooperative HTTP cancellation, absolute socket watchdogs and per-provider adaptive concurrency verified with fault/socket tests; extended soak/backup evidence remain. |
 | Provider correctness and honesty | 7.4 | 0.10 | 0.74 | Fixture contracts/ranking/filter/content protection hardened; Graph pagination honestly declared unsupported; provider-bound credential env, HTTP-date Retry-After, total socket deadline, cooperative cancellation and declared index-snapshot comparisons tested. Live Microsoft evidence limited, Copilot 403, Work IQ schema drift/cursor pagination unimplemented. |
-| Security and privacy posture | 7.9 | 0.10 | 0.79 | Loopback auth, upload gate, consent, contentProtection, recursive/free-form redaction (schemes/camelCase/quoted), provider-bound credentials, URL/CSV hardening; no fresh advisory scan/SBOM, encryption, or plugin sandbox. |
-| Test and verification quality | 8.5 | 0.10 | 0.85 | 696 Python tests including 250 randomized oracle cases, socket cancellation/deadline, adaptive-throttling, schema-migration, review-ledger, parser-fuzz, advanced-synthetic and snapshot-metadata regressions, 116 UI tests across 18 files, 8 E2E tests, coverage 88% over 9,154 statements, ruff/typecheck/build; broader mutation/fuzzing and manual accessibility evidence remain. |
+| Security and privacy posture | 8.1 | 0.10 | 0.81 | Loopback auth, upload gate, consent, contentProtection, recursive/free-form redaction (schemes/camelCase/quoted), provider-bound credentials, URL/CSV hardening, Python and Node CycloneDX SBOMs, and collected 306-package / 317-file licence text bundle with explicit 8 unresolved Node texts and unsigned limits; no fresh advisory scan, encryption at rest, or plugin sandbox. |
+| Test and verification quality | 8.5 | 0.10 | 0.85 | 698 Python tests including 250 randomized oracle cases, socket cancellation/deadline, adaptive-throttling, schema-migration, review-ledger, parser-fuzz, advanced-synthetic, snapshot-metadata and SBOM/licence-bundle consistency regressions, 116 UI tests across 18 files, 8 E2E tests, coverage 88% over 9,141 statements, ruff/typecheck/build; broader mutation/fuzzing and manual accessibility evidence remain. |
 | UX and accessibility | 7.5 | 0.08 | 0.60 | Trust-critical labeling/denominators/withholding/nav fixes and Lab stale-file-read race guard; long model-job progress/cancel, stale-refetch consistency closed with invalidate/reject tests and fail-closed WorkspaceGate exception; full WCAG audit open. |
 | Performance and scalability | 6.9 | 0.06 | 0.41 | Small deterministic probe shows no material regression; large corpus/concurrency/DB/API/frontend load unmeasured. |
-| Architecture and maintainability | 8.1 | 0.04 | 0.32 | Clear shared engine with schema-v4 additive migration, modular append-only review ledger and shared CLI/API services; plugin trust boundary, packaging and Tauri verification remain. |
-| Documentation and traceability | 8.4 | 0.05 | 0.42 | 221-item registry and 33 generated required documents align with evidence; live/representative validation gaps remain disclosed. |
+| Architecture and maintainability | 8.2 | 0.04 | 0.33 | Clear shared engine with schema-v4 additive migration, modular append-only review ledger, shared CLI/API services and deterministic SBOM/licence-bundle generators; plugin trust boundary, signed packaging and Tauri verification remain. |
+| Documentation and traceability | 8.5 | 0.05 | 0.43 | 221-item registry, 33 generated required documents and hashed licence-bundle/SBOM manifests align with evidence; live/representative validation gaps remain disclosed. |
 
 ## Measured verification evidence
 
@@ -32,8 +32,8 @@ Measurements on this working tree (macOS arm64, local machine) unless marked bas
 
 | Check | Result | Evidence / boundary |
 |---|---|---|
-| Python test suite | **696 passed** (baseline 289), 52 warnings from Typer deprecations, ~46.1 s with coverage | `uv run pytest`; includes statistical validity, content policy, hardening, 250 randomized oracle cases, socket cancellation/deadlines, adaptive throttling, parser fuzz contracts, review-ledger/API/schema migration and snapshot/advanced synthetic tests |
-| Python coverage | **88%** statements (`9141 stmts, 925 miss, 3306 branch, 460 partial`), baseline 83% | `uv run pytest --cov=copilot_rag_benchmark --cov-report=term-missing:skip-covered`; not all modules/branches exercised |
+| Python test suite | **698 passed** (baseline 289), 52 warnings from Typer deprecations, ~36.5 s with coverage | `uv run pytest`; includes statistical validity, content policy, hardening, 250 randomized oracle cases, socket cancellation/deadlines, adaptive throttling, parser fuzz contracts, review-ledger/API/schema migration, snapshot/advanced synthetic and SBOM/licence-bundle tests |
+| Python coverage | **88%** statements (`9141 stmts, 932 miss, 3306 branch, 459 partial`), baseline 83% | `uv run pytest --cov=copilot_rag_benchmark --cov-report=term-missing:skip-covered`; not all modules/branches exercised |
 | Python lint | **passed** | `uv run ruff check src tests --no-cache` |
 | UI component tests | **18 files / 116 tests passed** (baseline 16 files / 81) | `pnpm --dir apps/app test` |
 | UI typecheck | **passed** | `pnpm --dir apps/app typecheck` (`tsc --noEmit`) |
@@ -61,7 +61,7 @@ Measurements on this working tree (macOS arm64, local machine) unless marked bas
 
 ## Target path to 9.4
 
-Closing the 1.38-point gap is not a documentation task. The dominant missing evidence is scientific validity of generation/grounding and representative data, plus live provider verification and release hardening. Required order: (1) representative consented dataset and human annotation; (2) judge calibration and validated semantic metrics; (3) licensed live provider pilots; (4) transport cancellation/load/idempotency; (5) SBOM/advisory/cross-OS CI; (6) packaging only if distribution claims are made.
+Closing the 1.35-point gap is not a documentation task. The dominant missing evidence is scientific validity of generation/grounding and representative data, plus live provider verification and release hardening. Required order: (1) representative consented dataset and human annotation; (2) judge calibration and validated semantic metrics; (3) licensed live provider pilots; (4) transport cancellation/load/idempotency; (5) SBOM/advisory/cross-OS CI; (6) packaging only if distribution claims are made.
 
 ## Residual limitations
 

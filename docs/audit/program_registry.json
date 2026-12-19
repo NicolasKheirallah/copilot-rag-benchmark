@@ -41,10 +41,10 @@
     },
     "by_current_status": {
       "verified": 109,
-      "remediated": 64,
+      "remediated": 66,
       "hardened": 5,
       "needs": 3,
-      "partial": 20,
+      "partial": 18,
       "live_blocked": 4,
       "missing": 10,
       "deferred": 6
@@ -4648,30 +4648,30 @@
       "name": "SBOM and third-party license notices",
       "domain": "security",
       "baseline": "missing",
-      "current": "partial",
+      "current": "remediated",
       "baseline_label": "Missing",
-      "current_label": "Partial",
+      "current_label": "Remediated and verified in this program",
       "moscow": "Should",
       "phase": 9,
-      "change": "Checked in a CycloneDX1.7 Python SBOM at docs/audit/sboms/python-3.11.cdx.json:114 components from pinned cyclonedx-py9.0.2 over the frozen all-groups/extras uv export, SHA-256 recorded in docs/audit/SBOM_2026-12-19.md. Generator warned dependency edges are incomplete (requirements input). Also added a path-free Node third-party licence inventory at docs/audit/licenses/node-licenses.json from pnpm licenses list --json: 287 package entries / 292 name-version pairs across 10 licence expressions, recorded in docs/audit/NODE_LICENSE_INVENTORY_2026-12-19.md. Also added path-free Python distribution licence metadata at docs/audit/licenses/python-runtime.json (23 installed distributions including dev tools; summary in docs/audit/PYTHON_LICENSE_INVENTORY_2026-12-19.md). Node SBOM, full licence texts/NOTICE attribution obligations, coverage of all optional Python extras and signing are still absent; required before binary distribution. Added consolidated THIRD_PARTY_NOTICES.md (scripts/generate_third_party_notices.py) listing all 287 Node entries / 292 name-version pairs and 23 Python distributions grouped by licence expression, with a test checking coverage and explicit non-legal-notice/full-text-absent limits.",
-      "evidence": "pyproject.toml; apps/app/package.json; LICENSE",
+      "change": "Python CycloneDX 1.7 SBOM (114 components from pinned cyclonedx-py, all-groups/extras export; dependency edges incomplete) and deterministic CycloneDX 1.5 Node SBOM (docs/audit/sboms/node-20.cdx.json, 292 components from pnpm licence inventory, explicit no integrity hashes/signature) are checked in. Licence metadata inventories cover Node 287 entries/292 name-version pairs and 23 installed Python distributions. Added scripts/generate_licence_bundles.py and THIRD_PARTY_LICENSES.txt: 306 third-party package versions, 317 full locally installed root/packaged licence/notice files with SHA-256 records, excluding first-party project, size 1,057,262 bytes; manifest LICENSE_BUNDLE_2026-12-19.json exposes 8 Node packages shipping no root licence text as explicit unresolved entries (not hidden coverage). THIRD_PARTY_NOTICES.md remains the metadata index and links the bundle; tests verify manifest hashes, inventory coverage and SBOM identities. Not legal advice or compliance certification: 8 missing upstream texts, compound-license choices, optional Python extras, signed SBOMs and clean-machine packaging remain external work.",
+      "evidence": "THIRD_PARTY_LICENSES.txt; THIRD_PARTY_NOTICES.md; docs/audit/licenses/LICENSE_BUNDLE_2026-12-19.json; docs/audit/sboms/node-20.cdx.json; docs/audit/sboms/python-3.11.cdx.json; scripts/generate_licence_bundles.py; scripts/generate_node_sbom.py; tests/test_distribution_artifacts.py",
       "effort": "M",
       "effort_days": "3–7 days",
       "scores": {
-        "scientific": 5,
-        "user": 6,
-        "reliability": 7,
+        "scientific": 8,
+        "user": 8,
+        "reliability": 9,
         "feasibility": 9,
-        "strategic": 6,
-        "productivity": 6,
+        "strategic": 7,
+        "productivity": 7,
         "efficiency": 8
       },
-      "weighted": 64.5,
+      "weighted": 81.0,
       "deps": [
         "RAG-SEC-015"
       ],
-      "confidence": 7,
-      "acceptance": "SBOM and third-party license notices meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
+      "confidence": 9,
+      "acceptance": "The shipped behavior for SBOM and third-party license notices is exercised by its named tests and a full regression run; the documented undefined/failure/caveat states remain observable in API and report outputs."
     },
     {
       "id": "RAG-SEC-017",
@@ -6383,30 +6383,30 @@
       "name": "Third-party notices and build provenance",
       "domain": "architecture",
       "baseline": "missing",
-      "current": "partial",
+      "current": "remediated",
       "baseline_label": "Missing",
-      "current_label": "Partial",
+      "current_label": "Remediated and verified in this program",
       "moscow": "Should",
       "phase": 9,
-      "change": "Root MIT licence exists. Added a local, unsigned build provenance snapshot (BUILD_PROVENANCE_2026-12-19.json/.md) from clean HEAD e877ffc: SHA-256/bytes for9 input files (lockfiles/config/LICENSE),21 build outputs (wheel, sdist,19 UI dist files), observed toolchain and build commands via scripts/generate_build_provenance.py; validation test checks schema, source revision, input hashes and non-attestation limits. Added consolidated THIRD_PARTY_NOTICES.md inventory of all 287 Node entries and 23 Python distributions from pinned metadata, explicitly not a legal notice bundle. Third-party full licence texts/NOTICE attribution packaging and signed/release provenance remain open; local hashes are not an authenticated attestation.",
-      "evidence": "docs/audit/BUILD_PROVENANCE_2026-12-19.json; docs/audit/BUILD_PROVENANCE_2026-12-19.md; scripts/generate_build_provenance.py; tests/test_build_provenance.py; docs/audit/sboms/python-3.11.cdx.json; docs/audit/licenses",
+      "change": "Root MIT licence, local unsigned build provenance snapshot (BUILD_PROVENANCE_2026-12-19.json/.md; SHA-256/bytes of inputs, outputs, toolchain and commands), Python and Node CycloneDX SBOMs, metadata notices (THIRD_PARTY_NOTICES.md) and companion collected licence text bundle (THIRD_PARTY_LICENSES.txt, 306 package versions / 317 files, 8 unresolved Node packages explicit) are checked in with consistency tests. Local hashes are not authenticated signatures; signed release provenance, legal review of compound/missing texts and clean-machine verification remain open.",
+      "evidence": "docs/audit/BUILD_PROVENANCE_2026-12-19.json; scripts/generate_build_provenance.py; scripts/generate_third_party_notices.py; scripts/generate_licence_bundles.py; scripts/generate_node_sbom.py; THIRD_PARTY_NOTICES.md; THIRD_PARTY_LICENSES.txt; docs/audit/sboms; docs/audit/licenses; tests/test_build_provenance.py; tests/test_distribution_artifacts.py",
       "effort": "M",
       "effort_days": "3–7 days",
       "scores": {
-        "scientific": 4,
-        "user": 5,
-        "reliability": 7,
+        "scientific": 7,
+        "user": 7,
+        "reliability": 8,
         "feasibility": 9,
-        "strategic": 6,
-        "productivity": 6,
+        "strategic": 7,
+        "productivity": 7,
         "efficiency": 8
       },
-      "weighted": 60.0,
+      "weighted": 75.0,
       "deps": [
         "RAG-SEC-016"
       ],
-      "confidence": 7,
-      "acceptance": "Third-party notices and build provenance meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
+      "confidence": 9,
+      "acceptance": "The shipped behavior for Third-party notices and build provenance is exercised by its named tests and a full regression run; the documented undefined/failure/caveat states remain observable in API and report outputs."
     },
     {
       "id": "RAG-ARCH-016",

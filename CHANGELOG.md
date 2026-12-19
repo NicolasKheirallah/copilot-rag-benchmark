@@ -4,6 +4,13 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — deterministic Node SBOM and collected third-party licence/notice texts (2026-12-19)
+
+- Added `scripts/generate_node_sbom.py` producing CycloneDX 1.5 `docs/audit/sboms/node-20.cdx.json` (292 npm components, unique bom-refs/purls, deterministic serial, protocol evidence properties; no package integrity hashes or signature claimed).
+- Added `scripts/generate_licence_bundles.py` producing `THIRD_PARTY_LICENSES.txt` and `docs/audit/licenses/LICENSE_BUNDLE_2026-12-19.json`: 306 third-party package versions / 317 full root or packaged licence/notice files with SHA-256, 1,057,262 bytes, excluding the first-party project. Eight Node packages ship no root licence text and are explicitly listed unresolved; optional Python extras, legal review, upstream integrity and signing are not claimed.
+- Updated `THIRD_PARTY_NOTICES.md` to link the companion bundle and explicit limits. Registry: RAG-SEC-016 and RAG-ARCH-015 advanced to remediated (honest limits retained). Full Python verification: 698 passed, 88% over 9,141 statements (932 miss, 3,306 branch, 459 partial), Ruff clean; weighted self-assessment 8.05/10 vs ≥9.4 target — not met.
+
+
 ### Fixed — duplicate index_snapshot comparability check removed; final verification at 696 Python tests / 9,141 statements (2026-12-19)
 
 - Removed duplicated evaluate_comparability index_snapshot block; retained intended check. Fresh counts: 696 passed, 88% / 9,141 (miss 925, branch 3,306, partial 460). See Phase4.208.
