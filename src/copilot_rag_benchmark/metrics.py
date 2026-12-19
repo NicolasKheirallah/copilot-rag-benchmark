@@ -322,12 +322,13 @@ def threshold_sensitivity_evaluations(
     primary run's recorded metrics.
     """
 
-    cleaned = sorted(set(thresholds))
-    if not cleaned:
+    raw_thresholds = list(thresholds)
+    if not raw_thresholds:
         raise ValueError("thresholds must include at least one integer")
-    for threshold in cleaned:
+    for threshold in raw_thresholds:
         if isinstance(threshold, bool) or not isinstance(threshold, int) or threshold < 1:
             raise ValueError("each threshold must be an integer of at least 1")
+    cleaned = sorted(set(raw_thresholds))
     return {
         threshold: evaluate_retrieval(
             query_id=query_id,

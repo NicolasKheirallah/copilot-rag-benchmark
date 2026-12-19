@@ -943,6 +943,14 @@ Added metrics.threshold_sensitivity_evaluations(query_id, provider_id, response,
 
 **Scope:** auxiliary threshold sensitivity helper and tests; no primary metric or UI/report behavior change.
 
+## Phase 4.98 progress — threshold-sensitivity helper rejects non-integer thresholds before sorting (2026-12-19)
+
+Hardened threshold_sensitivity_evaluations validation order: it now materializes raw thresholds and validates each is a non-bool integer >=1 before set/sort. Previously a mixed or non-integer threshold iterable could raise a raw TypeError during sorting instead of the intended ValueError. Added a non-integer regression. No primary metric behavior changed; test count unchanged.
+
+**Evidence for Phase 4.98:** Python 600 passed (42 warnings), 86% over7,880 statements (miss907, branch2784, partial409); UI87 across17 files; 4 Playwright; all31 gates reverified. Bundle unchanged529.60 kB raw /160.18 kB gate gzip (Vite160.47). Docs/changelog updated.
+
+**Scope:** threshold-sensitivity helper input-validation ordering only.
+
 ## Frontend bundle splitting and G15 — 2026-12-19
 
 The production UI previously shipped one JS entry chunk of 1,181.78 kB raw (328.24 kB Vite gzip). All twelve page routes are now loaded through `React.lazy` named-export adapters in `App.tsx`; a Suspense boundary around `AppShell`'s `Outlet` keeps the sidebar/command chrome mounted and shows the existing accessible `LoadingBlock` while a route chunk loads. Shared chart and UI dependencies remain in shared chunks (the `charts` chunk is 416.30 kB raw) and are loaded only by routes that import them; the first route's full network cost is not the entry alone.

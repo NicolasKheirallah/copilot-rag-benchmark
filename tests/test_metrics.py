@@ -418,3 +418,5 @@ def test_threshold_sensitivity_evaluations_show_set_metric_shift_and_stable_ndcg
         threshold_sensitivity_evaluations(query_id="q", provider_id="p", response=response, judgments=judgments, k=3, thresholds=[])
     with pytest.raises(ValueError, match="integer of at least 1"):
         threshold_sensitivity_evaluations(query_id="q", provider_id="p", response=response, judgments=judgments, k=3, thresholds=[0])
+    with pytest.raises(ValueError, match="integer of at least 1"):
+        threshold_sensitivity_evaluations(query_id="q", provider_id="p", response=response, judgments=judgments, k=3, thresholds=["1"])

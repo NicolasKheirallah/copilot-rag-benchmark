@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Fixed — threshold-sensitivity helper validates raw thresholds before sorting (2026-12-19)
+
+- threshold_sensitivity_evaluations now rejects non-integer/bool/<1 thresholds with ValueError before set/sort (text thresholds no longer raise TypeError). Added regression. Python600; UI87;31 gates. Phase4.98.
+
 ### Added — auxiliary threshold-sensitivity evaluator (2026-12-19)
 
 - metrics.threshold_sensitivity_evaluations validates/dedupes integer thresholds >=1 and returns QueryEvaluation per threshold via primary evaluator; tests show precision shift and nDCG stability, undefined empty sets. Not wired into primary runs/reports/UI; RAG-METRIC-014 still Needs improvement. Python600; UI87;31 gates. Phase4.97.
