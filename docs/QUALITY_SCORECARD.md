@@ -10,8 +10,8 @@ Baseline commit `73fe86361aeeeab3392c1f496c7a99ad45295047` was audited across me
 
 **Current weighted quality assessment: 7.87/10; target ≥9.4 not met.** The gap is dominated by missing representative enterprise data, uncalibrated LLM judges/semantic groundedness, limited live Microsoft tenant evidence, incomplete total-deadline/cooperative transport cancellation and load evidence, no fresh advisory scan/SBOM, and unverified Tauri packaging. The historical phase records below remain valuable change evidence but older counts (289 Python / 81 UI / 83–86% coverage / 3 E2E flows) are superseded by this snapshot:
 
-- **Python:** 622 passed (289 baseline; +311, including 250 randomized metric-oracle cases), 86% combined statement/branch coverage over 8,297 statements (baseline 83%), Ruff clean.
-- **UI:** 17 files / 112 tests passed, TypeScript typecheck passed, production build passed.
+- **Python:** 623 passed (289 baseline; +311, including 250 randomized metric-oracle cases), 86% combined statement/branch coverage over 8,303 statements (baseline 83%), Ruff clean.
+- **UI:** 17 files / 113 tests passed, TypeScript typecheck passed, production build passed.
 - **Browser E2E + axe smoke:** 4/4 flows passed; comparability now asserts 12 passed checks. Axe remains limited to a 1440×1000 desktop viewport.
 - **Performance probe:** median 0.0600 s post-remediation vs 0.0615 s baseline on the same 54-pair synthetic local workload (52 documents, 27 queries, 99 judgments); difference is within noise, no speedup claim.
 - **Rust/Tauri:** offline Cargo resolution was blocked by unavailable cached crates during this program; no new build/installer evidence. Target machine is macOS arm64; Linux/Windows CI is defined but not observed.
@@ -26,11 +26,11 @@ All commands below were run from the repository root while building this snapsho
 
 | Area | Command | Observed result |
 |---|---|---|
-| Python unit/scientific/integration/CLI/API/security | `uv run pytest -q` | **622 passed** on the latest snapshot (baseline source count: 289 passed); includes statistical validity, content-policy, hardening regressions and 250 randomized independent metric-oracle cases. Deprecation warnings originate from Typer's `is_flag` parameter path (external library, not project code). |
-| Python coverage | `uv run pytest -q --cov=copilot_rag_benchmark --cov-report=term-missing:skip-covered` | **86%** combined statement/branch coverage over 8,297 statements (fresh program baseline 83%; legacy phase evidence reported 86% on older counts). Not a target or guarantee; optional extras/live paths lower coverage. |
-| UI unit/component | `pnpm --dir apps/app test` | **17 files / 112 tests passed** (baseline: 81 tests passed). Covers format/safe URL helpers, ComparabilityPanel, client session/401 flow, SessionGate, Builder defaults/privacy race, Query Inspector, Reports, Compare (including the engine-backed regression-gate form), Run Dashboard/URL sync, trend series, deep links, guarded answer-file reads, and the Evaluation Lab workflows. |
+| Python unit/scientific/integration/CLI/API/security | `uv run pytest -q` | **623 passed** on the latest snapshot (baseline source count: 289 passed); includes statistical validity, content-policy, hardening regressions and 250 randomized independent metric-oracle cases. Deprecation warnings originate from Typer's `is_flag` parameter path (external library, not project code). |
+| Python coverage | `uv run pytest -q --cov=copilot_rag_benchmark --cov-report=term-missing:skip-covered` | **86%** combined statement/branch coverage over 8,303 statements (fresh program baseline 83%; legacy phase evidence reported 86% on older counts). Not a target or guarantee; optional extras/live paths lower coverage. |
+| UI unit/component | `pnpm --dir apps/app test` | **17 files / 113 tests passed** (baseline: 81 tests passed). Covers format/safe URL helpers, ComparabilityPanel, client session/401 flow, SessionGate, Builder defaults/privacy race, Query Inspector, Reports, Compare (including the engine-backed regression-gate form), Run Dashboard/URL sync, trend series, deep links, guarded answer-file reads, and the Evaluation Lab workflows. |
 | UI typecheck | `pnpm --dir apps/app typecheck` | Success. |
-| UI production build | `pnpm --dir apps/app build` | Success; route-level lazy loading: entry 530.47 kB raw / 160.34 kB zlib-gzip (Vite reports 160.63 kB), eleven lazy page chunks, 17 JS chunks total after the dataset JSON import UI; the shared charts chunk (417.5 kB) is not in the entry. One CSS asset ~47.3 kB (~8.0 kB gzip). |
+| UI production build | `pnpm --dir apps/app build` | Success; route-level lazy loading: entry 530.47 kB raw / 160.34 kB zlib-gzip (Vite reports 160.64 kB), eleven lazy page chunks, 17 JS chunks total after the dataset JSON import UI; the shared charts chunk (417.5 kB) is not in the entry. One CSS asset ~47.3 kB (~8.0 kB gzip). |
 | Limited live tenant smoke (not a CI gate) | Authenticated one-off harness in the signed-in Avarante tenant; sanitized record in [LIVE_VALIDATION.md](LIVE_VALIDATION.md) | Delegated PKCE sign-in succeeded. Graph Search: all 4 calls returned through the adapter; 3 queries returned 3 hits each (provider-reported totals 49, 158, 107), one returned 0; scores null. Copilot Retrieval: HTTP 403 `Authorization Failed - User does not have valid license`. Work IQ: not enabled (no service principal), no call. No tenant text, raw payload or token recorded in the repo. |
 | Browser E2E | `pnpm --dir apps/app exec playwright test` | **4 passed** in Chromium on the post-remediation snapshot (baseline: 3 passed). Builder → run → Query Inspector → compare → reports → Evaluation Lab answer import/persisted result → extractive baseline generate → download → review generated quotes → evaluate → stored producer identity → LLM generation → consent-gated judge creation; pre-run navigation/command palette; token deep-link strip; first-run onboarding; dataset generation/import/export flow. |
 | Accessibility smoke inside E2E | axe-core 4.14 via `page.addScriptTag`, 13 rule families | **Zero violations** for Overview, Run dashboard, Compare, Reports, and the Evaluation Lab result at the tested states. Not a full WCAG audit; see limitations. |
@@ -49,11 +49,11 @@ The objective sets a target of **≥9.2/10 overall**, with no unresolved critica
 | Dimension | Measured current evidence | Assessment against the production-grade 9.2 target |
 |---|---|---|
 | Scientific validity | Retrieval metrics have independent worked-example tests, deterministic contracts, seeded bootstrap intervals and withheld-ranking comparability gates. Answer/judge layers are explicitly experimental. No human-calibrated semantic judge or separate groundedness/completeness metric exists. | Bounded retrieval evidence is strong; production-grade semantic evaluation is **not met**. |
-| Functional correctness | 31/31 gates, 622 Python tests, 112 Vitest tests across 17 files, 4 Chromium flows, CLI/API/UI exercised against the real local engine, typecheck/build clean. | **Strong for the documented v0.1 scope**, not evidence of broad live correctness. |
+| Functional correctness | 31/31 gates, 623 Python tests, 112 Vitest tests across 17 files, 4 Chromium flows, CLI/API/UI exercised against the real local engine, typecheck/build clean. | **Strong for the documented v0.1 scope**, not evidence of broad live correctness. |
 | Security/privacy | Auth/Host/Origin/CSP/path/secret/raw-boundary/report-suppression tests pass; report metadata leak and redirect-token issues found and fixed; review ledger has no known unresolved critical finding. | Strong local boundaries; **not independently verified** and no penetration test/fuzzing program. |
 | Reliability | Checkpointed runner, pause/resume/cancel/retry, SQLite schema guards, atomic writes, deterministic fixtures and error isolation are tested. | Strong local fault handling; no production load/soak evidence or desktop lifecycle. |
 | Architecture | Provider-independent engine, versioned contracts, shared CLI/API/UI analysis, local-first SQLite, trusted plugin contract, response/report safety boundaries. | **Substantially delivered**, with explicitly trusted in-process plugins and no packaged runtime. |
-| Test quality | 86% combined Python statement/branch coverage over 8,297 statements; real engine-backed API/UI/E2E flows; deterministic fixtures, independent worked examples, negative/adversarial cases. | **Strong local suite**; no mutation testing or coverage-guided fuzzing, and 86% is not a proof of correctness. |
+| Test quality | 86% combined Python statement/branch coverage over 8,303 statements; real engine-backed API/UI/E2E flows; deterministic fixtures, independent worked examples, negative/adversarial cases. | **Strong local suite**; no mutation testing or coverage-guided fuzzing, and 86% is not a proof of correctness. |
 | Performance | Client latency distributions, observed-window throughput with unknown semantics, route budget G15, and a synthetic 52→5,200 document scale probe are recorded. | Useful local baselines; **insufficient** for production capacity/SLA claims and unverified on Windows/Linux. |
 | UI/UX | Fluent 2/Fluent UI React v9, light/dark/high-contrast tokens, dashboard, inspector, compare, reports, Evaluation Lab, responsive smoke checks, loading/error/empty states. | **Strong browser lab**, but no packaged desktop and only partial responsive/manual usability evidence. |
 | Accessibility | Axe smoke over 13 rule families reports zero violations at tested Overview/Run dashboard/Compare/Reports/Evaluation Lab states; keyboard hooks/focus/semantics tested in components. | **Partial**: not a full WCAG audit and no screen-reader/user study. |
@@ -63,7 +63,7 @@ The objective sets a target of **≥9.2/10 overall**, with no unresolved critica
 
 **Verdict:** no unresolved critical defect is currently identified in the review dispositions, but that is not proof of absence; high-severity evidence gaps above keep the overall 9.2 target unmet. Closing the target needs broad consented live validation, a pre-registered human calibration/semantic-groundedness study, a signed clean-VM desktop release, off-platform CI evidence, and independent security/accessibility review. Until those exist, the project should be presented as a strong local-first alpha/foundation, not a 9.2-rated production platform.
 
-### What the 622 Python tests include
+### What the 623 Python tests include
 
 - independently hand-computed ranking metric examples, dedup and unmapped slot cases, missing/undefined semantics, nDCG formula, bootstrap and paired statistics;
 - synthetic determinism, validation failures, ACL/qrel consistency, all five export/import formats, checksum tamper detection, path traversal;
@@ -1520,6 +1520,14 @@ Added ClusterBootstrapSummary/PairedMetricResult.cluster_bootstrap types, Compar
 **Evidence for Phase 4.169:** Vitest17 files/112 passed; typecheck; build; bundle budget; docs verifiers; full31 gates reverified. Python counts unchanged:622, coverage86% over8,297 statements (miss934, branch2976, partial431). UI112/17; 4 Playwright. Entry bundle530.47 kB raw /160.34 kB gate gzip (Vite reports160.63). Docs/changelog updated.
 
 **Scope:** Compare cluster-bootstrap UI types/client state/Switch/display, UI regression and RAG-STATS-014 closure.
+
+## Phase 4.170 progress — RAG-METRIC-016 verified: capped recall@K normalized to its attainable ceiling (2026-12-19)
+
+Implemented capped_recall_at_k and capped_recall@k = relevant in top K / min(R,K), the maximum attainable Recall@K ceiling denominator; undefined R=0. Integrated helper, definitions/names, evaluation, summary ordering/failure eligibility and report ordering; tests cover normalization, R=0 and invalid K. Added Capped recall RunDashboard chart option/definition and UI test selecting tab. Methodology convention explicitly distinguishes it from Recall@K. RAG-METRIC-016 Verified.
+
+**Evidence for Phase 4.170:** Python623 passed, 86% over8,303 statements (miss934, branch2978, partial431); ruff; docs verifiers; full31 gates reverified. UI113/17; typecheck; build; bundle budget; 4 Playwright. Entry bundle530.47 kB raw /160.34 kB gate gzip (Vite reports160.64). Docs/changelog updated.
+
+**Scope:** capped recall metric helper/integration/definitions, RunDashboard chart option/test, methodology note and RAG-METRIC-016 closure.
 
 ## Frontend bundle splitting and G15 — 2026-12-19
 

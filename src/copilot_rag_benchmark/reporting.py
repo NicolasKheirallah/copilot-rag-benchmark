@@ -649,6 +649,7 @@ def _ordered_metric_keys(providers: list[dict[str, Any]]) -> list[str]:
     preferred = [
         "precision",
         "recall",
+        "capped_recall",
         "hit_rate",
         "mrr",
         "map",

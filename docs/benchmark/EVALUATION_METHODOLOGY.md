@@ -41,6 +41,7 @@ Retrieval asks whether the right enterprise evidence was found and ordered. Gene
 - **Result units:** document vs passage must match; passage-level evaluation needs passage judgments, not document qrels alone.
 - **Ordering:** provider array order is not assumed relevance order unless declared; Work IQ is unranked; Copilot score-derived only when all returned hits have scores and ties are broken deterministically.
 - **R-Precision@K:** precision among the top `min(R, K)` ranked slots, where `R` is the count of judged relevant documents. It is rank-gated and undefined for `R=0` or unranked responses; it is not Recall@K and adds no credit beyond that capped cutoff.
+- **Capped recall@K:** relevant documents retrieved in the top K divided by `min(R, K)`, where `R` is the judged relevant count. This normalizes Recall@K to its attainable ceiling `min(R, K)/R`; undefined for `R=0`. It is a ceiling-aware diagnostic, not Recall@K itself.
 
 ## LLM-as-judge protocol
 

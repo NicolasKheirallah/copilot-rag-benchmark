@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — capped recall@K normalized to attainable ceiling plus RunDashboard chart (2026-12-19)
+
+- capped_recall@k = top-K relevant/min(R,K); undefined R=0; definitions/summary/report/failure eligibility and Capped recall chart tab/test. RAG-METRIC-016 Verified. Python623; UI113; Vite160.64. See Phase4.170.
+
 ### Added — Compare category-clustered bootstrap switch and diagnostics (2026-12-19)
 
 - UI types/client clusterBy param, disclosure Switch requests category clusters and renders clusters/CI/n/max/singletons; UI test. RAG-STATS-014 Verified. UI112; bundle530.47/160.34. See Phase4.169.

@@ -13,7 +13,7 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 | Total registry items | 221 |
 | By MoSCoW | Must: 94, Should: 90, Could: 31, Won't: 6 |
 | By baseline status | Broken: 42, Implemented; live verification blocked: 2, Missing: 56, Needs improvement: 35, Partial: 9, Verified: 77 |
-| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 31, Needs improvement: 7, Partial: 8, Remediated and verified in this program: 57, Verified: 103 |
+| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 30, Needs improvement: 7, Partial: 8, Remediated and verified in this program: 57, Verified: 104 |
 | By domain | Retrieval metrics: 24, Statistical analysis: 16, Generation, grounding and judging: 22, Provider adapters: 32, Datasets and provenance: 20, Benchmark execution: 16, Persistence and reproducibility: 13, Security and privacy: 23, CLI, API and automation: 12, Product experience: 24, Architecture, performance and engineering: 19 |
 
 The seed audit brief requires at least 150 non-fabricated items. This registry contains **221** distinct, evidence-linked entries, plus the separate defect ledger in [REMEDIATION_TRACKER.md](../planning/REMEDIATION_TRACKER.md). Entries are generated from one source to keep status, dependencies, acceptance and scores consistent.
@@ -55,7 +55,7 @@ The seed audit brief requires at least 150 non-fabricated items. This registry c
 | RAG-METRIC-022 | Large-result-set bounds and K-domain tests | Needs improvement | Verified | Should | 6 | S | 72.5 |
 | RAG-METRIC-015 | R-Precision | Missing | Verified | Could | 8 | S | 69.5 |
 | RAG-METRIC-024 | Fabricate relevance scores for unscored provider hits | Missing | Won't have for now | Won't | 9 | S | 66.5 |
-| RAG-METRIC-016 | Capped recall / recall ceiling diagnostics | Missing | Missing | Could | 8 | S | 62.5 |
+| RAG-METRIC-016 | Capped recall / recall ceiling diagnostics | Missing | Verified | Could | 8 | S | 62.5 |
 | RAG-METRIC-023 | Composite composite leaderboard across layers | Missing | Won't have for now | Won't | 9 | S | 59.5 |
 
 ### Statistical analysis (16)
@@ -658,25 +658,25 @@ Each record includes every evaluation field requested by the program: stable ID,
 ### RAG-METRIC-016 — Capped recall / recall ceiling diagnostics
 
 - **Product domain:** Retrieval metrics (`metrics`)
-- **Baseline → current status:** Missing → Missing
+- **Baseline → current status:** Missing → Verified
 - **MoSCoW / phase:** Could · Phase 8
-- **Description:** Capped recall / recall ceiling diagnostics. No capped-recall diagnostic distinct from Recall@K; add only if target corpora require ceiling-aware comparisons and document the denominator.
+- **Description:** Capped recall / recall ceiling diagnostics. Implemented capped_recall@k = relevant documents in top K divided by min(R,K): recall normalized to the maximum attainable at this K; undefined for R=0. Added helper, METRIC_DEFINITIONS/RETRIEVAL_METRIC_NAMES, evaluate integration, summary ordering/failure eligibility and report ordering; tests cover ceiling normalization, R=0 and invalid K. RunDashboard exposes a Capped recall chart tab/definition and a UI test selects it.
 - **User problem:** Evaluators need per-query retrieval scores whose denominators, cutoffs, duplicates and undefined states are unambiguous.
-- **Current implementation status:** Missing. No capped-recall diagnostic distinct from Recall@K; add only if target corpora require ceiling-aware comparisons and document the denominator.
-- **Repository evidence:** `src/copilot_rag_benchmark/metrics.py`
-- **Proposed improvement / technical approach:** No capped-recall diagnostic distinct from Recall@K; add only if target corpora require ceiling-aware comparisons and document the denominator. Pure functions over frozen qrels and returned rank slots; compare every rule with hand-computed and randomized independent reference calculations.
+- **Current implementation status:** Verified. Implemented capped_recall@k = relevant documents in top K divided by min(R,K): recall normalized to the maximum attainable at this K; undefined for R=0. Added helper, METRIC_DEFINITIONS/RETRIEVAL_METRIC_NAMES, evaluate integration, summary ordering/failure eligibility and report ordering; tests cover ceiling normalization, R=0 and invalid K. RunDashboard exposes a Capped recall chart tab/definition and a UI test selects it.
+- **Repository evidence:** `src/copilot_rag_benchmark/metrics.py; src/copilot_rag_benchmark/statistics.py; src/copilot_rag_benchmark/reporting.py; tests/test_metrics.py; apps/app/src/pages/RunDashboard.tsx; apps/app/src/pages/RunDashboard.test.tsx`
+- **Proposed improvement / technical approach:** Implemented capped_recall@k = relevant documents in top K divided by min(R,K): recall normalized to the maximum attainable at this K; undefined for R=0. Added helper, METRIC_DEFINITIONS/RETRIEVAL_METRIC_NAMES, evaluate integration, summary ordering/failure eligibility and report ordering; tests cover ceiling normalization, R=0 and invalid K. RunDashboard exposes a Capped recall chart tab/definition and a UI test selects it. Pure functions over frozen qrels and returned rank slots; compare every rule with hand-computed and randomized independent reference calculations.
 - **Mathematical / scientific considerations:** Thresholded binary relevance for set metrics; exponential-gain graded nDCG from all positive grades; undefined values stay null. Duplicate/unmapped slots carry zero gain.
 - **Provider dependencies:** Pure functions over frozen qrels and returned rank slots; provider-specific constraints are tracked in the linked provider capabilities review.
 - **Data requirements:** Query-document relevance judgments, top-K response identities and provider-declared ranking policy.
 - **Security implications:** Local-first by default; no secret values enter reports. Outbound model calls require workspace opt-in for non-loopback endpoints, per-request consent and content-protection screening. Imported content and provider responses are untrusted.
 - **UI/UX requirements:** Show metric definition, valid n, missing count, CI and explicit unavailable states on run/compare surfaces.
 - **Dependencies:** RAG-METRIC-002
-- **Acceptance criteria:** Capped recall / recall ceiling diagnostics meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide.
-- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `src/copilot_rag_benchmark/metrics.py`.
+- **Acceptance criteria:** Tests assert capped_recall@K equals top-K relevant/min(R,K), is undefined for R=0, rejects K<1, and RunDashboard offers a Capped recall chart tab/definition. It is distinct from Recall@K and only normalizes to the attainable K ceiling.
+- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `src/copilot_rag_benchmark/metrics.py; src/copilot_rag_benchmark/statistics.py; src/copilot_rag_benchmark/reporting.py; tests/test_metrics.py; apps/app/src/pages/RunDashboard.tsx; apps/app/src/pages/RunDashboard.test.tsx`.
 - **Complexity:** S (0.5–2 days planning range).
-- **Value / feasibility / confidence:** scientific=6, user=5, reliability=6, feasibility=10, strategic=4, productivity=5, efficiency=9; implementation confidence 5/10.
+- **Value / feasibility / confidence:** scientific=6, user=5, reliability=6, feasibility=10, strategic=4, productivity=5, efficiency=9; implementation confidence 9/10.
 - **Priority rationale:** Weighted priority 62.5/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
-- **Supporting references:** Repository evidence `src/copilot_rag_benchmark/metrics.py`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
+- **Supporting references:** Repository evidence `src/copilot_rag_benchmark/metrics.py; src/copilot_rag_benchmark/statistics.py; src/copilot_rag_benchmark/reporting.py; tests/test_metrics.py; apps/app/src/pages/RunDashboard.tsx; apps/app/src/pages/RunDashboard.test.tsx`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
 
 ### RAG-METRIC-017 — Retrieval failure rate and failure breakdown
 

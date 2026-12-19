@@ -368,3 +368,24 @@ describe("RunDashboard R-Precision chart metric", () => {
     expect(screen.getByText(/Capped R-Precision@K: precision among the top min\(R, K\)/)).toBeInTheDocument();
   });
 });
+
+
+describe("RunDashboard capped recall chart metric", () => {
+  it("exposes capped recall and plots its summary after selecting the tab", async () => {
+    const user = userEvent.setup();
+    const detail = makeRunDetail();
+    detail.providers[0].metrics["capped_recall@5"] = makeMetric({
+      key: "capped_recall@5",
+      name: "capped_recall",
+      value: 0.8,
+      mean: 0.8,
+      definition: "Relevant documents in top K divided by min(R, K).",
+    });
+    vi.mocked(api.run).mockResolvedValue(detail);
+    renderDashboard("/runs/run_1");
+    await screen.findByRole("heading", { level: 1, name: "UI benchmark" });
+    await user.click(screen.getByRole("tab", { name: "Capped recall" }));
+    expect(screen.getByText("Capped recall@5 by provider")).toBeInTheDocument();
+    expect(screen.getByText(/recall normalized to the maximum attainable at this K/)).toBeInTheDocument();
+  });
+});

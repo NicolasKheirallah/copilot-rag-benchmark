@@ -33,6 +33,7 @@ METRIC_IMPLEMENTATION_VERSION = "2.0"
 RETRIEVAL_METRIC_NAMES = (
     "precision",
     "recall",
+    "capped_recall",
     "hit_rate",
     "mrr",
     "map",
@@ -46,6 +47,7 @@ RETRIEVAL_METRIC_NAMES = (
 METRIC_DEFINITIONS: dict[str, str] = {
     "precision": "Relevant retrieved documents in the top K divided by K.",
     "recall": "Relevant documents retrieved in the top K divided by all judged relevant documents for the query.",
+    "capped_recall": "Capped recall@K: relevant documents in the top K divided by min(R,K), where R is the judged relevant count; normalized to the maximum Recall@K attainable at this K; undefined for R=0.",
     "hit_rate": "1 when at least one judged relevant document appears in the top K, otherwise 0.",
     "mrr": "1 / rank of the first judged relevant document in the top K, or 0 when none is retrieved; undefined for unranked responses.",
     "map": "Mean average precision: sum of precision@i at relevant ranks, divided by min(R, K); undefined for unranked responses.",
@@ -103,6 +105,15 @@ def ranking_slot_ids(retrieved_ids: Iterable[str | None], k: int) -> list[str | 
 def _validate_k(k: int) -> None:
     if k < 1:
         raise ValueError("k must be at least 1")
+
+
+def capped_recall_at_k(retrieved_ids: list[str | None], relevant_ids: set[str], k: int) -> float | None:
+    """Recall@K normalized by its attainable maximum: top-K relevant / min(R, K)."""
+    _validate_k(k)
+    if not relevant_ids:
+        return None
+    ceiling = min(len(relevant_ids), k)
+    return sum(1 for doc_id in retrieved_ids[:k] if doc_id in relevant_ids) / ceiling
 
 
 def precision_at_k(retrieved_ids: list[str | None], relevant_ids: set[str], k: int) -> float:
@@ -245,6 +256,9 @@ def evaluate_retrieval(
     metrics: dict[str, float | None] = {
         f"precision@{k}": found_relevant / k,
         f"recall@{k}": (found_relevant / len(relevant_set)) if relevant_set else None,
+        f"capped_recall@{k}": (
+            found_relevant / min(len(relevant_set), k) if relevant_set else None
+        ),
         f"hit_rate@{k}": (1.0 if found_relevant > 0 else 0.0) if relevant_set else None,
         # Duplicates and unmapped hits keep zero-gain slots. Rank-sensitive
         # metrics are withheld entirely when the provider declared its result

@@ -39,7 +39,7 @@ def _small_sample_warning(n: int) -> str | None:
     return None
 
 
-_RELEVANCE_ELIGIBLE_BASES = frozenset({"recall", "hit_rate", "mrr", "map", "coverage", "r_precision"})
+_RELEVANCE_ELIGIBLE_BASES = frozenset({"recall", "capped_recall", "hit_rate", "mrr", "map", "coverage", "r_precision"})
 
 
 def _failure_is_eligible(evaluation: QueryEvaluation, base: str) -> bool:
@@ -629,11 +629,11 @@ def summarize_provider(
     metric_keys = sorted(
         {key for evaluation in completed for key in evaluation.metrics},
         key=lambda name: (
-            ["precision", "recall", "hit_rate", "mrr", "map", "ndcg", "r_precision", "duplicate_rate", "missing_source_rate"].index(
+            ["precision", "recall", "capped_recall", "hit_rate", "mrr", "map", "ndcg", "r_precision", "duplicate_rate", "missing_source_rate"].index(
                 name.split("@", 1)[0]
             )
             if name.split("@", 1)[0]
-            in {"precision", "recall", "hit_rate", "mrr", "map", "ndcg", "r_precision", "duplicate_rate", "missing_source_rate"}
+            in {"precision", "recall", "capped_recall", "hit_rate", "mrr", "map", "ndcg", "r_precision", "duplicate_rate", "missing_source_rate"}
             else 99,
             name,
         ),

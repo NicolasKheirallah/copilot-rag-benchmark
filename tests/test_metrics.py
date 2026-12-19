@@ -8,6 +8,7 @@ import pytest
 
 from copilot_rag_benchmark.metrics import (
     average_precision_at_k,
+    capped_recall_at_k,
     dcg_at_k,
     dedupe_retrieved_ids,
     evaluate_retrieval,
@@ -453,3 +454,12 @@ def test_r_precision_caps_cutoff_at_relevant_count_and_k_and_respects_rank_gatin
     assert r_precision_at_k(["a", "b"], {"a"}, 2, ranked=False) is None
     with pytest.raises(ValueError):
         r_precision_at_k(["a"], {"a"}, 0)
+
+
+def test_capped_recall_normalizes_by_attainable_ceiling_and_is_undefined_for_no_relevant() -> None:
+    assert capped_recall_at_k(["a", "b", "c"], {"a", "b", "c", "d", "e"}, 3) == pytest.approx(1.0)
+    assert capped_recall_at_k(["a", "x", "b"], {"a", "b", "c"}, 3) == pytest.approx(2 / 3)
+    assert capped_recall_at_k(["a", "x", "y"], {"a", "b", "c", "d", "e"}, 3) == pytest.approx(1 / 3)
+    assert capped_recall_at_k(["a"], set(), 1) is None
+    with pytest.raises(ValueError):
+        capped_recall_at_k(["a"], {"a"}, 0)

@@ -65,6 +65,7 @@ type QuerySort = "dataset" | "worst" | "best";
 type ChartMetric =
   | "ndcg"
   | "recall"
+  | "capped_recall"
   | "mrr"
   | "precision"
   | "map"
@@ -75,6 +76,7 @@ type ChartMetric =
 const CHART_METRICS: Array<{ key: ChartMetric; label: string; description: string; higherIsBetter: boolean }> = [
   { key: "ndcg", label: "nDCG", description: "Graded relevance with exponential gain; ideal ranking from qrels.", higherIsBetter: true },
   { key: "recall", label: "Recall", description: "Share of judged relevant documents retrieved in the top K.", higherIsBetter: true },
+  { key: "capped_recall", label: "Capped recall", description: "Relevant documents in top K divided by min(R, K): recall normalized to the maximum attainable at this K; undefined for R=0.", higherIsBetter: true },
   { key: "mrr", label: "MRR", description: "Reciprocal rank of the first judged relevant result.", higherIsBetter: true },
   { key: "precision", label: "Precision", description: "Relevant documents in top K divided by K.", higherIsBetter: true },
   { key: "map", label: "MAP", description: "Average precision at relevant ranks, divided by min(R, K).", higherIsBetter: true },
