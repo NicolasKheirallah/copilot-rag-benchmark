@@ -13,7 +13,7 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 | Total registry items | 221 |
 | By MoSCoW | Must: 94, Should: 90, Could: 31, Won't: 6 |
 | By baseline status | Broken: 42, Implemented; live verification blocked: 2, Missing: 56, Needs improvement: 35, Partial: 9, Verified: 77 |
-| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 12, Needs improvement: 4, Partial: 20, Remediated and verified in this program: 61, Verified: 109 |
+| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 10, Needs improvement: 4, Partial: 20, Remediated and verified in this program: 63, Verified: 109 |
 | By domain | Retrieval metrics: 24, Statistical analysis: 16, Generation, grounding and judging: 22, Provider adapters: 32, Datasets and provenance: 20, Benchmark execution: 16, Persistence and reproducibility: 13, Security and privacy: 23, CLI, API and automation: 12, Product experience: 24, Architecture, performance and engineering: 19 |
 
 The seed audit brief requires at least 150 non-fabricated items. This registry contains **221** distinct, evidence-linked entries, plus the separate defect ledger in [REMEDIATION_TRACKER.md](../planning/REMEDIATION_TRACKER.md). Entries are generated from one source to keep status, dependencies, acceptance and scores consistent.
@@ -158,15 +158,15 @@ The seed audit brief requires at least 150 non-fabricated items. This registry c
 | RAG-DATASET-004 | CSV directory import/export | Verified | Verified | Must | 5 | M | 82.5 |
 | RAG-DATASET-005 | Parquet directory import/export | Verified | Verified | Must | 5 | M | 82.5 |
 | RAG-DATASET-008 | Dataset validation and quality warnings | Needs improvement | Remediated and verified in this program | Must | 5 | L | 81.0 |
+| RAG-DATASET-018 | Human review queue for synthetic judgments | Missing | Remediated and verified in this program | Should | 5 | L | 81.0 |
+| RAG-DATASET-015 | Annotation history and judgment lineage | Missing | Remediated and verified in this program | Could | 5 | M | 79.5 |
 | RAG-DATASET-012 | Thread/process-safe atomic dataset replacement | Broken | Remediated and verified in this program | Must | 5 | M | 79.0 |
 | RAG-DATASET-016 | Representative, consented enterprise benchmark dataset | Missing | Missing | Must | 5 | XL | 77.5 |
 | RAG-DATASET-014 | Immutable dataset-version history and retention | Partial | Verified | Should | 5 | M | 76.5 |
-| RAG-DATASET-018 | Human review queue for synthetic judgments | Missing | Missing | Should | 5 | L | 76.0 |
 | RAG-DATASET-020 | Corpus/index snapshot metadata for external providers | Partial | Partial | Should | 5 | M | 75.5 |
 | RAG-DATASET-017 | Synthetic scenario diversity (multi-hop, temporal, unanswerable, adversarial, multilingual) | Needs improvement | Needs improvement | Could | 5 | L | 74.0 |
 | RAG-DATASET-011 | Typed validation for malformed import evidence | Broken | Remediated and verified in this program | Must | 5 | S | 72.5 |
 | RAG-DATASET-019 | Structured datasheet, licence and consent metadata | Partial | Verified | Should | 5 | M | 72.5 |
-| RAG-DATASET-015 | Annotation history and judgment lineage | Missing | Missing | Could | 5 | M | 70.0 |
 
 ### Benchmark execution (16)
 
@@ -2705,25 +2705,25 @@ Each record includes every evaluation field requested by the program: stable ID,
 ### RAG-DATASET-015 — Annotation history and judgment lineage
 
 - **Product domain:** Datasets and provenance (`dataset`)
-- **Baseline → current status:** Missing → Missing
+- **Baseline → current status:** Missing → Remediated and verified in this program
 - **MoSCoW / phase:** Could · Phase 5
-- **Description:** Annotation history and judgment lineage. Judgments have only optional rationale; no per-judgment author, timestamp, adjudication or supersession ledger exists.
+- **Description:** Annotation history and judgment lineage. Added AnnotationReview and SQLite schema v4 annotation_reviews (v1–v3 additive migration): every decision appends id, dataset id/version/content sha, target query/judgment identity and canonical target hash, action accept/edit/reject, reviewer, rationale, timestamp, before payload and validated optional edited payload. Human overrides never mutate prior rows or the immutable dataset; changing dataset content or the target invalidates prior decisions in the queue. CLI review-history/review-record and authenticated API expose the ledger; tests cover append-only history and invalidation.
 - **User problem:** Benchmark conclusions are only reproducible when the exact corpus, queries, qrels, ACLs and provenance survive storage and interchange.
-- **Current implementation status:** Missing. Judgments have only optional rationale; no per-judgment author, timestamp, adjudication or supersession ledger exists.
-- **Repository evidence:** `src/copilot_rag_benchmark/models.py:RelevanceJudgment`
-- **Proposed improvement / technical approach:** Judgments have only optional rationale; no per-judgment author, timestamp, adjudication or supersession ledger exists. Versioned manifests, typed validation, atomic locked storage, immutable run provenance digests and lossless export sidecars.
+- **Current implementation status:** Remediated and verified in this program. Added AnnotationReview and SQLite schema v4 annotation_reviews (v1–v3 additive migration): every decision appends id, dataset id/version/content sha, target query/judgment identity and canonical target hash, action accept/edit/reject, reviewer, rationale, timestamp, before payload and validated optional edited payload. Human overrides never mutate prior rows or the immutable dataset; changing dataset content or the target invalidates prior decisions in the queue. CLI review-history/review-record and authenticated API expose the ledger; tests cover append-only history and invalidation.
+- **Repository evidence:** `src/copilot_rag_benchmark/models.py:AnnotationReview; src/copilot_rag_benchmark/reviews.py; src/copilot_rag_benchmark/store.py; tests/test_reviews.py`
+- **Proposed improvement / technical approach:** Added AnnotationReview and SQLite schema v4 annotation_reviews (v1–v3 additive migration): every decision appends id, dataset id/version/content sha, target query/judgment identity and canonical target hash, action accept/edit/reject, reviewer, rationale, timestamp, before payload and validated optional edited payload. Human overrides never mutate prior rows or the immutable dataset; changing dataset content or the target invalidates prior decisions in the queue. CLI review-history/review-record and authenticated API expose the ledger; tests cover append-only history and invalidation. Versioned manifests, typed validation, atomic locked storage, immutable run provenance digests and lossless export sidecars.
 - **Mathematical / scientific considerations:** Content digest covers records; manifest digest covers synthetic/source/licence identity; both are rechecked before analysis or resume.
 - **Provider dependencies:** Versioned manifests, typed validation, atomic locked storage, immutable run provenance digests and lossless export sidecars.; provider-specific constraints are tracked in the linked provider capabilities review.
 - **Data requirements:** Documents, queries, judgments, ACL/access context, filters, reference answers, manifest metadata and content checksums.
 - **Security implications:** Local-first by default; no secret values enter reports. Outbound model calls require workspace opt-in for non-loopback endpoints, per-request consent and content-protection screening. Imported content and provider responses are untrusted.
 - **UI/UX requirements:** Use neutral provenance labels, never call user-supplied data 'real', and disclose synthetic/partial/ACL conditions prominently.
 - **Dependencies:** RAG-DATASET-001
-- **Acceptance criteria:** Annotation history and judgment lineage meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide.
-- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `src/copilot_rag_benchmark/models.py:RelevanceJudgment`.
+- **Acceptance criteria:** The shipped behavior for Annotation history and judgment lineage is exercised by its named tests and a full regression run; the documented undefined/failure/caveat states remain observable in API and report outputs.
+- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `src/copilot_rag_benchmark/models.py:AnnotationReview; src/copilot_rag_benchmark/reviews.py; src/copilot_rag_benchmark/store.py; tests/test_reviews.py`.
 - **Complexity:** M (3–7 days planning range).
-- **Value / feasibility / confidence:** scientific=7, user=7, reliability=6, feasibility=9, strategic=6, productivity=6, efficiency=8; implementation confidence 5/10.
-- **Priority rationale:** Weighted priority 70.0/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
-- **Supporting references:** Repository evidence `src/copilot_rag_benchmark/models.py:RelevanceJudgment`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
+- **Value / feasibility / confidence:** scientific=8, user=8, reliability=8, feasibility=9, strategic=7, productivity=7, efficiency=8; implementation confidence 9/10.
+- **Priority rationale:** Weighted priority 79.5/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
+- **Supporting references:** Repository evidence `src/copilot_rag_benchmark/models.py:AnnotationReview; src/copilot_rag_benchmark/reviews.py; src/copilot_rag_benchmark/store.py; tests/test_reviews.py`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
 
 ### RAG-DATASET-016 — Representative, consented enterprise benchmark dataset
 
@@ -2774,25 +2774,25 @@ Each record includes every evaluation field requested by the program: stable ID,
 ### RAG-DATASET-018 — Human review queue for synthetic judgments
 
 - **Product domain:** Datasets and provenance (`dataset`)
-- **Baseline → current status:** Missing → Missing
+- **Baseline → current status:** Missing → Remediated and verified in this program
 - **MoSCoW / phase:** Should · Phase 5
-- **Description:** Human review queue for synthetic judgments. Synthetic data is labelled, but no queue lets a reviewer accept, edit or reject generated queries and qrels before benchmarking.
+- **Description:** Human review queue for synthetic judgments. Added a content/target-hash-bound review queue over every generated query and relevance judgment via `datasets review-queue`, `review-record`, `review-history` and authenticated `/api/datasets/{id}/review-queue|review-history|reviews` routes. Reviewers accept, edit (validated proposed corrected payload; identity fields immutable) or reject with rationale; edit/reject require notes, accepted/edited/rejected targets leave the pending queue, and changed content resets decisions. Decisions are append-only and do not silently alter the immutable dataset version; a UI review surface is not yet included and is tracked in UX work.
 - **User problem:** Benchmark conclusions are only reproducible when the exact corpus, queries, qrels, ACLs and provenance survive storage and interchange.
-- **Current implementation status:** Missing. Synthetic data is labelled, but no queue lets a reviewer accept, edit or reject generated queries and qrels before benchmarking.
-- **Repository evidence:** `src/copilot_rag_benchmark/synthetic.py; apps/app/src/pages/Datasets.tsx`
-- **Proposed improvement / technical approach:** Synthetic data is labelled, but no queue lets a reviewer accept, edit or reject generated queries and qrels before benchmarking. Versioned manifests, typed validation, atomic locked storage, immutable run provenance digests and lossless export sidecars.
+- **Current implementation status:** Remediated and verified in this program. Added a content/target-hash-bound review queue over every generated query and relevance judgment via `datasets review-queue`, `review-record`, `review-history` and authenticated `/api/datasets/{id}/review-queue|review-history|reviews` routes. Reviewers accept, edit (validated proposed corrected payload; identity fields immutable) or reject with rationale; edit/reject require notes, accepted/edited/rejected targets leave the pending queue, and changed content resets decisions. Decisions are append-only and do not silently alter the immutable dataset version; a UI review surface is not yet included and is tracked in UX work.
+- **Repository evidence:** `src/copilot_rag_benchmark/reviews.py; src/copilot_rag_benchmark/cli.py; src/copilot_rag_benchmark/api.py; tests/test_reviews.py; tests/test_api.py`
+- **Proposed improvement / technical approach:** Added a content/target-hash-bound review queue over every generated query and relevance judgment via `datasets review-queue`, `review-record`, `review-history` and authenticated `/api/datasets/{id}/review-queue|review-history|reviews` routes. Reviewers accept, edit (validated proposed corrected payload; identity fields immutable) or reject with rationale; edit/reject require notes, accepted/edited/rejected targets leave the pending queue, and changed content resets decisions. Decisions are append-only and do not silently alter the immutable dataset version; a UI review surface is not yet included and is tracked in UX work. Versioned manifests, typed validation, atomic locked storage, immutable run provenance digests and lossless export sidecars.
 - **Mathematical / scientific considerations:** Content digest covers records; manifest digest covers synthetic/source/licence identity; both are rechecked before analysis or resume.
 - **Provider dependencies:** Versioned manifests, typed validation, atomic locked storage, immutable run provenance digests and lossless export sidecars.; provider-specific constraints are tracked in the linked provider capabilities review.
 - **Data requirements:** Documents, queries, judgments, ACL/access context, filters, reference answers, manifest metadata and content checksums.
 - **Security implications:** Local-first by default; no secret values enter reports. Outbound model calls require workspace opt-in for non-loopback endpoints, per-request consent and content-protection screening. Imported content and provider responses are untrusted.
 - **UI/UX requirements:** Use neutral provenance labels, never call user-supplied data 'real', and disclose synthetic/partial/ACL conditions prominently.
-- **Dependencies:** RAG-DATASET-007
-- **Acceptance criteria:** Human review queue for synthetic judgments meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide.
-- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `src/copilot_rag_benchmark/synthetic.py; apps/app/src/pages/Datasets.tsx`.
+- **Dependencies:** RAG-DATASET-007, RAG-DATASET-015
+- **Acceptance criteria:** The shipped behavior for Human review queue for synthetic judgments is exercised by its named tests and a full regression run; the documented undefined/failure/caveat states remain observable in API and report outputs.
+- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `src/copilot_rag_benchmark/reviews.py; src/copilot_rag_benchmark/cli.py; src/copilot_rag_benchmark/api.py; tests/test_reviews.py; tests/test_api.py`.
 - **Complexity:** L (8–20 days planning range).
-- **Value / feasibility / confidence:** scientific=8, user=8, reliability=7, feasibility=8, strategic=7, productivity=7, efficiency=7; implementation confidence 5/10.
-- **Priority rationale:** Weighted priority 76.0/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
-- **Supporting references:** Repository evidence `src/copilot_rag_benchmark/synthetic.py; apps/app/src/pages/Datasets.tsx`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
+- **Value / feasibility / confidence:** scientific=8, user=8, reliability=9, feasibility=9, strategic=7, productivity=7, efficiency=8; implementation confidence 9/10.
+- **Priority rationale:** Weighted priority 81.0/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
+- **Supporting references:** Repository evidence `src/copilot_rag_benchmark/reviews.py; src/copilot_rag_benchmark/cli.py; src/copilot_rag_benchmark/api.py; tests/test_reviews.py; tests/test_api.py`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
 
 ### RAG-DATASET-019 — Structured datasheet, licence and consent metadata
 

@@ -41,12 +41,12 @@
     },
     "by_current_status": {
       "verified": 109,
-      "remediated": 61,
+      "remediated": 63,
       "hardened": 5,
       "needs": 4,
       "partial": 20,
       "live_blocked": 4,
-      "missing": 12,
+      "missing": 10,
       "deferred": 6
     },
     "by_moscow": {
@@ -3155,30 +3155,30 @@
       "name": "Annotation history and judgment lineage",
       "domain": "dataset",
       "baseline": "missing",
-      "current": "missing",
+      "current": "remediated",
       "baseline_label": "Missing",
-      "current_label": "Missing",
+      "current_label": "Remediated and verified in this program",
       "moscow": "Could",
       "phase": 5,
-      "change": "Judgments have only optional rationale; no per-judgment author, timestamp, adjudication or supersession ledger exists.",
-      "evidence": "src/copilot_rag_benchmark/models.py:RelevanceJudgment",
+      "change": "Added AnnotationReview and SQLite schema v4 annotation_reviews (v1–v3 additive migration): every decision appends id, dataset id/version/content sha, target query/judgment identity and canonical target hash, action accept/edit/reject, reviewer, rationale, timestamp, before payload and validated optional edited payload. Human overrides never mutate prior rows or the immutable dataset; changing dataset content or the target invalidates prior decisions in the queue. CLI review-history/review-record and authenticated API expose the ledger; tests cover append-only history and invalidation.",
+      "evidence": "src/copilot_rag_benchmark/models.py:AnnotationReview; src/copilot_rag_benchmark/reviews.py; src/copilot_rag_benchmark/store.py; tests/test_reviews.py",
       "effort": "M",
       "effort_days": "3–7 days",
       "scores": {
-        "scientific": 7,
-        "user": 7,
-        "reliability": 6,
+        "scientific": 8,
+        "user": 8,
+        "reliability": 8,
         "feasibility": 9,
-        "strategic": 6,
-        "productivity": 6,
+        "strategic": 7,
+        "productivity": 7,
         "efficiency": 8
       },
-      "weighted": 70.0,
+      "weighted": 79.5,
       "deps": [
         "RAG-DATASET-001"
       ],
-      "confidence": 5,
-      "acceptance": "Annotation history and judgment lineage meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
+      "confidence": 9,
+      "acceptance": "The shipped behavior for Annotation history and judgment lineage is exercised by its named tests and a full regression run; the documented undefined/failure/caveat states remain observable in API and report outputs."
     },
     {
       "id": "RAG-DATASET-016",
@@ -3245,30 +3245,31 @@
       "name": "Human review queue for synthetic judgments",
       "domain": "dataset",
       "baseline": "missing",
-      "current": "missing",
+      "current": "remediated",
       "baseline_label": "Missing",
-      "current_label": "Missing",
+      "current_label": "Remediated and verified in this program",
       "moscow": "Should",
       "phase": 5,
-      "change": "Synthetic data is labelled, but no queue lets a reviewer accept, edit or reject generated queries and qrels before benchmarking.",
-      "evidence": "src/copilot_rag_benchmark/synthetic.py; apps/app/src/pages/Datasets.tsx",
+      "change": "Added a content/target-hash-bound review queue over every generated query and relevance judgment via `datasets review-queue`, `review-record`, `review-history` and authenticated `/api/datasets/{id}/review-queue|review-history|reviews` routes. Reviewers accept, edit (validated proposed corrected payload; identity fields immutable) or reject with rationale; edit/reject require notes, accepted/edited/rejected targets leave the pending queue, and changed content resets decisions. Decisions are append-only and do not silently alter the immutable dataset version; a UI review surface is not yet included and is tracked in UX work.",
+      "evidence": "src/copilot_rag_benchmark/reviews.py; src/copilot_rag_benchmark/cli.py; src/copilot_rag_benchmark/api.py; tests/test_reviews.py; tests/test_api.py",
       "effort": "L",
       "effort_days": "8–20 days",
       "scores": {
         "scientific": 8,
         "user": 8,
-        "reliability": 7,
-        "feasibility": 8,
+        "reliability": 9,
+        "feasibility": 9,
         "strategic": 7,
         "productivity": 7,
-        "efficiency": 7
+        "efficiency": 8
       },
-      "weighted": 76.0,
+      "weighted": 81.0,
       "deps": [
-        "RAG-DATASET-007"
+        "RAG-DATASET-007",
+        "RAG-DATASET-015"
       ],
-      "confidence": 5,
-      "acceptance": "Human review queue for synthetic judgments meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
+      "confidence": 9,
+      "acceptance": "The shipped behavior for Human review queue for synthetic judgments is exercised by its named tests and a full regression run; the documented undefined/failure/caveat states remain observable in API and report outputs."
     },
     {
       "id": "RAG-DATASET-019",

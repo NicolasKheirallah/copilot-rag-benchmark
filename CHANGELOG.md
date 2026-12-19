@@ -4,6 +4,13 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — append-only human review queue and annotation history (2026-12-19)
+
+- Added `AnnotationReview` ledger and SQLite schema v4 `annotation_reviews` (additive v1/v2/v3→v4 migrations preserving runs). Every review records dataset version/content hash, query/judgment target identity and target hash, reviewer, action accept/edit/reject, rationale, before payload, validated proposed edited payload and timestamp; prior rows are immutable.
+- Added `datasets review-queue`, `review-record`, `review-history` CLI commands and authenticated `/api/datasets/{id}/review-queue`, `/review-history`, `POST /reviews` endpoints. Queue status is bound to current content/target hashes; editing dataset content resets prior decisions to pending. Edit/reject require rationale; edits validate models and forbid identity changes; immutable dataset files are never silently mutated.
+- Registry: RAG-DATASET-015 and RAG-DATASET-018 moved from missing to remediated. Tests: 694 Python passed; coverage 88% over 9,105 statements; weighted quality assessment **8.00/10 vs ≥9.4 target — not met**. UI and Playwright unchanged from prior checkpoint.
+
+
 ### Changed — MoSCoW completion round: transport cancellation, adaptive throttling, dataset diagnostics (2026-12-19)
 
 - **Total-deadline HTTP/transport hardening:** added an absolute per-request watchdog and deadline-aware HTTP/HTTPS connection classes so slow/dripping headers or bodies cannot outlive the request budget; preserved 16 MiB body cap, remaining-budget socket timeouts and HTTP-date Retry-After. OS DNS resolution inherits the platform resolver.

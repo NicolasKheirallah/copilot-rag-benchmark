@@ -58,6 +58,11 @@ from .providers import (
 )
 from .providers.registry import _DEFINITIONS
 from .reporting import SUPPORTED_REPORT_FORMATS, attach_evaluation_supplement, render_report
+from .reviews import (
+    build_review_queue,
+    record_annotation_review,
+    review_history,
+)
 from .runner import (
     cancel_run,
     create_retry_failed_run,
@@ -310,6 +315,122 @@ def datasets_history(
         typer.echo(f"Archived revisions for {current.id}@{current.version} (oldest first):")
         for revision in revisions:
             typer.echo(f"  {revision.content_sha256}  created {revision.created_at}")
+
+
+def _load_review_bundle(ctx: typer.Context, dataset_id: str, version: str | None) -> tuple[Workspace, DatasetBundle]:
+    workspace = _open_workspace(ctx)
+    bundle = DatasetStore(workspace).load(dataset_id, version)
+    return workspace, bundle
+
+
+@datasets_app.command("review-queue")
+def datasets_review_queue(
+    ctx: typer.Context,
+    dataset_id: str = typer.Argument(..., help="Dataset identifier."),
+    version: str | None = typer.Option(None, "--version", help="Dataset version (defaults to current)."),
+    include_resolved: bool = typer.Option(False, "--include-resolved", help="Include accepted/edited/rejected targets."),
+    json_output: bool = typer.Option(False, "--json", is_flag=True, help="Emit machine-readable JSON."),
+) -> None:
+    """List synthetic/generated targets awaiting human acceptance, edit or rejection."""
+
+    with _errors(json_output):
+        workspace, bundle = _load_review_bundle(ctx, dataset_id, version)
+        with RunStore(workspace) as store:
+            payload = build_review_queue(store, bundle, include_resolved=include_resolved)
+        if json_output:
+            _json_out(payload)
+            return
+        typer.echo(
+            f"Review queue {payload['dataset_id']}@{payload['version']}: "
+            f"{payload['counts']['pending']} pending, {payload['counts']['resolved']} resolved, "
+            f"{payload['counts']['rejected']} rejected"
+        )
+        for item in payload["pending"]:
+            target = item["query_id"] + (f" / {item['document_id']}" if item["document_id"] else "")
+            typer.echo(f"  PENDING {item['target_type']:8} {target}")
+        for item in payload["resolved"]:
+            target = item["query_id"] + (f" / {item['document_id']}" if item["document_id"] else "")
+            typer.echo(f"  {item['status'].upper():8} {item['target_type']:8} {target}")
+
+
+@datasets_app.command("review-record")
+def datasets_review_record(
+    ctx: typer.Context,
+    dataset_id: str = typer.Argument(..., help="Dataset identifier."),
+    version: str | None = typer.Option(None, "--version", help="Dataset version (defaults to current)."),
+    target_type: str = typer.Option(..., "--type", help="query or judgment."),
+    query_id: str = typer.Option(..., "--query-id", help="Target query identifier."),
+    document_id: str | None = typer.Option(None, "--document-id", help="Target document for a judgment."),
+    action: str = typer.Option(..., "--action", help="accept, edit or reject."),
+    reviewer: str = typer.Option(..., "--reviewer", help="Reviewer identifier."),
+    note: str = typer.Option("", "--note", help="Review rationale (required for edit/reject)."),
+    after_json: str | None = typer.Option(None, "--after-json", help="JSON patch of corrected fields for edit."),
+    json_output: bool = typer.Option(False, "--json", is_flag=True, help="Emit machine-readable JSON."),
+) -> None:
+    """Append an immutable human decision over a frozen dataset target."""
+
+    with _errors(json_output):
+        workspace, bundle = _load_review_bundle(ctx, dataset_id, version)
+        after: dict[str, Any] | None = None
+        if after_json is not None:
+            try:
+                decoded = json.loads(after_json)
+            except json.JSONDecodeError as exc:
+                raise ConfigError(f"--after-json is not valid JSON: {exc.msg}") from exc
+            if not isinstance(decoded, dict):
+                raise ConfigError("--after-json must decode to a JSON object.")
+            after = decoded
+        with RunStore(workspace) as store:
+            review = record_annotation_review(
+                store,
+                bundle,
+                target_type=target_type,
+                query_id=query_id,
+                document_id=document_id,
+                action=action,
+                reviewer=reviewer,
+                note=note,
+                after=after,
+            )
+        payload = {"ok": True, "review": review.model_dump(mode="json")}
+        if json_output:
+            _json_out(payload)
+            return
+        typer.echo(
+            f"Recorded {review.action} for {review.target_type} {review.query_id}"
+            + (f" / {review.document_id}" if review.document_id else "")
+            + f" by {review.reviewer} ({review.id})"
+        )
+
+
+@datasets_app.command("review-history")
+def datasets_review_history(
+    ctx: typer.Context,
+    dataset_id: str = typer.Argument(..., help="Dataset identifier."),
+    version: str | None = typer.Option(None, "--version", help="Dataset version (defaults to current)."),
+    json_output: bool = typer.Option(False, "--json", is_flag=True, help="Emit machine-readable JSON."),
+) -> None:
+    """List the append-only human review ledger for a dataset version."""
+
+    with _errors(json_output):
+        workspace, bundle = _load_review_bundle(ctx, dataset_id, version)
+        with RunStore(workspace) as store:
+            reviews = review_history(store, bundle)
+        payload = {
+            "ok": True,
+            "dataset_id": bundle.manifest.id,
+            "version": bundle.manifest.version,
+            "reviews": [review.model_dump(mode="json") for review in reviews],
+        }
+        if json_output:
+            _json_out(payload)
+            return
+        if not reviews:
+            typer.echo(f"No human review records for {bundle.manifest.id}@{bundle.manifest.version}.")
+            return
+        for review in reviews:
+            target = review.query_id + (f" / {review.document_id}" if review.document_id else "")
+            typer.echo(f"{review.created_at.isoformat()} {review.action:7} {review.target_type:8} {target} — {review.reviewer}")
 
 
 @datasets_app.command("generate")

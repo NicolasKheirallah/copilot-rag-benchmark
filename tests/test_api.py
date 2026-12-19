@@ -1752,3 +1752,57 @@ def test_benchmark_idempotency_key_replays_same_run_and_rejects_payload_reuse(ap
 
     job = wait_for_job(client, first["job_id"])
     assert job["status"] == "settled"
+
+
+def test_dataset_review_queue_api_appends_human_decisions(api) -> None:
+    client = api["client"]
+    status, initial, _ = client.json(
+        "GET", "/api/datasets/synthetic-enterprise/review-queue?version=1.0.0"
+    )
+    assert status == 200 and initial["counts"]["pending"] == 126
+    target = next(item for item in initial["pending"] if item["target_type"] == "query")
+    body = {
+        "version": "1.0.0",
+        "target_type": "query",
+        "query_id": target["query_id"],
+        "action": "edit",
+        "reviewer": "api-reviewer",
+        "note": "clarify wording",
+        "after": {"text": "API-reviewed synthetic question?"},
+    }
+    status, created, _ = client.json(
+        "POST", "/api/datasets/synthetic-enterprise/reviews", body=body
+    )
+    assert status == 201
+    assert created["review"]["reviewer"] == "api-reviewer"
+    assert created["review"]["after"]["text"] == "API-reviewed synthetic question?"
+    assert created["counts"]["pending"] == 125
+
+    status, history, _ = client.json(
+        "GET", "/api/datasets/synthetic-enterprise/review-history?version=1.0.0"
+    )
+    assert status == 200 and len(history["reviews"]) == 1
+    assert history["reviews"][0]["before"]["text"] == target["current"]["text"]
+
+    status, queue, _ = client.json(
+        "GET", "/api/datasets/synthetic-enterprise/review-queue?version=1.0.0&include_resolved=true"
+    )
+    resolved = next(
+        item
+        for item in queue["resolved"]
+        if item["target_type"] == "query" and item["query_id"] == target["query_id"]
+    )
+    assert resolved["status"] == "edited"
+
+    status, error, _ = client.json(
+        "POST",
+        "/api/datasets/synthetic-enterprise/reviews",
+        body={**body, "action": "reject", "after": None, "note": ""},
+    )
+    assert status == 400 and error["error"]["code"] == "CONFIG_ERROR"
+    assert "rationale" in error["error"]["message"]
+
+    status, error, _ = client.json(
+        "GET", "/api/datasets/synthetic-enterprise/review-queue?include_resolved=maybe"
+    )
+    assert status == 400

@@ -13,6 +13,7 @@ from typing import Any
 
 from .errors import ConfigError, NotFoundError, RunStateError
 from .models import (
+    AnnotationReview,
     BenchmarkRunRecord,
     EnvironmentSnapshot,
     ErrorRecord,
@@ -106,6 +107,24 @@ CREATE TABLE IF NOT EXISTS api_idempotency (
     created_at TEXT NOT NULL,
     PRIMARY KEY (scope, idempotency_key)
 );
+CREATE TABLE IF NOT EXISTS annotation_reviews (
+    id TEXT PRIMARY KEY,
+    dataset_id TEXT NOT NULL,
+    dataset_version TEXT NOT NULL,
+    dataset_sha256 TEXT NOT NULL,
+    target_type TEXT NOT NULL CHECK (target_type IN ('query', 'judgment')),
+    query_id TEXT NOT NULL,
+    document_id TEXT,
+    target_sha256 TEXT NOT NULL,
+    action TEXT NOT NULL CHECK (action IN ('accept', 'edit', 'reject')),
+    reviewer TEXT NOT NULL,
+    note TEXT NOT NULL DEFAULT '',
+    before_json TEXT NOT NULL,
+    after_json TEXT,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_annotation_reviews_dataset
+    ON annotation_reviews(dataset_id, dataset_version, created_at, id);
 """
 
 
@@ -161,11 +180,11 @@ def _prepare_store_schema(connection: sqlite3.Connection) -> None:
             )
         _execute_schema_script(connection, stamp_version=True)
         return
-    if version in {1, 2}:
-        # Explicit additive migration chain. v1 adds cross-process leases; both
-        # v1 and v2 add the durable optional Idempotency-Key registry. Runs,
-        # items and evaluations are untouched; the version stamp changes in the
-        # same transaction as the additive tables.
+    if version in {1, 2, 3}:
+        # Explicit additive migration chain. v1 adds cross-process leases;
+        # v1/v2 add the durable optional Idempotency-Key registry; v1–v3 add
+        # the append-only human annotation-review ledger. Runs, items and
+        # evaluations are untouched; the stamp changes in the same transaction.
         additions = ""
         if version == 1:
             additions += (
@@ -177,16 +196,37 @@ def _prepare_store_schema(connection: sqlite3.Connection) -> None:
                 "    expires_at TEXT NOT NULL\n"
                 ");\n"
             )
+        if version <= 2:
+            additions += (
+                "CREATE TABLE IF NOT EXISTS api_idempotency (\n"
+                "    scope TEXT NOT NULL,\n"
+                "    idempotency_key TEXT NOT NULL,\n"
+                "    request_sha256 TEXT NOT NULL,\n"
+                "    response_status INTEGER NOT NULL,\n"
+                "    response_json TEXT NOT NULL,\n"
+                "    created_at TEXT NOT NULL,\n"
+                "    PRIMARY KEY (scope, idempotency_key)\n"
+                ");\n"
+            )
         additions += (
-            "CREATE TABLE IF NOT EXISTS api_idempotency (\n"
-            "    scope TEXT NOT NULL,\n"
-            "    idempotency_key TEXT NOT NULL,\n"
-            "    request_sha256 TEXT NOT NULL,\n"
-            "    response_status INTEGER NOT NULL,\n"
-            "    response_json TEXT NOT NULL,\n"
-            "    created_at TEXT NOT NULL,\n"
-            "    PRIMARY KEY (scope, idempotency_key)\n"
+            "CREATE TABLE IF NOT EXISTS annotation_reviews (\n"
+            "    id TEXT PRIMARY KEY,\n"
+            "    dataset_id TEXT NOT NULL,\n"
+            "    dataset_version TEXT NOT NULL,\n"
+            "    dataset_sha256 TEXT NOT NULL,\n"
+            "    target_type TEXT NOT NULL CHECK (target_type IN ('query', 'judgment')),\n"
+            "    query_id TEXT NOT NULL,\n"
+            "    document_id TEXT,\n"
+            "    target_sha256 TEXT NOT NULL,\n"
+            "    action TEXT NOT NULL CHECK (action IN ('accept', 'edit', 'reject')),\n"
+            "    reviewer TEXT NOT NULL,\n"
+            "    note TEXT NOT NULL DEFAULT '',\n"
+            "    before_json TEXT NOT NULL,\n"
+            "    after_json TEXT,\n"
+            "    created_at TEXT NOT NULL\n"
             ");\n"
+            "CREATE INDEX IF NOT EXISTS idx_annotation_reviews_dataset\n"
+            "    ON annotation_reviews(dataset_id, dataset_version, created_at, id);\n"
         )
         script = (
             "BEGIN IMMEDIATE;\n" + additions
@@ -357,6 +397,68 @@ class RunStore:
             return None
         return str(row["request_sha256"]), int(row["response_status"]), json.loads(row["response_json"])
 
+    def create_annotation_review(self, review: AnnotationReview) -> AnnotationReview:
+        """Append one immutable human decision; existing rows are never updated."""
+
+        with self.immediate_transaction() as connection:
+            connection.execute(
+                """
+                INSERT INTO annotation_reviews(
+                    id, dataset_id, dataset_version, dataset_sha256, target_type,
+                    query_id, document_id, target_sha256, action, reviewer, note,
+                    before_json, after_json, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    review.id,
+                    review.dataset_id,
+                    review.dataset_version,
+                    review.dataset_sha256,
+                    review.target_type,
+                    review.query_id,
+                    review.document_id,
+                    review.target_sha256,
+                    review.action,
+                    review.reviewer,
+                    review.note,
+                    json.dumps(review.before, ensure_ascii=False, sort_keys=True),
+                    json.dumps(review.after, ensure_ascii=False, sort_keys=True)
+                    if review.after is not None
+                    else None,
+                    review.created_at.isoformat(),
+                ),
+            )
+        return review
+
+    def list_annotation_reviews(self, dataset_id: str, dataset_version: str) -> list[AnnotationReview]:
+        with self._lock:
+            rows = self._connection.execute(
+                """
+                SELECT * FROM annotation_reviews
+                WHERE dataset_id = ? AND dataset_version = ?
+                ORDER BY created_at ASC, id ASC
+                """,
+                (dataset_id, dataset_version),
+            ).fetchall()
+        return [
+            AnnotationReview(
+                id=row["id"],
+                dataset_id=row["dataset_id"],
+                dataset_version=row["dataset_version"],
+                dataset_sha256=row["dataset_sha256"],
+                target_type=row["target_type"],
+                query_id=row["query_id"],
+                document_id=row["document_id"],
+                target_sha256=row["target_sha256"],
+                action=row["action"],
+                reviewer=row["reviewer"],
+                note=row["note"],
+                before=json.loads(row["before_json"]),
+                after=json.loads(row["after_json"]) if row["after_json"] else None,
+                created_at=parse_utc(row["created_at"]),
+            )
+            for row in rows
+        ]
     def claim_idempotency_request(
         self, scope: str, key: str, request_sha256: str, *, now: datetime | None = None
     ) -> tuple[str, str | None]:

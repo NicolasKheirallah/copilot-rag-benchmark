@@ -60,6 +60,7 @@ from .llm_judge import JudgeModelConfig, is_loopback_endpoint, judge_answers_for
 from .models import DatasetBundle, ProviderConfig, RunConfig
 from .providers import BUILTIN_PROVIDER_KEYS, provider_definitions
 from .reporting import SUPPORTED_REPORT_FORMATS, attach_evaluation_supplement, render_report
+from .reviews import build_review_queue, record_annotation_review, review_history
 from .runner import (
     cancel_run,
     create_retry_failed_run,
@@ -998,6 +999,12 @@ class LocalAPIHandler(BaseHTTPRequestHandler):
         if len(segments) == 4 and segments[:2] == ["api", "datasets"] and segments[3] == "history":
             self._get_dataset_history(segments[2], query)
             return
+        if len(segments) == 4 and segments[:2] == ["api", "datasets"] and segments[3] == "review-queue":
+            self._get_dataset_review_queue(segments[2], query)
+            return
+        if len(segments) == 4 and segments[:2] == ["api", "datasets"] and segments[3] == "review-history":
+            self._get_dataset_review_history(segments[2], query)
+            return
         if len(segments) == 4 and segments[:2] == ["api", "datasets"] and segments[3] == "export":
             self._download_dataset_json(segments[2], query)
             return
@@ -1119,6 +1126,33 @@ class LocalAPIHandler(BaseHTTPRequestHandler):
                 "version": current.version,
                 "current_sha256": current.content_sha256,
                 "revisions": [revision.model_dump(mode="json") for revision in revisions],
+            },
+        )
+
+    def _get_dataset_review_queue(self, dataset_id: str, query: dict[str, list[str]]) -> None:
+        version = query.get("version", [None])[0]
+        include = (query.get("include_resolved", ["false"])[0] or "false").lower()
+        if include not in {"true", "false", "1", "0"}:
+            raise ConfigError("include_resolved must be true or false.")
+        bundle = DatasetStore(self.server.workspace).load(dataset_id, version)
+        with RunStore(self.server.workspace) as store:
+            payload = build_review_queue(
+                store, bundle, include_resolved=include in {"true", "1"}
+            )
+        self._json(200, payload)
+
+    def _get_dataset_review_history(self, dataset_id: str, query: dict[str, list[str]]) -> None:
+        version = query.get("version", [None])[0]
+        bundle = DatasetStore(self.server.workspace).load(dataset_id, version)
+        with RunStore(self.server.workspace) as store:
+            reviews = review_history(store, bundle)
+        self._json(
+            200,
+            {
+                "ok": True,
+                "dataset_id": bundle.manifest.id,
+                "version": bundle.manifest.version,
+                "reviews": [review.model_dump(mode="json") for review in reviews],
             },
         )
 
@@ -1321,6 +1355,9 @@ class LocalAPIHandler(BaseHTTPRequestHandler):
             return
         if segments == ["api", "datasets", "import"]:
             self._import_dataset_bundle(payload)
+            return
+        if len(segments) == 4 and segments[:2] == ["api", "datasets"] and segments[3] == "reviews":
+            self._create_dataset_review(segments[2], payload)
             return
         if segments == ["api", "benchmarks", "preflight"]:
             bundle = _load_bundle(payload, workspace)
@@ -1542,6 +1579,51 @@ class LocalAPIHandler(BaseHTTPRequestHandler):
                 run_id=run_id, provider_id=provider_id.strip(), result=evaluated
             )
         self._json(201, {"ok": True, "evaluation": saved})
+
+    def _create_dataset_review(self, dataset_id: str, payload: dict[str, Any]) -> None:
+        allowed = {
+            "version",
+            "target_type",
+            "query_id",
+            "document_id",
+            "action",
+            "reviewer",
+            "note",
+            "after",
+        }
+        unknown = sorted(set(payload) - allowed)
+        if unknown:
+            raise ConfigError(f"Unknown dataset review field(s): {', '.join(unknown)}.")
+        for key in ("target_type", "query_id", "action", "reviewer"):
+            if not isinstance(payload.get(key), str) or not payload[key].strip():
+                raise ConfigError(f"{key} is required and must be a non-empty string.")
+        version = payload.get("version")
+        if version is not None and not isinstance(version, str):
+            raise ConfigError("version must be a string when supplied.")
+        document_id = payload.get("document_id")
+        if document_id is not None and not isinstance(document_id, str):
+            raise ConfigError("document_id must be a string when supplied.")
+        note = payload.get("note", "")
+        if not isinstance(note, str):
+            raise ConfigError("note must be a string.")
+        after = payload.get("after")
+        if after is not None and not isinstance(after, dict):
+            raise ConfigError("after must be a JSON object for edit actions.")
+        bundle = DatasetStore(self.server.workspace).load(dataset_id, version)
+        with RunStore(self.server.workspace) as store:
+            review = record_annotation_review(
+                store,
+                bundle,
+                target_type=payload["target_type"].strip(),
+                query_id=payload["query_id"].strip(),
+                document_id=document_id,
+                action=payload["action"].strip(),
+                reviewer=payload["reviewer"],
+                note=note,
+                after=after,
+            )
+            queue = build_review_queue(store, bundle)
+        self._json(201, {"ok": True, "review": review.model_dump(mode="json"), "counts": queue["counts"]})
 
     def _create_extractive_answers(self, run_id: str, payload: dict[str, Any]) -> None:
         provider_id = payload.get("provider_id")

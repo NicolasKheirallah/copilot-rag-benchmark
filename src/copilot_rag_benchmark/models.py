@@ -124,6 +124,25 @@ class DatasetBundle(Contract):
     judgments: list[RelevanceJudgment]
 
 
+class AnnotationReview(Contract):
+    """Append-only human decision over one generated query or relevance judgment."""
+
+    id: str
+    dataset_id: str
+    dataset_version: str
+    dataset_sha256: str
+    target_type: Literal["query", "judgment"]
+    query_id: str
+    document_id: str | None = None
+    target_sha256: str
+    action: Literal["accept", "edit", "reject"]
+    reviewer: str = Field(min_length=1, max_length=128)
+    note: str = Field(default="", max_length=4000)
+    before: dict[str, Any]
+    after: dict[str, Any] | None = None
+    created_at: datetime = Field(default_factory=utcnow)
+
+
 class ProviderCapabilities(Contract):
     provider_id: str
     display_name: str
