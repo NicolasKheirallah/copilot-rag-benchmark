@@ -1781,6 +1781,14 @@ Added window beforeunload listener while llmGenerationMutation/judgeCreationMuta
 
 **Scope:** beforeunload warning + test and docs; no SPA blocker/server cancellation.
 
+## Phase 4.204 progress — stale UX-13/UX-14 documentation corrected after progress/cancel and responsive work (2026-12-19)
+
+Updated generator-owned UX_AUDIT rows and LLM_ANSWER_GENERATION manual doc: UX-13 no longer says no progress/cancel; it records elapsed seconds, client-side AbortController Stop waiting, beforeunload, and remaining server-job/SPA-navigation limits. UX-14 no longer says desktop-only; it records tablet/mobile responsive axe incl color-contrast, skip-link focus/reading order, and open manual AT review. No functionality change.
+
+**Evidence for Phase 4.204:** docs verifiers; full31 gates reverified. Python673/87% over8,613 statements (miss884, branch3100, partial424); UI116/18; E2E8; entry bundle unchanged530.47 raw/160.34 gate (Vite160.64). Docs/changelog updated.
+
+**Scope:** documentation truth correction only.
+
 ## Frontend bundle splitting and G15 — 2026-12-19
 
 The production UI previously shipped one JS entry chunk of 1,181.78 kB raw (328.24 kB Vite gzip). All twelve page routes are now loaded through `React.lazy` named-export adapters in `App.tsx`; a Suspense boundary around `AppShell`'s `Outlet` keeps the sidebar/command chrome mounted and shows the existing accessible `LoadingBlock` while a route chunk loads. Shared chart and UI dependencies remain in shared chunks (the `charts` chunk is 416.30 kB raw) and are loaded only by routes that import them; the first route's full network cost is not the entry alone.

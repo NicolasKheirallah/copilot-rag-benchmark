@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Docs — correct stale UX-13 progress/cancel and UX-14 responsive-a11y audit claims (2026-12-19)
+
+- UX audit and LLM generation docs now describe elapsed/client stop-waiting/beforeunload and tablet/mobile axe; open manual limits stay. See Phase4.204.
+
 ### Added — beforeunload warning during pending long LLM requests (2026-12-19)
 
 - preventDefault while pending, cleanup after abort; SPA navigation/server cancellation still open. See Phase4.203.
