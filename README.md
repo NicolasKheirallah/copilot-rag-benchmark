@@ -232,7 +232,7 @@ Measured verification on 2026-12-18, updated for the **post-remediation snapshot
 |---|---|---|
 | Python suites | `uv run pytest -q` | 615 passed (289 baseline); 86% statement/branch coverage (83% baseline) |
 | Python static lint | `uv run ruff check . --no-cache` | All checks passed; zero findings (gate G12; CI runs `ruff check`) |
-| UI unit/component | `pnpm --dir apps/app test` | 84 passed across 17 files (81 baseline) |
+| UI unit/component | `pnpm --dir apps/app test` | 109 passed across 17 files (81 baseline) |
 | UI typecheck / production build | `pnpm --dir apps/app typecheck`; `pnpm --dir apps/app build` | both passed |
 | Browser E2E + axe smoke | `pnpm --dir apps/app exec playwright test` | 4 passed; axe smoke limited to desktop viewport |
 | CLI workflow | `node scripts/verify-cli-demo.mjs` | passed |
@@ -240,6 +240,8 @@ Measured verification on 2026-12-18, updated for the **post-remediation snapshot
 | Post-remediation performance probe | `uv run python scripts/performance_probe.py --copies 1 --trials 3 --json` | median 0.0600 s vs 0.0615 s baseline on 54 local synthetic pairs; within noise, no speedup claim |
 
 Gate scripts live in [scripts](scripts/README.md) and are tracked in [GATES.md](GATES.md). CI definitions are in [.github/workflows/ci.yml](.github/workflows/ci.yml); local execution on Windows/Linux was not available for this build, so only macOS was observed here.
+
+**Platform evidence scope.** Local test evidence in this README is from macOS arm64 only. The CI workflow declares Linux and Windows matrix jobs and was statically validated, but no hosted run or local execution on those systems has been observed by this build. Treat Windows/Linux runtime support as provisional until actual CI artifacts are recorded; they are not claimed as verified test platforms.
 
 ## Project map
 

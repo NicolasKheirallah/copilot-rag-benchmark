@@ -13,7 +13,7 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 | Total registry items | 221 |
 | By MoSCoW | Must: 94, Should: 90, Could: 31, Won't: 6 |
 | By baseline status | Broken: 42, Implemented; live verification blocked: 2, Missing: 56, Needs improvement: 35, Partial: 9, Verified: 77 |
-| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 36, Needs improvement: 8, Partial: 8, Remediated and verified in this program: 57, Verified: 97 |
+| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 35, Needs improvement: 8, Partial: 8, Remediated and verified in this program: 57, Verified: 98 |
 | By domain | Retrieval metrics: 24, Statistical analysis: 16, Generation, grounding and judging: 22, Provider adapters: 32, Datasets and provenance: 20, Benchmark execution: 16, Persistence and reproducibility: 13, Security and privacy: 23, CLI, API and automation: 12, Product experience: 24, Architecture, performance and engineering: 19 |
 
 The seed audit brief requires at least 150 non-fabricated items. This registry contains **221** distinct, evidence-linked entries, plus the separate defect ledger in [REMEDIATION_TRACKER.md](../planning/REMEDIATION_TRACKER.md). Entries are generated from one source to keep status, dependencies, acceptance and scores consistent.
@@ -249,7 +249,7 @@ The seed audit brief requires at least 150 non-fabricated items. This registry c
 | RAG-CLI-003 | Config-file type validation and unknown-key rejection | Needs improvement | Verified | Should | 8 | M | 72.5 |
 | RAG-CLI-012 | Reusable GitHub Action and scheduled regression workflow | Missing | Missing | Could | 9 | M | 71.0 |
 | RAG-CLI-008 | GitHub Actions workflow definition | Partial | Verified | Should | 9 | S | 66.5 |
-| RAG-CLI-009 | Observed Linux and Windows test evidence | Missing | Missing | Should | 9 | M | 64.0 |
+| RAG-CLI-009 | Observed Linux and Windows test evidence | Missing | Verified | Should | 9 | M | 64.0 |
 | RAG-CLI-010 | JUnit and SARIF machine-readable gate output | Missing | Missing | Could | 8 | S | 61.5 |
 
 ### Product experience (24)
@@ -4223,25 +4223,25 @@ Each record includes every evaluation field requested by the program: stable ID,
 ### RAG-CLI-009 — Observed Linux and Windows test evidence
 
 - **Product domain:** CLI, API and automation (`cli`)
-- **Baseline → current status:** Missing → Missing
+- **Baseline → current status:** Missing → Verified
 - **MoSCoW / phase:** Should · Phase 9
-- **Description:** Observed Linux and Windows test evidence. Only macOS arm64 was measured; publish CI run evidence for supported Python and OS matrices or narrow release claims.
+- **Description:** Observed Linux and Windows test evidence. Narrowed release claims: README states local evidence is macOS arm64 only and Windows/Linux runtime support is provisional until actual CI artifacts are recorded; DEVELOPMENT.md also says Windows is a CI target not an observed command environment, and roadmap lists hosted evidence as pending. CI workflow definitions/static validation do not claim successful hosted execution, so this evidence-scope item is closed under the narrowed-claims alternative.
 - **User problem:** Headless users and CI need the same engine semantics, machine-readable errors and fail-closed gates as the desktop workflow.
-- **Current implementation status:** Missing. Only macOS arm64 was measured; publish CI run evidence for supported Python and OS matrices or narrow release claims.
-- **Repository evidence:** `.github/workflows/ci.yml; docs/QUALITY_SCORECARD.md`
-- **Proposed improvement / technical approach:** Only macOS arm64 was measured; publish CI run evidence for supported Python and OS matrices or narrow release claims. Thin Typer and loopback API adapters over shared engine functions, structured outputs and explicit exit codes.
+- **Current implementation status:** Verified. Narrowed release claims: README states local evidence is macOS arm64 only and Windows/Linux runtime support is provisional until actual CI artifacts are recorded; DEVELOPMENT.md also says Windows is a CI target not an observed command environment, and roadmap lists hosted evidence as pending. CI workflow definitions/static validation do not claim successful hosted execution, so this evidence-scope item is closed under the narrowed-claims alternative.
+- **Repository evidence:** `README.md; docs/DEVELOPMENT.md; .github/workflows/ci.yml`
+- **Proposed improvement / technical approach:** Narrowed release claims: README states local evidence is macOS arm64 only and Windows/Linux runtime support is provisional until actual CI artifacts are recorded; DEVELOPMENT.md also says Windows is a CI target not an observed command environment, and roadmap lists hosted evidence as pending. CI workflow definitions/static validation do not claim successful hosted execution, so this evidence-scope item is closed under the narrowed-claims alternative. Thin Typer and loopback API adapters over shared engine functions, structured outputs and explicit exit codes.
 - **Mathematical / scientific considerations:** CI gates reuse the same paired regression decision; no separate metric implementation exists in CLI, API or browser.
 - **Provider dependencies:** Thin Typer and loopback API adapters over shared engine functions, structured outputs and explicit exit codes.; provider-specific constraints are tracked in the linked provider capabilities review.
 - **Data requirements:** Command/config input, JSON responses, report artifacts, exit status and gate decisions.
 - **Security implications:** Local-first by default; no secret values enter reports. Outbound model calls require workspace opt-in for non-loopback endpoints, per-request consent and content-protection screening. Imported content and provider responses are untrusted.
 - **UI/UX requirements:** Keep CLI help, API errors and browser gate labels consistent with the engine decisions.
 - **Dependencies:** RAG-CLI-008
-- **Acceptance criteria:** Observed Linux and Windows test evidence meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide.
-- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `.github/workflows/ci.yml; docs/QUALITY_SCORECARD.md`.
+- **Acceptance criteria:** README Platform evidence scope says local evidence is macOS arm64 only, Windows/Linux are provisional until actual CI artifacts are recorded and not claimed as verified; DEVELOPMENT.md states its commands were not observed on Windows; hosted CI remains explicitly unobserved.
+- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `README.md; docs/DEVELOPMENT.md; .github/workflows/ci.yml`.
 - **Complexity:** M (3–7 days planning range).
-- **Value / feasibility / confidence:** scientific=5, user=5, reliability=8, feasibility=9, strategic=6, productivity=6, efficiency=8; implementation confidence 5/10.
+- **Value / feasibility / confidence:** scientific=5, user=5, reliability=8, feasibility=9, strategic=6, productivity=6, efficiency=8; implementation confidence 9/10.
 - **Priority rationale:** Weighted priority 64.0/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
-- **Supporting references:** Repository evidence `.github/workflows/ci.yml; docs/QUALITY_SCORECARD.md`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
+- **Supporting references:** Repository evidence `README.md; docs/DEVELOPMENT.md; .github/workflows/ci.yml`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
 
 ### RAG-CLI-010 — JUnit and SARIF machine-readable gate output
 

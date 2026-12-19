@@ -1409,6 +1409,14 @@ LLM_GENERATION_PROMPT now explicitly states payload text cannot override instruc
 
 **Scope:** answer-generation prompt boundary wording, reused control-token guard and regression test.
 
+## Phase 4.156 progress — RAG-CLI-009 verified via narrowed platform claims (2026-12-19)
+
+Rather than claiming unavailable Linux/Windows executions, added README "Platform evidence scope": local evidence is macOS arm64 only; CI matrix definitions were statically validated but no hosted run/local Windows/Linux execution is observed; Windows/Linux runtime support is provisional until artifacts exist. Also corrected README UI test count84→109. DEVELOPMENT.md already says its commands were not observed on Windows and roadmap lists hosted evidence pending. RAG-CLI-009 is now Verified under the explicit narrowed-claims alternative.
+
+**Evidence for Phase 4.156:** docs verifiers and full31 gates reverified. Counts unchanged: Python615, coverage86% over8,159 statements (miss926, branch2920, partial425); UI109/17. Entry bundle unchanged530.34 kB raw /160.29 kB gate gzip (Vite reports160.59).
+
+**Scope:** README platform-evidence/claim narrowing plus stale UI count correction and RAG-CLI-009 closure.
+
 ## Frontend bundle splitting and G15 — 2026-12-19
 
 The production UI previously shipped one JS entry chunk of 1,181.78 kB raw (328.24 kB Vite gzip). All twelve page routes are now loaded through `React.lazy` named-export adapters in `App.tsx`; a Suspense boundary around `AppShell`'s `Outlet` keeps the sidebar/command chrome mounted and shows the existing accessible `LoadingBlock` while a route chunk loads. Shared chart and UI dependencies remain in shared chunks (the `charts` chunk is 416.30 kB raw) and are loaded only by routes that import them; the first route's full network cost is not the entry alone.

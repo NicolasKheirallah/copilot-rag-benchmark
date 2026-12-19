@@ -746,9 +746,9 @@ A("cli", "Loopback HTTP API resource routes", "verified", "verified", "Should", 
 A("cli", "GitHub Actions workflow definition", "partial", "verified", "Should", 9,
   "CI workflow defines Python/UI/desktop/audit/docs jobs. Local validation on 2026-12-19 with actionlint 1.7.12 exited 0 with no syntax/expression findings (durable details: docs/audit/CI_WORKFLOW_VALIDATION_2026-12-19.md). This definition-scope item is verified; actual GitHub-hosted matrix execution evidence remains explicitly unobserved and is tracked separately under RAG-CLI-009.",
   ".github/workflows/ci.yml; docs/audit/CI_WORKFLOW_VALIDATION_2026-12-19.md", "S", (5, 5, 8, 10, 6, 7, 8), deps=("RAG-CLI-004",), acceptance="Workflow declares Python OS matrix, UI/Playwright, desktop scaffold matrix, dependency audit and docs jobs; actionlint1.7.12 exited0 with no syntax/expression findings. Hosted-run evidence is not claimed here and remains separately tracked.")
-A("cli", "Observed Linux and Windows test evidence", "missing", "missing", "Should", 9,
-  "Only macOS arm64 was measured; publish CI run evidence for supported Python and OS matrices or narrow release claims.",
-  ".github/workflows/ci.yml; docs/QUALITY_SCORECARD.md", "M", (5, 5, 8, 9, 6, 6, 8), deps=("RAG-CLI-008",))
+A("cli", "Observed Linux and Windows test evidence", "missing", "verified", "Should", 9,
+  "Narrowed release claims: README states local evidence is macOS arm64 only and Windows/Linux runtime support is provisional until actual CI artifacts are recorded; DEVELOPMENT.md also says Windows is a CI target not an observed command environment, and roadmap lists hosted evidence as pending. CI workflow definitions/static validation do not claim successful hosted execution, so this evidence-scope item is closed under the narrowed-claims alternative.",
+  "README.md; docs/DEVELOPMENT.md; .github/workflows/ci.yml", "M", (5, 5, 8, 9, 6, 6, 8), deps=("RAG-CLI-008",), acceptance="README Platform evidence scope says local evidence is macOS arm64 only, Windows/Linux are provisional until actual CI artifacts are recorded and not claimed as verified; DEVELOPMENT.md states its commands were not observed on Windows; hosted CI remains explicitly unobserved.")
 A("cli", "JUnit and SARIF machine-readable gate output", "missing", "missing", "Could", 8,
   "JSON and CSV exist; CI systems consuming JUnit test or SARIF annotation formats need dedicated formatters from the same gate data.",
   "src/copilot_rag_benchmark/reporting.py", "S", (4, 6, 6, 10, 4, 7, 9), deps=("RAG-CLI-005",))

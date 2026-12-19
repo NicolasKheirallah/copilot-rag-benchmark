@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Verified — RAG-CLI-009 Linux/Windows evidence gap closed by narrowing platform claims (2026-12-19)
+
+- README explicitly limits local evidence to macOS arm64; Windows/Linux provisional/no hosted CI observed. Corrected stale README UI count to109. No code change. See Phase4.156.
+
 ### Security — LLM answer generator shares strengthened boundary and control-token guard (2026-12-19)
 
 - Generation prompt explicitly bars payload overrides; question/evidence uses recursive control-token guard; test asserts no transport. RAG-SEC-018 remains Partial. Python615; coverage8159. See Phase4.155.
