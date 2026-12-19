@@ -4,6 +4,11 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — bounded coverage-guided parser fuzzing with line-tracing feedback (2026-12-19)
+
+- Added `scripts/coverage_guided_fuzz.py`: traces executed Python lines in the judge and answer-generation parsers plus accepted/rejected outcome signatures; inputs that add coverage or new signatures seed the corpus. Determininistic 400-iteration campaign at seed 20261219 grew parser line coverage 61→63 (+2 new lines), kept a 9-entry corpus and produced 1 judge accepted/399 typed rejections, 8 generator accepted/392 typed rejections, 0 unexpected exceptions (docs/audit/GUIDED_FUZZ_CAMPAIGN_2026-12-19.json). `tests/test_coverage_guided_fuzz.py` verifies deterministic feedback stats and zero exceptions. Scope is parser line tracing only, not whole-project branch coverage or sanitizer fuzzing.
+- Registry: RAG-ARCH-013 advanced to remediated (bounded metric mutation + parser line-guided fuzzing). Full verification: 745 Python tests passed, 87.90% exact coverage (976 miss, 3,604 branch, 489 partial), Ruff clean; weighted self-assessment 8.21/10 vs ≥9.4 target — not met.
+
 ### Added — bounded AST mutation probe over retrieval metrics with survivor-guided regression (2026-12-19)
 
 - Added `scripts/mutation_probe.py`: generates deterministic arithmetic/comparison/boolean operator mutants from `metrics.py` (48 candidates), selects a rule-stratified sample of 16, compiles each in a temporary package copy and runs focused metric tests. Initial run killed 15 and exposed one real test gap (`and`→`or` in `failed_query_evaluation` error-shape check); added a code-only-error regression to `tests/test_metrics.py`, after which rerun killed 16/16 (score 1.0, zero timeouts). Evidence: `docs/audit/MUTATION_PROBE_2026-12-19.json`; helper test covers deterministic mutant generation/application.

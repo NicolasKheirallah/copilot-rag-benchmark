@@ -1,0 +1,28 @@
+{
+  "baseline_covered_lines": 61,
+  "cases_executed": 400,
+  "corpus_size": 9,
+  "elapsed_seconds": 0.008,
+  "feedback": "Python line coverage in llm_judge/llm_answer_generation parsers plus accepted/rejected outcome signatures; inputs that add coverage/signatures join the corpus.",
+  "final_covered_lines": 63,
+  "generator_accepted": 8,
+  "generator_typed_rejections": 392,
+  "iterations_requested": 400,
+  "iterations_with_new_lines": 1,
+  "judge_accepted": 1,
+  "judge_typed_rejections": 399,
+  "limitations": [
+    "Bounded parser-only campaign, not whole-project branch coverage or sanitizer fuzzing.",
+    "Line tracing feedback with deterministic PRNG; no claim of exhaustive input-space coverage.",
+    "Only accepted payloads or typed parser errors are permitted; unexpected exceptions fail the campaign."
+  ],
+  "new_coverage_iterations": [
+    206
+  ],
+  "new_covered_lines": 2,
+  "new_outcome_signatures": 0,
+  "schema": "crab-coverage-guided-parser-fuzz-v1",
+  "seed": 20261219,
+  "unexpected_exception_count": 0,
+  "unexpected_exceptions": []
+}
