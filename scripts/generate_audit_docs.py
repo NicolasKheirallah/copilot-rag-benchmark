@@ -374,9 +374,9 @@ A("eval", "Semantic groundedness / faithfulness metric", "missing", "partial", "
 A("eval", "Answer completeness metric", "missing", "partial", "Should", 5,
   "Deterministic answer evaluator already exposes reference_token_f1 (multiset token F1 answer vs expected_answer) and reference_exact_match (normalized token sequence equality), undefined without expected_answer; abstained answers score 0. Both definitions and limitations explicitly call them lexical overlap only, not semantic correctness, and remain separate from groundedness/faithfulness. Required-fact inventory or human-rubric semantic completeness coverage remains absent, so partial.",
   "src/copilot_rag_benchmark/answer_evaluation.py:ANSWER_METRIC_DEFINITIONS; tests/test_answer_evaluation.py; docs/benchmark/EVALUATION_METHODOLOGY.md", "L", (8, 9, 7, 8, 7, 6, 7), deps=("RAG-EVAL-011",)),
-A("eval", "Multi-judge ensemble and disagreement inspection", "missing", "missing", "Could", 7,
-  "Single configured judge only; add independent judge models/rubrics with disagreement and failure classification, not majority-as-truth averaging.",
-  "src/copilot_rag_benchmark/llm_judge.py", "L", (8, 7, 7, 8, 7, 6, 7), deps=("RAG-EVAL-008", "RAG-EVAL-010"))
+A("eval", "Multi-judge ensemble and disagreement inspection", "missing", "partial", "Could", 7,
+  "Added conservative judge_ensemble.py summarize_judge_ensemble over at least two persisted judge evaluation documents sharing run/provider/answers_sha256: per-query per-evaluation faithfulness/answer_relevance values, defined n/spread/boolean disagreement, modal claim verdict disagreement counts, repeat status counts and no-valid-judgment queries; distinct judge model/prompt counts. Read-only CLI judge-ensemble EVAL_ID... --json. Tests cover spread, claim disagreement, invalid-output query, context refusal and persisted CLI read. No majority/consensus truth score, live run or UI; same-model duplicates not independent and estimates uncalibrated, so partial.",
+  "src/copilot_rag_benchmark/judge_ensemble.py; src/copilot_rag_benchmark/cli.py:judge-ensemble; tests/test_judge_ensemble.py; docs/benchmark/JUDGE_ENSEMBLE.md; src/copilot_rag_benchmark/llm_judge.py", "L", (8, 7, 7, 8, 7, 6, 7), deps=("RAG-EVAL-008", "RAG-EVAL-010"))
 A("eval", "Position, order and prompt-sensitivity experiments", "missing", "missing", "Could", 7,
   "No bias probes for evidence order, judge prompt variants or reversed answer pairs; add controlled fixtures and report sensitivity rather than a universal confidence.",
   "docs/research/EVALUATION_METHODOLOGY.md; src/copilot_rag_benchmark/llm_judge.py", "M", (8, 6, 7, 9, 6, 6, 8), deps=("RAG-EVAL-008",))
@@ -2426,7 +2426,7 @@ write(
 | Phase | Scope | Key deliverables | Acceptance / evidence | Status |
 |---|---|---|---|---|
 | 0 | Baseline & audit | Commit, environment/source manifest, test/coverage/E2E/perf baseline, defect catalog | Reproducible commit; artifacts saved; baseline numbers recorded | Complete |
-| 1 | Metrics & statistics | Metric v2.0, ITT/eligibility, three-outcome gate, sign-flip/d_z/Holm, tests/docs | 667 Python tests incl. worked hardening/statistical tests and 250 randomized metric-oracle cases; formulas documented | Complete for found defects; external library differential/power open |
+| 1 | Metrics & statistics | Metric v2.0, ITT/eligibility, three-outcome gate, sign-flip/d_z/Holm, tests/docs | 670 Python tests incl. worked hardening/statistical tests and 250 randomized metric-oracle cases; formulas documented | Complete for found defects; external library differential/power open |
 | 2 | Runner/store reliability | Lease/heartbeat, atomic finalization, orphan cancel, checkpoint error recovery, v2 schema migration | Race/fault-injection tests pass; migration tests pass | Complete for tested paths |
 | 3 | Provenance/data integrity | Manifest digest freeze, sidecars, empty ACL, typed errors, concurrent saves | Roundtrip/concurrency/rewrite rejection tests pass | Complete for offline interchange; representative data open |
 | 4 | Privacy/provider safety | Content-protection gate, workspace upload opt-in, loopback key omission, recursive/free-form redaction, provider-bound credentials, path containment | Security/policy tests; content withheld before model call; redaction and credential tests | Largely complete; total transport cancellation and Work IQ schema/probing gaps open |
@@ -2482,7 +2482,7 @@ score_dims = [
     ("Runner reliability and lifecycle", 8.3, 0.10, "Leases, atomic finalization, orphan recovery, checkpoint error handling tested; in-flight HTTP cancellation and load soak missing."),
     ("Provider correctness and honesty", 6.9, 0.10, "Fixture contracts/ranking/filter/content protection hardened; Graph pagination now declared unsupported; provider-bound credential env and HTTP-date Retry-After. Live Microsoft evidence limited, Copilot 403, Work IQ schema drift/cursor pagination unimplemented."),
     ("Security and privacy posture", 7.9, 0.10, "Loopback auth, upload gate, consent, contentProtection, recursive/free-form redaction (schemes/camelCase/quoted), provider-bound credentials, URL/CSV hardening; no fresh advisory scan/SBOM, encryption, or plugin sandbox."),
-    ("Test and verification quality", 8.4, 0.10, "667 Python tests including 250 randomized oracle cases, 113 UI tests across 17 files, 8 E2E tests (4 desktop flows + 4 responsive tablet/mobile), coverage 87% over 8,488 statements, ruff/typecheck/build; matrix breadth, mutation/fuzz and mobile axe missing."),
+    ("Test and verification quality", 8.4, 0.10, "670 Python tests including 250 randomized oracle cases, 113 UI tests across 17 files, 8 E2E tests (4 desktop flows + 4 responsive tablet/mobile), coverage 87% over 8,488 statements, ruff/typecheck/build; matrix breadth, mutation/fuzz and mobile axe missing."),
     ("UX and accessibility", 7.5, 0.08, "Trust-critical labeling/denominators/withholding/nav fixes and Lab stale-file-read race guard; long model-job progress/cancel, stale-refetch consistency closed with invalidate/reject tests and fail-closed WorkspaceGate exception; full WCAG audit open."),
     ("Performance and scalability", 6.9, 0.06, "Small deterministic probe shows no material regression; large corpus/concurrency/DB/API/frontend load unmeasured."),
     ("Architecture and maintainability", 8.0, 0.04, "Clear shared engine; unused reset helper removed; persisted RunConfig.metrics compatibility question, transport design and plugin trust boundary remain; Tauri scaffold unverified."),
@@ -2511,8 +2511,8 @@ Measurements on this working tree (macOS arm64, local machine) unless marked bas
 
 | Check | Result | Evidence / boundary |
 |---|---|---|
-| Python test suite | **667 passed** (baseline 289), 42 warnings from Typer deprecations, ~19.2 s with coverage | `uv run pytest`; includes statistical validity, content policy, hardening regressions and 250 randomized independent metric-oracle cases |
-| Python coverage | **87%** statements (`8497 stmts, 883 miss, 3044 branch, 423 partial`), baseline 83% | `uv run pytest --cov=copilot_rag_benchmark --cov-report=term-missing:skip-covered`; not all modules/branches exercised |
+| Python test suite | **670 passed** (baseline 289), 42 warnings from Typer deprecations, ~19.2 s with coverage | `uv run pytest`; includes statistical validity, content policy, hardening regressions and 250 randomized independent metric-oracle cases |
+| Python coverage | **87%** statements (`8608 stmts, 889 miss, 3096 branch, 428 partial`), baseline 83% | `uv run pytest --cov=copilot_rag_benchmark --cov-report=term-missing:skip-covered`; not all modules/branches exercised |
 | Python lint | **passed** | `uv run ruff check src tests --no-cache` |
 | UI component tests | **17 files / 113 tests passed** (baseline 16 files / 81) | `pnpm --dir apps/app test` |
 | UI typecheck | **passed** | `pnpm --dir apps/app typecheck` (`tsc --noEmit`) |

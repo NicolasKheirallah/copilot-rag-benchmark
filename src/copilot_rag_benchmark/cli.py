@@ -47,6 +47,7 @@ from .judge_calibration import (
     score_annotator_agreement,
     score_calibration,
 )
+from .judge_ensemble import summarize_judge_ensemble
 from .llm_answer_generation import LLMGenerationConfig, generate_llm_answers_for_run
 from .llm_judge import JudgeModelConfig, judge_answers_for_run
 from .models import DatasetBundle, ProviderConfig, RunConfig
@@ -1150,6 +1151,34 @@ def integrity_command(
         )
     if not report.get("ok"):
         raise typer.Exit(code=EXIT_INVALID_DATA)
+
+
+@app.command("judge-ensemble")
+def judge_ensemble_command(
+    ctx: typer.Context,
+    evaluation_ids: list[str] = typer.Argument(..., help="At least two persisted judge evaluation ids."),
+    json_output: bool = typer.Option(False, "--json", is_flag=True, help="Emit the descriptive disagreement summary as JSON."),
+) -> None:
+    """Inspect disagreement across stored judge evaluations; never averages a consensus truth score."""
+
+    with _errors(json_output):
+        workspace = _open_workspace(ctx)
+        results = []
+        with RunStore(workspace) as store:
+            for evaluation_id in evaluation_ids:
+                record = store.get_judge_evaluation(evaluation_id)
+                if record is None:
+                    raise NotFoundError(f"Judge evaluation not found: {evaluation_id}")
+                results.append(record["result"])
+        summary = summarize_judge_ensemble(results)
+    if json_output:
+        _json_out(summary)
+    else:
+        typer.echo(
+            f"Judge ensemble: {summary['evaluation_count']} evaluations · "
+            f"{summary['claim_disagreement']['claims_with_modal_verdict_disagreement']} claim disagreements"
+        )
+        typer.echo("Descriptive only; no consensus score or majority-as-truth verdict.")
 
 
 @app.command("backup")

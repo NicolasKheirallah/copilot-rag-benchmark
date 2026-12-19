@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — multi-judge disagreement summary and judge-ensemble CLI (2026-12-19)
+
+- Descriptive per-query metric spreads + modal claim disagreements over persisted judge docs sharing context; no consensus truth score. RAG-EVAL-013 partial. Python670. See Phase4.195.
+
 ### Fixed — independent review: manifest fixture paths/terminal determinism, symlink-safe backup config validation, probe handshake, corrected docs claims (2026-12-19)
 
 - Shared provider sanitizer for manifests; terminal-only export. Backup preserves symlinks and validates regular parsed config/db. Probe reader-ready handshake. DATA_INTEGRITY generator restored; actionlint/machine wording and README counts corrected. Python667. See Phase4.194.
