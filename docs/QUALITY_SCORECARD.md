@@ -14,7 +14,7 @@ Baseline commit `73fe86361aeeeab3392c1f496c7a99ad45295047` was audited across me
 - **UI:** 18 files / 116 tests passed, TypeScript typecheck passed, production build passed.
 - **Browser E2E + axe smoke:** 8 tests passed — 4 desktop flows (1440×1000) plus 4 responsive tests across tablet 768×1024 and mobile 390×844. The responsive projects check axe including `color-contrast`, no document overflow, skip-link focus and reading order. Manual screen-reader/assistive-technology audit remains open.
 - **Performance probe:** median 0.0600 s post-remediation vs 0.0615 s baseline on the same 54-pair synthetic local workload (52 documents, 27 queries, 99 judgments); difference is within noise, no speedup claim.
-- **Rust/Tauri:** offline Cargo resolution was blocked by unavailable cached crates during this program; no new build/installer evidence. Target machine is macOS arm64; Linux/Windows CI is defined but not observed.
+- **Rust/Tauri:** fresh offline Tauri scaffold verification passed (`node scripts/verify-desktop.mjs`): Rust fmt, clippy with warnings denied, cargo check, one Rust loopback URL-validation test and six desktop-launcher tests; `cargo check --offline` exited 0. No signed installer, bundled sidecar or clean-machine evidence claim. Target machine is macOS arm64; Linux/Windows CI is defined but not observed.
 
 ## Executive statement
 
@@ -35,7 +35,7 @@ All commands below were run from the repository root while building this snapsho
 | Browser E2E | `pnpm --dir apps/app exec playwright test` | **4 passed** in Chromium on the post-remediation snapshot (baseline: 3 passed). Builder → run → Query Inspector → compare → reports → Evaluation Lab answer import/persisted result → extractive baseline generate → download → review generated quotes → evaluate → stored producer identity → LLM generation → consent-gated judge creation; pre-run navigation/command palette; token deep-link strip; first-run onboarding; dataset generation/import/export flow. |
 | Accessibility smoke inside E2E | axe-core 4.14 via `page.addScriptTag`, 13 rule families | **Zero violations** for Overview, Run dashboard, Compare, Reports, and the Evaluation Lab result at the tested states. Not a full WCAG audit; see limitations. |
 | CLI workflow gate | `node scripts/verify-cli-demo.mjs` | Passed on a clean temporary workspace: init, validate, 54-call local benchmark, terminal resume refusal (no replay), paired compare, four reports, dataset export. |
-| Desktop scaffold compile | `cargo check --manifest-path apps/desktop/src-tauri/Cargo.toml` | Earlier phase reported success; offline re-resolution during the post-remediation snapshot was blocked by missing cached crates. No current build claim. |
+| Desktop scaffold compile | `node scripts/verify-desktop.mjs`; `cargo check --offline --manifest-path apps/desktop/src-tauri/Cargo.toml` | Verified 2026-12-19: fmt, clippy warnings-denied, cargo check, Rust URL-validation test and six launcher tests passed. Scaffold only; no signed installer, bundled sidecar or clean-machine claim. |
 | Desktop scaffold Rust unit | `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml --lib` | **1 passed** (loopback-http-only URL validation). No GUI launch, sidecar bundling, packaging, signing, or clean-VM test. |
 | Research docs | `node scripts/verify-docs.mjs` | **8/8** research documents passed existence, title, date, source-domain, and placeholder checks. |
 | Python static lint (G12 and CI) | `uv run ruff check . --no-cache` | **Clean:** All checks passed (zero findings). Rules E, F, I, UP, B and SIM over source, tests, scripts and project code; CLI module has an explicit B008 exception for Typer option declarations. |
@@ -1852,6 +1852,10 @@ build_providers now closes already-created providers if a later provider's const
 ## Phase 4.215 progress — close analysis capability-probe providers (2026-12-19)
 
 The compare_runs selected_capabilities probe now closes create_provider instances in a finally block (suppressing close errors so capability results are not masked). Added regression confirming both direct capability probes and preflight comparability constructions close. Fresh verification: Python793 passed, 88% (87.65% actual) over11,234 statements (miss1121, branch4080, partial574); ruff clean.
+
+## Phase 4.216 progress — Tauri scaffold offline build evidence refreshed (2026-12-19)
+
+With the available Cargo cache, ran `cargo check --offline` (exit0) and `node scripts/verify-desktop.mjs` (exit0): Rustfmt, clippy warnings-denied, cargo check, one Rust loopback-URL validation test and six desktop-launcher tests passed. Updated stale generated/scorecard claims that offline build remained blocked; explicitly retained no signed installer, bundled sidecar or clean-machine evidence claim. Python counts unchanged.
 
 ## Frontend bundle splitting and G15 — 2026-12-19
 

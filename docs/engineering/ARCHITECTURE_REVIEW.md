@@ -56,7 +56,7 @@ The Python package is the single behavioral authority. CLI and API delegate to t
 2. **HTTP transport cancellation is incomplete at DNS resolution.** Response bodies are capped, deadlines are checked between chunks, and blocked TCP connect/socket I/O is cooperatively cancelled via socket hooks; platform DNS name resolution remains uninterruptible.
 3. **Plugin trust equals workspace trust at import time.** Top-level plugin import/registration executes in the parent; optional subprocess isolation and macOS sandbox confine only factory construction/query execution. Disclose this remaining boundary.
 4. **API idempotency is opt-in and route-scoped.** Supported run-creating POST routes honor durable Idempotency-Key claims, and the first-party client reuses keys on retryable submissions; callers that omit a key or use unsupported routes can still duplicate work after ambiguous network failures.
-5. **Tauri packaging not evidenced.** Rust offline build was blocked in baseline by unavailable crates; clean-machine signed installer flow remains unverified.
+5. **Tauri package distribution not evidenced.** Offline Cargo format, clippy, check, test and build now succeed with the available cache (verified 2026-12-19); clean-machine signed installer and bundled-sidecar flow remain unverified.
 6. **Representative data/calibration gap dominates scientific validity.** No architecture refactor substitutes for a consented enterprise dataset and human calibration.
 
 ## Recommended next architecture work

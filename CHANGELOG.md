@@ -4,6 +4,8 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Fixed — refresh stale Tauri offline-build claims with fresh desktop verifier evidence (2026-12-19)
+
 ### Fixed — architecture review cancellation and idempotency risks reflect delivered controls (2026-12-19)
 
 ### Fixed — refresh remaining plugin-isolation statements in architecture review, gap map, roadmap and features (2026-12-19)

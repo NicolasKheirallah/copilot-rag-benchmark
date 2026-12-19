@@ -1908,7 +1908,7 @@ The Python package is the single behavioral authority. CLI and API delegate to t
 2. **HTTP transport cancellation is incomplete at DNS resolution.** Response bodies are capped, deadlines are checked between chunks, and blocked TCP connect/socket I/O is cooperatively cancelled via socket hooks; platform DNS name resolution remains uninterruptible.
 3. **Plugin trust equals workspace trust at import time.** Top-level plugin import/registration executes in the parent; optional subprocess isolation and macOS sandbox confine only factory construction/query execution. Disclose this remaining boundary.
 4. **API idempotency is opt-in and route-scoped.** Supported run-creating POST routes honor durable Idempotency-Key claims, and the first-party client reuses keys on retryable submissions; callers that omit a key or use unsupported routes can still duplicate work after ambiguous network failures.
-5. **Tauri packaging not evidenced.** Rust offline build was blocked in baseline by unavailable crates; clean-machine signed installer flow remains unverified.
+5. **Tauri package distribution not evidenced.** Offline Cargo format, clippy, check, test and build now succeed with the available cache (verified 2026-12-19); clean-machine signed installer and bundled-sidecar flow remain unverified.
 6. **Representative data/calibration gap dominates scientific validity.** No architecture refactor substitutes for a consented enterprise dataset and human calibration.
 
 ## Recommended next architecture work
@@ -2518,7 +2518,7 @@ Measurements on this working tree (macOS arm64, local machine) unless marked bas
 | Browser E2E + axe smoke | **8 passed** | `node scripts/verify-e2e.mjs`; 4 desktop flows plus 4 responsive tablet/mobile tests; responsive axe includes color-contrast; manual screen-reader audit remains open |
 | Performance probe | median **0.0600 s** post vs **0.0615 s** baseline, 54 pairs, 52 docs/27 queries/99 judgments | `uv run python scripts/performance_probe.py --copies 1 --trials 3 --json`; small synthetic local workload; no speedup claim |
 | Schema/security/regression gates | covered by Python suites and verifier scripts | `node scripts/verify-security.mjs`, `verify-regression-gate.mjs`, schema/docs/scorecard verifiers; exact final command results recorded in final handoff |
-| Rust/Tauri offline build | **not verified** | Offline Cargo resolution lacked cached crates (including `adler2`); not a code pass/fail. No installer/package claim |
+| Rust/Tauri offline build | **verified scaffold** | Fresh 2026-12-19 `node scripts/verify-desktop.mjs`: fmt, clippy warnings-denied, cargo check, Rust loopback URL test and 6 launcher tests passed; `cargo check --offline` exited 0. No signed installer, bundled sidecar or clean-machine claim |
 | Live Microsoft 365 provider validation | **limited/blocked** | Graph smoke only; Copilot Retrieval HTTP 403 licence; Work IQ not enabled. Not broad live validation |
 | Dependency advisory/SBOM | **not completed** | CI scripts/workflow defined; no fresh online audit, SBOM or third-party notices in this snapshot |
 

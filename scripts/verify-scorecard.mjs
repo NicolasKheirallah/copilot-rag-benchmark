@@ -295,6 +295,7 @@ try {
   assert(scorecard.includes("## Phase 4.204 progress — stale UX-13/UX-14 documentation corrected after progress/cancel and responsive work (2026-12-19)"), "scorecard is missing the UX documentation correction section");
   assert(scorecard.includes("## Phase 4.205 progress — judge ensemble identities expose recorded evidence_order for perturbation comparisons (2026-12-19)"), "scorecard is missing the ensemble evidence_order identity section");
   assert(scorecard.includes("## Phase 4.206 progress — second review fixes: budget-neutral evidence reversal, provenance/count consistency, live-region/abort semantics and stale-state resets (2026-12-19)"), "scorecard is missing the second review fixes section");
+  assert(scorecard.includes("## Phase 4.216 progress — Tauri scaffold offline build evidence refreshed (2026-12-19)"), "scorecard is missing the Tauri offline-build refresh section");
   assert(scorecard.includes("## Phase 4.215 progress — close analysis capability-probe providers (2026-12-19)"), "scorecard is missing the capability probe cleanup section");
   assert(scorecard.includes("## Phase 4.214 progress — provider lifecycle cleanup on partial construction and preflight ownership (2026-12-19)"), "scorecard is missing the provider lifecycle cleanup section");
   assert(scorecard.includes("## Phase 4.213 progress — single-pass bounded report export instead of double rendering (2026-12-19)"), "scorecard is missing the single-pass report export section");

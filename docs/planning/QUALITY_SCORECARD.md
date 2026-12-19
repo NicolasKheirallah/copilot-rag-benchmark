@@ -41,7 +41,7 @@ Measurements on this working tree (macOS arm64, local machine) unless marked bas
 | Browser E2E + axe smoke | **8 passed** | `node scripts/verify-e2e.mjs`; 4 desktop flows plus 4 responsive tablet/mobile tests; responsive axe includes color-contrast; manual screen-reader audit remains open |
 | Performance probe | median **0.0600 s** post vs **0.0615 s** baseline, 54 pairs, 52 docs/27 queries/99 judgments | `uv run python scripts/performance_probe.py --copies 1 --trials 3 --json`; small synthetic local workload; no speedup claim |
 | Schema/security/regression gates | covered by Python suites and verifier scripts | `node scripts/verify-security.mjs`, `verify-regression-gate.mjs`, schema/docs/scorecard verifiers; exact final command results recorded in final handoff |
-| Rust/Tauri offline build | **not verified** | Offline Cargo resolution lacked cached crates (including `adler2`); not a code pass/fail. No installer/package claim |
+| Rust/Tauri offline build | **verified scaffold** | Fresh 2026-12-19 `node scripts/verify-desktop.mjs`: fmt, clippy warnings-denied, cargo check, Rust loopback URL test and 6 launcher tests passed; `cargo check --offline` exited 0. No signed installer, bundled sidecar or clean-machine claim |
 | Live Microsoft 365 provider validation | **limited/blocked** | Graph smoke only; Copilot Retrieval HTTP 403 licence; Work IQ not enabled. Not broad live validation |
 | Dependency advisory/SBOM | **not completed** | CI scripts/workflow defined; no fresh online audit, SBOM or third-party notices in this snapshot |
 
