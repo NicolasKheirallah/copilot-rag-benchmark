@@ -140,6 +140,57 @@ def validate_bundle(bundle: DatasetBundle) -> ValidationReport:
         if len(query.text) > 20_000:
             add("warning", "LONG_QUERY_TEXT", "Query exceeds 20,000 characters.", query.id)
 
+    def normalized_text(value: str) -> str:
+        return " ".join(value.casefold().split())
+
+    seen_document_text: dict[str, str] = {}
+    for document in bundle.documents:
+        key = normalized_text(document.text)
+        if not key:
+            continue
+        if key in seen_document_text:
+            add(
+                "warning",
+                "DUPLICATE_DOCUMENT_TEXT",
+                f"Document text duplicates document '{seen_document_text[key]}' after case/whitespace normalization; "
+                "verify whether this is intentional or ambiguous duplicate evidence.",
+                document.id,
+            )
+        else:
+            seen_document_text[key] = document.id
+
+    seen_query_text: dict[str, str] = {}
+    for query in bundle.queries:
+        key = normalized_text(query.text)
+        if not key:
+            continue
+        if key in seen_query_text:
+            add(
+                "warning",
+                "DUPLICATE_QUERY_TEXT",
+                f"Query text duplicates query '{seen_query_text[key]}' after case/whitespace normalization; "
+                "confirm that repeated phrasing is intentional rather than an ambiguity or accidental copy.",
+                query.id,
+            )
+        else:
+            seen_query_text[key] = query.id
+
+    title_owners: dict[str, str] = {}
+    for document in bundle.documents:
+        key = normalized_text(document.title)
+        if len(key) >= 20 and key not in title_owners:
+            title_owners[key] = document.id
+    for query in bundle.queries:
+        matched_document = title_owners.get(normalized_text(query.text))
+        if matched_document is not None:
+            add(
+                "warning",
+                "AMBIGUOUS_QUERY_TITLE_MATCH",
+                f"Query text exactly matches document title '{matched_document}' after case/whitespace normalization; "
+                "verify whether this is accidental answer leakage or an ambiguous query.",
+                query.id,
+            )
+
     seen_judgments: dict[tuple[str, str], int] = {}
     for judgment in bundle.judgments:
         key = (judgment.query_id, judgment.document_id)

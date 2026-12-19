@@ -2948,7 +2948,7 @@
       "current_label": "Needs improvement",
       "moscow": "Must",
       "phase": 5,
-      "change": "Duplicate IDs, conflicting/unknown qrels, empty collections, ACL inconsistencies and unjudged queries are reported; deep semantic ambiguity and leakage diagnostics remain limited.",
+      "change": "Duplicate IDs, conflicting/unknown qrels, empty collections, ACL inconsistencies and unjudged queries are reported. Added deterministic warning diagnostics: DUPLICATE_DOCUMENT_TEXT and DUPLICATE_QUERY_TEXT after case/whitespace normalization, plus AMBIGUOUS_QUERY_TITLE_MATCH when a query exactly matches a document title (length>=20 normalized chars) after normalization. These flag possible accidental leakage/redundancy without claiming semantic ambiguity detection; human review and deeper semantic diagnostics remain necessary.",
       "evidence": "src/copilot_rag_benchmark/datasets.py:validate_bundle; docs/benchmark/DATASET_QUALITY.md",
       "effort": "L",
       "effort_days": "8–20 days",

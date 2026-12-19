@@ -340,3 +340,34 @@ def test_synthetic_dataset_manifest_includes_structured_datasheet() -> None:
     assert dataset_stats(generate_synthetic_dataset(seed=20260717))["datasheet_present"] is True
     legacy = DatasetManifest(id="legacy", version="1.0.0", name="Legacy")
     assert dataset_stats(DatasetBundle(manifest=legacy, documents=[], queries=[], judgments=[]))["datasheet_present"] is False
+
+
+def test_validation_warns_on_normalized_duplicate_text_and_query_title_overlap() -> None:
+    bundle = DatasetBundle(
+        manifest=DatasetManifest(id="ambiguity", version="1.0.0", name="Ambiguity checks"),
+        documents=[
+            Document(id="d1", title="Employee Expense Policy Overview", text="Expense policy text."),
+            Document(id="d2", title="Other", text=" expense POLICY text. "),
+        ],
+        queries=[
+            Query(id="q1", text="Employee Expense Policy Overview"),
+            Query(id="q2", text="employee expense policy overview"),
+            Query(id="q3", text="What is the training completion rule?"),
+        ],
+        judgments=[
+            RelevanceJudgment(query_id="q1", document_id="d1", grade=1),
+            RelevanceJudgment(query_id="q2", document_id="d1", grade=1),
+            RelevanceJudgment(query_id="q3", document_id="d1", grade=1),
+        ],
+    )
+    report = validate_bundle(bundle)
+    assert report.valid is True
+    by_code: dict[str, list] = {}
+    for issue in report.issues:
+        by_code.setdefault(issue.code, []).append(issue)
+    assert {issue.severity for issue in by_code["DUPLICATE_DOCUMENT_TEXT"]} == {"warning"}
+    assert by_code["DUPLICATE_DOCUMENT_TEXT"][0].record_id == "d2"
+    assert {issue.severity for issue in by_code["DUPLICATE_QUERY_TEXT"]} == {"warning"}
+    assert any(issue.record_id == "q2" for issue in by_code["DUPLICATE_QUERY_TEXT"])
+    assert any(issue.record_id == "q1" for issue in by_code["AMBIGUOUS_QUERY_TITLE_MATCH"])
+    assert "d1" in by_code["AMBIGUOUS_QUERY_TITLE_MATCH"][0].message

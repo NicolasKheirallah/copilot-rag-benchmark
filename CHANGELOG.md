@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — dataset validation warnings for normalized duplicate text and query-title overlap (2026-12-19)
+
+- validate_bundle adds DUPLICATE_DOCUMENT_TEXT, DUPLICATE_QUERY_TEXT and AMBIGUOUS_QUERY_TITLE_MATCH warnings; focused test. RAG-DATASET-008 still Needs improvement. Python650; coverage8330/miss866. See Phase4.178.
+
 ### Added — consolidated third-party licence inventory and consistency test (2026-12-19)
 
 - THIRD_PARTY_NOTICES.md from Node/Python pinned inventories lists 287 Node entries/292 pairs and23 Python distributions grouped by licence, with explicit non-legal-notice limits. SEC-016/ARCH-015 remain Partial. Python649. See Phase4.177.
