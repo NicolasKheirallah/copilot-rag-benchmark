@@ -87,3 +87,17 @@ No live judge or generator provider was validated in this probe. The environment
 2. Copilot Retrieval: assign/activate an eligible Microsoft 365 Copilot licence to the test user, then rerun the bounded probe.
 3. Model provider: provide an explicit authorized OpenAI-compatible endpoint, model identifier, API-key environment variable and consent for a small synthetic-only call, so the real generator/judge contracts can be exercised and sanitized evidence recorded.
 4. Broader Microsoft validation: after prerequisites, test throttling/backoff, ACL trimming, more filter fields and representative query/judgment sets. Do not use these limited probes as a provider-quality comparison.
+
+### Bounded Graph Search matrix (same date, Work IQ excluded)
+
+A second Graph-only probe used one fresh delegated PKCE token and the real adapter with page size 10:
+
+| Case | Entities | Query / canonical filters | Limit | Hits | More results | Wall time (ms) |
+|---|---|---|---:|---:|---|---:|
+| drive-only | driveItem | `intranet` | 3 | 3 | yes | 2482.2 |
+| drive-list | driveItem + listItem | `policy` | 2 | 2 | yes | 483.5 |
+| title-filter | driveItem + listItem | `policy`, `{"title":"policy"}` | 2 | 2 | yes | 441.7 |
+| extension-filter | driveItem + listItem | `report`, `{"file_extension":"pdf"}` | 2 | 2 | yes | 508.4 |
+| two-filters | driveItem + listItem | `policy`, `{"title":"policy","file_extension":"pdf"}` | 2 | 0 | no | 315.3 |
+
+All five calls succeeded with `provider_order`, one API call each and `query_had_canonical_filters` true for the filtered cases. Returned hits all had non-empty titles where hits existed; numeric scores were not asserted by this matrix. This adds evidence that two filter fields are accepted individually and together, but a zero-hit intersection and single-user token do not validate ACL trimming or relevance. Throttling/backoff and cursor pagination remain unverified live; no broad quality claim is made.

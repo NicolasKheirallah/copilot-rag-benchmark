@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Live validation — bounded Graph Search matrix excluding Work IQ (2026-12-19)
+
+- Added one-token matrix of five real Graph Search calls: driveItem-only and combined unfiltered queries; canonical title and file_extension filters individually (2 hits each) and together (0 hits), all successful with provider_order and one API call. No Work IQ retry, licence or model-provider claim added; throttling/ACL/cursor/quality remain unverified. Updated LIVE_VALIDATION.md and RAG-PROVIDER-011 evidence text; gates pass.
+
 ### Documented — plugin isolation timeout excludes request-lock queue wait (2026-12-19)
 
 ### Fixed — plugin wall-clock timeout excludes request-lock queue wait (2026-12-19)
