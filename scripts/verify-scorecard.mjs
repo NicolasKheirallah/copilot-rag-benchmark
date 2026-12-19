@@ -295,6 +295,8 @@ try {
   assert(scorecard.includes("## Phase 4.204 progress — stale UX-13/UX-14 documentation corrected after progress/cancel and responsive work (2026-12-19)"), "scorecard is missing the UX documentation correction section");
   assert(scorecard.includes("## Phase 4.205 progress — judge ensemble identities expose recorded evidence_order for perturbation comparisons (2026-12-19)"), "scorecard is missing the ensemble evidence_order identity section");
   assert(scorecard.includes("## Phase 4.206 progress — second review fixes: budget-neutral evidence reversal, provenance/count consistency, live-region/abort semantics and stale-state resets (2026-12-19)"), "scorecard is missing the second review fixes section");
+  assert(scorecard.includes("## Phase 4.207 progress — verified post-integration state: 695 Python tests, 85% over 9,112 statements (2026-12-19)"), "scorecard is missing the post-integration count correction section");
+  assert(scorecard.includes("## Phase 4.208 progress — advanced synthetic challenges and declared index-snapshot provenance; duplicate comparability check removed and final counts verified (2026-12-19)"), "scorecard is missing the advanced synthetic and snapshot provenance section");
   assert(scorecard.includes("the dev launcher starts/stops a source-checkout engine"), "scorecard must distinguish the development launcher from packaged desktop distribution");
   assert(!scorecard.includes("no Python sidecar/runtime, signing, installer, updater, or clean-VM run"), "scorecard must not retain the stale Tauri runtime limitation");
   assert(scorecard.includes("## Limited live tenant smoke — 2026-12-19"), "scorecard is missing the limited live-tenant smoke section");

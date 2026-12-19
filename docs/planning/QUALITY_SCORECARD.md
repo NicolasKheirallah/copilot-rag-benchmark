@@ -33,7 +33,7 @@ Measurements on this working tree (macOS arm64, local machine) unless marked bas
 | Check | Result | Evidence / boundary |
 |---|---|---|
 | Python test suite | **696 passed** (baseline 289), 52 warnings from Typer deprecations, ~46.1 s with coverage | `uv run pytest`; includes statistical validity, content policy, hardening, 250 randomized oracle cases, socket cancellation/deadlines, adaptive throttling, parser fuzz contracts, review-ledger/API/schema migration and snapshot/advanced synthetic tests |
-| Python coverage | **88%** statements (`9154 stmts, 927 miss, 3314 branch, 462 partial`), baseline 83% | `uv run pytest --cov=copilot_rag_benchmark --cov-report=term-missing:skip-covered`; not all modules/branches exercised |
+| Python coverage | **88%** statements (`9141 stmts, 925 miss, 3306 branch, 460 partial`), baseline 83% | `uv run pytest --cov=copilot_rag_benchmark --cov-report=term-missing:skip-covered`; not all modules/branches exercised |
 | Python lint | **passed** | `uv run ruff check src tests --no-cache` |
 | UI component tests | **18 files / 116 tests passed** (baseline 16 files / 81) | `pnpm --dir apps/app test` |
 | UI typecheck | **passed** | `pnpm --dir apps/app typecheck` (`tsc --noEmit`) |

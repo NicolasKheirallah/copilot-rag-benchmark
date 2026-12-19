@@ -20,6 +20,18 @@ def main() -> int:
     root = Path(__file__).resolve().parents[1]
     node = json.loads((root / "docs/audit/licenses/node-licenses.json").read_text())
     python = json.loads((root / "docs/audit/licenses/python-runtime.json").read_text())
+    bundle_manifest_path = root / "docs/audit/licenses/LICENSE_BUNDLE_2026-12-19.json"
+    bundle_manifest = (
+        json.loads(bundle_manifest_path.read_text()) if bundle_manifest_path.is_file() else None
+    )
+    bundle_summary = (
+        f"- Companion collected licence/notice text bundle: `THIRD_PARTY_LICENSES.txt` "
+        f"({bundle_manifest['counts']['entries']} package versions, {bundle_manifest['bundle_bytes']} bytes, "
+        f"sha256 `{bundle_manifest['bundle_sha256']}`), with {bundle_manifest['counts']['missing']} "
+        f"explicitly unresolved package versions and metadata in `docs/audit/licenses/LICENSE_BUNDLE_2026-12-19.json`."
+        if bundle_manifest is not None
+        else "- Companion collected licence/notice bundle has not been generated."
+    )
     lines = [
         "# Third-party dependency licence inventory",
         "",
@@ -31,7 +43,8 @@ def main() -> int:
         f"- Node inventory ({node['generated_on']}): **{node['package_entries']} package entries / {sum(len(item['versions']) for item in node['packages'])} name-version pairs** across {len(node['license_expression_counts'])} licence expressions; source: `{node['source_command']}`.",
         f"- Python inventory ({python['generated_on']}): **{python['distribution_count']} installed distributions**; source: `{python['source']}`.",
         "- Scope limits: Node covers the full installed production+development graph. Python covers the current `.venv` (project/test tools) and not every optional-extra component in the all-groups SBOM.",
-        "- Outstanding work: full licence texts and NOTICE attribution packaging, optional-extra licence coverage, Node SBOM/signing. RAG-SEC-016 remains Partial; this index alone is not distribution compliance evidence.",
+        bundle_summary,
+        "- Limits: the text bundle collects locally installed root/packaged licence and notice files only. Some installed Node packages ship no root licence file (listed as unresolved), compound expressions still require legal review, optional Python extras are outside the current-environment inventory, and neither SBOM is signed or externally integrity-verified. This remains distribution evidence, not legal advice or a complete compliance certification.",
         "",
         "## Node dependency entries",
         "",
@@ -70,7 +83,7 @@ def main() -> int:
     lines += [
         "## Required follow-up before distribution",
         "",
-        "Collect and ship the applicable full licence texts and attribution/NOTICE files for each dependency, review dual-licensed expressions against the chosen use, add any missing optional-extra components, and produce signed release provenance verified on clean machines. This index does not claim those steps are complete or sufficient.",
+        "Resolve the explicitly listed missing Node licence-text entries with upstream source ownership, review dual-licensed expressions against the chosen use, cover any optional Python extras in release packaging, and produce signed release provenance verified on clean machines. This index and companion bundle do not claim those steps are complete or sufficient.",
         "",
     ]
     (root / args.output).write_text("\n".join(lines), encoding="utf-8")
