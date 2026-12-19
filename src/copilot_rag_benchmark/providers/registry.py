@@ -13,7 +13,7 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
 
-from ..errors import ConfigError
+from ..errors import ConfigError, ProviderError
 from ..models import DatasetBundle, ProviderCapabilities, ProviderConfig
 from ..util import ensure_within
 from ..workspace import Workspace
@@ -31,7 +31,7 @@ from .http import HttpTransport
 from .local_rag import LocalRetrievalProvider, local_capabilities
 from .opensearch import OpenSearchProvider, opensearch_capabilities
 from .pgvector import PgVectorProvider, pgvector_capabilities
-from .plugin_policy import audit_plugin_source, plugin_confinement_enabled
+from .plugin_policy import audit_plugin_source, plugin_confinement_enabled, plugin_isolation_enabled
 from .qdrant import QdrantProvider, qdrant_capabilities
 from .resolver import DocumentResolver
 from .weaviate import WeaviateProvider, weaviate_capabilities
@@ -668,13 +668,23 @@ def create_provider(
         )
     if key in _PLUGIN_FACTORIES:
         try:
-            provider = _PLUGIN_FACTORIES[key](
-                config=config,
-                bundle=bundle,
-                workspace=workspace,
-                transport=transport,
-            )
+            if plugin_isolation_enabled():
+                from .plugin_subprocess import SubprocessPluginProvider
+                provider = SubprocessPluginProvider(
+                    key=key, config=config,
+                    capabilities=_capabilities(key, provider_id=config.id, execution_mode=config.execution_mode),
+                    bundle=bundle, workspace=workspace,
+                )
+            else:
+                provider = _PLUGIN_FACTORIES[key](
+                    config=config,
+                    bundle=bundle,
+                    workspace=workspace,
+                    transport=transport,
+                )
         except ConfigError:
+            raise
+        except ProviderError:
             raise
         except Exception as exc:
             raise ConfigError(

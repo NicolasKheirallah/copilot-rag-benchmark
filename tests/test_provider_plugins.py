@@ -370,3 +370,157 @@ def test_plugin_sha256_pin_rejects_mismatch_missing_and_malformed_before_import(
     for bad_name in ("bad-module", "with space", "__import__"):
         with pytest.raises(ConfigError):
             load_provider_plugins(bad_name)
+
+
+def test_opt_in_subprocess_isolation_runs_plugin_in_worker_process(workspace, bundle, monkeypatch, tmp_path) -> None:
+    module_name = f"child_echo_plugin_{uuid.uuid4().hex[:8]}"
+    (tmp_path / f"{module_name}.py").write_text('''
+from copilot_rag_benchmark.models import ProviderCapabilities, RetrievalResponse, RetrievedHit
+from copilot_rag_benchmark.providers import Provider, register_provider
+
+def caps(provider_id, mode):
+    return ProviderCapabilities(provider_id=provider_id, display_name="Child echo", description="test", family="custom-rag",
+        auth_requirements="none", licensing="test", maturity="reference")
+
+class ChildProvider(Provider):
+    def __init__(self, config, bundle):
+        super().__init__(config, caps(config.id, config.execution_mode))
+        self.doc = bundle.documents[0].id
+    def execute(self, query, *, limit, timeout_seconds):
+        if query.id == "fail":
+            raise RuntimeError("boom")
+        return RetrievalResponse(provider_id=self.config.id, query_id=query.id,
+            hits=[RetrievedHit(rank=1, document_id=self.doc, title="child", text="from child")])
+
+def factory(*, config, bundle, workspace, transport):
+    return ChildProvider(config, bundle)
+
+register_provider("child-echo", definition={"name": "Child echo", "execution_modes": ["local"]},
+                  capabilities=caps, factory=factory)
+''', encoding="utf-8")
+    monkeypatch.syspath_prepend(str(tmp_path))
+    monkeypatch.setenv("PYTHONPATH", str(tmp_path) + (":" + __import__("os").environ["PYTHONPATH"] if __import__("os").environ.get("PYTHONPATH") else ""))
+    monkeypatch.setenv(provider_registry.PLUGIN_MODULES_ENV, module_name)
+    monkeypatch.setenv("COPILOT_RAG_PLUGIN_ISOLATION", "1")
+    monkeypatch.delenv(provider_registry.PLUGIN_SHA256_ENV, raising=False)
+    provider = create_provider(default_provider_config("child-echo"), workspace=workspace, bundle=bundle)
+    from copilot_rag_benchmark.providers.plugin_subprocess import SubprocessPluginProvider
+    assert isinstance(provider, SubprocessPluginProvider)
+    query = next(query for query in bundle.queries if not query.filters)
+    response = provider.query(query, limit=5, timeout_seconds=10)
+    assert response.hits[0].document_id == bundle.documents[0].id
+    assert response.hits[0].title == "child"
+    from copilot_rag_benchmark.errors import ProviderError
+    from copilot_rag_benchmark.models import Query
+    with pytest.raises(ProviderError, match="boom") as worker_error:
+        provider.query(Query(id="fail", text="trigger failure"), limit=1, timeout_seconds=5)
+    assert worker_error.value.code == "PLUGIN_WORKER_FAILED"
+    provider.close()
+    provider.close()
+    with pytest.raises(ProviderError, match="not running"):
+        provider.query(query, limit=5, timeout_seconds=5)
+
+
+def test_subprocess_plugin_worker_reports_missing_registration_as_typed_json(bundle) -> None:
+    import os
+    import subprocess
+
+    env = os.environ.copy()
+    env.pop("COPILOT_RAG_PROVIDER_PLUGINS", None)
+    request = {
+        "config": {"id": "missing", "provider": "local-bm25", "name": "Missing"},
+        "bundle": bundle.model_dump(mode="json"),
+        "workspace_root": ".",
+    }
+    completed = subprocess.run(
+        [sys.executable, "-m", "copilot_rag_benchmark.providers.plugin_worker"],
+        input=json.dumps(request) + "\n", capture_output=True, text=True, env=env, timeout=15,
+    )
+    assert completed.returncode != 0
+    lines = [json.loads(line) for line in completed.stdout.splitlines() if line.strip()]
+    assert lines[0]["ready"] is True
+    assert lines[-1]["ok"] is False and lines[-1]["type"] == "ConfigError"
+
+
+def test_subprocess_proxy_protocol_error_paths_are_typed(monkeypatch) -> None:
+    import queue
+    from collections import deque
+    from types import SimpleNamespace
+
+    from copilot_rag_benchmark.errors import ProviderError
+    from copilot_rag_benchmark.providers.plugin_subprocess import SubprocessPluginProvider
+
+    proxy = object.__new__(SubprocessPluginProvider)
+    proxy._lines = queue.Queue()
+    proxy._stderr = deque(["worker stderr boom"])
+    with pytest.raises(ProviderError, match="timed out") as timeout:
+        proxy._read_json(timeout=0.01)
+    assert timeout.value.code == "PLUGIN_WORKER_TIMEOUT"
+    proxy._lines.put("not-json")
+    with pytest.raises(ProviderError, match="malformed JSON") as malformed:
+        proxy._read_json(timeout=1)
+    assert malformed.value.code == "PLUGIN_WORKER_PROTOCOL"
+    proxy._lines.put("[1, 2]")
+    with pytest.raises(ProviderError, match="non-object") as nonobject:
+        proxy._read_json(timeout=1)
+    assert nonobject.value.code == "PLUGIN_WORKER_PROTOCOL"
+    proxy._lines.put(None)
+    with pytest.raises(ProviderError, match="worker stderr boom") as exited:
+        proxy._read_json(timeout=1)
+    assert exited.value.code == "PLUGIN_WORKER_EXITED"
+    proxy._lines.put(json.dumps({"ok": False, "code": "CUSTOM_FAIL", "message": "child failed"}))
+    with pytest.raises(ProviderError, match="child failed") as custom:
+        proxy._read_json(timeout=1)
+    assert custom.value.code == "CUSTOM_FAIL"
+    class BrokenStdin:
+        def write(self, _): raise BrokenPipeError()
+    proxy._process = SimpleNamespace(poll=lambda: None, stdin=BrokenStdin())
+    with pytest.raises(ProviderError, match="pipe closed") as pipe:
+        proxy._request({"x": 1}, timeout=1)
+    assert pipe.value.code == "PLUGIN_WORKER_EXITED"
+    proxy._process = SimpleNamespace(poll=lambda: 1)
+    with pytest.raises(ProviderError, match="not running"):
+        proxy._request({"x": 1}, timeout=1)
+    proxy.close()
+
+
+def test_plugin_worker_serve_loop_in_process_reports_ready_query_and_error(workspace, bundle, monkeypatch) -> None:
+    import io
+
+    from copilot_rag_benchmark.models import ProviderConfig, Query, RetrievalResponse, RetrievedHit
+    from copilot_rag_benchmark.providers import plugin_worker
+
+    class Stub:
+        def __init__(self):
+            self.config = ProviderConfig(id="worker-fake", provider="worker-fake", name="Stub")
+            self.seen = []
+        def query(self, query, *, limit, timeout_seconds):
+            self.seen.append((query.id, limit, timeout_seconds))
+            if query.id == "explode":
+                raise RuntimeError("worker execution failed")
+            return RetrievalResponse(provider_id="worker-fake", query_id=query.id,
+                hits=[RetrievedHit(rank=1, document_id=bundle.documents[0].id, title="w", text="t")])
+
+    stub = Stub()
+    provider_registry._PLUGIN_FACTORIES["worker-fake"] = lambda **kwargs: stub
+    config = ProviderConfig(id="worker-fake", provider="worker-fake", name="Stub")
+    lines = [
+        json.dumps({"config": config.model_dump(mode="json"), "bundle": bundle.model_dump(mode="json"),
+                    "workspace_root": str(workspace.root)}),
+        json.dumps({"action": "query", "query": Query(id="q1", text="ok").model_dump(mode="json"),
+                    "limit": 2, "timeout_seconds": 3.5}),
+        json.dumps({"action": "query", "query": Query(id="explode", text="bad").model_dump(mode="json"),
+                    "limit": 1, "timeout_seconds": 2}),
+        json.dumps({"action": "close"}),
+    ]
+    stdout = io.StringIO()
+    monkeypatch.setattr(sys, "stdin", io.StringIO("\n".join(lines) + "\n"))
+    monkeypatch.setattr(sys, "stdout", stdout)
+    monkeypatch.setattr(sys, "stderr", io.StringIO())
+    assert plugin_worker.main() == 0
+    replies = [json.loads(line) for line in stdout.getvalue().splitlines() if line.strip()]
+    assert replies[0] == {"ready": True}
+    assert replies[1]["ok"] is True
+    assert replies[2]["ok"] is True and replies[2]["response"]["hits"][0]["document_id"] == bundle.documents[0].id
+    assert replies[3]["ok"] is False and replies[3]["type"] == "RuntimeError"
+    assert stub.seen == [("q1", 2, 3.5), ("explode", 1, 2.0)]

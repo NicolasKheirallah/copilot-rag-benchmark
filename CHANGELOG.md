@@ -4,6 +4,11 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — opt-in child-process execution for provider plugins (2026-12-19)
+
+- Added plugin_worker.py/plugin_subprocess.py and registry integration for COPILOT_RAG_PLUGIN_ISOLATION=1: plugin factory/provider executes in a child Python process over line-delimited JSON RPC; typed startup/query/protocol/timeout errors, wall-clock allowance, stdout isolation, bounded stderr diagnostics and close/termination cleanup. Tests cover real child-process query, child runtime error, typed worker startup failure and proxy protocol errors. RAG-PROVIDER-022 remains partial: process separation is not an OS sandbox; filesystem/network privileges are inherited and static import policy is not confinement. Extra verification: expanded workspace encryption refusal/CLI tests cover malformed archives/WAL/symlinks and JSON roundtrip, restoring coverage headroom.
+- Full verification: 784 Python tests passed, 87.78% exact coverage over 10,992 statements (1,082 miss, 4,020 branch, 568 partial), Ruff clean; weighted self-assessment 8.48/10 vs ≥9.4 target — not met.
+
 ### Added — optional pgvector PostgreSQL adapter, completing named vector-store adapter set (2026-12-19)
 
 - Added providers/pgvector.py registered as built-in pgvector (custom-rag family): optional lazy psycopg driver, parameterized cosine-distance SQL over configured table/columns, deterministic hashing query vector dimensions, fixture and fake-driver tests, env-only DSN never leaked, fail-closed missing-driver/DSN/query/malformed/config contracts; no filters/pagination and no live PostgreSQL/pgvector verified. Provider definitions/count fixtures cover 14 built-ins.

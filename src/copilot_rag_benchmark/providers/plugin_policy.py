@@ -12,6 +12,7 @@ import os
 from ..errors import ConfigError
 
 PLUGIN_CONFINEMENT_ENV = "COPILOT_RAG_PLUGIN_CONFINEMENT"
+PLUGIN_ISOLATION_ENV = "COPILOT_RAG_PLUGIN_ISOLATION"
 ALLOWED_IMPORT_ROOTS = frozenset(
     {
         "copilot_rag_benchmark", "__future__", "math", "statistics", "decimal",
@@ -62,3 +63,8 @@ def audit_plugin_source(source: str, *, module_name: str) -> dict:
         "violations": violations,
         "limitation": "Static source review only; not an OS sandbox or proof against obfuscated dynamic escapes.",
     }
+
+
+
+def plugin_isolation_enabled() -> bool:
+    return os.environ.get(PLUGIN_ISOLATION_ENV, "").strip().lower() in {"1", "true", "yes", "on"}
