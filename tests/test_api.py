@@ -1915,3 +1915,41 @@ def test_evaluation_workflow_api_returns_stages_without_composite(api, run_local
     assert payload["latency_cost"]["generation"]["cost"] is None
     status, error, _ = api["client"].json("GET", f"/api/runs/{run_id}/evaluation-workflow")
     assert status == 400 and error["error"]["code"] == "CONFIG_ERROR"
+
+
+def test_judge_ensemble_api_inspects_disagreement_without_consensus(api, run_local) -> None:
+    run_id = run_local(name="api ensemble run", bootstrap_samples=5)["run_id"]
+    ids = []
+    with RunStore(api["workspace"]) as store:
+        for model, faithful in (("judge-a", 0.5), ("judge-b", 1.0)):
+            saved = store.save_judge_evaluation(
+                run_id=run_id, provider_id="local-bm25",
+                result={
+                    "evaluator": {"id": "llm-judge", "version": "1.0", "prompt_version": "p1"},
+                    "judge": {"model": model},
+                    "answer_artifact": {"answers_sha256": "ensemble-sha"},
+                    "results": [
+                        {"query_id": "q1", "metrics": {"faithfulness": faithful, "answer_relevance": 0.5}, "repeats_valid": 1, "repeats_failed": 0, "repeats": []},
+                        {"query_id": "q2", "metrics": {"faithfulness": 0.5, "answer_relevance": 0.5}, "repeats_valid": 1, "repeats_failed": 0, "repeats": []},
+                    ],
+                },
+            )
+            ids.append(saved["evaluation_id"])
+    status, payload, _ = api["client"].json(
+        "GET", f"/api/runs/{run_id}/judge-ensemble?evaluation_ids={ids[0]},{ids[1]}"
+    )
+    assert status == 200 and payload["ok"] is True and payload["evaluation_count"] == 2
+    assert payload["distinct_judge_models"] == 2
+    q1 = next(row for row in payload["queries"] if row["query_id"] == "q1")
+    assert q1["metrics"]["faithfulness"]["disagreement"] is True
+    assert q1["metrics"]["faithfulness"]["spread"] == pytest.approx(0.5)
+    assert payload["metrics"]["faithfulness"]["queries_with_disagreement"] == 1
+    assert any("no majority" in item for item in payload["limitations"])
+    status, error, _ = api["client"].json(
+        "GET", f"/api/runs/{run_id}/judge-ensemble?evaluation_ids={ids[0]}"
+    )
+    assert status == 400
+    status, error, _ = api["client"].json(
+        "GET", f"/api/runs/missing-run/judge-ensemble?evaluation_ids={ids[0]},{ids[1]}"
+    )
+    assert status == 404

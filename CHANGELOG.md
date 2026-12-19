@@ -4,6 +4,11 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — authenticated read-only multi-judge disagreement API (2026-12-19)
+
+- Added `GET /api/runs/{run_id}/judge-ensemble?evaluation_ids=ID1,ID2`: requires at least two unique stored judge evaluation ids belonging to that run (404 otherwise; malformed/ambiguous contexts 400), normalizes older stored identity fields, and returns the descriptive disagreement summary (metric spread/disagreement, claim modal disagreement, distinct models/prompts, repeat statuses) without majority consensus, network calls or mutation. Tests cover API valid context, invalid id count and missing run. RAG-EVAL-013 advanced to remediated for CLI/API inspection; no in-app panel is claimed.
+- Full verification: 747 Python tests passed, 88.13% exact coverage over 9,890 statements (956 miss, 3,626 branch, 487 partial), Ruff clean; weighted self-assessment 8.23/10 vs ≥9.4 target — not met.
+
 ### Added — bounded coverage-guided parser fuzzing with line-tracing feedback (2026-12-19)
 
 - Added `scripts/coverage_guided_fuzz.py`: traces executed Python lines in the judge and answer-generation parsers plus accepted/rejected outcome signatures; inputs that add coverage or new signatures seed the corpus. Determininistic 400-iteration campaign at seed 20261219 grew parser line coverage 61→63 (+2 new lines), kept a 9-entry corpus and produced 1 judge accepted/399 typed rejections, 8 generator accepted/392 typed rejections, 0 unexpected exceptions (docs/audit/GUIDED_FUZZ_CAMPAIGN_2026-12-19.json). `tests/test_coverage_guided_fuzz.py` verifies deterministic feedback stats and zero exceptions. Scope is parser line tracing only, not whole-project branch coverage or sanitizer fuzzing.

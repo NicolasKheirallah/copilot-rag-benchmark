@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import socket
 import threading
 import time
 from collections.abc import Iterator
@@ -160,3 +161,36 @@ def test_cancellation_aborts_in_flight_error_response_body() -> None:
     assert exc.value.code == "REQUEST_CANCELLED"
     assert exc.value.retryable is False
     assert elapsed < 1.5, f"error-body cancellation did not interrupt blocking call ({elapsed:.2f}s)"
+
+
+def test_cancellation_interrupts_blocked_tcp_connect(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    token = CancellationToken()
+    connect_started = threading.Event()
+
+    def blocked_connect(self: socket.socket, _address: object) -> None:
+        connect_started.set()
+        deadline = time.monotonic() + 3.0
+        while time.monotonic() < deadline:
+            if self.fileno() == -1:
+                raise OSError("socket closed by cancellation during connect")
+            time.sleep(0.005)
+        raise TimeoutError("simulated blocked TCP connect")
+
+    monkeypatch.setattr(socket.socket, "connect", blocked_connect)
+
+    def cancel_later() -> None:
+        assert connect_started.wait(2.0)
+        token.cancel()
+
+    thread = threading.Thread(target=cancel_later, daemon=True)
+    thread.start()
+    started = time.monotonic()
+    with cancellation_scope(token), pytest.raises(ProviderError) as exc:
+        UrllibTransport().request("GET", "http://127.0.0.1:9/slow-connect", timeout=5.0)
+    elapsed = time.monotonic() - started
+    thread.join(timeout=2.0)
+    assert exc.value.code == "REQUEST_CANCELLED"
+    assert exc.value.retryable is False
+    assert elapsed < 1.5, f"connect cancellation did not interrupt blocking call ({elapsed:.2f}s)"

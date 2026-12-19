@@ -51,6 +51,7 @@ from .errors import (
 )
 from .evaluation_workflow import build_evaluation_workflow
 from .extractive_answers import EXTRACTIVE_ANSWER_DEFAULTS, generate_extractive_answers_for_run
+from .judge_ensemble import summarize_judge_ensemble
 from .judge_overrides import judge_override_report, record_judge_override
 from .llm_answer_generation import (
     LLMGenerationCallError,
@@ -1041,6 +1042,27 @@ class LocalAPIHandler(BaseHTTPRequestHandler):
             self._json(200, {"ok": True, "runs": runs})
             return
         if len(segments) >= 3 and segments[:2] == ["api", "runs"]:
+            if len(segments) == 4 and segments[3] == "judge-ensemble":
+                raw_ids = query.get("evaluation_ids", [""])[0]
+                evaluation_ids = [part.strip() for part in raw_ids.split(",") if part.strip()]
+                if len(evaluation_ids) < 2 or len(set(evaluation_ids)) != len(evaluation_ids):
+                    raise ConfigError("evaluation_ids must list at least two unique stored judge evaluation ids.")
+                evaluations: list[dict[str, Any]] = []
+                with RunStore(self.server.workspace) as store:
+                    for evaluation_id in evaluation_ids:
+                        item = store.get_judge_evaluation(evaluation_id)
+                        if item is None or item["run_id"] != segments[2]:
+                            raise NotFoundError(
+                                f"Judge evaluation '{evaluation_id}' was not found in run {segments[2]}."
+                            )
+                        result = dict(item["result"])
+                        result.setdefault("run", {"id": item["run_id"]})
+                        result.setdefault("provider", {"id": item["provider_id"]})
+                        result.setdefault("answer_artifact", {"answers_sha256": item["answers_sha256"]})
+                        evaluations.append(result)
+                summary = summarize_judge_ensemble(evaluations)
+                self._json(200, {"ok": True, **summary})
+                return
             if len(segments) == 4 and segments[3] == "evaluation-workflow":
                 provider_id = query.get("provider_id", [None])[0]
                 if not provider_id:

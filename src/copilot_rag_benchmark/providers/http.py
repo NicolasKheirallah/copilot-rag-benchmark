@@ -147,8 +147,50 @@ class _DeadlineConnectionMixin:
     _arm_sock: socket.socket | None = None
 
     def connect(self) -> None:
-        super().connect()  # type: ignore[misc]
         control = _CURRENT_CONTROL.get()
+        token = current_cancellation()
+        if control is not None and token is not None:
+            original_create = self._create_connection  # type: ignore[attr-defined]
+
+            def cancellable_create_connection(
+                address: tuple[str, int],
+                timeout: float | None = None,
+                source_address: Any = None,
+            ) -> socket.socket:
+                host, port = address
+                errors: list[OSError] = []
+                for af, socktype, proto, _canonname, sa in socket.getaddrinfo(
+                    host, port, 0, socket.SOCK_STREAM
+                ):
+                    sock: socket.socket | None = None
+                    try:
+                        sock = socket.socket(af, socktype, proto)
+                        if timeout is not None:
+                            sock.settimeout(timeout)
+                        if source_address:
+                            sock.bind(source_address)
+                        control.unregisters.append(
+                            token.register(lambda bound=sock: _abort_socket(bound))
+                        )
+                        if token.cancelled:
+                            raise OSError("socket closed by cancellation during connect")
+                        sock.connect(sa)
+                        return sock
+                    except OSError as exc:
+                        errors.append(exc)
+                        if sock is not None:
+                            sock.close()
+                if errors:
+                    raise errors[0]
+                raise OSError("getaddrinfo returned no addresses")
+
+            self._create_connection = cancellable_create_connection  # type: ignore[attr-defined]
+            try:
+                super().connect()  # type: ignore[misc]
+            finally:
+                self._create_connection = original_create  # type: ignore[attr-defined]
+        else:
+            super().connect()  # type: ignore[misc]
         sock = getattr(self, "_arm_sock", None) or getattr(self, "sock", None)
         if control is None or sock is None:
             return
