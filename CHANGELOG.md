@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Fixed — experiment manifest privacy: provider notes and host fields no longer serialize (2026-12-19)
+
+- Provider notes removed after redaction; environment omits host machine/timezone; tests inject a note and verify absence. Phase4.187.
+
 ### Added — portable unsigned experiment lineage manifest and CLI export (2026-12-19)
 
 - experiment_manifest.py + experiment-export; links runs/dataset/provider/evaluator digests, report snapshot, dataset groups; unsigned/no raw. RAG-STORE-013 partial. Python655. See Phase4.186.

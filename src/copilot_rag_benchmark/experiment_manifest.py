@@ -67,6 +67,12 @@ def build_experiment_manifest(
         )
         config = redact_mapping(record.config.model_dump(mode="json"))
         config.pop("notes", None)
+        for provider in config.get("providers", []):
+            if isinstance(provider, dict):
+                provider.pop("notes", None)
+        environment = record.environment.model_dump(mode="json")
+        environment.pop("machine", None)
+        environment.pop("timezone", None)
         comparability = detail["comparability"]
         group_key = (
             bundle.manifest.id,
@@ -81,7 +87,7 @@ def build_experiment_manifest(
                 "status": record.status,
                 "created_at": record.created_at.isoformat(),
                 "finished_at": record.finished_at.isoformat() if record.finished_at else None,
-                "environment": record.environment.model_dump(mode="json"),
+                "environment": environment,
                 "config": config,
                 "dataset": {
                     "id": bundle.manifest.id,
@@ -126,7 +132,10 @@ def build_experiment_manifest(
             for key, ids in sorted(group_runs.items())
         ],
         "runs": runs,
-        "excluded": ["raw_provider_responses", "raw_answers", "provider_secrets", "run_notes"],
+        "excluded": [
+            "raw_provider_responses", "raw_answers", "provider_secrets", "run_notes", "provider_notes",
+            "host_machine_name", "timezone",
+        ],
         "limitations": [
             "Hash linkage is not a signature, trusted timestamp or authenticated build attestation.",
             "Deterministic report-snapshot digests cover the reduced run detail, not external provider state.",

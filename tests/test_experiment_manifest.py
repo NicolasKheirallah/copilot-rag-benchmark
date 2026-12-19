@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import json
+
 from copilot_rag_benchmark.experiment_manifest import (
     EXPERIMENT_MANIFEST_SCHEMA,
     build_experiment_manifest,
 )
+from copilot_rag_benchmark.providers import default_provider_config
 from copilot_rag_benchmark.store import RunStore
 from copilot_rag_benchmark.util import canonical_json, sha256_text
 
@@ -21,7 +24,10 @@ def _all_keys(value):
 def test_experiment_manifest_links_two_runs_with_stable_digest_and_no_raw_payloads(
     workspace, run_local
 ) -> None:
-    first = run_local(name="lineage first", bootstrap_samples=5)["run_id"]
+    provider_with_note = default_provider_config("local-bm25").model_copy(
+        update={"notes": "host-local provider note that must not travel"}
+    )
+    first = run_local(name="lineage first", bootstrap_samples=5, providers=[provider_with_note])["run_id"]
     second = run_local(name="lineage second", bootstrap_samples=5)["run_id"]
     with RunStore(workspace) as store:
         generated_at = "2026-12-19T00:00:00+00:00"
@@ -44,6 +50,8 @@ def test_experiment_manifest_links_two_runs_with_stable_digest_and_no_raw_payloa
     assert group["content_sha256"] == manifest["runs"][0]["dataset"]["content_sha256"]
     for run in manifest["runs"]:
         assert "notes" not in run["config"]
+        assert all("notes" not in provider for provider in run["config"]["providers"])
+        assert "machine" not in run["environment"] and "timezone" not in run["environment"]
         assert "query_results" not in run and "queries" not in run
         assert len(run["report_snapshot_sha256"]) == 64
         assert run["report_digest_scope"].startswith("SHA-256 of canonical reduced run-detail")
@@ -52,3 +60,6 @@ def test_experiment_manifest_links_two_runs_with_stable_digest_and_no_raw_payloa
         assert isinstance(run["answer_evaluations"], list)
         assert isinstance(run["judge_evaluations"], list)
         assert group["content_sha256"] == run["dataset"]["content_sha256"]
+    serialized = json.dumps(manifest)
+    assert "host-local provider note" not in serialized
+    assert "host_machine_name" in manifest["excluded"] and "provider_notes" in manifest["excluded"]
