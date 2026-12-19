@@ -1,0 +1,1082 @@
+import { Button, Input, Switch } from "@fluentui/react-components";
+import {
+  ArrowDownloadRegular,
+  ArrowSwapRegular,
+  SearchRegular,
+} from "@fluentui/react-icons";
+import { useQuery } from "@tanstack/react-query";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { api, formatApiError } from "../api/client";
+import type {
+  CompareResponse,
+  ComparabilityCheck,
+  ComparabilityReport,
+  PairedMetricResult,
+  RegressionGateDecisionName,
+  RunListItem,
+} from "../api/types";
+import { ComparabilityPanel } from "../components/ComparabilityPanel";
+import {
+  EmptyBlock,
+  ErrorBlock,
+  InlineNotice,
+  LoadingBlock,
+  PageHeader,
+  SectionHeader,
+  ToneBadge,
+} from "../components/ui";
+import {
+  executionModeLabel,
+  formatDateTime,
+  formatMetric,
+  formatSigned,
+  humanizeCategory,
+  humanizeKey,
+  metricValue,
+  runProgressRevision,
+} from "../lib/format";
+import type { StatusTone } from "../lib/format";
+
+const METRIC_ORDER = [
+  "precision",
+  "recall",
+  "hit_rate",
+  "mrr",
+  "map",
+  "ndcg",
+  "duplicate_rate",
+  "missing_source_rate",
+  "coverage",
+];
+
+function metricBase(key: string): string {
+  return key.split("@")[0];
+}
+
+function sortedMetricKeys(keys: string[]): string[] {
+  return [...keys].sort((a, b) => {
+    const aIndex = METRIC_ORDER.indexOf(metricBase(a));
+    const bIndex = METRIC_ORDER.indexOf(metricBase(b));
+    return (aIndex === -1 ? 99 : aIndex) - (bIndex === -1 ? 99 : bIndex) || a.localeCompare(b);
+  });
+}
+
+function lowerIsBetter(key: string): boolean {
+  return ["duplicate_rate", "missing_source_rate"].includes(metricBase(key));
+}
+
+function deltaTone(key: string, difference: number | null, rankingsAllowed: boolean): string {
+  if (difference === null || Math.abs(difference) < 1e-12 || !rankingsAllowed) return "delta-neutral";
+  const better = lowerIsBetter(key) ? difference < 0 : difference > 0;
+  return better ? "delta-pos" : "delta-neg";
+}
+
+function failureLabel(value: number | null, status: string | undefined): string {
+  if (status === "failed") return "failed";
+  if (status && status !== "completed") return status;
+  if (value === null) return "undefined";
+  return formatMetric(value);
+}
+
+const GATE_DECISION_LABEL: Record<RegressionGateDecisionName, string> = {
+  regression_detected: "Regression detected",
+  no_regression_detected: "No regression detected",
+  insufficient_evidence: "Insufficient evidence",
+  not_evaluated: "Gate not evaluated",
+};
+
+const GATE_DECISION_TONE: Record<RegressionGateDecisionName, StatusTone> = {
+  regression_detected: "danger",
+  no_regression_detected: "success",
+  insufficient_evidence: "warning",
+  not_evaluated: "subtle",
+};
+
+/**
+ * Metrics that actually have paired observations. Micro metrics such as
+ * `coverage@K` are reported in each side's summary but are not query-pairable;
+ * the engine returns them with `n=0` and null paired statistics, so rendering
+ * them in the paired-differences table would show a misleading empty row.
+ */
+export function pairableMetricEntries(data: CompareResponse): Array<[string, PairedMetricResult]> {
+  return sortedMetricKeys(Object.keys(data.metrics))
+    .map((key) => [key, data.metrics[key]] as [string, PairedMetricResult])
+    .filter(([, item]) => item.n > 0);
+}
+
+function DifferencePlot({ metrics }: { metrics: Array<[string, PairedMetricResult]> }) {
+  const plottable = metrics.filter(
+    ([, item]) => item.difference !== null && item.n > 0,
+  );
+  if (plottable.length === 0) return null;
+  const scale = Math.max(
+    0.02,
+    ...plottable.flatMap(([, item]) => [
+      Math.abs(item.difference ?? 0),
+      Math.abs(item.ci_low ?? 0),
+      Math.abs(item.ci_high ?? 0),
+    ]),
+  );
+  const toPercent = (value: number) => 50 + (value / scale) * 50;
+  const clamp = (value: number) => Math.min(100, Math.max(0, value));
+  return (
+    <figure className="chart-frame">
+      <figcaption>
+        <div className="chart-title">Paired difference (right − left) with 95% bootstrap interval</div>
+        <p className="chart-desc">
+          Positive values favour the right side for higher-is-better metrics. The table above is the accessible,
+          exact representation. No bars are shown when no metric has paired observations.
+        </p>
+      </figcaption>
+      <div className="difference-chart" aria-hidden="true">
+        {plottable.map(([key, item]) => {
+          const diff = item.difference ?? 0;
+          const low = item.ci_low ?? diff;
+          const high = item.ci_high ?? diff;
+          const zero = 50;
+          const barLeft = clamp(Math.min(zero, toPercent(diff)));
+          const barWidth = Math.max(1, Math.abs(toPercent(diff) - zero));
+          const whiskerLeft = clamp(toPercent(low));
+          const whiskerRight = clamp(toPercent(high));
+          return (
+            <div className="difference-row" key={key}>
+              <span className="difference-label" title={humanizeKey(key)}>
+                {humanizeKey(key)}
+              </span>
+              <div className="difference-track">
+                <span className="difference-zero" />
+                <span
+                  className={`difference-bar ${diff < 0 ? "is-negative" : ""}`}
+                  style={{ left: `${barLeft}%`, width: `${barWidth}%` }}
+                />
+                {item.ci_low !== null && item.ci_high !== null ? (
+                  <span
+                    className="difference-whisker"
+                    style={{ left: `${whiskerLeft}%`, width: `${Math.max(0.5, whiskerRight - whiskerLeft)}%` }}
+                  />
+                ) : null}
+              </div>
+              <span className="difference-value">
+                {formatSigned(diff)}
+                <span className="metric-ci">
+                  n={item.n}
+                  {item.ci_low !== null && item.ci_high !== null
+                    ? ` · [${formatSigned(item.ci_low)}, ${formatSigned(item.ci_high)}]`
+                    : " · CI not estimated"}
+                </span>
+              </span>
+            </div>
+          );
+        })}
+        <div className="difference-axis">
+          <span />
+          <div className="difference-axis-track">
+            <span>−{formatMetric(scale, 2)}</span>
+            <span>0</span>
+            <span>+{formatMetric(scale, 2)}</span>
+          </div>
+          <span />
+        </div>
+      </div>
+    </figure>
+  );
+}
+
+function buildPseudoReport(data: CompareResponse): ComparabilityReport {
+  const failed = data.checks.filter((check) => !check.passed);
+  return {
+    status: data.status,
+    rankings_allowed: data.rankings_allowed,
+    cross_provider: true,
+    summary: data.comparison_summary,
+    checks: data.checks,
+    blockers: failed.filter((check) => check.severity === "blocker"),
+    warnings: failed.filter((check) => check.severity !== "blocker"),
+    provider_ids: [data.left.provider_id, data.right.provider_id],
+    k: data.left.k,
+  };
+}
+
+function downloadJson(filename: string, payload: unknown) {
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 500);
+}
+
+export function ComparePage() {
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [leftRunId, setLeftRunId] = useState("");
+  const [leftProviderId, setLeftProviderId] = useState("");
+  const [rightRunId, setRightRunId] = useState("");
+  const [rightProviderId, setRightProviderId] = useState("");
+  const [initialized, setInitialized] = useState(false);
+  const [disagreementMetric, setDisagreementMetric] = useState("");
+  const [disagreementSearch, setDisagreementSearch] = useState("");
+  const [onlyDifferences, setOnlyDifferences] = useState(true);
+  const [gateMetric, setGateMetric] = useState("");
+  const [gateMaxDrop, setGateMaxDrop] = useState("0.02");
+  const [gateError, setGateError] = useState("");
+  const [appliedGate, setAppliedGate] = useState<{ metric: string; maxDrop: number } | null>(null);
+
+  const runsQuery = useQuery({
+    queryKey: ["runs"],
+    queryFn: ({ signal }) => api.runs(signal),
+    refetchInterval: (query) =>
+      query.state.data?.runs.some((run) => ["running", "paused", "pending"].includes(run.status)) ? 2500 : 15000,
+  });
+  const runs = useMemo(
+    () => (runsQuery.data?.runs ?? []).filter((run) => run.completed_items > 0),
+    [runsQuery.data],
+  );
+  const leftRun = runs.find((run) => run.id === leftRunId) ?? null;
+  const rightRun = runs.find((run) => run.id === rightRunId) ?? null;
+  const leftProviderOptions = leftRun?.providers ?? [];
+  const rightProviderOptions = rightRun?.providers ?? [];
+  const selectionRevision = `${leftRun ? runProgressRevision(leftRun) : ""}|${rightRun ? runProgressRevision(rightRun) : ""}`;
+
+  useEffect(() => {
+    if (initialized || !runsQuery.data) return;
+    const completeRuns = runsQuery.data.runs.filter((run) => run.completed_items > 0);
+    if (completeRuns.length === 0) {
+      setInitialized(true);
+      return;
+    }
+    const param = (name: string) => searchParams.get(name) ?? "";
+    const findRun = (id: string) => completeRuns.find((run) => run.id === id);
+    const validProvider = (run: RunListItem | undefined, providerId: string) =>
+      Boolean(run && providerId && run.providers.some((provider) => provider.id === providerId));
+    const requestedLeftRun = findRun(param("leftRun"));
+    const requestedRightRun = findRun(param("rightRun"));
+    const requestedLeftProvider = param("leftProvider");
+    const requestedRightProvider = param("rightProvider");
+    let nextLeftRun: RunListItem | undefined;
+    let nextLeftProvider = "";
+    let nextRightRun: RunListItem | undefined;
+    let nextRightProvider = "";
+    if (validProvider(requestedLeftRun, requestedLeftProvider) && validProvider(requestedRightRun, requestedRightProvider)) {
+      nextLeftRun = requestedLeftRun;
+      nextLeftProvider = requestedLeftProvider;
+      nextRightRun = requestedRightRun;
+      nextRightProvider = requestedRightProvider;
+    } else if (validProvider(requestedRightRun, requestedRightProvider)) {
+      nextRightRun = requestedRightRun;
+      nextRightProvider = requestedRightProvider;
+      const baseline = completeRuns.find(
+        (candidate) =>
+          candidate.id !== requestedRightRun!.id &&
+          candidate.dataset_id === requestedRightRun!.dataset_id &&
+          candidate.dataset_version === requestedRightRun!.dataset_version &&
+          candidate.k === requestedRightRun!.k &&
+          candidate.created_at < requestedRightRun!.created_at &&
+          candidate.providers.some((provider) => provider.id === requestedRightProvider),
+      );
+      if (baseline) {
+        nextLeftRun = baseline;
+        nextLeftProvider = requestedRightProvider;
+      }
+    } else {
+      const latest = completeRuns[0];
+      if (latest.providers.length >= 2) {
+        nextLeftRun = latest;
+        nextLeftProvider = latest.providers[0].id;
+        nextRightRun = latest;
+        nextRightProvider = latest.providers[1].id;
+      } else {
+        nextRightRun = latest;
+        nextRightProvider = latest.providers[0]?.id ?? "";
+        const baseline = completeRuns.find(
+          (candidate) =>
+            candidate.id !== latest.id &&
+            candidate.dataset_id === latest.dataset_id &&
+            candidate.dataset_version === latest.dataset_version &&
+            candidate.k === latest.k &&
+            candidate.created_at < latest.created_at &&
+            candidate.providers.some((provider) => provider.id === nextRightProvider),
+        );
+        if (baseline) {
+          nextLeftRun = baseline;
+          nextLeftProvider = nextRightProvider;
+        } else {
+          nextLeftRun = latest;
+          nextLeftProvider = nextRightProvider;
+        }
+      }
+    }
+    setLeftRunId(nextLeftRun?.id ?? "");
+    setLeftProviderId(nextLeftProvider);
+    setRightRunId(nextRightRun?.id ?? "");
+    setRightProviderId(nextRightProvider);
+    setInitialized(true);
+    // Initialization is intentionally one-shot; selections after this point are user-controlled.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialized, runsQuery.data]);
+
+  useEffect(() => {
+    if (!initialized) return;
+    const next = new URLSearchParams(searchParams);
+    // The one-time bearer token is stripped from the address bar by the API
+    // client. Never let React Router's cached initial location put it back.
+    next.delete("token");
+    const values: Record<string, string> = {
+      leftRun: leftRunId,
+      leftProvider: leftProviderId,
+      rightRun: rightRunId,
+      rightProvider: rightProviderId,
+    };
+    for (const [key, value] of Object.entries(values)) {
+      if (value) next.set(key, value);
+      else next.delete(key);
+    }
+    if (next.toString() !== searchParams.toString()) setSearchParams(next, { replace: true });
+  }, [initialized, leftProviderId, leftRunId, rightProviderId, rightRunId, searchParams, setSearchParams]);
+
+  const ready = Boolean(leftRunId && leftProviderId && rightRunId && rightProviderId);
+  const compareQuery = useQuery({
+    // Refresh paired output as either selected run progresses; otherwise a
+    // comparison opened mid-run would keep showing its first partial snapshot.
+    queryKey: [
+      "compare",
+      leftRunId,
+      leftProviderId,
+      rightRunId,
+      rightProviderId,
+      selectionRevision,
+      appliedGate?.metric ?? "",
+      appliedGate?.maxDrop ?? null,
+    ],
+    queryFn: ({ signal }) =>
+      api.compare(
+        {
+          leftRun: leftRunId,
+          leftProvider: leftProviderId,
+          rightRun: rightRunId,
+          rightProvider: rightProviderId,
+          ...(appliedGate ? { gateMetric: appliedGate.metric, maxDrop: appliedGate.maxDrop } : {}),
+        },
+        signal,
+      ),
+    enabled: ready,
+    retry: false,
+  });
+  const data = compareQuery.data;
+  const metricEntries = useMemo(
+    () => (data ? pairableMetricEntries(data) : []),
+    [data],
+  );
+  const disagreementOptions = useMemo(() => {
+    if (!data) return [];
+    const keys = new Set<string>();
+    for (const side of ["left", "right"] as const) {
+      for (const perProvider of Object.values(data.query_metrics[side])) {
+        for (const cell of Object.values(perProvider)) {
+          for (const key of Object.keys(cell.metrics)) keys.add(key);
+        }
+      }
+    }
+    return sortedMetricKeys([...keys]);
+  }, [data]);
+  const activeDisagreementMetric =
+    disagreementOptions.includes(disagreementMetric)
+      ? disagreementMetric
+      : disagreementOptions.find((key) => key.startsWith("ndcg@")) ??
+        disagreementOptions[0] ??
+        "";
+  const gateMetricOptions = metricEntries.map(([key]) => key);
+  const defaultGateMetric =
+    gateMetricOptions.includes("ndcg@10")
+      ? "ndcg@10"
+      : gateMetricOptions.find((key) => key.startsWith("ndcg@")) ?? gateMetricOptions[0] ?? "";
+  const activeGateMetric = gateMetricOptions.includes(gateMetric) ? gateMetric : defaultGateMetric;
+  const gate = data?.regression_gate ?? null;
+
+  const applyGate = () => {
+    if (!activeGateMetric) {
+      setGateError("No paired metric is available to evaluate a gate.");
+      return;
+    }
+    const maxDrop = Number(gateMaxDrop);
+    if (!Number.isFinite(maxDrop) || maxDrop < 0 || maxDrop > 1) {
+      setGateError("Maximum allowed drop must be a number from 0 to 1.");
+      return;
+    }
+    setGateError("");
+    setAppliedGate({ metric: activeGateMetric, maxDrop });
+  };
+
+  const disagreementRows = useMemo(() => {
+    if (!data || !activeDisagreementMetric) return [];
+    const leftProvider = data.left.provider_id;
+    const rightProvider = data.right.provider_id;
+    const needle = disagreementSearch.trim().toLowerCase();
+    const rows = Object.keys(data.query_meta)
+      .map((queryId) => {
+        const leftCell = data.query_metrics.left[queryId]?.[leftProvider];
+        const rightCell = data.query_metrics.right[queryId]?.[rightProvider];
+        const leftValue = leftCell?.metrics?.[activeDisagreementMetric] ?? null;
+        const rightValue = rightCell?.metrics?.[activeDisagreementMetric] ?? null;
+        const bothDefined = leftValue !== null && rightValue !== null;
+        const diff = bothDefined ? rightValue - leftValue : null;
+        return {
+          queryId,
+          meta: data.query_meta[queryId],
+          leftCell,
+          rightCell,
+          leftValue,
+          rightValue,
+          diff,
+        };
+      })
+      .filter((row) => {
+        if (needle && !`${row.queryId} ${row.meta?.text ?? ""} ${row.meta?.category ?? ""}`.toLowerCase().includes(needle)) {
+          return false;
+        }
+        if (!onlyDifferences) return true;
+        const failed = row.leftCell?.status === "failed" || row.rightCell?.status === "failed";
+        const undefinedMismatch = (row.leftValue === null) !== (row.rightValue === null);
+        return failed || undefinedMismatch || (row.diff !== null && Math.abs(row.diff) > 1e-9);
+      })
+      .sort((a, b) => {
+        const aFailed = Number(a.leftCell?.status === "failed" || a.rightCell?.status === "failed");
+        const bFailed = Number(b.leftCell?.status === "failed" || b.rightCell?.status === "failed");
+        if (aFailed !== bFailed) return bFailed - aFailed;
+        return Math.abs(b.diff ?? 0) - Math.abs(a.diff ?? 0) || a.queryId.localeCompare(b.queryId);
+      });
+    return rows;
+  }, [activeDisagreementMetric, data, disagreementSearch, onlyDifferences]);
+
+  const header = (
+    <PageHeader
+      eyebrow="Paired analysis"
+      title="Compare"
+      subtitle="Compare two providers on the same frozen dataset, or compare the same provider across runs with paired bootstrap uncertainty."
+      actions={
+        <Button
+          appearance="secondary"
+          icon={<ArrowDownloadRegular />}
+          disabled={!data}
+          onClick={() => {
+            if (data) {
+              downloadJson(
+                `compare-${data.left.run_id}-${data.left.provider_id}-vs-${data.right.run_id}-${data.right.provider_id}.json`,
+                data,
+              );
+            }
+          }}
+        >
+          Export comparison JSON
+        </Button>
+      }
+    />
+  );
+
+  if (runsQuery.isLoading && !initialized) {
+    return (
+      <>
+        {header}
+        <LoadingBlock label="Loading eligible runs…" />
+      </>
+    );
+  }
+  if (runsQuery.isError) {
+    return (
+      <>
+        {header}
+        <ErrorBlock message={formatApiError(runsQuery.error)} onRetry={() => void runsQuery.refetch()} />
+      </>
+    );
+  }
+  if (runs.length === 0) {
+    return (
+      <>
+        {header}
+        <div className="panel">
+          <EmptyBlock
+            title="No completed runs to compare yet"
+            action={
+              <Button appearance="primary" onClick={() => navigate("/benchmarks")}>
+                Build a benchmark
+              </Button>
+            }
+          >
+            Comparisons need at least one completed provider call on each side. Run a benchmark, then return here.
+          </EmptyBlock>
+        </div>
+      </>
+    );
+  }
+
+  const selectRun = (side: "left" | "right", runId: string) => {
+    const run = runs.find((candidate) => candidate.id === runId);
+    const currentProvider = side === "left" ? leftProviderId : rightProviderId;
+    const provider =
+      run?.providers.find((candidate) => candidate.id === currentProvider) ?? run?.providers[0];
+    if (side === "left") {
+      setLeftRunId(runId);
+      setLeftProviderId(provider?.id ?? "");
+    } else {
+      setRightRunId(runId);
+      setRightProviderId(provider?.id ?? "");
+    }
+  };
+
+  const swapSides = () => {
+    setLeftRunId(rightRunId);
+    setLeftProviderId(rightProviderId);
+    setRightRunId(leftRunId);
+    setRightProviderId(leftProviderId);
+  };
+
+  const selectionPanel = (
+    <section className="panel" aria-label="Comparison selection">
+      <div className="compare-controls" style={{ gridTemplateColumns: "minmax(0, 1fr) 36px minmax(0, 1fr)" }}>
+        <div className="compare-side">
+          <div className="compare-side-label">Left · baseline</div>
+          <div className="form-field">
+            <label htmlFor="compare-left-run">Run</label>
+            <select
+              id="compare-left-run"
+              className="native-select"
+              value={leftRunId}
+              onChange={(event) => selectRun("left", event.target.value)}
+            >
+              {!leftRun ? <option value="">Select a completed run</option> : null}
+              {runs.map((run) => (
+                <option key={run.id} value={run.id}>
+                  {run.name} · {formatDateTime(run.created_at)}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="form-field">
+            <label htmlFor="compare-left-provider">Provider</label>
+            <select
+              id="compare-left-provider"
+              className="native-select"
+              value={leftProviderId}
+              onChange={(event) => setLeftProviderId(event.target.value)}
+            >
+              {leftProviderOptions.map((provider) => (
+                <option key={provider.id} value={provider.id}>
+                  {provider.name} ({provider.id})
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+        <Button
+          appearance="subtle"
+          icon={<ArrowSwapRegular />}
+          aria-label="Swap left and right sides"
+          title="Swap left and right"
+          onClick={swapSides}
+          style={{ alignSelf: "center" }}
+        />
+        <div className="compare-side">
+          <div className="compare-side-label">Right · candidate</div>
+          <div className="form-field">
+            <label htmlFor="compare-right-run">Run</label>
+            <select
+              id="compare-right-run"
+              className="native-select"
+              value={rightRunId}
+              onChange={(event) => selectRun("right", event.target.value)}
+            >
+              {!rightRun ? <option value="">Select a completed run</option> : null}
+              {runs.map((run) => (
+                <option key={run.id} value={run.id}>
+                  {run.name} · {formatDateTime(run.created_at)}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="form-field">
+            <label htmlFor="compare-right-provider">Provider</label>
+            <select
+              id="compare-right-provider"
+              className="native-select"
+              value={rightProviderId}
+              onChange={(event) => setRightProviderId(event.target.value)}
+            >
+              {rightProviderOptions.map((provider) => (
+                <option key={provider.id} value={provider.id}>
+                  {provider.name} ({provider.id})
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+      </div>
+      <p className="small muted" style={{ margin: "10px 0 0" }}>
+        Paired comparisons use only query ids with a defined metric on both sides; the table reports n for each metric.
+        Different dataset snapshots are refused, not silently aligned.
+      </p>
+    </section>
+  );
+
+  return (
+    <>
+      {header}
+      <div className="stack">
+        {selectionPanel}
+        {!ready ? (
+          <div className="panel">
+            <EmptyBlock title="Select both sides">
+              Choose a baseline and candidate run/provider. Eligible runs must contain at least one completed provider
+              call.
+            </EmptyBlock>
+          </div>
+        ) : compareQuery.isLoading ? (
+          <div className="panel">
+            <LoadingBlock label="Computing paired differences and bootstrap intervals…" />
+          </div>
+        ) : compareQuery.isError ? (
+          <div className="panel">
+            <ErrorBlock
+              message={formatApiError(compareQuery.error)}
+              onRetry={() => void compareQuery.refetch()}
+            />
+            <p className="small muted" style={{ marginTop: 10, marginBottom: 0 }}>
+              A comparison is refused when the two runs use different dataset snapshots. Both sides also need at least
+              one completed query for the selected provider.
+            </p>
+          </div>
+        ) : data ? (
+          <>
+            <section className="panel" aria-labelledby="comparison-summary-heading">
+              <div className="row" style={{ justifyContent: "space-between", alignItems: "flex-start" }}>
+                <div style={{ minWidth: 0 }}>
+                  <div className="page-eyebrow">Paired comparison · right minus left</div>
+                  <h2 className="compare-pair-title" id="comparison-summary-heading">
+                    {data.left.provider_name} <span className="muted">→</span> {data.right.provider_name}
+                    <ToneBadge
+                      tone={
+                        data.status === "comparable"
+                          ? "success"
+                          : data.status === "limited"
+                            ? "warning"
+                            : "danger"
+                      }
+                    >
+                      {data.status === "not_comparable"
+                        ? "Not comparable"
+                        : data.status === "limited"
+                          ? "Limited comparability"
+                          : "Comparable"}
+                    </ToneBadge>
+                    <ToneBadge tone={data.rankings_allowed ? "success" : "warning"}>
+                      {data.rankings_allowed ? "Rankings allowed within limitations" : "Rankings withheld"}
+                    </ToneBadge>
+                  </h2>
+                  <p className="compare-pair-sub">
+                    Left <code>{data.left.run_id}</code> · {data.left.execution_mode} · k={data.left.k} ·{" "}
+                    {data.left.summary.queries_completed} completed calls
+                    <br />
+                    Right <code>{data.right.run_id}</code> · {data.right.execution_mode} · k={data.right.k} ·{" "}
+                    {data.right.summary.queries_completed} completed calls
+                  </p>
+                  <div className="row" style={{ marginTop: 8 }}>
+                    <ToneBadge tone={data.dataset.synthetic ? "warning" : "success"}>
+                      {data.dataset.synthetic ? "Synthetic dataset · not enterprise evidence" : "Imported / real dataset"}
+                    </ToneBadge>
+                    <span className="small muted">
+                      {data.dataset.id}@{data.dataset.version} · {data.samples} bootstrap resamples
+                    </span>
+                  </div>
+                </div>
+                <div className="row" style={{ justifyContent: "flex-end" }}>
+                  <Link to={`/runs/${data.left.run_id}`} className="small">
+                    Open left run
+                  </Link>
+                  <span aria-hidden className="muted">
+                    ·
+                  </span>
+                  <Link to={`/runs/${data.right.run_id}`} className="small">
+                    Open right run
+                  </Link>
+                </div>
+              </div>
+            </section>
+
+            {data.dataset.synthetic ? (
+              <InlineNotice intent="warning" title="Synthetic benchmark evidence">
+                This comparison validates metric, pairing, and uncertainty machinery. It is not evidence of real
+                Microsoft 365, Copilot, Work IQ, Graph Search, or vendor performance.
+              </InlineNotice>
+            ) : null}
+            <ComparabilityPanel report={buildPseudoReport(data)} />
+
+            <section className="panel" aria-labelledby="regression-gate-heading">
+              <SectionHeader
+                title="Regression gate"
+                note="Optional engine-side decision for one paired metric; computed on demand"
+              />
+              <span className="sr-only" id="regression-gate-heading">
+                Regression gate
+              </span>
+              <p className="small muted" style={{ marginTop: 0 }}>
+                Test whether the candidate (right) is worse than the baseline (left) by at least the chosen tolerance,
+                in the metric&rsquo;s better direction. The gate evaluates only when rankings are allowed and paired
+                evidence is sufficient. &ldquo;Not evaluated&rdquo; or &ldquo;insufficient evidence&rdquo; is not a pass.
+              </p>
+              {metricEntries.length === 0 ? (
+                <p className="small muted" style={{ marginBottom: 0 }}>
+                  No paired metric is available to evaluate a gate.
+                </p>
+              ) : (
+                <form
+                  className="row"
+                  style={{ alignItems: "flex-end", flexWrap: "wrap", gap: 12 }}
+                  noValidate
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    applyGate();
+                  }}
+                >
+                  <div className="form-field" style={{ minWidth: 240 }}>
+                    <label htmlFor="compare-gate-metric">Gate metric</label>
+                    <select
+                      id="compare-gate-metric"
+                      className="native-select"
+                      value={activeGateMetric}
+                      onChange={(event) => setGateMetric(event.target.value)}
+                    >
+                      {gateMetricOptions.map((key) => (
+                        <option key={key} value={key}>
+                          {humanizeKey(key)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="form-field" style={{ width: 210 }}>
+                    <label htmlFor="compare-gate-max-drop">Maximum allowed drop (0–1)</label>
+                    <Input
+                      id="compare-gate-max-drop"
+                      type="number"
+                      min={0}
+                      max={1}
+                      step={0.005}
+                      value={gateMaxDrop}
+                      onChange={(_, input) => setGateMaxDrop(input.value)}
+                      aria-invalid={Boolean(gateError)}
+                      aria-describedby="compare-gate-hint"
+                    />
+                  </div>
+                  <Button type="submit" appearance="secondary">
+                    Evaluate gate
+                  </Button>
+                  <span className="sr-only" id="compare-gate-hint">
+                    Tolerance in the metric&rsquo;s 0 to 1 units.
+                  </span>
+                </form>
+              )}
+              {gateError ? (
+                <p className="small tone-danger" role="alert" style={{ marginBottom: 0 }}>
+                  {gateError}
+                </p>
+              ) : null}
+              {gate ? (
+                <div
+                  style={{
+                    marginTop: 14,
+                    paddingTop: 14,
+                    borderTop: "1px solid var(--colorNeutralStroke2)",
+                  }}
+                >
+                  <div className="row" style={{ alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+                    <ToneBadge tone={GATE_DECISION_TONE[gate.decision]}>
+                      {GATE_DECISION_LABEL[gate.decision]}
+                    </ToneBadge>
+                    <span className="small">
+                      {humanizeKey(gate.metric)} · tolerance {formatMetric(gate.max_drop)} ·{" "}
+                      {gate.direction === "higher_is_better"
+                        ? "higher is better"
+                        : gate.direction === "lower_is_better"
+                          ? "lower is better"
+                          : "direction unavailable"}
+                      {typeof gate.n === "number" ? ` · paired n=${gate.n}` : ""}
+                    </span>
+                  </div>
+                  {typeof gate.difference === "number" &&
+                  typeof gate.ci_low === "number" &&
+                  typeof gate.ci_high === "number" ? (
+                    <p className="small" style={{ margin: "8px 0 0" }}>
+                      Paired difference (right − left): <strong>{formatSigned(gate.difference)}</strong> · 95% CI{" "}
+                      [{formatMetric(gate.ci_low)}, {formatMetric(gate.ci_high)}]
+                    </p>
+                  ) : null}
+                  {gate.reason ? (
+                    <p className="small" style={{ margin: "6px 0 0" }}>
+                      {gate.reason}
+                    </p>
+                  ) : null}
+                  {gate.rule ? (
+                    <p className="small muted" style={{ margin: "6px 0 0" }}>
+                      Rule: {gate.rule}
+                    </p>
+                  ) : null}
+                  {gate.caveat ? (
+                    <p className="small muted" style={{ margin: "6px 0 0" }}>
+                      {gate.caveat}
+                    </p>
+                  ) : null}
+                  <p className="small muted" style={{ margin: "6px 0 0" }}>
+                    Comparability status: {gate.comparison_status ?? "unknown"} · rankings{" "}
+                    {gate.rankings_allowed ? "allowed" : "withheld"}
+                  </p>
+                </div>
+              ) : (
+                <p className="small muted" style={{ margin: "10px 0 0" }}>
+                  No gate has been evaluated for this comparison yet. The decision is computed by the engine, not
+                  recomputed in the browser.
+                </p>
+              )}
+            </section>
+
+            <section className="panel" aria-labelledby="difference-table-heading">
+              <SectionHeader
+                title="Metric differences"
+                note="Paired means use only queries with a defined metric on both sides; CI is a seeded percentile bootstrap interval"
+              />
+              <span className="sr-only" id="difference-table-heading">
+                Metric differences
+              </span>
+              {metricEntries.length === 0 ? (
+                <EmptyBlock title="No paired metric differences can be computed">
+                  {data.same_k
+                    ? "No metric is present on both sides with paired observations. Review failed calls and the comparability checks."
+                    : `The two sides use different top-K values (left k=${data.left.k}, right k=${data.right.k}). Choose runs with the same K.`}
+                </EmptyBlock>
+              ) : (
+                <>
+                  <div className="table-wrap">
+                    <table className="data-table">
+                      <caption className="sr-only">Paired metric differences with bootstrap confidence intervals</caption>
+                      <thead>
+                        <tr>
+                          <th scope="col">Metric</th>
+                          <th scope="col" className="num">Left mean</th>
+                          <th scope="col" className="num">Right mean</th>
+                          <th scope="col" className="num">Δ right − left</th>
+                          <th scope="col" className="num">95% bootstrap CI</th>
+                          <th scope="col" className="num">Paired n</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {metricEntries.map(([key, item]) => (
+                          <tr key={key}>
+                            <th scope="row" title={item.definition || undefined}>
+                              {humanizeKey(key)}
+                            </th>
+                            <td className="num">{formatMetric(item.left_mean)}</td>
+                            <td className="num">{formatMetric(item.right_mean)}</td>
+                            <td className="num">
+                              <span className={deltaTone(key, item.difference, data.rankings_allowed)}>
+                                {formatSigned(item.difference)}
+                              </span>
+                            </td>
+                            <td className="num">
+                              {item.ci_low === null || item.ci_high === null
+                                ? "not estimated"
+                                : `[${formatMetric(item.ci_low)}, ${formatMetric(item.ci_high)}]`}
+                            </td>
+                            <td className="num">{item.n}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  <div style={{ marginTop: 16 }}>
+                    <DifferencePlot metrics={metricEntries} />
+                  </div>
+                  <details style={{ marginTop: 12 }}>
+                    <summary className="small">Metric definitions</summary>
+                    <dl
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))",
+                        gap: "10px 22px",
+                        margin: "10px 0 0",
+                      }}
+                    >
+                      {metricEntries.map(([key, item]) => (
+                        <div key={key}>
+                          <dt style={{ fontSize: 12.5, fontWeight: 650, marginBottom: 2 }}>{humanizeKey(key)}</dt>
+                          <dd className="small muted" style={{ margin: 0 }}>
+                            {item.definition || "Definition not provided by the engine."}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </details>
+                  <p className="small muted" style={{ marginTop: 12, marginBottom: 0 }}>
+                    Δ is right minus left. For a higher-is-better metric, a positive Δ favours the right side; for
+                    duplicate and missing-source rates, a negative Δ favours the right side. Green/red tone is shown
+                    only when rankings are allowed; otherwise values are neutral diagnostics. Intervals cover
+                    query-sampling variability only and are not adjusted for multiple comparisons. “n” counts queries
+                    with a defined metric on both sides.
+                  </p>
+                </>
+              )}
+            </section>
+
+            <section className="panel" aria-labelledby="disagreements-heading">
+              <SectionHeader
+                title="Query-level disagreements"
+                note="Paired query observations across both runs; zero differences include agreement within rounding"
+              />
+              <span className="sr-only" id="disagreements-heading">
+                Query-level disagreements
+              </span>
+              <div className="table-toolbar">
+                <div className="table-toolbar-group">
+                  <Input
+                    value={disagreementSearch}
+                    onChange={(_, input) => setDisagreementSearch(input.value)}
+                    placeholder="Search query id, text, category…"
+                    aria-label="Search query disagreements"
+                    contentBefore={<SearchRegular />}
+                  />
+                  <select
+                    className="native-select"
+                    aria-label="Metric for query-level disagreements"
+                    value={activeDisagreementMetric}
+                    onChange={(event) => setDisagreementMetric(event.target.value)}
+                  >
+                    {disagreementOptions.map((key) => (
+                      <option key={key} value={key}>
+                        {humanizeKey(key)}
+                      </option>
+                    ))}
+                  </select>
+                  <label className="small row" style={{ gap: 6 }}>
+                    <Switch
+                      checked={onlyDifferences}
+                      onChange={(_, input) => setOnlyDifferences(input.checked)}
+                      aria-label="Show only queries with a difference or failed call"
+                    />
+                    Only differences / failures
+                  </label>
+                </div>
+                <span className="table-count">
+                  Showing {disagreementRows.length} of {Object.keys(data.query_meta).length} queries
+                </span>
+              </div>
+              {disagreementRows.length === 0 ? (
+                <EmptyBlock title="No query rows match these filters">
+                  {onlyDifferences
+                    ? "Every query with data agreed on this metric, or no query had a failed call. Turn off “Only differences / failures” to inspect all rows."
+                    : "Try another metric or clear the search text."}
+                </EmptyBlock>
+              ) : (
+                <div className="table-wrap">
+                  <table className="data-table">
+                    <caption className="sr-only">Query-level paired observations for the selected metric</caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">Query</th>
+                        <th scope="col" className="num">Left {humanizeKey(activeDisagreementMetric)}</th>
+                        <th scope="col" className="num">Right {humanizeKey(activeDisagreementMetric)}</th>
+                        <th scope="col" className="num">Δ right − left</th>
+                        <th scope="col">Observation</th>
+                        <th scope="col">Inspect</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {disagreementRows.map((row) => {
+                        const leftFailed = row.leftCell?.status === "failed";
+                        const rightFailed = row.rightCell?.status === "failed";
+                        return (
+                          <tr key={row.queryId}>
+                            <td>
+                              <span className="query-table-text">{row.meta?.text ?? row.queryId}</span>
+                              <span className="query-id">{row.queryId}</span>
+                              <span className="metric-ci">
+                                {humanizeCategory(row.meta?.category ?? "uncategorized")} · {row.meta?.language ?? ""}
+                              </span>
+                            </td>
+                            <td className="num">
+                              <span className={leftFailed ? "tone-danger" : undefined}>
+                                {failureLabel(row.leftValue, row.leftCell?.status)}
+                              </span>
+                            </td>
+                            <td className="num">
+                              <span className={rightFailed ? "tone-danger" : undefined}>
+                                {failureLabel(row.rightValue, row.rightCell?.status)}
+                              </span>
+                            </td>
+                            <td className="num">
+                              {row.diff === null ? (
+                                <span className="muted">—</span>
+                              ) : (
+                                <span className={deltaTone(activeDisagreementMetric, row.diff, data.rankings_allowed)}>
+                                  {formatSigned(row.diff)}
+                                </span>
+                              )}
+                            </td>
+                            <td>
+                              {leftFailed || rightFailed ? (
+                                <span className="small tone-danger">
+                                  {leftFailed ? "left failed" : ""}
+                                  {leftFailed && rightFailed ? " · " : ""}
+                                  {rightFailed ? "right failed" : ""}
+                                </span>
+                              ) : row.leftValue === null || row.rightValue === null ? (
+                                <span className="small tone-warning">undefined on {(row.leftValue === null || row.leftCell?.status !== "completed") && (row.rightValue === null || row.rightCell?.status !== "completed") ? "both sides" : "one side"}</span>
+                              ) : Math.abs(row.diff ?? 0) < 1e-9 ? (
+                                <span className="small muted">agreement</span>
+                              ) : (
+                                <span className="small">
+                                  {(row.diff ?? 0) > 0
+                                    ? lowerIsBetter(activeDisagreementMetric)
+                                      ? "right is worse"
+                                      : "right is better"
+                                    : lowerIsBetter(activeDisagreementMetric)
+                                      ? "left is worse"
+                                      : "left is better"}
+                                  {!data.rankings_allowed ? " (diagnostic)" : ""}
+                                </span>
+                              )}
+                            </td>
+                            <td>
+                              <div className="stack stack-sm" style={{ gap: 3 }}>
+                                <Link
+                                  to={`/runs/${data.left.run_id}?query=${encodeURIComponent(row.queryId)}`}
+                                  className="small"
+                                >
+                                  Left
+                                </Link>
+                                <Link
+                                  to={`/runs/${data.right.run_id}?query=${encodeURIComponent(row.queryId)}`}
+                                  className="small"
+                                >
+                                  Right
+                                </Link>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+              <p className="small muted" style={{ marginTop: 10, marginBottom: 0 }}>
+                Undefined values mean the query had no relevant judgment for recall-type metrics or at least one side
+                failed; they are not imputed as zero. Open a run’s Query Inspector to see exact judgments, returned
+                order, raw provider payloads, and execution timing.
+              </p>
+            </section>
+          </>
+        ) : null}
+      </div>
+    </>
+  );
+}

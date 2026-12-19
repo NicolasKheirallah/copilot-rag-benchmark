@@ -1,0 +1,254 @@
+"""Dataset contracts, validation, persistence, and portable round-trips."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+from copilot_rag_benchmark.datasets import (
+    DatasetStore,
+    content_sha256,
+    dataset_stats,
+    load_any_dataset,
+    validate_bundle,
+    write_export,
+)
+from copilot_rag_benchmark.errors import ConflictError, DatasetValidationError, NotFoundError
+from copilot_rag_benchmark.models import (
+    AccessContext,
+    DatasetBundle,
+    DatasetManifest,
+    Document,
+    Query,
+    RelevanceJudgment,
+)
+from copilot_rag_benchmark.synthetic import generate_synthetic_dataset
+from copilot_rag_benchmark.workspace import Workspace
+
+
+def test_synthetic_dataset_is_deterministic_and_explicitly_synthetic() -> None:
+    first = generate_synthetic_dataset(seed=20260717)
+    repeated = generate_synthetic_dataset(seed=20260717)
+    different_seed = generate_synthetic_dataset(seed=1234)
+    assert content_sha256(first) == content_sha256(repeated)
+    assert content_sha256(first) != content_sha256(different_seed)
+    assert first.documents == repeated.documents
+    assert first.queries == repeated.queries
+    assert first.judgments == repeated.judgments
+    assert len(first.documents) == 52
+    assert len(first.queries) == 27
+    assert len(first.judgments) == 99
+    assert first.manifest.synthetic is True
+    stats = dataset_stats(first)
+    assert stats["synthetic"] is True
+    assert stats["queries"] == 27
+    assert stats["multi_hop_queries"] >= 1
+    assert stats["has_filters"] >= 1
+    assert stats["has_acl"] is True
+    assert stats["positive_judgments"] < stats["judgments"]
+    for category in ("policy", "temporal-trap", "multilingual", "conflicting-evidence", "permission"):
+        assert category in stats["categories"]
+    report = validate_bundle(first)
+    assert report.valid is True
+    assert report.issue_counts["error"] == 0
+    assert any(issue.code == "SYNTHETIC_DATA" and issue.severity == "info" for issue in report.issues)
+    # Every query carries an access context and all positive qrels respect it.
+    assert all(query.access_context is not None for query in first.queries)
+    assert {query.language for query in first.queries} >= {"en", "es", "sv"}
+
+
+def test_validation_reports_duplicate_ids_and_unknown_qrels() -> None:
+    bundle = generate_synthetic_dataset(seed=1234)
+    broken = bundle.model_copy(
+        update={
+            "documents": [*bundle.documents, bundle.documents[0]],
+            "queries": [*bundle.queries, bundle.queries[0]],
+            "judgments": [
+                *bundle.judgments,
+                RelevanceJudgment(query_id=bundle.queries[0].id, document_id="ghost", grade=1),
+                RelevanceJudgment(query_id="missing-query", document_id=bundle.documents[0].id, grade=1),
+            ],
+        }
+    )
+    report = validate_bundle(broken)
+    codes = {issue.code for issue in report.issues}
+    assert report.valid is False
+    assert {"DUPLICATE_DOCUMENT_ID", "DUPLICATE_QUERY_ID", "QREL_UNKNOWN_DOCUMENT", "QREL_UNKNOWN_QUERY"} <= codes
+    assert report.issue_counts["error"] >= 4
+
+
+def _tiny_bundle(*, allowed: list[str] | None, query_access: AccessContext | None) -> DatasetBundle:
+    return DatasetBundle(
+        manifest=DatasetManifest(id="tiny", version="1.0.0", name="Tiny"),
+        documents=[Document(id="secret", title="Secret", text="Restricted policy text", allowed_principals=allowed)],
+        queries=[
+            Query(
+                id="q",
+                text="What is the restricted policy?",
+                expected_answer="The restricted policy applies.",
+                access_context=query_access,
+            )
+        ],
+        judgments=[RelevanceJudgment(query_id="q", document_id="secret", grade=1)],
+    )
+
+
+def test_acl_qrel_consistency_is_validated() -> None:
+    alice = AccessContext(principal="alice", groups=["group:all"])
+    bob = AccessContext(principal="bob")
+    inaccessible = validate_bundle(_tiny_bundle(allowed=["bob"], query_access=alice))
+    assert inaccessible.valid is False
+    assert any(issue.code == "QREL_NOT_ACCESSIBLE" for issue in inaccessible.issues)
+    no_context = validate_bundle(_tiny_bundle(allowed=["alice"], query_access=None))
+    assert no_context.valid is True
+    assert any(issue.code == "ACL_QUERY_WITHOUT_CONTEXT" and issue.severity == "warning" for issue in no_context.issues)
+    accessible = validate_bundle(_tiny_bundle(allowed=["alice"], query_access=alice))
+    assert accessible.valid is True
+    assert any(issue.code == "SYNTHETIC_DATA" for issue in accessible.issues) is False
+    positive = validate_bundle(_tiny_bundle(allowed=["alice"], query_access=bob))
+    assert positive.valid is False
+
+
+def test_validation_warns_about_unjudged_query_and_empty_collections() -> None:
+    bundle = generate_synthetic_dataset(seed=1234).model_copy(update={"judgments": []})
+    report = validate_bundle(bundle)
+    assert report.valid is False
+    assert any(issue.code == "EMPTY_QRELS" for issue in report.issues)
+    assert sum(1 for issue in report.issues if issue.code == "QUERY_WITHOUT_RELEVANT_DOCUMENTS") == 27
+
+
+@pytest.mark.parametrize("format_name", ["json", "jsonl", "beir", "csv", "parquet"])
+def test_all_export_formats_round_trip_counts_and_qrels(tmp_path: Path, format_name: str) -> None:
+    source = generate_synthetic_dataset(seed=1234)
+    output = tmp_path / format_name
+    write_export(output, source, format_name)  # type: ignore[arg-type]
+    if format_name == "json":
+        loaded = load_any_dataset(output / "dataset.json", dataset_id="synthetic-enterprise", version="1.0.0")
+    elif format_name == "jsonl":
+        loaded = load_any_dataset(output / "dataset.jsonl", dataset_id="synthetic-enterprise", version="1.0.0")
+    else:
+        loaded = load_any_dataset(output, dataset_id="synthetic-enterprise", version="1.0.0")
+    assert [doc.id for doc in loaded.documents] == [doc.id for doc in source.documents]
+    assert [query.id for query in loaded.queries] == [query.id for query in source.queries]
+    assert {(item.query_id, item.document_id, item.grade) for item in loaded.judgments} == {
+        (item.query_id, item.document_id, item.grade) for item in source.judgments
+    }
+    assert validate_bundle(loaded).valid is True
+    assert len(loaded.documents) == 52
+    # Canonical JSON/JSONL retain all structured fields; BEIR intentionally
+    # drops metadata, so only those two promise a content-hash round-trip here.
+    if format_name in {"json", "jsonl"}:
+        assert content_sha256(loaded) == content_sha256(source)
+        assert loaded.manifest.synthetic is True
+
+
+def test_store_roundtrip_checksum_and_conflict(workspace: Workspace, bundle: DatasetBundle) -> None:
+    store = DatasetStore(workspace)
+    manifest = store.resolve_manifest("synthetic-enterprise", "1.0.0")
+    assert manifest.content_sha256 == content_sha256(bundle)
+    assert manifest.languages == ["en", "es", "sv"]
+    loaded = store.load("synthetic-enterprise", "1.0.0")
+    assert loaded.queries == bundle.queries
+    with pytest.raises(ConflictError):
+        store.save(bundle)
+    summaries = store.list_summaries()
+    assert len(summaries) == 1
+    assert summaries[0]["stats"]["documents"] == 52
+    assert store.validate("synthetic-enterprise").valid is True
+
+
+def test_jsonl_import_honors_identity_and_combined_export_dirs_autodetect(tmp_path: Path) -> None:
+    rows = [
+        {"record_type": "document", "id": "d0", "text": "travel expense policy"},
+        {"record_type": "query", "id": "q0", "text": "travel expense"},
+        {"record_type": "judgment", "query_id": "q0", "document_id": "d0", "grade": 1},
+    ]
+    source = tmp_path / "custom.jsonl"
+    source.write_text("\n".join(json.dumps(row) for row in rows) + "\n", encoding="utf-8")
+    imported = load_any_dataset(
+        source, dataset_id="my-corpus", version="2.3.0", name="My Corpus"
+    )
+    assert imported.manifest.id == "my-corpus"
+    assert imported.manifest.version == "2.3.0"
+    assert imported.manifest.name == "My Corpus"
+
+    bundle = generate_synthetic_dataset(seed=1234)
+    for format_name in ("json", "jsonl"):
+        output = tmp_path / f"export-{format_name}"
+        write_export(output, bundle, format_name)  # type: ignore[arg-type]
+        loaded = load_any_dataset(
+            output, dataset_id="synthetic-enterprise", version="1.0.0"
+        )
+        assert loaded.manifest.id == bundle.manifest.id
+        assert loaded.manifest.version == bundle.manifest.version
+        assert content_sha256(loaded) == content_sha256(bundle)
+
+
+def test_store_rejects_path_traversal_and_tampered_checksums(tmp_path: Path, bundle: DatasetBundle) -> None:
+    workspace = Workspace(tmp_path / "checked")
+    workspace.initialize()
+    store = DatasetStore(workspace)
+    store.save(bundle)
+    for bad_id in ("../escape", "..", "a/b", "%2e%2e"):
+        with pytest.raises(NotFoundError):
+            store.load(bad_id)
+    with pytest.raises(NotFoundError):
+        store.load("synthetic-enterprise", "../../etc")
+    queries_path = workspace.dataset_version_dir("synthetic-enterprise", "1.0.0") / "queries.jsonl"
+    rows = [json.loads(line) for line in queries_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    rows[0]["text"] = rows[0]["text"] + " tampered"
+    queries_path.write_text("\n".join(json.dumps(row) for row in rows) + "\n", encoding="utf-8")
+    with pytest.raises(DatasetValidationError, match="checksum"):
+        store.load("synthetic-enterprise", "1.0.0")
+
+
+def test_import_dataset_rejects_unknown_source_and_bad_directory(tmp_path: Path) -> None:
+    workspace = Workspace(tmp_path / "imports")
+    workspace.initialize()
+    store = DatasetStore(workspace)
+    with pytest.raises(NotFoundError):
+        store.import_dataset(tmp_path / "missing.json", dataset_id="nothing")
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    with pytest.raises(DatasetValidationError):
+        store.import_dataset(empty, dataset_id="nothing")
+    bad = tmp_path / "bad.json"
+    bad.write_text('{"manifest": "not a dataset"}', encoding="utf-8")
+    with pytest.raises(DatasetValidationError):
+        store.import_dataset(bad, dataset_id="bad")
+
+
+def test_validation_reports_conflicting_and_duplicate_qrels() -> None:
+    bundle = generate_synthetic_dataset(seed=1234)
+    qid = bundle.queries[0].id
+    did = bundle.judgments[0].document_id
+    conflicting = bundle.model_copy(
+        update={
+            "judgments": [
+                *bundle.judgments,
+                RelevanceJudgment(query_id=qid, document_id=did, grade=1),
+            ]
+        }
+    )
+    # If the first judgment already has grade 1, craft a genuinely conflicting pair.
+    if bundle.judgments[0].grade == 1:
+        conflicting = bundle.model_copy(
+            update={
+                "judgments": [
+                    *bundle.judgments,
+                    RelevanceJudgment(query_id=qid, document_id=did, grade=0),
+                ]
+            }
+        )
+    report = validate_bundle(conflicting)
+    codes = {issue.code for issue in report.issues}
+    assert "QREL_CONFLICTING_GRADE" in codes
+
+
+def test_default_manifest_patterns_reject_unsafe_identifiers() -> None:
+    with pytest.raises(ValueError):
+        DatasetManifest(id="../bad", version="1.0.0", name="Bad")
+    with pytest.raises(ValueError):
+        DatasetManifest(id="ok", version="../../bad", name="Bad")

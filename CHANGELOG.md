@@ -1,0 +1,716 @@
+# Changelog
+
+All notable changes are documented here. This project follows a human-readable changelog; the alpha does not promise SemVer compatibility before 1.0.
+
+## [Unreleased]
+
+
+### Added — overview summary contract assertions (2026-12-19)
+
+- Existing overview API test now asserts latest_run selected_query_count=0, dataset_query_count=27 and absence of full query_ids for a normal unrestricted run.
+- Counts unchanged; 31 gates reverified. See Phase 4.73.
+
+
+### Added — real-browser theme switching, persistence and axe coverage (2026-12-19)
+
+- Extended first Playwright flow to Settings: Dark theme attribute and axe, reload persistence, High contrast attribute and axe, return to Light.
+- Playwright 4 passed (10.3 s); counts unchanged: UI 81, Python 289 at 85% / 7,115 statements, 31 gates. Bundle unchanged. See Phase 4.72.
+
+
+### Added — zero-judgment relevance coverage test (2026-12-19)
+
+- Added Datasets detail test covering a query with no judgments: "No judgments recorded", zero-positive warning, and missing-positive filtering remaining at 1 of 1.
+- UI 81 across 16 files; Python 289 at 85% / 7,115 statements; 4 Playwright; 31 gates. Bundle unchanged. See Phase 4.71.
+
+
+### Changed — run-list summaries expose selected_query_count instead of full query_ids arrays (2026-12-19)
+
+- RunStore.list_runs returns a deduplicated selected_query_count; Overview/Runs indicators consume it. Run detail config keeps query_ids for the dashboard subset notice.
+- Retry API test asserts summary counts and no query_ids payload. Counts unchanged: 289 Python at 85% / 7,115 statements, 80 Vitest across 16 files, 4 Playwright, 31 gates. Bundle dimensions unchanged; Vite 160.05. See Phase 4.70.
+
+
+### Fixed — benchmark creation no longer leaves a pending run when job submission is rejected (2026-12-19)
+
+- `/api/benchmarks` now cancels/deletes its newly created pending run if the local job queue rejects submission, matching retry-failed cleanup.
+- Added API regression asserting 409 and unchanged run list. Python 289 at 85% over 7,115 statements; UI 80 across 16 files; 4 Playwright; 31 gates. See Phase 4.69.
+
+
+### Fixed — POSIX launcher process-group cleanup covers shell descendants (2026-12-19)
+
+- Spawn engine/shell in POSIX sessions; stop TERM→KILL the whole group and also clean up after normal shell exit, covering cargo-run descendants. Windows keeps direct-child terminate/kill. Direct launch_desktop startup_timeout now rejects non-finite values.
+- Added POSIX-only sleeping-descendant test (launcher tests 6) and direct timeout guard assertion. Python 288 at 85% over 7,110 statements; UI 80 across 16 files; 4 Playwright; 31 gates. See Phase 4.68.
+
+
+### Docs — relevance-threshold/fallback fairness and filter conjunction coverage (2026-12-19)
+
+- Documented the same_relevance_threshold blocking rule and newest-usable automatic baseline selection in EVALUATION_METHODOLOGY, guarded by the docs verifier.
+- Extended Datasets relevance-filter test with filter clearing, query id/text/category search, and search + missing-positive conjunction. Counts unchanged; 31 gates reverified. See Phase 4.67.
+
+
+### Fixed — independent review: launcher parsing, retry cleanup, baseline comparability and subset count (2026-12-19)
+
+- Desktop launcher rejects non-finite timeouts and backslash/control-character Local URLs; shell interruption cleanup now covers the whole post-spawn window.
+- Retry-failed default naming uses source.config.name; queue rejection cancels/deletes the just-created pending retry run instead of leaving an orphan; tests cover default name and queue rejection.
+- Auto-regression baseline selection iterates past unusable newer candidates; compare_runs now blocks rankings when relevance thresholds differ.
+- Run summaries include query_ids; overview includes dataset_query_count; subset indicators use unique selected counts and no longer warn for all-query selections. Added Overview/Runs subset indicator tests.
+- Python 287 at 85% over 7,110 statements; UI 80 across 16 files; 4 Playwright; 31 gates. Bundle unchanged; Vite 160.05. See Phase 4.66.
+
+
+### Fixed — explicit grade-0 judgments are now visible in relevance coverage rows (2026-12-19)
+
+- Relevance rows show all judgments sorted by grade/document id; grade-0 uses a neutral badge explicitly labeled “non-relevant”; queries with none say “No judgments recorded.” Header is “Judged documents (grade).”
+- Extended Datasets test asserts the visible grade-0 badge after search. Counts unchanged: 77 Vitest, 285 Python at 85% / 7,094 statements, 4 Playwright, 31 gates. Bundle dimensions unchanged; Vite reports 160.04 with new hash. See Phase 4.65.
+
+
+### Added — real-browser relevance-filter coverage (2026-12-19)
+
+- Extended the Datasets Playwright flow to zero one imported query’s grades (still 99 judgments), assert 27 of 27 coverage rows, missing-positive isolation to 1 of 27, no-match empty state and axe smoke on the filtered relevance tab.
+- Playwright 4 passed; UI unit 77; Python 285 at 85% / 7,094 statements; 31 gates. Bundle unchanged. See Phase 4.64.
+
+
+### Added — searchable relevance coverage and missing-positive isolation (2026-12-19)
+
+- Dataset detail relevance tab now has search over query id/text/category/all judged document ids and a “Missing positive judgment only” checkbox, Showing X of Y count, and an empty state.
+- Added a Datasets detail test for grade-0 document search, missing-positive filtering and no-match state. UI 77 across 15 files; Python 285 at 85% / 7,094 statements; 4 Playwright; 31 gates. Bundle dimensions unchanged; Vite reports 160.05 kB gzip (new hash). See Phase 4.63.
+
+
+### Added — retry-failed guard and browser-error test hardening (2026-12-19)
+
+- Runner tests verify nonterminal run refusal and changed-dataset-snapshot refusal for create_retry_failed_run.
+- RunDashboard test verifies a failed retry request leaves the original source visible, shows the API error, and does not navigate.
+- Python 285 passed at 85% / 7,094 statements; Vitest 76 across 15 files; 4 Playwright; 31 gates. Bundle unchanged. See Phase 4.62.
+
+
+### Added — explicit query-subset disclosure for retried runs (2026-12-19)
+
+- RunDetail config now types optional `query_ids`; RunDashboard shows an info notice for subset runs: selected vs dataset query count, all providers only on that subset, not a full-dataset benchmark, comparisons limited to shared completed queries.
+- Added RunDashboard test; UI 75 across 15 files; Python 284 at 85% / 7,094 statements; 4 Playwright; 31 gates. Bundle dimensions unchanged. See Phase 4.61.
+
+
+### Added — retry failed queries as a new immutable run (2026-12-19)
+
+- Added `create_retry_failed_run` and authenticated `POST /api/runs/{run_id}/retry-failed`: copies the source config/snapshot, selects sorted failed-call query ids, adds source lineage in notes, creates a fresh run, submits a job and leaves the failed source untouched. All providers rerun for selected queries, including previously successful calls.
+- Added CLI `runs retry-failed <run-id> [--name] [--allow-partial] [--json]` and RunDashboard warning/button that navigates to the new run.
+- Added API integration test, CLI test and two UI tests. Python 284 passed at 85% over 7,094 statements; Vitest 74 across 15 files; 4 Playwright; 31 gates. Entry 528.62 kB raw / 159.76 kB zlib-gzip, inside G15. See Phase 4.60.
+
+
+### Fixed — automatic regression baseline selection now requires the frozen dataset content digest (2026-12-19)
+
+- `RunStore.list_runs` exposes `dataset_sha256`; overview regression-alert candidate selection now requires it to match the latest run's snapshot before calling compare, so explicitly replaced dataset versions no longer suppress an older compatible baseline.
+- Added a three-real-local-run API regression test with a compare spy; full suite 282 passed at 85% over 7,044 statements; 72 Vitest, 4 Playwright, all 31 gates. See Phase 4.59.
+
+
+### Changed — Rust formatting and clippy gate for Tauri scaffold (2026-12-19)
+
+- `verify-desktop.mjs` (G31 and three-OS desktop CI) now runs `cargo fmt --check` and clippy with all targets and warnings denied before cargo check/Rust unit test/launcher tests.
+- All 31 gates reverified; counts unchanged (281 Python, 72 Vitest, 4 Playwright); bundle unchanged. See Phase 4.58.
+
+
+### Added — real-API Playwright coverage for Datasets generate/download/import (2026-12-19)
+
+- Added a fourth Playwright flow: Overview → Datasets; generate a distinct dataset version via the UI; accessible smoke of controls; detail; real canonical JSON download and count assertions; change only id/version; import via file input; open imported detail; axe smoke.
+- All four Playwright flows pass together (10.4 s); 72 Vitest across 15 files; 281 Python at 85% / 7,044 statements; 31 gates pass. Bundle unchanged 528.55 kB raw / 159.75 kB zlib-gzip, inside G15. See Phase 4.57.
+
+
+### Added — contextual remediation guidance for provider errors (2026-12-19)
+
+- Added shared `errorRemediation(code)` guidance for actual provider error vocabulary and an honest unknown-code fallback.
+- QueryInspector shows “Next step” under Evidence and Trace errors; RunDashboard failure breakdown rows show the same guidance by code without copying extra messages.
+- Added known-code/fallback unit test plus QueryInspector/failure-breakdown assertions. UI tests 72 across 15 files; Python 281 at 85% / 7,044 statements; 3 Playwright flows; 31 gates pass. Entry 528.55 kB raw / 159.75 kB zlib-gzip (Vite 160.04), inside G15. See Phase 4.56.
+
+
+### Added — three-OS CI definition for G31 desktop scaffold/launcher checks (2026-12-19)
+
+- Added a desktop CI job matrix over Ubuntu/Windows/macOS that installs Linux Tauri/WebKit dependencies and runs `node scripts/verify-desktop.mjs` after uv sync; docs verifier requires this job definition. CI remains unobserved; this is not cross-platform execution evidence.
+- 281 Python tests at 85% over 7,044 statements; 71 Vitest; 31 gates pass. See Phase 4.55.
+
+
+### Added — gate G31 for the desktop scaffold and launcher (2026-12-19)
+
+- Added `scripts/verify-desktop.mjs`: cargo check for the Tauri scaffold, its Rust loopback URL-validation unit test, and the five desktop launcher tests (URL validation, env-only handoff/cleanup, early exit, timeout, empty-command refusal).
+- Approved G31 in GATES.md; ledger now reports 31/31 gates met. This verifies compile/unit/process-safety, not GUI/installer/signing packaging. Updated scorecard gate counts, definition of done, scripts index, Tauri feature row and changelog.
+
+
+### Fixed — desktop launcher failure-path hardening (2026-12-19)
+
+- Rejects empty engine/shell commands before spawning; guarantees engine cleanup if shell creation is interrupted; adds non-sensitive progress messages without printing the URL/token.
+- Extends launcher test to the empty-command guard; architecture/development docs link the launcher and distinguish it from distribution. 281 Python tests at 85% over 7,044 statements; 71 Vitest; 30 gates pass. See Phase 4.53.
+
+
+### Added — development-only desktop engine/shell launcher (2026-12-19)
+
+- Added `scripts/desktop_launcher.py`: starts the current-environment Python engine, validates only a loopback-http `Local URL:` line, passes the URL/token solely through the Tauri shell child environment without printing or forwarding engine output, and stops the engine on shell exit, Ctrl+C, timeout or failure.
+- Supports `--workspace`, positive `--timeout`, and shell command override; 5 fake-subprocess tests cover URL validation, env-only handoff/cleanup, invalid URL refusal, early exit, timeout and command construction.
+- Explicitly a source-checkout development tool, not bundled/signed desktop packaging. 281 Python tests at 85% coverage over 7,044 statements; 71 Vitest tests; 30 gates pass. See Phase 4.52.
+
+
+### Added — safe failure breakdown in run summaries, dashboard, reports and CLI (2026-12-19)
+
+- Provider summaries now expose failed-call categories grouped by error code, error class and retryability with counts; message text is never copied and missing error records fall back to UNKNOWN_ERROR.
+- RunDashboard Reliability & cost adds an accessible Failure breakdown table and no-failures state; Markdown/HTML reports and CLI `runs show` surface the same aggregation while messages stay in Query explorer.
+- Added deterministic and real-failure aggregation tests, report assertions, two RunDashboard UI tests and CLI workflow assertions. 276 Python tests at 85% coverage over 7,044 statements; 71 Vitest tests across 15 files; 3 Playwright flows; all 30 gates pass. Bundle 525.74 kB raw / 158.56 kB zlib-gzip, inside G15. See Phase 4.51.
+
+
+### Added — explicit overall quality-target assessment (2026-12-19)
+
+- Added a dimension table assessing the objective's ≥9.2/10 target against current measurable evidence; the status is "not met / not independently scored", with blocking gaps for semantic calibration, broad live validation, desktop packaging, off-platform CI and independent security/accessibility review.
+- No unresolved critical defect is claimed absent; no decimal score is fabricated. Scorecard verifier now requires the target assessment. 275 Python tests at 85% over 6,996 statements; 69 Vitest tests; 30 gates pass. See Phase 4.50.
+
+
+### Fixed — stale methodology scope and missing observed-throughput definition (2026-12-19)
+
+- Evaluation methodology now describes retrieval plus the delivered experimental answer-evaluation and consent-gated judge layers accurately, and replaces "judge uncertainty not implemented" with the separate judge bootstrap/repeat-agreement boundary.
+- Replaced "No throughput/concurrency scaling is claimed" with the observed-throughput formula/window, null semantics and explicit non-comparability boundaries. Added docs-verifier guards. 275 Python tests at 85% over 6,996 statements; 69 Vitest tests; all 30 gates pass. See Phase 4.49.
+
+
+### Fixed — stale limitation claims about browser onboarding and judge UI (2026-12-19)
+
+- Scorecard no longer says first-run workspace/dataset setup starts in CLI after G25 onboarding exists; records current dataset interchange boundary (browser canonical JSON ≤2 MB; other formats/replace remain CLI).
+- README now states judge results are uncalibrated, experimental and available through the consent-gated API/UI (with stored estimates), instead of implying there are no UI judge scores or only CLI support.
+- Added verifier guards against both stale phrases. 275 Python tests at 85% over 6,996 statements; 69 Vitest tests; 30 gates pass. See Phase 4.48.
+
+
+### Added — Overview throughput trend by provider and top-K (2026-12-19)
+
+- Added completed/terminal calls-per-second and window fields to overview performance_trend, with latest-provider throughput already exposed.
+- Generalized PerformanceTrendChart value formatting props with latency defaults preserved; added Overview Throughput trend using per-provider/execution-mode/top-K series separation, calls/s labels and explicit concurrency/retry/pause caveats.
+- Added Overview API assertions and a chart formatting/series test. 275 Python tests at 85% coverage over 6,996 statements; 69 Vitest tests across 15 files; 3 Playwright flows; all 30 gates pass. Bundle 525.74 kB raw / 158.56 kB gzip, inside G15. See Phase 4.47.
+
+
+### Added — CLI throughput parity and zero-window safety (2026-12-19)
+
+- `runs show` text output now prints observed completed/terminal calls per second, window seconds and call counts plus the concurrency/retry/pause caveat; JSON already carried structured throughput and is asserted in the CLI workflow test.
+- Guarded absent/non-positive windows and missing rates so CLI prints an unknown reason instead of formatting `None`; covered counts/rates from the real CLI workflow.
+- 275 Python tests at 85% coverage over 6,996 statements; 68 Vitest tests; 3 Playwright flows; all 30 gates reverified. See Phase 4.46.
+
+
+### Added — observed call throughput with explicit timing-window semantics (2026-12-19)
+
+- Added per-provider `throughput` in run detail/overview: window seconds, completed and terminal calls/sec, covered counts and definition from timestamped completed/failed calls. Window includes run concurrency, retries, pause gaps and scheduling; unknown stays None, not zero.
+- Added RunDashboard “Observed call throughput” table and throughput columns plus caveat in Markdown/HTML reports.
+- Added deterministic throughput unit test, real-run assertions, report assertions and a RunDashboard tab test. 275 Python tests at 85% coverage over 6,987 statements; 68 Vitest tests across 15 files; 3 Playwright flows; all 30 gates pass. Bundle 525.74 kB raw / 158.56 kB zlib-gzip, inside G15. See Phase 4.45.
+
+
+### Added — canonical dataset JSON import API and Datasets upload (2026-12-19)
+
+- Added authenticated `POST /api/datasets/import` accepting a full canonical DatasetBundle with strict request/contract/semantic validation, located CONFIG_ERROR/DATASET_INVALID responses before write, 409 conflict without explicit replace, recomputed content SHA-256 and preserved synthetic/provenance flag.
+- Added Datasets-page **Import dataset JSON** upload with 2 MB local limit, FileReader JSON parse guard, pending lock, inline API failure feedback, success counts/provenance notice, dataset list invalidation and Open imported dataset.
+- Added 1 API import test and 2 Datasets import UI tests. 274 Python tests at 85% coverage over 6,966 statements; 67 Vitest tests across 15 files; 3 Playwright flows; all 30 gates pass. Bundle 525.74 kB raw / 158.56 kB zlib-gzip (Vite 158.85), inside G15. See Phase 4.44.
+
+
+### Added — authenticated dataset JSON download in the explorer (2026-12-19)
+
+- Added `GET /api/datasets/{dataset_id}/export?version=<version>` returning the canonical versioned dataset bundle as a JSON attachment with 401 auth, 404 missing dataset/version and 400 unsupported-format errors; files include Content-Disposition/root header/type protections. JSONL/BEIR/CSV/Parquet exports stay in the CLI.
+- Added **Download dataset JSON** on the dataset detail page with displayed-version fetch, blob and safe filename, pending state, object-URL revocation and inline error feedback.
+- Added 1 API export test and 1 DatasetDetail UI test. 273 Python tests at 85% coverage over 6,937 statements; 65 Vitest tests across 15 files; 3 Playwright flows; all 30 gates pass. Bundle 525.67 kB raw / 158.54 kB zlib-gzip (Vite 158.83), inside G15. See Phase 4.43.
+
+
+### Added — authenticated synthetic dataset generation API and Datasets UI (2026-12-19)
+
+- Added `POST /api/datasets/generate` with strict seed/dataset_id/version/replace validation, unknown/bool-type rejection, 409 conflict without replace, explicit replace semantics, deterministic 52/27/99 counts and checked content SHA-256 response. Existing CLI generation remains.
+- Added a Datasets-page generator form with client validation, explicit replace checkbox, pending locks, API error feedback, success counts/open-generated-dataset link and dataset list invalidation. Replaced the stale “use CLI to generate” guidance.
+- Added 1 API integration test and a new Datasets UI test file with 2 tests. 272 Python tests at 85% coverage over 6,925 statements; 64 Vitest tests across 15 files; 3 Playwright flows; all 30 gates pass. Bundle 525.24 kB raw / 158.47 kB zlib-gzip (Vite 158.76), inside G15. See Phase 4.42.
+
+
+### Fixed — report supplement audit: summary-only projection and metadata hardening (2026-12-19)
+
+- JSON reports no longer leak answer-artifact `producer` metadata (generator endpoint/config, per-query request receipts/response ids) from stored answer evaluations. `attach_evaluation_supplement` now projects an explicit allow-list of identity, evaluator/provider/coverage/summary fields and safe artifact fields only; a regression test injects producer endpoint/receipts and asserts they are omitted.
+- Coverage facts now report `partial` when counts/missing ids indicate it, `coverage not recorded` for missing/invalid counts, and never claim full from absent metadata.
+- Non-dict `summary` no longer crashes Markdown/HTML report exports; HTML fact pairs are wrapped so labels/values stay paired across responsive layouts; evaluation-id headings no longer break on backticks.
+- 271 Python tests at 85% coverage over 6,896 statements; 62 Vitest tests; 3 Playwright flows; all 30 gates pass; bundle unchanged. See Phase 4.41.
+
+
+### Fixed — failed Reports refresh no longer leaves stale actions enabled (2026-12-19)
+
+- Download and Open in tab now also disable on `reportQuery.isError`; a refetch that rejects after cached data existed shows the error block with no stale download/open action. Open in tab also disables while fetching.
+- Added a Reports UI test (62 Vitest tests total) covering cached report → manual refresh rejection → error visible → Download/Open disabled, Refresh retry still available. 270 Python tests at 85% coverage over 6,867 statements; 3 Playwright flows; all 30 gates pass. Bundle 525.17 kB raw / 158.45 kB zlib-gzip, inside G15. See Phase 4.40.
+
+
+### Added — Reports refresh control and evaluation-supplement copy (2026-12-19)
+
+- Added a **Refresh report** button to the Reports preview toolbar. It refetches the current format, disables itself while fetching with **Refreshing report…**, and disables Download buttons during the refresh so stale previews cannot be downloaded as current.
+- Changed “What every report includes” to “What reports include” and listed stored answer/judge evaluation summaries as a separate supplement for HTML/Markdown/JSON only.
+- Added a Reports UI test for the manual refresh path; 61 Vitest tests across 14 files, 270 Python tests, 3 Playwright flows, all 30 gates pass. Bundle is 525.17 kB raw / 158.44 kB zlib-gzip (Vite 158.73), inside G15. See Phase 4.39.
+
+
+### Fixed — Reports evaluation supplement freshness and browser coverage (2026-12-19)
+
+- Revisited Reports after a stored judge evaluation in the completed-run Playwright flow; it now shows both deterministic and uncalibrated LLM-judge supplement sections. The HTML report is fetched and loaded as a main document for the standard 13-rule axe smoke.
+- Fixed a stale report cache exposed by that flow: Reports had a 10s staleTime and no evaluation-version key, so an earlier pre-evaluation preview was reused. Answer-evaluation and judge-creation success now invalidate `["report"]` queries, and Reports always revalidates on mount (`staleTime: 0`) so CLI/API-created evaluations are picked up too. The active-run progress re-keying test still passes.
+- No count changes: 270 Python tests at 85% coverage over 6,867 statements, 60 Vitest tests across 14 files, 3 Playwright flows, all 30 gates pass. Bundle unchanged at 524.80 kB raw / 158.29 kB zlib-gzip. See Phase 4.38 in the scorecard.
+
+
+### Added — stored evaluation summaries in technical reports (2026-12-19)
+
+- HTML, Markdown and JSON run reports now include a separate **Supplementary answer-artifact evaluations** section when stored deterministic answer evaluations or uncalibrated LLM-judge estimates exist. It shows identity, coverage and summary metrics only, states that evaluations do not change retrieval rankings or form a composite score, and excludes full result bodies/raw judge outputs. CSV remains retrieval-only; reports without evaluations are unchanged.
+- Wired the supplement into both CLI `report` and authenticated report API exports. New reporting/API/CLI tests cover HTML/Markdown/JSON inclusion, CSV exclusion, JSON summary shape without `result`/`raw_content`, and escaping of untrusted labels. 270 Python tests at 85% coverage over 6,867 statements; 60 Vitest tests; 3 Playwright flows; all 30 gates pass.
+- Updated README, features, architecture, changelog and Phase 4.37 scorecard evidence.
+
+
+### Fixed — independent LLM-path security audit and hardening (2026-12-19)
+
+- Blocked URL-redirect credential leaks: the shared urllib transport now returns 3xx responses as HTTP errors instead of following them and replaying Authorization to another URL. Added a real loopback server regression proving a 302 is never followed.
+- Closed a concurrent-generation lock escape: the LLM action now also requires extractive generation to be idle, both LLM and judge inputs/consent lock via the shared pending state during any generation/evaluation request, and answers-document changes reset judge consent/creation state.
+- Wrapped generator transport `ProviderError` as typed `LLMGenerationCallError` (API 502 `LLM_GENERATION_CALL_FAILED`) and moved CLI output/report collision rejection before network work.
+- Fixed context-budget accounting to include evidence titles (a long title can consume the remaining budget), and enabled strict validation (`strict=True`) for generator and judge model output so string/float/bool ranks or ordinals are rejected.
+- Scoped stored judge selection to the current run, gated detail rendering on current-list membership, and made creation focus one-shot via a ref so manual selection survives list refetch.
+- Updated runtime limitation strings and stale docs that said generation had no UI, no browser judge call existed, response errors were written to reports, or reports were written on failed generation. Refreshed counts to 269 Python tests / 6,784 statements at 84% coverage and 60 Vitest tests across 14 files; 3 Playwright flows; all 30 gates pass; bundle unchanged at 524.80 kB raw / 158.29 kB zlib-gzip. See Phase 4.36 in [docs/QUALITY_SCORECARD.md](docs/QUALITY_SCORECARD.md).
+
+- Complete live tenant validation for Microsoft adapters (limited Graph Search sign-in smoke done; Copilot licence and Work IQ enablement pending); live-provider verification for generated answers and LLM judges; human calibration/semantic groundedness; verified desktop packaging. See [docs/ROADMAP.md](docs/ROADMAP.md).
+
+### Added — Playwright judge-creation flow and saved-record metadata fix (2026-12-19)
+
+- Extended the fake loopback endpoint to answer both generation and judge requests. The completed-run Playwright flow now fills judge endpoint/model/repeats 2, verifies consent-gated enabling, waits for a real judge-creation POST returning 201, checks the stored notice/faithfulness detail, runs axe smoke, takes a screenshot, and asserts 81 total server requests (27 generation + 54 judge).
+- Fixed a real API response bug found by that flow: `save_judge_evaluation` lacked list metadata (`summary`, `coverage`, `provider`, `answer_artifact`, evaluator object) expected by the frontend after 201, causing a blank page. The saved record now includes those fields; the API test asserts them.
+- Updated README, development docs (including a stale “two Chromium flows” statement), changelog and Phase 4.35 scorecard. 3 Playwright flows, 57 Vitest tests across 14 files, 257 Python tests with 84% coverage over 6,773 statements and all 30 gates pass; bundle unchanged at 524.80 kB raw / 158.29 kB zlib-gzip.
+- Scope: fake loopback endpoint only; no live provider; the judge remains uncalibrated and the flow reuses the existing local run/answer artifact.
+
+
+### Added — Evaluation Lab consent-gated LLM-judge creation form (2026-12-19)
+
+- Added a **Run the LLM judge on the loaded answer artifact (experimental)** panel: endpoint URL, model identifier, repeats (1–10) and explicit content-upload consent. It requires the currently loaded answer document and full selected-query coverage (Allow partial coverage disables it) and never has an API-key field.
+- The form posts to `POST /api/runs/{run_id}/judge-evaluations`; success caches/prepends the new evaluation and selects it in the Stored LLM-judge estimates panel. Inputs/consent lock while pending; editing the endpoint clears consent and prior success; new answer uploads clear judge consent. Copy distinguishes the creation form from the read-only stored-estimates view.
+- Added 2 Evaluation Lab UI tests and gate G30 (`scripts/verify-judge-ui.mjs`), updated old pre-judge assertions, README, architecture, features, roadmap, methodology, development docs, changelog and Phase 4.34 scorecard. 57 Vitest tests across 14 files, 257 Python tests, 3 Playwright flows and all 30 gates pass; bundle 524.80 kB raw / 158.29 kB zlib-gzip inside G15.
+- Scope: component-test verified only; no Playwright judge-creation flow yet and no live judge provider. Judge remains uncalibrated; after form submission a browser-triggered judge call now exists via the consent-gated API.
+- The generation model field label became "LLM model identifier" (was "Model identifier") so it no longer collides with the new "Judge model identifier" in strict accessible-label queries; this was caught by the Playwright G5 flow and fixed before the final all-green rerun.
+
+
+### Added — consent-gated LLM-judge evaluation creation API (2026-12-19)
+
+- Added authenticated `POST /api/runs/{run_id}/judge-evaluations`: strict JudgeModelConfig and answer-document validation, required explicit consent, optional `bootstrap_samples` 0–20000, fixed server `COPILOT_RAG_JUDGE_API_KEY` only. It judges every selected answer, persists one immutable evaluation on success (201, returning the stored evaluation), and refuses invalid/partial input before transport with no partial save.
+- Added one comprehensive API test and gate G29 (`scripts/verify-judge-api.mjs`) covering 401/no-consent/strict-config/remote-no-key refusals before transport, a 27-answer 2-repeat fake-transport evaluation (54 calls), list/detail readback, no partial save and missing-run 404. Updated the old read-only POST-404 assertion.
+- Updated README, architecture, features, roadmap, methodology, security, development docs, scorecard and verifier. 257 Python tests passed with 84% coverage over 6,773 statements; UI 55 tests across 14 files; 3 Playwright flows; all 29 gates reverified. Bundle unchanged at 524.72 kB raw / 158.28 kB zlib-gzip.
+- Scope: fake-transport-only, uncalibrated judge via synchronous API; no browser-triggered judge UI/API-key field, live-provider verification, claim extraction, calibration or second-rubric evidence.
+
+
+### Fixed — revoke LLM consent on endpoint edits and lock pending inputs (2026-12-19)
+
+- Editing the Evaluation Lab LLM endpoint now clears the explicit consent checkbox, disables Generate with LLM endpoint, and resets the prior success review; the existing generated document remains available for evaluation until regenerated.
+- Endpoint/model/temperature/max-token inputs and the consent checkbox now lock while an LLM request is pending, preventing a returned document from corresponding to unconfirmed edited settings. Model/temperature/max-token edits clear the prior success review too.
+- Extended the deferred-request UI test and added an endpoint-edit consent-revocation test. Updated guide and Phase 4.32 scorecard; 55 Vitest tests across 14 files, 256 Python tests, 3 Playwright flows and all 28 gates pass. Bundle remains 524.72 kB raw / 158.28 kB zlib-gzip inside G15.
+- Scope: UI consent/pending-input hardening only; no API/engine change.
+
+
+### Fixed — lock Evaluation Lab context controls during in-flight requests (2026-12-19)
+
+- Run and provider selects and the answer-artifact file input now lock while an extractive/LLM generation or evaluation request is pending. This prevents changing context mid-flight and loading a returned document under a different selected provider.
+- Added a deferred-promise Evaluation Lab UI test proving controls disable while the LLM request is pending and re-enable after success with the document loaded. Updated the LLM guide and Phase 4.31 scorecard evidence; 54 Vitest tests across 14 files, 256 Python tests, 3 Playwright flows and all 28 gates pass. Bundle 524.72 kB raw / 158.28 kB zlib-gzip remains inside G15.
+- Scope: UI race-hardening only; no API/engine change and no claim against programmatic/external context mutation.
+
+
+### Added — Playwright coverage of LLM answer generation with a fake loopback endpoint (2026-12-19)
+
+- Extended the completed-run Playwright flow with a temporary Node HTTP OpenAI-compatible server on an ephemeral loopback port. It returns valid one/two-citation answers and records 27 requests; cleanup runs in `finally`.
+- The flow now verifies the LLM panel's consent gate, real `/api/runs/{run_id}/llm-answers` 200, loaded notice and source, 27/27 generated answers and claims, two-citation review, axe smoke, screenshot, JSON download, Evaluate answers 201 and stored generator metadata.
+- Updated scorecard Phase 4.30, guide/README scope and verifier assertion. 3 Playwright flows, 53 Vitest tests across 14 files, 256 Python tests and 28 gates pass; bundle unchanged (524.72 kB raw / 158.29 kB gzip). No new gate: G5 runs the browser suite.
+- Scope: fake loopback endpoint only, no live model claim; the flow reuses the completed local run and no external network.
+
+
+### Added — consent-gated Evaluation Lab LLM answer-generation panel (2026-12-19)
+
+- Evaluation Lab now has a **Generate answers with a configured LLM endpoint** panel: endpoint URL, model, temperature, max-token inputs and an explicit content-upload consent checkbox. The button stays disabled until valid fields and consent; it posts the selected run/provider to `POST /api/runs/{run_id}/llm-answers` without accepting an API key or env-var name.
+- On success the returned document fills the answer-artifact slot with an LLM source label, generated/answered/abstained/claim counts, an all-citation review, JSON download and existing Evaluate answers handoff. Provider changes clear LLM output and consent; API errors show inline without filling the slot. No generation record or auto-evaluation is stored.
+- Added three Evaluation Lab UI tests and gate G28 (`scripts/verify-llm-answer-ui.mjs`), updated hero copy and current docs. 256 Python tests remain passing with 84% coverage over 6,737 statements; 53 Vitest tests across 14 files and 3 Playwright flows pass; entry is 524.72 kB raw / 158.29 kB zlib-gzip (Vite 158.58), within G15; all 28 gates reverified.
+- Scope: UI component tests only (no Playwright flow with a model endpoint), fake-transport evidence only, synchronous with no progress/cancel, and no live-provider reuse/calibration claim.
+
+
+### Added — stateless authenticated LLM answer-generation API (2026-12-19)
+
+- Added `POST /api/runs/{run_id}/llm-answers`: normal bearer auth plus Host/Origin checks, required boolean `allow_content_upload: true`, strict typed generation config, unknown-field rejection and required completed selected-query context. For remote endpoints the server reads only fixed `COPILOT_RAG_GENERATION_API_KEY` (requests cannot choose an env-var name); loopback HTTP needs no key. The response returns `api_key_used` plus the in-memory document/report, stores nothing and does not auto-evaluate. Upstream HTTP and invalid model output map to structured 502 codes.
+- Added one comprehensive API test in `tests/test_api.py`, gate G27 (`scripts/verify-llm-answer-api.mjs`) and current docs updates. 256 Python tests passed with 84% coverage over 6,737 statements; UI 50 tests across 14 files; 3 Playwright flows; all 27 gates reverified.
+- Scope: synchronous single-call, fake-transport only; no live model, no UI/browser generation control, no repeat variance, no generated-artifact persistence or calibration claim.
+
+
+### Added — optional CLI LLM answer generation with strict evidence-bound output (2026-12-19)
+
+- Added experimental `llm_answer_generation.py` and `answers generate-llm`: opt-in OpenAI-compatible chat-completions calls after explicit consent, HTTPS-or-loopback endpoint validation, remote API-key requirement from the environment. Fixed `llm-answer-v1` system prompt and one JSON message contain only question and bounded recorded evidence with 1-based context `hit_rank`, title/text/truncation metadata; no tools/functions/retrieval loop.
+- Strict `answered`/`abstained` JSON and citation validation (non-empty answered text, every claim cites at least one unique in-range rank, abstained empty); structured `INVALID_LLM_GENERATION_OUTPUT`, HTTP and malformed-response errors. Successful output becomes an ordinary AnswerArtifactDocument with claim ids, citations, prompt/config hashes, per-query request/response receipts and optional report (raw outputs, usage, SHA-256, evidence metadata).
+- Added 11 tests in `tests/test_llm_answer_generation.py`, gate G26 (`scripts/verify-llm-answer-generation.mjs`), and [docs/LLM_ANSWER_GENERATION.md](docs/LLM_ANSWER_GENERATION.md); updated README, architecture, features, roadmap, methodology, security, development docs and scorecard. 255 Python tests passed with 84% coverage over 6,703 statements; UI 50 tests across 14 files; 3 Playwright flows; all 26 gates reverified.
+- Scope: fake-transport single-call evidence only; no live provider verification, no UI/API generation flow, no persistence or auto-evaluation, no repetition-variance/calibration claim. Valid generated JSON can still be wrong or prompt-injected.
+
+
+### Added — load deterministic demo from an empty initialized workspace (2026-12-19)
+
+- Added authenticated idempotent `POST /api/workspace/demo-dataset` (requires initialized workspace; validates unknown fields and seed range; setup lock) and factored shared `seed_demo_dataset` used by `bootstrap_workspace`.
+- Replaced the terminal-only no-dataset Overview copy with a `SeedDemoAction` button: calls the route, shows pending/error feedback and invalidates overview/datasets queries.
+- Extended API onboarding tests for pre-init 409, invalid/unknown seed rejection, creation, idempotence and dataset count; added 2 SeedDemoAction component tests included in G25. Reworked the onboarding Playwright flow to create an empty workspace and then load the demo from Overview. 244 Python tests passed with 84% coverage over 6,489 statements; 50 Vitest tests across 14 files, 3 Playwright flows, typecheck/build and all 25 gates pass; entry 524.63 kB raw / 158.27 kB gzip is inside G15. Scope is the known synthetic demo only, not a general download/import UI.
+
+
+### Added — adversarial judge prompt-boundary tests and documentation (2026-12-19)
+
+- Added two tests to `tests/test_llm_judge.py`: injected instruction overrides, fake role messages, tool tags, JSON-delimiter breakouts and newlines in every untrusted field stay inside a single five-field JSON user message; the system message stays byte-identical, roles stay system→user, newlines stay escaped and no tools/functions/tool_choice field appears. A fake model response adding a claim or invented evidence id `E999` becomes `invalid_output` with null metrics.
+- Documented the structural invariants and residual prompt-injection risk in EVALUATION_METHODOLOGY and SECURITY; updated scorecard limitation wording and Phase 4.25 evidence. 244 Python tests passed; 84% coverage over 6,477 statements; UI 48 tests across 13 files; 3 Playwright flows; all 25 gates were reverified. G11 already runs the whole judge suite, so no new gate.
+- This validates containment/structure, not model obedience; prompt injection can still bias semantic verdicts. No resistance-rate or security-guarantee claim is made.
+
+
+### Added — isolated Playwright onboarding flow and accessibility smoke (2026-12-19)
+
+- Added a third Playwright test that spawns an intentionally uninitialized engine on a second loopback port, opens its authenticated launch URL, verifies the first-run setup gate and token stripping, runs axe smoke with zero violations, creates the demo workspace in-browser and confirms Overview with the expected 27 queries / 52 documents / 99 judgments; cleanup kills the server and removes its workspace.
+- Updated README, development docs, changelog and scorecard E2E counts to 3 flows. 242 Python tests, 48 Vitest tests across 13 files and 3 Playwright tests pass; all 25 gates were reverified. No new gate: G5 runs the full E2E suite and G25 covers API/component onboarding.
+- Scope: Chromium at 1440×1000; the demo path is browser-tested, the empty-workspace alternative remains API/component tested; no manual screen-reader or full WCAG claim.
+
+
+### Added — first-run workspace setup from the browser (2026-12-19)
+
+- `serve` can start on an uninitialized local path. The existing per-process bearer token still guards all `/api/*` requests. `GET /api/workspace/status` reports initialized state, health remains available, and every other API route returns structured 409 `WORKSPACE_NOT_INITIALIZED` until setup; reads never create the database.
+- `POST /api/workspace/initialize` validates unknown fields, boolean `seed_demo` and the seed range, serializes concurrent starts, is idempotent on retries and uses a shared `bootstrap_workspace` helper also used by CLI `init`. It can create an empty workspace or seed the deterministic synthetic demo.
+- Added a `WorkspaceGate` above app routes: loading/error/retry states, local-only explanation, checked-by-default demo choice, explicit create action, setup failure message and status refetch on success. Existing initialized workspaces pass straight through.
+- Added 2 API tests and 3 UI component tests, gate G25 (`scripts/verify-workspace-onboarding.mjs`), and updated feature/architecture/roadmap/development/README/scorecard docs. 242 Python tests passed (84% over 6,477 statements); 48 Vitest tests across 13 files pass; typecheck/build pass (entry 524.58 kB raw / 158.25 kB gzip, still inside G15); all 25 gates were reverified. This is not remote onboarding or an auth bypass.
+
+
+### Fixed — atomic SQLite schema DDL with rollback on injected failure (2026-12-19)
+
+- `_execute_schema_script` now wraps fresh schema creation (including the `PRAGMA user_version = 1` stamp) and same-generation idempotent DDL in an explicit `BEGIN IMMEDIATE … COMMIT` transaction with rollback on error. A mid-script failure can no longer leave an unversioned half-schema or a partial table from a reopen attempt.
+- Added two injected-SCHEMA failure tests: failed fresh init leaves zero objects/version 0 and can retry cleanly; failed current-version DDL leaves no partial table and keeps version 1. Updated schema policy/architecture/development/changelog/scorecard. 240 Python tests passed; 84% coverage over 6,441 statements; UI remains 45 tests; Ruff clean; all 24 gates reverified.
+- Scope remains no automatic repair/retry, backup or cross-version migration; persistent failures surface to the caller.
+
+
+### Changed — schema-guard-first workspace init and single schema constant (2026-12-19)
+
+- `Workspace.initialize()` now invokes the `RunStore` schema guard before creating `config.toml`/`.workspace.json`; a newer or unmigrated database cannot cause partial setup metadata writes. Directory creation still precedes validation.
+- Replaced the duplicate package-level `SCHEMA_VERSION = "1.0"` literal with an explicit re-export from `models.SCHEMA_VERSION`, so the public constant cannot drift from the dataset contract.
+- Added two assertions to the existing G23 test files and updated schema-policy, architecture, development, scorecard and changelog docs. 238 Python tests passed; 84% coverage across 6,431 statements; UI remains 45 tests; Ruff is clean and all 24 gates were reverified.
+
+
+### Added — concurrency-aware synthetic local scale probe (2026-12-19)
+
+- `scripts/performance_probe.py` now accepts `--concurrency` 1–32 (default 1), sets `RunConfig.concurrency`, records `workload.concurrency`, and emits v2 report id `synthetic-local-scale-v2`. The new `run_benchmark_pairs_per_second` object reports per-trial `pairs_per_run / wall-clock seconds`, median/min/max and the definition (inclusive of runner/store/reporting overhead, local engineering measurement only).
+- Added two tests covering a real concurrency-4 local run, derived throughput fields and out-of-range CLI rejection. Updated development/scripts/README/roadmap/changelog/scorecard. 236 Python tests passed; coverage remains 84% over 6,431 statements; UI remains 45 tests and all 24 gates were reverified. No new gate: the probe is optional engineering measurement, not a threshold; single local runs are not performance claims.
+- Remaining probe work: separate UI/HTTP latency, SQLite-contention decomposition, many-provider and larger-corpus measurements.
+
+
+### Added — bootstrap uncertainty intervals for calibration coefficients (2026-12-19)
+
+- `answers calibration-score` and `answers calibration-agreement` now accept `--bootstrap-samples` (default 1000; 0 disables). They run a seeded (20260717) paired-item percentile bootstrap and report 95% intervals for claim-verdict Cohen's κ and answer-relevance quadratic-weighted κ (both per annotator pair). Each interval records low/high, total/defined/undefined samples and threshold_met; `low`/`high` are null for n<2, disabled samples, or fewer than 95% defined resamples. The top-level `bootstrap` object records seed, confidence, required defined share and method.
+- Added a deterministic bootstrap test (point-estimate containment, repeated-seed equality, n<2/all-undefined/samples=0 null bounds) plus CLI metadata assertions; existing G22/G24 cover the new code. Updated methodology, README, features, architecture, roadmap, ADR 0006 addendum, development docs, changelog and scorecard.
+- 234 Python tests passed with 84% coverage over 6,431 statements; UI remains 45 tests; Ruff is clean and all 24 gates were reverified. Intervals cover item-resampling variability for labelled subsets only; no human annotations have been collected and the judge remains uncalibrated and single-judge.
+
+
+### Added — pairwise multi-annotator calibration agreement (2026-12-19)
+
+- Added `answers calibration-agreement <evaluation-id> --labels-file A.json --labels-file B.json [...]`. It validates every filled worksheet with the calibration-score provenance/expected-item/label rules, enforces unique annotator ids (blank ids fall back to `annotator_N`) and nonempty label sets, and reports pairwise complete-case n plus raw, exact, within-one and chance-corrected κ (Cohen for claim verdicts, quadratic-weighted for relevance). Summary fields average only defined κ values and report how many pairs were defined; missing labels are never imputed.
+- Added a 3-annotator CLI test covering differing pair n, defined and undefined κ, summary means, duplicate-id/single-file rejection and no persistence; gate G24 (`scripts/verify-annotator-agreement.mjs`) runs it. Updated validation/methodology/roadmap/ADR/feature/scorecard docs, including explicit no-consensus/no-confidence-interval/no-study boundaries.
+- 233 Python tests passed with 84% coverage over 6,375 statements; UI remains 45 tests; Ruff is clean and all 24 gates were reverified. No human annotations have been collected and the judge remains uncalibrated and single-judge.
+
+
+### Fixed — fail-closed SQLite schema-version guard and dataset manifest version validation (2026-12-19)
+
+- `RunStore` no longer restamps `PRAGMA user_version` on every open. It initializes an empty database, reopens current schema-1 databases with same-generation DDL, refuses unversioned databases that already contain objects, and raises `ConfigError` for newer, negative or unmigrated older versions without restamping or adopting tables. The connection is closed on failure. WAL is enabled after the guard. No migration is registered and this is not an integrity checker or backup.
+- `DatasetManifest.schema_version` now rejects any value other than `SCHEMA_VERSION = "1.0"` (absent values still default), wrapped by the canonical loader as `DatasetValidationError`.
+- Added [docs/SCHEMA_COMPATIBILITY.md](docs/SCHEMA_COMPATIBILITY.md) with the state table and migration checklist, nine new tests, gate G23 (`scripts/verify-schema-compatibility.mjs`), and architecture/feature/roadmap/README/scorecard updates. 232 Python tests passed with 84% coverage over 6,294 statements; UI remains 45 tests; all 23 gates were reverified.
+
+
+### Added — human-review judge calibration worksheet and agreement scorer (2026-12-19)
+
+- Added experimental CLI `answers calibration-template <evaluation-id> --answers <artifact.json> --output <worksheet.json>`. It validates the exact answer-artifact hash and query coverage against a stored judge evaluation, reconstructs bounded judge-visible evidence from recorded context and verifies its metadata, then writes blank claim-verdict and answer-relevance items with questions, answers, claim text, rubric, stable ids and null labels. Judge verdicts/reasons are omitted from items (procedural blinding, not cryptographic).
+- Added `answers calibration-score <evaluation-id> --labels-file <filled.json>`. It validates provenance, item kinds and label domains; supports unlabeled items; reports coverage, confusion matrices, raw/exact/within-one agreement, claim-verdict Cohen's κ and quadratic-weighted answer-relevance κ, disagreements and limitations. Undefined coefficients stay `null`; scores are not persisted and there is no API/UI flow or confidence interval.
+- Added three tests and gate G22 (`scripts/verify-judge-calibration.mjs`), plus methodology, README, feature/architecture/roadmap, ADR 0006 addendum and scorecard updates. No human labels have been collected, so the judge remains explicitly uncalibrated and single-judge; this workflow does not establish inter-annotator reliability, ground truth or a calibrated score.
+- 223 Python tests passed with 84% coverage over 6,266 statements; UI remains 45 tests; all 22 gates were reverified.
+
+### Added — reproducible dependency-advisory audit script and CI job (2026-12-19)
+
+- Added `scripts/audit-dependencies.mjs`: exports the frozen Python lock (all groups/extras), runs pinned `pip-audit 2.10.1` against OSV, then runs `pnpm --dir apps/app audit --prod` and the full `pnpm audit`. The local run passed all three checks.
+- Added a `dependency-audit` job to `.github/workflows/ci.yml` invoking that script, and extended the docs gate's CI assertions to require it. CI execution on GitHub-hosted runners has still **not been observed**; results are point-in-time, network-dependent advisory lookups and this is not a gate, SBOM/SLSA guarantee or independent security review.
+- Updated SECURITY.md, DEVELOPMENT, scripts README, feature inventory, roadmap, changelog and scorecard for the audit automation.
+
+### Verified after dependency-audit automation
+
+- 220 Python tests passed; 84% coverage over 6,011 statements. UI remains 45 tests across 12 files; the dependency-audit script exited 0 locally with no known vulnerabilities in Python OSV and both Node graphs.
+- All 21 gates were reverified; no provider, LLM or judge endpoint was called.
+
+### Security — dependency advisory audit and upgrades (2026-12-19)
+
+- Ran a point-in-time Python lock audit via `uv export --frozen --all-groups --all-extras` → `pip-audit --vulnerability-service osv`: `pyarrow 20.0.0` was flagged (PYSEC-2026-113 / CVE-2026-25087, fixed in 23.0.1). Raised the requirement to `pyarrow>=23.0.1,<24`, relocked to 23.0.1 and re-audited all 83 resolved packages: no known vulnerabilities.
+- Ran `pnpm --dir apps/app audit --json`: production tree flagged four `react-router-dom 6.30.6` advisories including a high-severity ReDoS (fixed line ≥7.18.3). Upgraded to 7.18.8. The dev-inclusive audit then flagged Vitest 3.2.7/tinypool advisories; upgraded to Vitest 4.1.12 and changed the config type import to `vitest/config` for v4. Both production-only and full audits now report zero advisories.
+- The rebuild entry became 509.91 kB raw / 154.62 kB zlib-gzip (Vite reports 154.90 kB) with 11 lazy page chunks and 18 JS chunks; still under G15 (600/170 kB). Frozen lockfiles, SECURITY.md's new audit section, the feature matrix, architecture/roadmap notes and scorecard are updated. Audit results are point-in-time, not continuous CI scanning, an SBOM/SLSA guarantee or an independent security review.
+
+### Verified after dependency remediation
+
+- 220 Python tests passed; 84% coverage over 6,011 statements. UI 45 tests across 12 files, typecheck, production build and two Chromium E2E flows passed; `pnpm audit` reported zero advisories after both upgrades. Ruff passes.
+- All 21 gates were reverified; no provider, LLM or judge endpoint was called.
+
+### Fixed — invalid provider-plugin env uses the CLI error envelope (2026-12-19)
+
+- After adding the plugin loader, `providers list --json` was the only CLI command callback not wrapped in the shared `_errors` context manager. A missing `COPILOT_RAG_PROVIDER_PLUGINS` module printed a Python traceback and exited 1; `providers show` already returned the structured `CONFIG_ERROR` envelope.
+- Wrapped `providers list` and added a real-CLI `tests/test_provider_plugins.py` regression: missing module yields `{"ok": false, "error": {"code": "CONFIG_ERROR", ...}}` on stdout, exit 2, and no stderr traceback. Existing gate G18 runs this suite, so no new ledger gate was added.
+- Updated plugin guide, development guide, feature note, changelog and scorecard. Valid plugin listing, example-adapter loading and all other CLI/API error paths are unchanged.
+
+### Verified after provider-plugin env error fix
+
+- 220 Python tests passed; 84% combined statement/branch coverage over 6,011 statements. Ruff and UI typecheck pass; UI remains at 45 tests across 12 files.
+- All 21 gates were reverified; no provider, LLM or judge endpoint was called.
+
+### Fixed — non-string provider keys return a structured 400 instead of 500 (2026-12-19)
+
+- A malformed-request sweep found list/dict provider selections (`{"provider": ["local-bm25"]}`, `{"provider": {"local-bm25": "x"}}`, and the API `key` fallback) raised an unhashable-type `TypeError` in the benchmark config builder; real API preflight returned HTTP 500.
+- API and CLI config-file paths now require a string provider key before membership lookup and raise `ConfigError`. Preflight returns HTTP 400 `CONFIG_ERROR`; the CLI rejects array/table provider values. A broader sweep of top-level config fields/provider subfields found no other non-domain exception in that slice (not exhaustive fuzzing).
+- Added three parameterized real-server API cases and one CLI config-file case, gate **G21** (`scripts/verify-provider-key-validation.mjs`), a feature matrix note and scorecard/phase updates.
+
+### Verified after provider-key request validation
+
+- 219 Python tests passed; 84% combined statement/branch coverage over 6,010 statements. Ruff and UI typecheck pass; UI remains at 45 tests across 12 files.
+- All 21 gates were reverified; no provider, LLM or judge endpoint was called.
+
+### Added — chance-corrected claim-verdict repeat agreement via Fleiss' κ (2026-12-19)
+
+- Added `llm_judge.fleiss_kappa` and per-answer `claim_verdict_fleiss_kappa` for claim-verdict repeats. It uses claims as items, valid repeats as raters and verdict categories; it is computed only with at least two valid repeats, at least two claims, equal ratings per claim and category variation. Otherwise it is `null`, never silently 0 or 1. Raw modal agreement and answer-relevance ordinal agreement remain unchanged; answer relevance has no chance-corrected coefficient.
+- Judge summaries now include `claim_verdict_fleiss_kappa_mean` and `claim_verdict_fleiss_kappa_n` for defined answers. CLI output and the Evaluation Lab stored-estimates panel show the chance-corrected claim-verdict mean and explicitly label it repeat consistency, not human calibration or inter-rater reliability. The UI detail also shows per-query κ.
+- Added a known-example/undefined-design test plus repeated-judgment, summary and Evaluation Lab assertions, gate **G20** (`scripts/verify-judge-agreement.mjs`), the methodology formula/guards and an explicit boundary that no confidence interval, independent-human-rater study, calibration labels or live judge provider exists.
+
+### Verified after Fleiss' kappa reporting
+
+- 215 Python tests passed; 84% combined statement/branch coverage over 6,006 statements. Ruff and UI typecheck pass; UI remains at 45 tests across 12 files.
+- All 20 gates were reverified; no provider, LLM or judge endpoint was called.
+
+### Fixed — malformed dataset imports fail closed (2026-12-19)
+
+- A targeted malformed-export probe found raw exceptions escaping the import boundary: non-array JSON top-level collections (`TypeError`), invalid UTF-8 JSON/CSV (`UnicodeDecodeError`), non-object BEIR metadata (`AttributeError`), extreme BEIR grades (`OverflowError`), CSV qrel grades (`ValueError`), invalid Parquet qrels and corrupt Parquet reads (`ValidationError`/library exception). An explicit non-object JSON manifest was also silently ignored, and unknown combined-JSONL `record_type` rows were silently dropped.
+- Added parsed-shape guards and shared numeric qrel-grade handling. Missing, blank, non-numeric, `NaN` and infinite grades now raise `DatasetValidationError` instead of escaping or silently becoming grade 0. CSV/TSV decode/parser errors, JSON manifest/array shape errors, BEIR metadata errors, unknown JSONL record types and Parquet read/qrel errors are wrapped. Valid round-trips are unchanged.
+- Added eight `tests/test_import_robustness.py` mutation regressions and gate **G19** (`scripts/verify-import-robustness.mjs`), plus feature, architecture, roadmap, development and scorecard notes. This is deterministic mutation coverage, not a coverage-guided fuzz campaign.
+
+### Verified after malformed-import hardening
+
+- 214 Python tests passed; 84% combined statement/branch coverage over 5,979 statements. Ruff passes; UI remains at 45 tests across 12 files with no UI code change.
+- All 19 gates were reverified; no provider, LLM or judge endpoint was called.
+
+### Added — trusted external provider plugin contract (2026-12-19)
+
+- Exported `register_provider(key, definition=..., capabilities=..., factory=...)` and `load_provider_plugins()` from `copilot_rag_benchmark.providers`. `COPILOT_RAG_PROVIDER_PLUGINS` accepts comma-separated importable module names; modules are trusted in-process code, imported once on first registry use. No workspace scanning, installation, sandbox or signature boundary is implied.
+- Registration validates key syntax, built-in/duplicate collisions, execution modes, family/limits/default settings, capability type and capability provider id. Provider creation validates the factory result is a `Provider` with the requested config and matching capability provider id. Plugin listings always report `live_verified=false`.
+- API and CLI config builders now use `default_execution_mode` rather than a `local-` key prefix; local defaults get the dataset hash corpus binding and complete indexing status. Overview keeps `built_in` at seven and adds `available` (built-ins plus loaded plugins). Provider definitions gained `default_execution_mode`.
+- Added a working test-only example at `examples/provider_plugins/echo_provider.py`, the guide [docs/PROVIDER_PLUGINS.md](docs/PROVIDER_PLUGINS.md), a trust-boundary limitation, a provider-plugin feature row, gate **G18** (`scripts/verify-provider-plugins.mjs`) and five `tests/test_provider_plugins.py` cases (registration/listing, completed run, env loader via CLI, invalid registration/factory/config, API/CLI config-builder mode handling). The example is an echo, not a quality-bearing retriever.
+- Not provided: plugin install/management UI, browser-level plugin flow, auto-discovery/version compatibility, sandbox/process isolation, signatures or unregister/reload API. Provider metadata remains author-declared.
+
+### Verified after provider plugin contract
+
+- 206 Python tests passed; 84% combined statement/branch coverage over 5,916 statements. Ruff passes; UI remains at 45 tests across 12 files with no UI code change.
+- All 18 gates were reverified; no provider, LLM or judge endpoint was called.
+
+### Added — reproducible synthetic local scale probe (2026-12-19)
+
+- Added `scripts/performance_probe.py`, which clones the deterministic synthetic corpus to 52/520/5,200 documents while keeping 27 queries and judgments fixed, runs `run_benchmark` with `local-bm25` + `local-hybrid` (k=5, concurrency=1), and reports per-trial wall time, median/min/max and process peak RSS. Use `--json` for a machine-readable report; default is 100 copies / 3 trials / 1 warm-up.
+- Local macOS arm64/Python 3.11.15 median of three trials: **0.0634 s at 52 documents, 0.4484 s at 520, 4.7657 s at 5,200**; process peak RSS **46.1 → 66.6 → 371.8 MiB**. This is a synthetic, single-process engineering baseline only—not quality evidence, concurrent load evidence, an enterprise scalability claim or a performance SLA.
+- Documented how to run it in DEVELOPMENT and scripts README, linked the measured table in the quality scorecard, narrowed the performance limitation accordingly and updated the roadmap cross-cutting work.
+
+### Verified after local scale probe
+
+- No Python test count change: 201 tests passed, 84% coverage over 5,825 statements; UI remains 45 tests across 12 files; Ruff passes.
+- All 17 gates were reverified; no provider, LLM or judge endpoint was called.
+
+### Changed — run preflight reuses built providers (2026-12-19)
+
+- Profiling a two-provider local benchmark found each `run_benchmark` constructed providers three times: create-run preflight, `execute_run` setup, then a final validation preflight that discarded the already-built instances. `preflight_config` now accepts an optional `providers` mapping after verifying configured id/order and each provider's config; `execute_run` passes its built instances to that validation.
+- A regression test asserts two provider constructions per successful `run_benchmark` instead of three; another verifies prebuilt results equal a normal preflight and rejects mismatched ids/order or config. This removes one redundant local provider/index build per run without changing comparability, filter checks or API/UI behavior.
+- Measured five-trial direct construction of `local-bm25` plus `local-hybrid` was ~10.5 ms median on this machine; whole 27-query runs were ~65–75 ms and noisy, so no wall-clock speedup percentage is claimed. Large-corpus load/memory evidence remains future work.
+
+### Verified after preflight provider reuse
+
+- 201 Python tests passed; 84% combined statement/branch coverage over 5,825 statements. Ruff passes. UI remains at 45 tests across 12 files; no UI/API/schema change.
+- All 17 gates were reverified; no live provider, LLM or judge endpoint was called.
+
+### Added — generated-answer review, download and real-browser evaluation flow (2026-12-19)
+
+- The Evaluation Lab's extractive-baseline success state now includes an expandable **Review generated answers** preview: query text, answered/abstained status and each copied quote with its in-context `hit_rank`. This makes the generated artifact inspectable before evaluation instead of showing only counts.
+- Added **Download generated answers JSON**, a client-side download of the exact answer-artifact document (including generator/run/provider producer metadata) for inspection or CLI reuse. Generated answers remain unstored until an evaluation is submitted; changing provider still clears them.
+- Extended the Chromium Playwright flow to generate extractive answers against the real engine, download and parse the artifact, verify the generator identity and 27 answers, expand the generated-answer preview, submit the evaluation, and confirm the stored producer metadata. This supplements the mocked component tests with a real API/browser path.
+- Updated README, methodology, architecture, features, roadmap, scorecard and changelog. No new database schema, metric, provider or gate count was introduced.
+
+### Verified after generated-answer review additions
+
+- 199 Python tests passed with 84% coverage over 5,817 statements; 45 UI tests across 12 files passed; typecheck and production build pass.
+- The two Playwright flows (including the new generate → download → review → evaluate steps) and accessibility smoke checks pass. All 17 gates were reverified; no live provider, LLM or judge endpoint was called.
+
+### Added — extractive baseline API and Evaluation Lab workflow (2026-12-19)
+
+- Added authenticated `POST /api/runs/{run_id}/extractive-answers` with optional `max_claims` (1–5, default 2), `max_quote_chars` (20–2000, default 400) and `allow_partial` (default false), using the same generator engine as the CLI. It returns `{ok: true, ...generation}` including the answer-artifact document, coverage and provenance. Invalid types/ranges/providers return 400, an unknown run 404 and missing bearer auth 401. Generation is stateless: no generation table, row or history is written; only a later answer-evaluation submission persists a record.
+- Added the Evaluation Lab **Generate offline extractive baseline answers** panel with max-claims and max-quote inputs. It uses the selected run/provider and partial-coverage toggle, reports answered/abstained/claim counts and coverage, loads the returned document into the existing answer-artifact slot, and lets the existing **Evaluate answers** workflow store a deterministic evaluation. Changing provider clears a loaded generated document. Copy explains lexical extraction vs LLM synthesis and that structural citation/quote scores are mechanically satisfied by construction.
+- Added gate **G17** via `scripts/verify-extractive-integration.mjs`; updated README, architecture, methodology, features, roadmap, development docs and scorecard.
+
+### Verified after extractive API/UI integration
+
+- 199 Python tests passed; 84% combined statement/branch coverage over 5,817 statements. The new API test covers auth, validation, stateless response, schema/document validity, evaluation handoff and no implied generation history.
+- UI 45 Vitest tests across 12 files passed. Two new Evaluation Lab tests cover generate → API parameters → loaded artifact → evaluate submission, and clearing generated answers when the provider changes. Typecheck and build pass.
+- All 17 gates were reverified; no live provider, LLM or judge endpoint was called.
+
+### Added — deterministic extractive answer baseline (2026-12-19)
+
+- Added `extractive_answers.py` and the CLI command `answers generate --run <id> --provider <id> [--max-claims N] [--max-quote-chars N] [--allow-partial] [--output FILE] [--json]`. It reads a completed run/provider's recorded top-K hits and writes a standard `AnswerArtifactDocument` (accepted by `answers evaluate` and `answers judge`) with no network, provider, LLM or judge call.
+- For each selected query, the baseline splits hit text into sentences, selects up to `--max-claims` (default 2) distinct quotes by query-term overlap after a fixed English stopword filter (ties: fewer quote tokens, lower context position, earlier sentence), clips long sentences on a token boundary (`--max-quote-chars`, default 400), and emits claims whose text equals a verbatim quote with a citation to the exact 1-based `response.hits[:run.k]` position. No matching sentence yields an explicit `abstained` artifact.
+- `document.producer` records the generator id/version/parameters, run/provider snapshot, context rank basis, stopword filter, coverage and limitations. No timestamp is embedded so repeated generation over the same snapshot is identical. Full retrieval coverage is required by default; `--allow-partial` records missing retrieval ids. `--json` emits the pure answer-artifact document and `--output` writes the same document.
+- The boundary is explicit: lexical sentence extraction is not LLM synthesis. It ignores word order, negation, synonyms, metadata and source authority; abstention does not mean unanswerable. On emitted claims, citation in-context/relevant and quote-match structural scores are mechanically satisfied by construction and are not answer-quality evidence; reference overlap is lexical. No API endpoint, persistence table, UI generation control or quality/comparison claim was added.
+- Added gate **G16** via `scripts/verify-extractive-answers.mjs`; updated README, methodology, architecture, features, roadmap, development docs, ADRs and scorecard.
+
+### Verified after extractive-answer baseline
+
+- 198 Python tests passed; 84% combined statement/branch coverage over 5,797 statements. Nine new `tests/test_extractive_answers.py` tests cover selection/tie order, context-rank mapping, token-boundary clipping, duplicate removal, abstention, invalid parameters, full/partial coverage, provenance, repeated-generation determinism and the CLI generate → evaluate workflow. Ruff passes.
+- UI remains 43 Vitest tests across 12 files; no UI or API generation surface changed. All 16 gates were reverified; no provider, LLM or judge endpoint was called.
+
+### Changed — route-level UI code splitting and enforceable bundle budget (2026-12-19)
+
+- Converted all twelve page routes in `apps/app/src/App.tsx` to named-export `React.lazy` imports. A Suspense boundary around `AppShell`'s `Outlet` keeps navigation mounted and shows the accessible `LoadingBlock` while a page chunk loads.
+- Production build now emits a **492.73 kB raw / 148.71 kB zlib-gzip entry** (down from 1,181.78 kB raw / 328.24 kB gzip), **11 lazily imported page chunks** and **18 JS chunks total**. The shared charts chunk (416.30 kB raw) is loaded only by chart-using routes. This is a bundle-size measurement, not a wall-clock load benchmark; the first route still loads its shared chart chunk.
+- Added gate **G15** via `scripts/verify-bundle-budget.mjs`: rebuilds the production UI, reads the entry script named by `index.html`, asserts entry ≤600 kB raw / ≤170 kB gzip and ≥10 lazy page imports, and reports exact measured sizes. Updated scorecard, architecture, roadmap, features and scripts documentation.
+
+### Verified after bundle splitting
+
+- UI 43 Vitest tests across 12 files, typecheck, production build and both Playwright flows (including accessibility smoke checks) passed; 189 Python tests remain unchanged and passing. All 15 gates were reverified. No load-time or large-corpus performance claim is made.
+
+### Added — persisted LLM-judge estimates, read-only API and Evaluation Lab panel (2026-12-19)
+
+- Added the SQLite `judge_evaluations` table and append-only `RunStore` helpers, creating a fresh `judge_…` record for each completed `answers judge` result. Records include evaluator and prompt versions, judge model, answers SHA-256, creation time, the full result (raw model responses, config/prompt/rubric snapshots and repeat details) and a `evaluation_id`/`evaluated_at`; they cascade-delete with the run. Refused/no-result invocations do not write a record; invalid/call-error repeats in a completed result remain part of its evidence.
+- `answers judge` now auto-stores its result after a completed opt-in evaluation and reports the evaluation id/time in JSON and text output. Workspace/API detail may contain answer or evidence text echoed in raw model output; docs call this out as sensitive local data.
+- Added authenticated read-only routes: `GET /api/runs/{run_id}/judge-evaluations` (newest-first metadata/summary/coverage/evaluator rows without `result`) and `GET /api/judge-evaluations/{id}` (full record). Missing runs/records return 404, missing auth 401, and there is no POST/PUT or browser-triggered judge call.
+- Added a separate **Stored LLM-judge estimates (experimental)** panel to the Evaluation Lab: record selector, uncalibrated/single-judge warning, faithfulness/answer-relevance means with CIs, valid n/missing, repeat/agreement counts, per-query estimates and stored limitations. It never calls a judge endpoint and has no endpoint/API-key field; deterministic metrics remain separate. Evaluation Lab copy now distinguishes deterministic checks from stored judge estimates and states the calibration/coverage boundaries.
+- Documented the store/API/UI boundary across evaluation methodology, architecture, features, roadmap, README and development docs; added gate **G14** (`scripts/verify-judge-persistence.mjs`).
+
+### Verified after judge-persistence integration
+
+- 189 Python tests passed; 84% combined statement/branch coverage over 5,674 statements. New `tests/test_judge_persistence.py` covers append-only records, metadata/detail shape, caller-dict non-mutation and cascade deletion; extended CLI auto-store and read-only API tests cover auth/404/POST refusal and metadata/detail separation.
+- UI 43 Vitest tests passed across 12 files, including the new Evaluation Lab stored-judge panel and read-only per-query path; typecheck and production build pass. All 14 gates were reverified; no judge endpoint was called.
+
+### Added — engine-shared regression gate, Compare lab panel and CI guidance (2026-12-19)
+
+- Moved the regression decision into `analysis.regression_gate`, shared by the CLI, loopback API and Compare lab. It now handles metric direction correctly: higher-is-better metrics regress only below the tolerance with an upper CI bound below zero; `duplicate_rate`/`missing_source_rate` regress only on an increase above tolerance with a lower CI bound above zero. Results include direction, n, delta, both CI bounds, rule and caveat.
+- Gates now refuse to decide when the comparison withholds rankings or the metric is absent (`not_evaluated`), and report `insufficient_evidence` when paired n<2 or CI is unavailable. Neither is a pass. New CLI `--require-gate-evidence` exits 5 unless the decision is conclusively `no_regression_detected`; existing `--fail-on-regression` triggers exit 5 on `regression_detected`.
+- Extended `GET /api/compare` with optional `gate_metric` and `max_drop` (default `0.02` when a gate metric is given), returning a `regression_gate` object. Malformed/out-of-range tolerance or tolerance without a metric returns HTTP 400 `INVALID_PARAMETER`; responses without gate parameters are unchanged.
+- Added a **Regression gate** panel to the Compare lab: pick a paired metric and tolerance, evaluate on demand through the API, and view decision badge, direction, paired n, delta/CI, rule, caveat and comparability status. Invalid tolerance stays client-side; the evaluated gate is included in Export comparison JSON. See [docs/REGRESSION_GATING.md](docs/REGRESSION_GATING.md) for the decision table, API contract, CLI exit codes and CI workflow example.
+- Added a CI workflow step in the guide using both `--fail-on-regression` and `--require-gate-evidence`; it is deliberately fail closed on non-conclusive gates.
+
+### Verified after regression-gate integration
+
+- 187 Python tests passed; 84% combined statement/branch coverage over 5,620 statements. This includes 9 new `tests/test_regression_gate.py` cases and compare API/CLI test additions.
+- UI 42 Vitest tests passed across 12 files, including the new Compare gate-form path; typecheck and production build succeed.
+- `node scripts/verify-regression-gate.mjs` passes and gate **G13** is added; all 13 gates reverified.
+
+### Changed — clean Python static analysis, CI lint and gate G12 (2026-12-19)
+
+- Cleared the 124 Ruff findings recorded at the prior snapshot. Safe fixes removed unused imports/annotations and modernized typing/import order; manual fixes removed unused variables and a loop-captured synthetic query-builder closure while preserving dataset construction, replaced redundant exception-suppression blocks with `contextlib.suppress`, made the unequal-length `zip` explicit (`strict=False`), and simplified equivalent branches.
+- Typer option declarations keep their supported call-expression default style through a scoped `[tool.ruff.lint.per-file-ignores]` B008 exception for `src/copilot_rag_benchmark/cli.py`; all other files obey the configured E, F, I, UP, B and SIM rules.
+- Added `uv run ruff check .` to the Python CI job and new gate **G12** at `scripts/verify-lint.mjs` (marker `python lint verification passed`). `GATES.md`, `scripts/README.md` and the scorecard now track twelve gates.
+
+### Verified after static-analysis cleanup
+
+- `uv run ruff check . --no-cache` → All checks passed!; `node scripts/verify-lint.mjs` passes.
+- 178 Python tests passed; 83% combined statement/branch coverage over 5,583 statements (down from 5,609 because cleanup removed code). UI tests, typecheck, build and E2E are unchanged. Ruff is a lint gate, not a type checker.
+
+### Added — limited live tenant smoke and fixed redirect-port PKCE (2026-12-19)
+
+- New `auth login --redirect-port` option (and `login_with_pkce(redirect_port=...)`) pins the loopback callback to a fixed port so it can match a registered redirect URI. `0` remains an ephemeral port; out-of-range values and an unavailable fixed port raise a clear `ConfigError`. The fixed-port flow is covered by a unit test.
+- A private, single-tenant, secretless public-client app registration was created in the signed-in Avarante tenant with redirect URI `http://127.0.0.1:51379/callback`; tenant admin consent was granted for delegated Microsoft Graph `Files.Read.All`, `Sites.Read.All` and `ExternalItem.Read.All`. No tenant/client GUID, token, title, URL, snippet or raw response was written to the repository.
+- Limited live smoke (one tenant, six provider calls, one-off harness; not a CI gate): delegated authorization-code + PKCE sign-in succeeded and Graph Search returned real hits for 3 of 4 unfiltered queries (limit 3; provider-reported totals 49/158/107; one query returned 0). Copilot Retrieval reached Microsoft's service but returned HTTP 403 `Authorization Failed - User does not have valid license`; no hits or cost. Work IQ was not enabled in the tenant (no service principal), so no permission/token/call was attempted.
+- Boundary: no live benchmark, qrels, provider comparison, filter/ACL/paging/throttling/quality evidence or cost claim was produced. Graph Search is only smoke-verified; Copilot Retrieval and Work IQ remain live-unverified. See [docs/LIVE_VALIDATION.md](docs/LIVE_VALIDATION.md).
+
+### Verified after the live tenant smoke
+
+- 178 Python tests passed; 83% combined statement/branch coverage over 5,609 statements. The new fixed redirect-port PKCE test passes.
+- UI 41 Vitest tests in 12 files, typecheck, production build and two Chromium E2E flows remain passing; lint at that snapshot was not clean (124 findings, 94 auto-fixable; cleaned in the section above). The live smoke is not a CI gate.
+
+### Added — experimental uncalibrated LLM-judge CLI foundation (2026-12-19)
+
+- New `llm_judge.py` module and `copilot-rag-benchmark answers judge` command, separate from deterministic answer evaluation. It sends an imported answer artifact, supplied claims and a bounded view of the selected run/provider's recorded top-K evidence to one OpenAI-compatible chat-completions endpoint.
+- Safety gates: explicit `--allow-content-upload`/`consent_to_send_content` is mandatory before any transport call; endpoints allow HTTPS or loopback HTTP only and reject embedded credentials/query/fragment; non-loopback endpoints require an API key from an environment variable (default `COPILOT_RAG_JUDGE_API_KEY`) placed only in the Authorization header, never printed or recorded.
+- Fixed `judge-rubric-v1` system prompt treats payload values as untrusted data; recorded prompt text/rubric and SHA-256. Bounded evidence uses recorded top-K order with per-passage truncation and omitted-rank evidence metadata. Judge output is strict JSON: one verdict per supplied claim (`supported|unsupported|contradicted`, valid evidence ids for supported/contradicted), plus answer-relevance ordinal 0–4. Invalid output and HTTP/network/envelope errors are recorded per repeat and excluded, never coerced.
+- Two uncalibrated model-estimated metrics with definitions, valid `n`, missing counts and seeded bootstrap CIs: `faithfulness` (supported supplied claims per valid repeat, mean per answer, macro across answers) and `answer_relevance` (ordinal mapped to 0–1, averaged similarly). Repeats 1–10, raw outputs, response ids/usage, request SHA-256, timestamps, repeat statuses and raw modal agreement are recorded; agreement is not chance-corrected or human calibration. Results are explicitly single-judge and uncalibrated.
+- Boundary: no persistence/API/UI for judge results, no answer generation, no claim extraction, no separate groundedness/completeness metric, no provider comparison or leaderboard, no human calibration or live-provider verification. Only fake/loopback transports were exercised. See ADR 0006.
+
+### Verified after the Phase 4.3 slice
+
+- 177 Python tests passed; 83% combined statement/branch coverage over 5,603 statements.
+- New `tests/test_llm_judge.py` covers endpoint validation, consent/API-key gates (no transport call before consent), prompt/payload identity, strict output/evidence/claim validation, repeated-judgment averaging and raw agreement, context-budget truncation/omission, per-repeat error isolation, full-coverage run joining and the CLI with an injected transport. No live LLM judge was called.
+
+### Added — persisted answer evaluations, authenticated API and Evaluation Lab (2026-12-19)
+
+- New SQLite `answer_evaluations` table in `RunStore`: append-only immutable records with fresh `answer_…` ids, run/provider/evaluator ids and version, answer-artifact SHA-256, creation time and full result JSON. Successful CLI evaluations now auto-store and include `evaluation_id`/`evaluated_at`; saved records list newest-first, read by id, and cascade-delete with their run.
+- New authenticated routes: `POST /api/runs/{run_id}/answer-evaluations` (201 stored record; 400 validation/coverage errors; no partial writes), `GET /api/runs/{run_id}/answer-evaluations` (run-scoped summaries), and `GET /api/answer-evaluations/{id}` (full record; 404 unknown). API inherits bearer, Host and Origin protections.
+- New **Evaluation Lab** workflow: choose a run with completed retrieval evidence and a provider, import a `schema_version` 1.0 answer-artifact JSON file (1.5 MB browser limit), optionally allow partial coverage, and view the stored deterministic evaluation: seven metrics with definitions, mean, seeded 95% CI, valid n and missing; coverage; artifacts/run metadata; limitations; expandable per-query claim-id/citation details; prior stored evaluations for the run; and Download evaluation JSON. Loading, empty, validation and error states are explicit.
+- Browser-only changes include a new API client/types for answer evaluations, updated Evaluation Lab route copy/command palette text, and a cached-provider regression: derive the effective provider from the selected run's provider list instead of an effect that could be cleared by the run-reset effect.
+- Boundary unchanged: no answer generation or semantic/LLM judge. Stored results include claim ids and citation resolution details but not answer text or claim text; producer metadata is caller-supplied and unverified. Deterministic structural/lexical metrics are not claim entailment, groundedness, faithfulness or answer relevance.
+
+### Verified after the Phase 4.2 slice
+
+- 160 Python tests passed; 83% combined statement/branch coverage over 5,281 statements.
+- 41 Vitest tests in 12 files passed; UI typecheck and production build succeed.
+- 2 Chromium Playwright flows passed with axe smoke, including a real Evaluation Lab import → API submission → stored full-coverage result → result accessibility check in the builder flow.
+
+### Verified after the Phase 4.1 slice
+
+### Added — experimental deterministic answer-artifact evaluation (2026-12-19)
+
+- New separately versioned answer-artifact contract family (`ANSWER_SCHEMA_VERSION = "1.0"`): answered/abstained artifacts, claims, 1-based in-context `hit_rank` citations with optional quotes, unique claim ids/citation ranks/query artifacts, caller-supplied producer metadata. Existing dataset/run schema remains `1.0`.
+- New CLI `copilot-rag-benchmark answers evaluate --run … --provider … --answers … [--allow-partial] [--output] [--json]` joins imported answer artifacts to one provider's recorded top-K context in a stored run plus qrels. Full coverage is required by default; `--allow-partial` evaluates the intersection and records missing answer/retrieval ids; unknown queries/providers are rejected.
+- Deterministic evaluator `deterministic-citation-reference-v1` reports seven metrics with definitions, valid `n`, missing counts and seeded bootstrap CIs: `citation_in_context_rate`, `citation_relevant_rate`, `claim_citation_coverage`, `claim_relevant_citation_rate`, `citation_quote_match_rate`, `reference_token_f1`, `reference_exact_match`. Undefined values are `null`, never zero; claims/citations/quotes are supplied by the caller.
+- Output includes evaluator id/version, answer-artifact SHA-256, run/dataset/K/threshold/seed snapshot metadata, per-claim citation resolution details, coverage and explicit limitations. `examples/answer-artifacts.example.json` demonstrates the format.
+- Boundary: this is structural citation/qrel and lexical reference-overlap evaluation only. It does not generate answers, call an LLM, verify claim entailment, or compute semantic groundedness/faithfulness/answer relevance. This initial slice was CLI-only; the Phase 4.2 section above adds API, persistence and Evaluation Lab access.
+
+### Verified after the Phase 4.1 slice
+
+- 158 Python tests passed; 82% combined statement/branch coverage over 5,211 statements.
+- New `answers evaluate` tests cover contract rejection/loader errors, worked-example citation/qrel/quote metrics, undefined/abstained behavior, lexical token F1, seeded summary, full/partial coverage, unknown-provider rejection and CLI JSON/file output.
+
+### Fixed by independent multi-agent review (2026-12-19)
+
+- Cross-run comparison now checks selected-provider result unit and freshness and requires at least two shared completed queries; document-level ACLs can no longer bypass the access gate; equal remote freshness values compare correctly; selected-query preflight scoping is respected; unknown estimated cost stays `None`; run-list progress agrees with run progress.
+- Runner/store: conditional item writes on the claim `attempts` token prevent an in-flight worker from reopening a cancelled item; pause during retry backoff requeues instead of failing; retry/throttle counters survive on failed evaluations (additive defaulted fields; old rows read 0); list progress includes failures.
+- Metrics/datasets/resolver/reports: evaluator slices to K before dedup/counts; JSONL import honors caller identity and exported JSON dirs autodetect; resolver prefers direct metadata and continues past ambiguous URLs; CSV count columns are populated; Markdown link/image/backtick injection neutralized; absolute fixture paths removed from report/run-detail JSON.
+- Security: filtered Graph Search query text containing KQL operators/grouping punctuation is refused before transport and at preflight; Work IQ error messages redact bearer-like secrets; CSP applies to every HTML response; NUL-byte static paths return clean 404; PKCE loopback callback ignores wrong-state callbacks without consuming the flow and now captures on the class read by the login loop; E2E startup diagnostics scrub tokens.
+- UI: all-failed runs expose QueryExplorer error diagnostics; stale/invalid bearer tokens reopen a reconnect gate instead of trapping the tab on 401; Builder late defaults no longer overwrite edits or force raw-storage privacy defaults; active-run polling refreshes open Inspector/Reports/Compare and hides stale downloads; quality trends separate provider identity/execution mode/K; 900–1024 px tab/heading overflow and blank collapsed command trigger fixed; bogus compare coverage row removed; Resume shows only for paused runs; `?query=` stays URL-synced and tokens are stripped on direct deep links.
+- Workflow/docs: `.copilot-rag-benchmark/` is gitignored; `doctor` no longer creates a missing workspace; README fixture recipe now uses a selected unfiltered query and documents the filter contract; the docs gate now actually checks local Markdown links (114 links across 29 files); packageManager is declared; `--json` wording is accurate.
+
+### Verified after review
+
+- 150 Python tests passed; 82% combined statement/branch coverage over 4,960 statements.
+- 36 Vitest tests in 11 files passed; UI typecheck and production build succeed.
+- 2 Playwright flows passed against the local engine, including direct `/compare?token=…` address-bar token stripping and the existing axe smoke checks.
+- A clean temporary-workspace CLI fixture smoke completed one selected unfiltered Copilot fixture call (rankings withheld) and still refused a selected unsupported-filter query; the standard clean-workspace CLI workflow gate was rerun.
+- Full review dispositions and residuals are in [docs/QUALITY_SCORECARD.md](docs/QUALITY_SCORECARD.md).
+
+## [0.1.0] — 2026-12-18
+
+### Added
+
+- Greenfield Python package `copilot-rag-benchmark` with Pydantic v2 contracts and versioned schema `1.0`.
+- Local workspace (`.copilot-rag-benchmark`), config, atomic writes, SQLite WAL persistence, path safety, dataset checksum verification.
+- Deterministic synthetic enterprise retrieval suite: 52 documents, 27 queries, 99 judgments with temporal, duplicate, conflicting, multi-hop, multilingual, filtered, and ACL scenarios; always labelled synthetic.
+- Dataset validation and canonical/JSON/JSONL/BEIR/CSV/Parquet import/export with tests.
+- Retrieval metrics: Precision@K, Recall@K, Hit Rate@K, MRR@K, MAP@K, exponential-gain nDCG@K, micro coverage, duplicate rate, missing-source rate. Explicit missingness, dedup, unmapped-slot, and failure semantics.
+- Seeded percentile bootstrap CIs, paired comparisons, latency summaries, and per-query evidence exports.
+- Checkpointed concurrent runner with bounded retries/Retry-After, per-item failure isolation, pause/resume/cancel, and requeue semantics.
+- Providers: BM25, hashed-vector baseline, hybrid RRF, hybrid+lexical rerank (local); Copilot Retrieval v1.0, Graph Search, Work IQ MCP retrieve (fixture-tested; live transports implemented but unverified).
+- Comparability gates covering query/corpus identity, result limit, result unit, filters, access context, corpus binding, freshness, fixture execution, score semantics, and synthetic disclosure. A blocked configuration refuses to start; integrity limitations withhold rankings.
+- Typer CLI: `init`, `run`, `compare`, `report`, `doctor`, `serve`, provider/dataset/run subcommands, `auth login`; exit codes 0–5 and JSON output.
+- Authenticated loopback API with per-process bearer token, Host/Origin validation, JSON body limits, CSP and security headers, SPA static serving, job registry, and raw-safe reports.
+- Self-contained HTML report with inline SVG + accessible data tables; Markdown, JSON, CSV reports. HTML/Markdown escaping and CSV formula mitigation.
+- Fluent 2 / Fluent UI React v9 browser application: twelve routes, guide builder with preflight, run dashboard, Query Inspector, compare page with paired intervals and disagreements, reports preview, dataset explorer, provider manager, settings/themes, command palette.
+- Research docs, ADRs, architecture/feature/roadmap/contributor/security documentation, examples, CI workflow, issue/PR templates, and gate verification scripts.
+
+### Verified
+
+- 122 Python tests passed; 79% statement/branch coverage in the local coverage run.
+- 12 Vitest tests passed; production UI build succeeded.
+- 2 Playwright flows passed against a real local engine, including builder→run→Query Inspector→compare→reports and axe accessibility smoke checks (13 rule families).
+- Clean-workspace CLI gate passed: init, dataset validation, 54-call local benchmark, terminal resume refusal, paired compare, four report formats, dataset export.
+- Security-focused slice passed: PKCE/OAuth helpers, secret-redaction patterns, KQL injection rejection, HTML/Markdown/CSV report safety, API auth/Host/Origin/path traversal checks, fixture/raw omission.
+- All eight Phase 0 research documents passed source/placeholder verification.
+- Tauri 2 shell scaffold (`apps/desktop/src-tauri`) passed `cargo check` and one Rust loopback-URL validation unit test. No native window launch, Python bundling, installer, signing, or multi-OS packaging was verified.
+
+### Fixed during the foundation build
+
+- Ranking helpers now preserve rank slots for unmapped hits (previously a later mapped hit could be promoted).
+- Resolver now marks canonical-URL ambiguity instead of picking the first corpus document.
+- Fixture executions no longer report live API calls or inferred billing costs as observed usage.
+- API job cancellation races settle as a legitimate cancelled job rather than a spurious job failure.
+- Markdown reports now escape untrusted inline text against raw HTML/table/line injection; CSV cells mitigate formula injection.
+- Fluent portal-provider styling no longer covers the application with a full-page background; the shell has a single `<main>` landmark and hidden duplicate headings were replaced with labels.
+- Compare selections no longer write the launch token back into the address bar.
+- Report rendering tests cover HTML, Markdown, JSON, and CSV outputs and assert raw-payload omission; review dispositions are recorded in the quality scorecard.
+
+### Known limitations
+
+- Live Microsoft tenant behavior, effective permissions, billing, and schema drift are unverified.
+- No grounded-answer/citation/faithfulness/LLM-judge metrics; Evaluation Lab explains planned guardrails.
+- Tauri 2 shell scaffold compiles and its URL-validation unit test passes, but it is not a packaged installer, does not bundle Python, and has no verified native GUI distribution.
+- macOS was the only locally executed platform; Windows/Linux are CI targets, not local evidence.
+- Accessibility checks are automated smoke checks, not a full conformance audit.
+- Synthetic/fixture results are not vendor or enterprise performance evidence.
+
+See [docs/QUALITY_SCORECARD.md](docs/QUALITY_SCORECARD.md) for detailed evidence and reproducible commands.

@@ -1,0 +1,37 @@
+name: Feature request
+description: Propose a scoped improvement with evidence and honest limitations.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / evidence gap
+      description: What decision or evidence does the product fail to support today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change
+      description: Describe behavior, user-facing wording, and what would be measured to claim it works.
+    validations:
+      required: true
+  - type: textarea
+    id: methodology
+    attributes:
+      label: Evaluation/methodology impact
+      description: Any change to metrics, comparability, judge identity, privacy, cost, or report claims? Link docs/research/EVALUATION_METHODOLOGY.md where relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: limitations
+    attributes:
+      label: Limitations / non-goals
+      description: What would remain unverified? Do not claim live Microsoft verification without tenant evidence.
+  - type: checkboxes
+    id: safe
+    attributes:
+      label: Evidence discipline
+      options:
+        - label: I have not included credentials, launch tokens, private tenant data, or unsanitized raw payloads.
+          required: true

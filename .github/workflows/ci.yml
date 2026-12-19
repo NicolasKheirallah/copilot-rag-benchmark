@@ -1,0 +1,124 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    name: Python ${{ matrix.python }} on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ matrix.python }}
+          enable-cache: true
+      - name: Install Python dependencies
+        run: uv sync --extra dev
+      - name: Python lint
+        run: uv run ruff check .
+      - name: Python tests
+        run: uv run pytest -q
+      - name: Python package build
+        run: uv build
+
+  ui:
+    name: Fluent UI tests, build, and browser E2E
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.11"
+          enable-cache: true
+      - name: Install Python dependencies (E2E starts the local engine)
+        run: uv sync --extra dev
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: apps/app/pnpm-lock.yaml
+      - name: Install UI dependencies
+        run: pnpm --dir apps/app install --frozen-lockfile
+      - name: Install Chromium for Playwright
+        run: pnpm --dir apps/app exec playwright install --with-deps chromium
+      - name: UI unit and component tests
+        run: pnpm --dir apps/app test
+      - name: UI typecheck
+        run: pnpm --dir apps/app typecheck
+      - name: Production UI build
+        run: pnpm --dir apps/app build
+      - name: Browser E2E and accessibility smoke checks
+        run: pnpm --dir apps/app exec playwright test
+
+  desktop:
+    name: Desktop scaffold on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Linux Tauri build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.11"
+          enable-cache: true
+      - name: Install Python dependencies for the launcher tests
+        run: uv sync --extra dev
+      - name: Tauri scaffold and desktop launcher gate
+        run: node scripts/verify-desktop.mjs
+
+  dependency-audit:
+    name: Dependency advisory audit (online, point-in-time)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.11"
+          enable-cache: true
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Audit Python OSV and Node registry advisories
+        run: node scripts/audit-dependencies.mjs
+
+  docs:
+    name: Research and project documentation checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Research docs verification
+        run: node scripts/verify-docs.mjs
+      - name: Project docs and scorecard verification
+        run: |
+          node scripts/verify-project-docs.mjs
+          node scripts/verify-scorecard.mjs
+
+# Local macOS execution is recorded in docs/QUALITY_SCORECARD.md. GitHub-hosted
+# matrix jobs have not been observed for this build; they are CI definitions,
+# not claimed evidence until a run is linked.

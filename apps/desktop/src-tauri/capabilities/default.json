@@ -1,0 +1,6 @@
+{
+  "identifier": "default",
+  "description": "Minimal core capability for the single local-engine webview window",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

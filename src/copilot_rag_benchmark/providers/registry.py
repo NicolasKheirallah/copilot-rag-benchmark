@@ -1,0 +1,423 @@
+"""Built-in provider definitions and safe factory."""
+
+from __future__ import annotations
+
+import importlib
+import json
+import os
+import re
+from collections.abc import Callable, Mapping
+from pathlib import Path
+from typing import Any
+
+from ..errors import ConfigError
+from ..models import DatasetBundle, ProviderCapabilities, ProviderConfig
+from ..workspace import Workspace
+from .base import Provider
+from .copilot_retrieval import (
+    COPILOT_RETRIEVAL_DOCS_URL,
+    CopilotRetrievalProvider,
+    copilot_capabilities,
+)
+from .graph_search import GRAPH_SEARCH_DOCS_URL, GraphSearchProvider, graph_capabilities
+from .http import HttpTransport
+from .local_rag import LocalRetrievalProvider, local_capabilities
+from .resolver import DocumentResolver
+from .workiq import WORKIQ_RETRIEVE_DOCS_URL, WorkIQRetrievalProvider, workiq_capabilities
+
+BUILTIN_PROVIDER_KEYS = (
+    "local-bm25",
+    "local-vector",
+    "local-hybrid",
+    "local-hybrid-rerank",
+    "copilot-retrieval",
+    "graph-search",
+    "workiq-retrieval",
+)
+
+PLUGIN_MODULES_ENV = "COPILOT_RAG_PROVIDER_PLUGINS"
+_PLUGIN_KEY_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,79}$")
+_PLUGIN_KEYS: list[str] = []
+_PLUGIN_FACTORIES: dict[str, Callable[..., Provider]] = {}
+_PLUGIN_CAPABILITIES: dict[str, Callable[[str, str], ProviderCapabilities]] = {}
+_LOADED_PLUGIN_MODULES: set[str] = set()
+
+
+def load_provider_plugins(specs: str | None = None) -> tuple[str, ...]:
+    """Import explicitly allowed provider-plugin modules.
+
+    ``specs`` defaults to the comma-separated ``COPILOT_RAG_PROVIDER_PLUGINS``
+    environment variable. Plugin modules are trusted in-process Python code:
+    import them only from sources you control. Each module is expected to call
+    :func:`register_provider` while it is imported.
+    """
+
+    raw = os.environ.get(PLUGIN_MODULES_ENV, "") if specs is None else specs
+    names = tuple(part.strip() for part in raw.split(",") if part.strip())
+    for name in names:
+        if name in _LOADED_PLUGIN_MODULES:
+            continue
+        _LOADED_PLUGIN_MODULES.add(name)
+        try:
+            importlib.import_module(name)
+        except Exception as exc:
+            _LOADED_PLUGIN_MODULES.discard(name)
+            raise ConfigError(
+                f"Could not load provider plugin module '{name}': {type(exc).__name__}: {exc}"
+            ) from exc
+    return names
+
+
+def _ensure_provider_plugins_loaded() -> None:
+    if os.environ.get(PLUGIN_MODULES_ENV, "").strip():
+        load_provider_plugins()
+
+
+def register_provider(
+    key: str,
+    *,
+    definition: Mapping[str, Any],
+    capabilities: Callable[[str, str], ProviderCapabilities],
+    factory: Callable[..., Provider],
+) -> None:
+    """Register one trusted provider plugin for this process.
+
+    ``definition`` accepts the same descriptive fields as built-in provider
+    definitions plus ``default_execution_mode`` and ``family``. ``capabilities``
+    receives ``(provider_id, execution_mode)`` and must return
+    :class:`ProviderCapabilities` for that provider id. ``factory`` is called
+    with keyword arguments ``config``, ``bundle``, ``workspace`` and
+    ``transport`` and must return a :class:`Provider` whose config and
+    capability identity match the requested configuration.
+    """
+
+    _ensure_provider_plugins_loaded()
+    if not isinstance(key, str) or not _PLUGIN_KEY_RE.fullmatch(key):
+        raise ConfigError("Provider plugin key must use lowercase letters, digits, '.', '_' or '-' (max 80).")
+    if key in _DEFINITIONS or key in _PLUGIN_KEYS:
+        raise ConfigError(f"Provider key '{key}' is already registered.")
+    if not isinstance(definition, Mapping):
+        raise ConfigError("Provider plugin definition must be a mapping.")
+    if not callable(capabilities) or not callable(factory):
+        raise ConfigError("Provider plugin capabilities and factory must be callable.")
+    modes_value = definition.get("execution_modes")
+    if not isinstance(modes_value, (list, tuple)) or not modes_value:
+        raise ConfigError("Provider plugin definition requires a non-empty execution_modes list.")
+    modes = [str(mode) for mode in modes_value]
+    if any(mode not in {"local", "live", "fixture"} for mode in modes) or len(set(modes)) != len(modes):
+        raise ConfigError("Provider plugin execution_modes must be unique values from local, live or fixture.")
+    default_mode = definition.get("default_execution_mode") or ("local" if "local" in modes else modes[0])
+    if default_mode not in modes:
+        raise ConfigError("Provider plugin default_execution_mode must be one of its execution_modes.")
+    default_settings = definition.get("default_settings", {})
+    if not isinstance(default_settings, dict):
+        raise ConfigError("Provider plugin default_settings must be a mapping.")
+    limits = definition.get("limits", [])
+    if not isinstance(limits, (list, tuple)):
+        raise ConfigError("Provider plugin limits must be a list.")
+    family = definition.get("family", "custom-rag")
+    if family not in {"custom-rag", "microsoft-365"}:
+        raise ConfigError("Provider plugin family must be 'custom-rag' or 'microsoft-365'.")
+    try:
+        sample_capabilities = capabilities(key, default_mode)
+    except Exception as exc:
+        raise ConfigError(
+            f"Provider plugin '{key}' capabilities failed: {type(exc).__name__}: {exc}"
+        ) from exc
+    if not isinstance(sample_capabilities, ProviderCapabilities):
+        raise ConfigError("Provider plugin capabilities must return ProviderCapabilities.")
+    if sample_capabilities.provider_id != key:
+        raise ConfigError("Provider plugin capabilities must return the supplied provider_id.")
+    normalized: dict[str, Any] = {
+        "name": str(definition.get("name") or key),
+        "short_description": str(definition.get("short_description") or ""),
+        "default_settings": dict(default_settings),
+        "execution_modes": modes,
+        "default_execution_mode": default_mode,
+        "requires": str(definition.get("requires") or ""),
+        "cost_summary": str(definition.get("cost_summary") or ""),
+        "limits": [str(limit) for limit in limits],
+        "docs_url": str(definition.get("docs_url") or ""),
+        "family": family,
+        "runnable_now": bool(definition.get("runnable_now", default_mode == "local")),
+        "credential_env": definition.get("credential_env"),
+    }
+    _PLUGIN_KEYS.append(key)
+    _PLUGIN_FACTORIES[key] = factory
+    _PLUGIN_CAPABILITIES[key] = capabilities
+    _DEFINITIONS[key] = normalized
+
+
+_LOCAL_RETRIEVERS = {
+    "local-bm25": "bm25",
+    "local-vector": "vector",
+    "local-hybrid": "hybrid",
+    "local-hybrid-rerank": "hybrid-rerank",
+}
+
+_DEFINITIONS: dict[str, dict[str, Any]] = {
+    "local-bm25": {
+        "name": "BM25 baseline",
+        "short_description": "Dependency-free lexical retrieval over the same benchmark corpus.",
+        "default_settings": {},
+        "execution_modes": ["local"],
+        "requires": "none",
+        "cost_summary": "Local compute only; no API charges.",
+        "limits": ["Returns only documents with a positive BM25 score.", "Scores are provider-local and not comparable across providers."],
+        "docs_url": "https://github.com/UKPLab/beir",
+    },
+    "local-vector": {
+        "name": "Hashed-vector baseline",
+        "short_description": "Deterministic local feature-hashing vector search. A baseline, not a semantic embedding model.",
+        "default_settings": {"embedding_model": "hashing", "embedding_dimensions": 512},
+        "execution_modes": ["local"],
+        "requires": "none",
+        "cost_summary": "Local compute only; no API charges.",
+        "limits": ["Hashing features capture lexical overlap, not semantics.", "Optional sentence-transformers models require the [embeddings] extra and may download model weights."],
+        "docs_url": "https://sbert.net/",
+    },
+    "local-hybrid": {
+        "name": "Hybrid RRF baseline",
+        "short_description": "Reciprocal-rank fusion of BM25 and the configured local vector baseline.",
+        "default_settings": {"embedding_model": "hashing", "embedding_dimensions": 512, "rrf_k": 60},
+        "execution_modes": ["local"],
+        "requires": "none",
+        "cost_summary": "Local compute only; no API charges.",
+        "limits": ["Default fusion is unweighted RRF over rank positions."],
+        "docs_url": "https://arxiv.org/abs/2104.08663",
+    },
+    "local-hybrid-rerank": {
+        "name": "Hybrid + lexical rerank",
+        "short_description": "Hybrid RRF candidate pool followed by deterministic lexical title/content reranking.",
+        "default_settings": {
+            "embedding_model": "hashing",
+            "embedding_dimensions": 512,
+            "rrf_k": 60,
+            "rerank_candidates": 30,
+            "rerank_weight": 0.35,
+        },
+        "execution_modes": ["local"],
+        "requires": "none",
+        "cost_summary": "Local compute only; no API charges.",
+        "limits": ["The reranker is lexical, not a neural cross-encoder."],
+        "docs_url": "https://github.com/UKPLab/beir",
+    },
+    "copilot-retrieval": {
+        "name": "M365 Copilot Retrieval",
+        "short_description": "Hybrid-index extracts from SharePoint, OneDrive, or Copilot connectors via the Microsoft 365 Copilot Retrieval API.",
+        "default_settings": {
+            "data_source": "sharePoint",
+            "resource_metadata": ["title", "author"],
+            "billing_mode": "unknown",
+            "token_env": "COPILOT_RAG_GRAPH_TOKEN",
+        },
+        "execution_modes": ["live", "fixture"],
+        "requires": "Delegated token; tenant/licensing entitlement for live calls.",
+        "cost_summary": "Included with Copilot add-on license, or pay-as-you-go preview at $0.10/API call for eligible tenant-level sources (verify entitlement).",
+        "limits": ["Top-25 documents per request", "1,500-character queryString", "One dataSource per request", "200 requests/user/hour documented", "Results are documented unordered"],
+        "docs_url": COPILOT_RETRIEVAL_DOCS_URL,
+        "credential_env": "COPILOT_RAG_GRAPH_TOKEN",
+    },
+    "graph-search": {
+        "name": "Graph Search",
+        "short_description": "Microsoft Search through Microsoft Graph over SharePoint/OneDrive driveItem or listItem content.",
+        "default_settings": {
+            "entity_types": ["driveItem"],
+            "page_size": 25,
+            "token_env": "COPILOT_RAG_GRAPH_TOKEN",
+        },
+        "execution_modes": ["live", "fixture"],
+        "requires": "Delegated token; Files.Read.All + Sites.Read.All for files. No app-only mode in this adapter.",
+        "cost_summary": "No separate per-call Search API price identified in reviewed public docs; verify tenant licensing.",
+        "limits": ["Search API accepts one searchRequest at a time", "Page size up to 1,000 for SharePoint/OneDrive content", "No numeric relevance score; default order is relevance for SharePoint/OneDrive"],
+        "docs_url": GRAPH_SEARCH_DOCS_URL,
+        "credential_env": "COPILOT_RAG_GRAPH_TOKEN",
+    },
+    "workiq-retrieval": {
+        "name": "Work IQ retrieve",
+        "short_description": "Public-preview Work IQ MCP retrieve tool returning grounding content and source metadata across Microsoft 365 and connected sources.",
+        "default_settings": {
+            "strategy": "grounding",
+            "token_env": "COPILOT_RAG_WORKIQ_TOKEN",
+        },
+        "execution_modes": ["live", "fixture"],
+        "requires": "Tenant enabled for Work IQ, delegated token with admin consent (WorkIQAgent.Ask documented), usage-based billing assignment.",
+        "cost_summary": "Usage-based Copilot Credits; per-call credit rate not stated in reviewed docs.",
+        "limits": ["retrieve tool is public preview", "Tool schema can evolve; read tools/list", "No numeric per-call price in reviewed docs", "Grounding payload uses structuredContent, not content[]"],
+        "docs_url": WORKIQ_RETRIEVE_DOCS_URL,
+        "credential_env": "COPILOT_RAG_WORKIQ_TOKEN",
+    },
+}
+
+
+def _capabilities(key: str, *, provider_id: str, execution_mode: str) -> ProviderCapabilities:
+    if key in _PLUGIN_CAPABILITIES:
+        return _PLUGIN_CAPABILITIES[key](provider_id, execution_mode)
+    if key in _LOCAL_RETRIEVERS:
+        return local_capabilities(
+            provider_id=provider_id,
+            retriever=_LOCAL_RETRIEVERS[key],
+            display_name=_DEFINITIONS[key]["name"],
+        )
+    if key == "copilot-retrieval":
+        return copilot_capabilities(provider_id=provider_id, execution_mode=execution_mode)
+    if key == "graph-search":
+        return graph_capabilities(provider_id=provider_id, execution_mode=execution_mode)
+    if key == "workiq-retrieval":
+        return workiq_capabilities(provider_id=provider_id, execution_mode=execution_mode)
+    raise ConfigError(f"Unknown provider key: {key}")
+
+
+def default_provider_config(key: str, *, config_id: str | None = None, name: str | None = None) -> ProviderConfig:
+    _ensure_provider_plugins_loaded()
+    if key not in _DEFINITIONS:
+        raise ConfigError(f"Unknown provider: {key}. Available: {', '.join(_DEFINITIONS)}")
+    definition = _DEFINITIONS[key]
+    default_mode = definition.get("default_execution_mode", "local" if key in _LOCAL_RETRIEVERS else "live")
+    configuration = ProviderConfig(
+        id=config_id or key,
+        provider=key,
+        name=name or str(definition["name"]),
+        settings=dict(definition["default_settings"]),
+        execution_mode=default_mode,
+    )
+    if default_mode == "local":
+        configuration = configuration.model_copy(update={"indexing_status": "complete"})
+    return configuration
+
+
+def provider_definitions() -> list[dict[str, Any]]:
+    _ensure_provider_plugins_loaded()
+    result: list[dict[str, Any]] = []
+    for key in [*BUILTIN_PROVIDER_KEYS, *_PLUGIN_KEYS]:
+        definition = _DEFINITIONS[key]
+        local = key in _LOCAL_RETRIEVERS
+        is_plugin = key not in BUILTIN_PROVIDER_KEYS
+        execution_mode = definition.get("default_execution_mode", "local" if local else "live")
+        caps = _capabilities(key, provider_id=key, execution_mode=execution_mode)
+        credential_env = definition.get("credential_env")
+        family = definition.get("family", "custom-rag") if is_plugin else ("custom-rag" if local else "microsoft-365")
+        item: dict[str, Any] = {
+            "key": key,
+            "name": definition["name"],
+            "family": family,
+            "short_description": definition["short_description"],
+            "default_settings": definition["default_settings"],
+            "execution_modes": definition["execution_modes"],
+            "default_execution_mode": execution_mode,
+            "requires": definition["requires"],
+            "cost_summary": definition["cost_summary"],
+            "limits": definition["limits"],
+            "docs_url": definition["docs_url"],
+            "live_verified": local and not is_plugin,
+            "runnable_now": local if not is_plugin else bool(definition.get("runnable_now", execution_mode == "local")),
+            "credential_env": credential_env,
+            "credential_present": bool(os.environ.get(credential_env)) if credential_env else None,
+            "capabilities": caps.model_dump(mode="json"),
+        }
+        result.append(item)
+    return result
+
+
+def _load_fixture_responses(path_value: str, *, workspace: Workspace) -> dict[str, Any]:
+    path = Path(path_value).expanduser()
+    if not path.is_absolute():
+        path = workspace.root / path
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError as exc:
+        raise ConfigError(f"Provider fixture_path does not exist: {path}") from exc
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ConfigError(f"Provider fixture_path is not readable JSON: {path}: {exc}") from exc
+    if isinstance(payload, dict) and isinstance(payload.get("responses"), dict):
+        return payload["responses"]
+    if not isinstance(payload, dict):
+        raise ConfigError("Provider fixture JSON must be an object mapping query ids to recorded responses.")
+    return payload
+
+
+def create_provider(
+    config: ProviderConfig,
+    *,
+    workspace: Workspace,
+    bundle: DatasetBundle,
+    transport: HttpTransport | None = None,
+    resolver: DocumentResolver | None = None,
+) -> Provider:
+    """Create one built-in provider for a dataset.
+
+    `transport` is the injectable HTTP seam used by adapter tests. Fixture
+    execution uses recorded raw provider-shaped responses from local JSON.
+    """
+
+    key = config.provider
+    _ensure_provider_plugins_loaded()
+    if key not in _DEFINITIONS:
+        raise ConfigError(f"Unknown provider: {key}. Available: {', '.join(_DEFINITIONS)}")
+    definition = _DEFINITIONS[key]
+    if config.execution_mode not in definition["execution_modes"]:
+        raise ConfigError(
+            f"Provider '{key}' execution_mode '{config.execution_mode}' is not supported. "
+            f"Choose one of: {', '.join(definition['execution_modes'])}."
+        )
+    if key in _PLUGIN_FACTORIES:
+        try:
+            provider = _PLUGIN_FACTORIES[key](
+                config=config,
+                bundle=bundle,
+                workspace=workspace,
+                transport=transport,
+            )
+        except ConfigError:
+            raise
+        except Exception as exc:
+            raise ConfigError(
+                f"Provider plugin '{key}' factory failed: {type(exc).__name__}: {exc}"
+            ) from exc
+        if not isinstance(provider, Provider):
+            raise ConfigError("Provider plugin factory must return a Provider instance.")
+        if provider.config != config:
+            raise ConfigError("Provider plugin returned a provider with a different configuration.")
+        if provider.capabilities.provider_id != config.id:
+            raise ConfigError("Provider plugin capabilities do not match the configured provider id.")
+        return provider
+    local = key in _LOCAL_RETRIEVERS
+    fixture_responses: dict[str, Any] | None = None
+    if config.execution_mode == "fixture":
+        fixture_path = config.settings.get("fixture_path")
+        if not isinstance(fixture_path, str) or not fixture_path.strip():
+            raise ConfigError("Fixture execution requires settings.fixture_path pointing to recorded raw provider responses.")
+        fixture_responses = _load_fixture_responses(fixture_path, workspace=workspace)
+    capabilities = _capabilities(key, provider_id=config.id, execution_mode=config.execution_mode)
+    doc_resolver = resolver or DocumentResolver(bundle.documents)
+    if local:
+        return LocalRetrievalProvider(
+            config,
+            capabilities,
+            bundle,
+            retriever=_LOCAL_RETRIEVERS[key],
+        )
+    if key == "copilot-retrieval":
+        return CopilotRetrievalProvider(
+            config,
+            capabilities,
+            resolver=doc_resolver,
+            transport=transport,
+            fixture_responses=fixture_responses,
+        )
+    if key == "graph-search":
+        return GraphSearchProvider(
+            config,
+            capabilities,
+            resolver=doc_resolver,
+            transport=transport,
+            fixture_responses=fixture_responses,
+        )
+    if key == "workiq-retrieval":
+        return WorkIQRetrievalProvider(
+            config,
+            capabilities,
+            resolver=doc_resolver,
+            fixture_responses=fixture_responses,
+        )
+    raise ConfigError(f"Provider factory is not implemented for {key}")

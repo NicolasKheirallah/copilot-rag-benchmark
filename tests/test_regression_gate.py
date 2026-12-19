@@ -1,0 +1,105 @@
+from __future__ import annotations
+
+import math
+
+import pytest
+
+from copilot_rag_benchmark.analysis import regression_gate
+from copilot_rag_benchmark.errors import ConfigError
+
+
+def _comparison(
+    metrics: dict[str, dict],
+    *,
+    rankings_allowed: bool = True,
+    status: str = "comparable",
+) -> dict:
+    return {"status": status, "rankings_allowed": rankings_allowed, "metrics": metrics}
+
+
+def _metric(
+    difference: float | None,
+    ci_low: float | None,
+    ci_high: float | None,
+    *,
+    n: int = 27,
+) -> dict:
+    return {"difference": difference, "ci_low": ci_low, "ci_high": ci_high, "n": n}
+
+
+def test_higher_is_better_gate_requires_threshold_and_ci_below_zero() -> None:
+    detected = regression_gate(
+        _comparison({"ndcg@5": _metric(-0.05, -0.09, -0.01)}), "ndcg@5", 0.02
+    )
+    assert detected["decision"] == "regression_detected"
+    assert detected["regressed"] is True
+    assert detected["direction"] == "higher_is_better"
+    assert detected["ci_high"] == -0.01
+    assert "<= -max_drop" in detected["rule"]
+
+    small_drop = regression_gate(
+        _comparison({"ndcg@5": _metric(-0.01, -0.03, -0.005)}), "ndcg@5", 0.02
+    )
+    assert small_drop["decision"] == "no_regression_detected"
+    assert small_drop["regressed"] is False
+
+    uncertain = regression_gate(
+        _comparison({"ndcg@5": _metric(-0.05, -0.12, 0.0)}), "ndcg@5", 0.02
+    )
+    assert uncertain["decision"] == "no_regression_detected"
+    assert uncertain["regressed"] is False
+
+
+def test_lower_is_better_gate_treats_an_increase_as_regression() -> None:
+    increased = regression_gate(
+        _comparison({"duplicate_rate@5": _metric(0.04, 0.01, 0.07)}), "duplicate_rate@5", 0.02
+    )
+    assert increased["decision"] == "regression_detected"
+    assert increased["regressed"] is True
+    assert increased["direction"] == "lower_is_better"
+    assert ">= max_drop" in increased["rule"]
+
+    decreased = regression_gate(
+        _comparison({"duplicate_rate@5": _metric(-0.04, -0.07, -0.01)}), "duplicate_rate@5", 0.02
+    )
+    assert decreased["decision"] == "no_regression_detected"
+    assert decreased["regressed"] is False
+
+    uncertain = regression_gate(
+        _comparison({"missing_source_rate@5": _metric(0.04, 0.0, 0.07)}), "missing_source_rate@5", 0.02
+    )
+    assert uncertain["decision"] == "no_regression_detected"
+    assert uncertain["regressed"] is False
+
+
+def test_gate_refuses_withheld_comparisons_missing_metrics_and_insufficient_evidence() -> None:
+    withheld = regression_gate(
+        _comparison(
+            {"ndcg@5": _metric(-0.5, -0.8, -0.2)},
+            rankings_allowed=False,
+            status="not_comparable",
+        ),
+        "ndcg@5",
+        0.02,
+    )
+    assert withheld["decision"] == "not_evaluated"
+    assert withheld["regressed"] is False
+    assert "withheld" in withheld["reason"]
+
+    missing = regression_gate(_comparison({"ndcg@5": _metric(-0.05, -0.09, -0.01)}), "ndcg@10", 0.02)
+    assert missing["decision"] == "not_evaluated"
+    assert "not present on both sides" in missing["reason"]
+
+    insufficient = regression_gate(
+        _comparison({"ndcg@5": _metric(None, None, None, n=1)}), "ndcg@5", 0.02
+    )
+    assert insufficient["decision"] == "insufficient_evidence"
+    assert insufficient["regressed"] is False
+    assert "not evidence of no regression" in insufficient["reason"]
+    assert insufficient["n"] == 1
+
+
+@pytest.mark.parametrize("max_drop", [-0.01, 1.01, math.nan, math.inf, True, "0.02"])
+def test_gate_rejects_invalid_or_non_finite_tolerances(max_drop: object) -> None:
+    with pytest.raises(ConfigError, match="max_drop"):
+        regression_gate(_comparison({"ndcg@5": _metric(-0.05, -0.09, -0.01)}), "ndcg@5", max_drop)  # type: ignore[arg-type]

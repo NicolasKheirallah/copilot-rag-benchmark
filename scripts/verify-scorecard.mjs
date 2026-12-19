@@ -1,0 +1,244 @@
+import fs from "node:fs";
+import path from "node:path";
+import { assert, finish, repoRoot } from "./lib/verify.mjs";
+
+function read(relative) {
+  return fs.readFileSync(path.join(repoRoot, relative), "utf8");
+}
+
+try {
+  const scorecard = read("docs/QUALITY_SCORECARD.md");
+  for (const heading of [
+    "## Measured verification evidence",
+    "## Capability maturity matrix",
+    "## Critical review dispositions",
+    "## Remaining limitations and next evidence required",
+    "## Gate-oriented definition of done for this snapshot",
+    "## Executive statement",
+  ]) {
+    assert(scorecard.includes(heading), `scorecard is missing required section: ${heading}`);
+  }
+  assert(!/\b(TODO|TBD|FIXME|PLACEHOLDER)\b/.test(scorecard), "scorecard contains an unresolved placeholder");
+  assert(!/\[\s*\]/.test(scorecard), "scorecard contains an unticked checkbox (not a disposition)");
+  assert(
+    !scorecard.includes("UI first-run workspace/dataset setup currently starts in CLI"),
+    "scorecard must not claim browser onboarding is missing after G25",
+  );
+  assert(
+    scorecard.includes("Dataset interchange remains bounded in the browser"),
+    "scorecard must state the current bounded dataset interchange limitation",
+  );
+  const readme = read("README.md");
+  assert(
+    !readme.includes("No calibrated semantic judge or UI judge scores"),
+    "README must not imply uncalibrated judge estimates are absent from the UI",
+  );
+  assert(
+    readme.includes("No calibrated semantic judge; LLM-judge estimates remain experimental and uncalibrated."),
+    "README must describe the uncalibrated judge and stored-estimate UI truthfully",
+  );
+
+  const dispositions = scorecard
+    .split("\n")
+    .filter((line) => /^\|\s*CR-\d+\s*\|/.test(line))
+    .map((line) => {
+      const cells = line
+        .split("|")
+        .slice(1, -1)
+        .map((cell) => cell.trim());
+      return { id: cells[0], finding: cells[1] ?? "", disposition: cells[2] ?? "", resolution: cells[3] ?? "" };
+    });
+  assert(dispositions.length >= 12, `expected at least 12 critical-review dispositions, found ${dispositions.length}`);
+  const ids = new Set();
+  for (const row of dispositions) {
+    assert(/^CR-\d+$/.test(row.id), `malformed disposition id: ${row.id}`);
+    assert(!ids.has(row.id), `duplicate disposition id: ${row.id}`);
+    ids.add(row.id);
+    assert(row.finding.length > 20, `${row.id} lacks a concrete finding`);
+    assert(
+      /\*\*(Fixed|Accepted|Deferred)/.test(row.disposition) || /^Accepted/.test(row.disposition),
+      `${row.id} lacks a disposition status (Fixed/Accepted/Deferred)`,
+    );
+    assert(!/\*\*Open|\bOpen\*\*/.test(row.disposition), `${row.id} remains Open and cannot be presented as complete`);
+    assert(row.resolution.length > 20, `${row.id} lacks resolution/evidence detail`);
+  }
+  assert(dispositions.some((row) => row.disposition.includes("Accepted")), "scorecard must record accepted boundaries, not only fixes");
+  assert(dispositions.some((row) => row.disposition.includes("Fixed")), "scorecard must record fixed review findings");
+  assert(dispositions.some((row) => /testing gap|No dedicated|residual/i.test(row.resolution + row.disposition)), "scorecard should state at least one residual/gap honestly");
+
+  assert(scorecard.includes("## Independent multi-agent review — 2026-12-19"), "scorecard is missing the follow-up independent review section");
+  const reviewRows = scorecard
+    .split("\n")
+    .filter((line) => /^\|\s*RR-\d+\s*\|/.test(line))
+    .map((line) => line.split("|").slice(1, -1).map((cell) => cell.trim()));
+  assert(reviewRows.length >= 25, `expected at least 25 review-round dispositions, found ${reviewRows.length}`);
+  const reviewIds = new Set();
+  for (const row of reviewRows) {
+    assert(row.length === 4, `malformed review-round row: ${row[0]}`);
+    assert(/^RR-\d+$/.test(row[0]), `malformed review-round id: ${row[0]}`);
+    assert(!reviewIds.has(row[0]), `duplicate review-round id: ${row[0]}`);
+    reviewIds.add(row[0]);
+    assert(row[1].length > 0 && row[2].length > 20 && row[3].length > 20, `${row[0]} lacks area/finding/resolution detail`);
+    assert(
+      /\*\*Fixed|Fixed\b|\bnot\s+\*\*changed\*\*|treated as|accepted/i.test(row[3]),
+      `${row[0]} does not record a clear disposition`,
+    );
+  }
+  assert(reviewRows.some((row) => /Graph/.test(row[1])), "review-round dispositions must cover the security/Graph regression");
+  assert(reviewRows.some((row) => /OAuth/.test(row[1])), "review-round dispositions must cover the PKCE review");
+  assert(scorecard.includes("### Residuals from the review round"), "scorecard must record review-round residuals");
+  assert(scorecard.includes("## Phase 4.1 progress — deterministic answer-artifact evaluation (unreleased)"), "scorecard is missing the answer-evaluation progress section");
+  assert(scorecard.includes("## Phase 4.2 progress — persisted answer evaluation and Evaluation Lab (2026-12-19)"), "scorecard is missing the answer-lab integration progress section");
+  assert(scorecard.includes("## Phase 4.3 progress — experimental LLM-judge foundation (CLI only, uncalibrated)"), "scorecard is missing the LLM-judge progress section");
+  assert(scorecard.includes("## Phase 4.4 progress — persisted judge estimates, read-only API and Evaluation Lab panel (2026-12-19)"), "scorecard is missing the judge-persistence progress section");
+  assert(scorecard.includes("## Phase 4.5 progress — deterministic extractive answer baseline (2026-12-19)"), "scorecard is missing the extractive-answer progress section");
+  assert(scorecard.includes("## Phase 4.6 progress — extractive baseline API and Evaluation Lab integration (2026-12-19)"), "scorecard is missing the extractive-integration progress section");
+  assert(scorecard.includes("## Phase 4.7 progress — preflight provider reuse (2026-12-19)"), "scorecard is missing the preflight-reuse progress section");
+  assert(scorecard.includes("## Phase 4.8 progress — synthetic local scale probe (2026-12-19)"), "scorecard is missing the performance-probe progress section");
+  assert(scorecard.includes("## Phase 4.9 progress — trusted external provider plugin contract (2026-12-19)"), "scorecard is missing the provider-plugin progress section");
+  assert(scorecard.includes("## Phase 4.10 progress — malformed import fail-closed boundary (2026-12-19)"), "scorecard is missing the malformed-import progress section");
+  assert(scorecard.includes("## Phase 4.11 progress — chance-corrected claim-verdict repeat agreement (2026-12-19)"), "scorecard is missing the Fleiss-kappa progress section");
+  assert(scorecard.includes("## Phase 4.12 progress — non-string provider keys return a structured 400 (2026-12-19)"), "scorecard is missing the provider-key validation progress section");
+  assert(scorecard.includes("## Phase 4.13 progress — invalid provider-plugin environment uses the CLI error envelope (2026-12-19)"), "scorecard is missing the provider-plugin env error progress section");
+  assert(scorecard.includes("## Phase 4.14 progress — dependency advisory remediation (2026-12-19)"), "scorecard is missing the dependency remediation progress section");
+  assert(scorecard.includes("## Phase 4.15 progress — dependency-advisory automation and CI job (2026-12-19)"), "scorecard is missing the dependency-audit automation progress section");
+  assert(scorecard.includes("## Phase 4.16 progress — human-review calibration worksheet and agreement scorer (2026-12-19)"), "scorecard is missing the judge calibration worksheet progress section");
+  assert(scorecard.includes("## Phase 4.17 progress — SQLite schema-version guard and dataset manifest version enforcement (2026-12-19)"), "scorecard is missing the schema-compatibility progress section");
+  assert(scorecard.includes("## Phase 4.18 progress — multi-annotator calibration agreement (2026-12-19)"), "scorecard is missing the annotator-agreement progress section");
+  assert(scorecard.includes("## Phase 4.19 progress — calibration coefficient bootstrap uncertainty (2026-12-19)"), "scorecard is missing the calibration bootstrap uncertainty progress section");
+  assert(scorecard.includes("## Phase 4.20 progress — concurrency-aware synthetic scale probe (2026-12-19)"), "scorecard is missing the performance-probe concurrency progress section");
+  assert(scorecard.includes("## Phase 4.21 progress — schema-guard-first initialization and single schema-version source (2026-12-19)"), "scorecard is missing the schema-guard-first initialization progress section");
+  assert(scorecard.includes("## Phase 4.22 progress — atomic SQLite schema initialization and rollback (2026-12-19)"), "scorecard is missing the atomic schema initialization progress section");
+  assert(scorecard.includes("## Phase 4.23 progress — first-run workspace setup from the browser (2026-12-19)"), "scorecard is missing the browser workspace-onboarding progress section");
+  assert(scorecard.includes("## Phase 4.24 progress — onboarding browser E2E and axe smoke (2026-12-19)"), "scorecard is missing the onboarding browser E2E progress section");
+  assert(scorecard.includes("## Phase 4.25 progress — adversarial judge prompt-boundary evidence (2026-12-19)"), "scorecard is missing the prompt-boundary adversarial evidence section");
+  assert(scorecard.includes("## Phase 4.26 progress — empty-workspace demo seeding from the Overview (2026-12-19)"), "scorecard is missing the empty-workspace demo-seeding section");
+  assert(scorecard.includes("## Phase 4.27 progress — optional CLI LLM answer generation (2026-12-19)"), "scorecard is missing the optional LLM answer-generation section");
+  assert(scorecard.includes("## Phase 4.28 progress — stateless authenticated LLM answer-generation API (2026-12-19)"), "scorecard is missing the stateless LLM answer-generation API section");
+  assert(scorecard.includes("## Phase 4.29 progress — consent-gated Evaluation Lab LLM answer-generation panel (2026-12-19)"), "scorecard is missing the Evaluation Lab LLM generation panel section");
+  assert(scorecard.includes("## Phase 4.30 progress — Playwright coverage of LLM generation with a fake loopback endpoint (2026-12-19)"), "scorecard is missing the Playwright LLM generation flow section");
+  assert(scorecard.includes("## Phase 4.31 progress — lock Evaluation Lab context controls during in-flight requests (2026-12-19)"), "scorecard is missing the Evaluation Lab in-flight lock section");
+  assert(scorecard.includes("## Phase 4.32 progress — consent revocation and LLM-input locking on endpoint edits (2026-12-19)"), "scorecard is missing the LLM endpoint consent-revocation section");
+  assert(scorecard.includes("## Phase 4.33 progress — consent-gated LLM-judge evaluation creation API (2026-12-19)"), "scorecard is missing the LLM-judge creation API section");
+  assert(scorecard.includes("## Phase 4.34 progress — Evaluation Lab LLM-judge creation form (2026-12-19)"), "scorecard is missing the Evaluation Lab LLM-judge creation form section");
+  assert(scorecard.includes("## Phase 4.35 progress — Playwright judge-creation flow and saved-record metadata fix (2026-12-19)"), "scorecard is missing the Playwright judge-creation flow section");
+  assert(scorecard.includes("## Phase 4.36 progress — independent LLM-path security audit and hardening (2026-12-19)"), "scorecard is missing the audit hardening section");
+  assert(scorecard.includes("## Phase 4.37 progress — stored evaluation summaries in technical reports (2026-12-19)"), "scorecard is missing the report evaluation supplement section");
+  assert(scorecard.includes("## Phase 4.38 progress — Reports E2E for evaluation supplement and stale-cache fix (2026-12-19)"), "scorecard is missing the Reports supplement E2E section");
+  assert(scorecard.includes("## Phase 4.39 progress — Reports refresh affordance and supplement copy (2026-12-19)"), "scorecard is missing the Reports refresh affordance section");
+  assert(scorecard.includes("## Phase 4.40 progress — failed report refresh cannot leave stale downloads enabled (2026-12-19)"), "scorecard is missing the failed report refresh section");
+  assert(scorecard.includes("## Phase 4.41 progress — report-supplement audit: summary-only projection and metadata hardening (2026-12-19)"), "scorecard is missing the report supplement audit section");
+  assert(scorecard.includes("## Phase 4.42 progress — authenticated synthetic dataset generation API and Datasets UI (2026-12-19)"), "scorecard is missing the synthetic dataset generation section");
+  assert(scorecard.includes("## Phase 4.43 progress — authenticated dataset JSON download in the explorer (2026-12-19)"), "scorecard is missing the dataset export section");
+  assert(scorecard.includes("## Phase 4.44 progress — canonical dataset JSON import API and Datasets upload (2026-12-19)"), "scorecard is missing the dataset import section");
+  assert(scorecard.includes("## Phase 4.45 progress — observed call throughput with explicit timing-window semantics (2026-12-19)"), "scorecard is missing the throughput section");
+  assert(scorecard.includes("## Phase 4.46 progress — CLI throughput parity and zero-window safety (2026-12-19)"), "scorecard is missing the CLI throughput parity section");
+  assert(scorecard.includes("## Phase 4.47 progress — Overview throughput trend by provider and top-K (2026-12-19)"), "scorecard is missing the throughput trend section");
+  assert(scorecard.includes("## Phase 4.48 progress — documentation-accuracy pass for stale limitation claims (2026-12-19)"), "scorecard is missing the documentation-accuracy section");
+  assert(scorecard.includes("## Phase 4.49 progress — methodology scope and uncertainty documentation accuracy (2026-12-19)"), "scorecard is missing the methodology accuracy section");
+  assert(scorecard.includes("## Overall engineering quality target — not met (evidence-based assessment, 2026-12-19)"), "scorecard is missing the overall quality-target assessment");
+  assert(scorecard.includes("not met / not independently scored"), "scorecard must not claim the 9.2 target without independent scoring");
+  assert(scorecard.includes("## Phase 4.50 progress — explicit overall quality-target assessment (2026-12-19)"), "scorecard is missing the quality-target phase record");
+  assert(scorecard.includes("## Phase 4.51 progress — safe failure breakdown in run summaries, dashboard, reports and CLI (2026-12-19)"), "scorecard is missing the failure breakdown section");
+  assert(scorecard.includes("## Phase 4.52 progress — development-only desktop engine/shell launcher (2026-12-19)"), "scorecard is missing the desktop launcher section");
+  assert(scorecard.includes("## Phase 4.53 progress — desktop launcher failure-path hardening (2026-12-19)"), "scorecard is missing the desktop launcher hardening section");
+  assert(scorecard.includes("## Phase 4.54 progress — gate G31 for the desktop scaffold and launcher (2026-12-19)"), "scorecard is missing the G31 desktop gate section");
+  assert(scorecard.includes("## Phase 4.55 progress — three-OS CI definition for G31 desktop scaffold/launcher checks (2026-12-19)"), "scorecard is missing the desktop CI definition section");
+  assert(scorecard.includes("## Phase 4.56 progress — contextual remediation guidance for provider errors (2026-12-19)"), "scorecard is missing the remediation guidance section");
+  assert(scorecard.includes("## Phase 4.57 progress — real-API Playwright coverage for the Datasets generator/import/export flow (2026-12-19)"), "scorecard is missing the Datasets E2E coverage section");
+  assert(scorecard.includes("## Phase 4.58 progress — Rust formatting and clippy added to gate G31 and the three-OS desktop CI job (2026-12-19)"), "scorecard is missing the Rust formatting/clippy gate section");
+  assert(scorecard.includes("## Phase 4.59 progress — automatic regression baselines must match the frozen dataset snapshot (2026-12-19)"), "scorecard is missing the snapshot-aware baseline fix section");
+  assert(scorecard.includes("## Phase 4.60 progress — retry failed queries as a new immutable run across API, CLI and dashboard (2026-12-19)"), "scorecard is missing the retry-failed new-run section");
+  assert(scorecard.includes("## Phase 4.61 progress — explicit query-subset disclosure on retried runs (2026-12-19)"), "scorecard is missing the query-subset disclosure section");
+  assert(scorecard.includes("## Phase 4.62 progress — retry-failed guard and browser-error test hardening (2026-12-19)"), "scorecard is missing the retry guard test-hardening section");
+  assert(scorecard.includes("## Phase 4.63 progress — searchable relevance coverage and missing-positive isolation (2026-12-19)"), "scorecard is missing the relevance filter section");
+  assert(scorecard.includes("## Phase 4.64 progress — real-browser coverage of relevance coverage filtering (2026-12-19)"), "scorecard is missing the relevance-filter E2E section");
+  assert(scorecard.includes("## Phase 4.65 progress — every judgment, including explicit grade-0 non-relevance, is visible in coverage rows (2026-12-19)"), "scorecard is missing the grade-0 visibility section");
+  assert(scorecard.includes("## Phase 4.66 progress — independent review fixes: launcher validation, retry queue cleanup and baseline comparability (2026-12-19)"), "scorecard is missing the reviewer-fix section");
+  assert(scorecard.includes("## Phase 4.67 progress — methodology documentation for threshold/fallback fairness and relevance filter conjunction tests (2026-12-19)"), "scorecard is missing the Phase 4.67 documentation section");
+  assert(scorecard.includes("## Phase 4.68 progress — POSIX process-group cleanup covers shell descendants (2026-12-19)"), "scorecard is missing the POSIX descendant cleanup section");
+  assert(scorecard.includes("## Phase 4.69 progress — benchmark creation rolls back its pending run when job submission is rejected (2026-12-19)"), "scorecard is missing the benchmark creation cleanup section");
+  assert(scorecard.includes("## Phase 4.70 progress — run-list summaries expose deduplicated selected_query_count, not full query_ids arrays (2026-12-19)"), "scorecard is missing the selected_query_count summary section");
+  assert(scorecard.includes("## Phase 4.71 progress — zero-judgment relevance coverage test (2026-12-19)"), "scorecard is missing the zero-judgment relevance test section");
+  assert(scorecard.includes("## Phase 4.72 progress — real-browser theme-switch and persistence axe coverage (2026-12-19)"), "scorecard is missing the theme E2E coverage section");
+  assert(scorecard.includes("## Phase 4.73 progress — Overview summary contract assertions for selected_query_count and dataset_query_count (2026-12-19)"), "scorecard is missing the overview summary contract assertions section");
+  assert(scorecard.includes("the dev launcher starts/stops a source-checkout engine"), "scorecard must distinguish the development launcher from packaged desktop distribution");
+  assert(!scorecard.includes("no Python sidecar/runtime, signing, installer, updater, or clean-VM run"), "scorecard must not retain the stale Tauri runtime limitation");
+  assert(scorecard.includes("## Limited live tenant smoke — 2026-12-19"), "scorecard is missing the limited live-tenant smoke section");
+  assert(scorecard.includes("User does not have valid license") && scorecard.includes("LIVE_VALIDATION.md"), "scorecard must record the licence-blocked Copilot Retrieval boundary and link the live-validation record");
+  assert(scorecard.includes("## Static analysis cleanup and gate G12 — 2026-12-19"), "scorecard is missing the static-analysis cleanup section");
+  assert(scorecard.includes("All checks passed") && scorecard.includes("verify-lint.mjs"), "scorecard must record the clean lint gate result");
+  assert(scorecard.includes("## Regression gate UX, API and shared rule — 2026-12-19"), "scorecard is missing the regression-gate progress section");
+  assert(scorecard.includes("## Frontend bundle splitting and G15 — 2026-12-19"), "scorecard is missing the bundle-splitting section");
+  assert(scorecard.includes("tests/test_answer_evaluation.py"), "scorecard must cite the answer-evaluation regression suite");
+  assert(scorecard.includes("tests/test_llm_judge.py"), "scorecard must cite the LLM-judge regression suite");
+  assert(scorecard.includes("EvaluationLab.test.tsx") || scorecard.includes("`EvaluationLab` tests"), "scorecard must cite the Evaluation Lab component regression suite");
+  assert(scorecard.includes("not claim entailment"), "scorecard must keep the deterministic answer-evaluation boundary explicit");
+
+  const limitations = scorecard
+    .split("\n")
+    .filter((line) => /^\| No live Microsoft|^\| No grounded-answer|^\| Tauri desktop|^\| Accessibility|^\| No live Windows|^\| No external human security|^\| No production performance/.test(line));
+  assert(limitations.length >= 6, `expected at least 6 explicit remaining limitations, found ${limitations.length}`);
+  assert(/live Microsoft tenant validation/i.test(scorecard), "scorecard must state the live-tenant limitation");
+  assert(/not implemented/i.test(scorecard) && /grounded-answer/i.test(scorecard), "scorecard must state grounded-answer work is not implemented");
+  assert(/Tauri 2 shell scaffold compiles|Scaffold compiles/i.test(scorecard), "scorecard must record the scaffold-only desktop boundary");
+  assert(/not.*(packaged|signed)/i.test(scorecard), "scorecard must not present the desktop scaffold as packaged");
+
+  const evidence = scorecard.split("## Measured verification evidence")[1]?.split("### What the 289 Python tests include")[0] ?? "";
+  assert((evidence.match(/^\|.*\|$/gm) ?? []).length >= 8, "measured-evidence table is missing rows");
+  assert(/289 passed/.test(evidence), "scorecard must record the observed Python test count");
+  assert(/81 tests passed|81 passed/.test(evidence), "scorecard must record the observed Vitest count");
+  assert(/3 passed/.test(evidence), "scorecard must record the observed Playwright pass count");
+  assert(/85%/.test(evidence), "scorecard must record the measured Python coverage");
+  assert(/not.*observed/i.test(evidence), "scorecard must state CI was not observed");
+  assert(/cargo check/.test(scorecard) && /cargo test/.test(scorecard), "scorecard must record desktop compile/test commands");
+
+  for (const script of [
+    "verify-docs.mjs",
+    "run-python-tests.mjs",
+    "verify-cli-demo.mjs",
+    "verify-ui.mjs",
+    "verify-e2e.mjs",
+    "verify-security.mjs",
+    "verify-project-docs.mjs",
+    "verify-scorecard.mjs",
+    "verify-answer-evaluation.mjs",
+    "verify-answer-lab.mjs",
+    "verify-llm-judge.mjs",
+    "verify-llm-answer-generation.mjs",
+    "verify-llm-answer-api.mjs",
+    "verify-llm-answer-ui.mjs",
+    "verify-judge-api.mjs",
+    "verify-judge-ui.mjs",
+    "verify-lint.mjs",
+    "verify-regression-gate.mjs",
+    "verify-judge-persistence.mjs",
+    "verify-bundle-budget.mjs",
+    "verify-extractive-answers.mjs",
+    "verify-extractive-integration.mjs",
+    "verify-provider-plugins.mjs",
+    "verify-import-robustness.mjs",
+    "verify-judge-agreement.mjs",
+    "verify-provider-key-validation.mjs",
+    "verify-judge-calibration.mjs",
+    "verify-schema-compatibility.mjs",
+    "verify-annotator-agreement.mjs",
+    "verify-workspace-onboarding.mjs",
+  ]) {
+    assert(fs.existsSync(path.join(repoRoot, "scripts", script)), `scorecard references a missing gate command: scripts/${script}`);
+  }
+  const gates = read("GATES.md");
+  for (let index = 1; index <= 30; index += 1) {
+    assert(gates.includes(`G${index}:`), `GATES.md is missing G${index}`);
+  }
+  const scriptsReadme = read("scripts/README.md");
+  assert(scriptsReadme.includes("unlazy") && scriptsReadme.includes("verify-scorecard.mjs"), "scripts/README must explain ledger use and scorecard command");
+
+  console.log(`  ✓ ${dispositions.length} foundation dispositions + ${reviewRows.length} independent-review dispositions recorded with statuses and evidence/residual notes`);
+  console.log(`  ✓ ${limitations.length} explicit remaining limitations and measured-evidence claims checked`);
+  console.log("  ✓ required gate scripts, GATES G1–G30 entries, and desktop/scaffold boundary text are present");
+  finish("quality scorecard verification passed");
+} catch (error) {
+  console.error(`\n${error.message}`);
+  process.exitCode = 1;
+}

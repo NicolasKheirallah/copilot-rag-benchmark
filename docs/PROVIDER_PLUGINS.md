@@ -1,0 +1,57 @@
+# Provider plugins
+
+Status: implemented external extension contract, verified by gate G18 on 2026-12-19. This is the path for evaluating a custom RAG system without editing the built-in registry.
+
+## Trust boundary
+
+Provider plugins are **trusted in-process Python code**. Importing a plugin executes arbitrary code with the same filesystem, network and credential access as the engine. Only set `COPILOT_RAG_PROVIDER_PLUGINS` to modules you control and have reviewed. The engine does not discover plugins from the workspace, does not install packages, and does not sandbox or sign them. `live_verified` is always false for plugin definitions; the gate checks structure, not the honesty of your capability claims or the quality of your retrieval system.
+
+## Enable a plugin
+
+Set a comma-separated list of importable module names before invoking the CLI or API server:
+
+```bash
+PYTHONPATH=. COPILOT_RAG_PROVIDER_PLUGINS=examples.provider_plugins.echo_provider \
+  uv run copilot-rag-benchmark providers show example-echo --json
+```
+
+The working example is [examples/provider_plugins/echo_provider.py](../examples/provider_plugins/echo_provider.py). It is a test-only first-document echo, not a quality-bearing retriever; copy its shape for a real package. Modules are imported on first registry use and cached for the process; restart the process to reload code. Environment module loading is explicit—there is no setuptools-entry-point auto-discovery. Programmatic callers that create a provider before any registry lookup can call `load_provider_plugins()` first.
+
+## Registration contract
+
+A module calls the public `register_provider` while being imported:
+
+```python
+from copilot_rag_benchmark.providers import register_provider
+
+register_provider(
+    "my-adapter",                    # lowercase key matching [a-z0-9][a-z0-9._-]{0,79}
+    definition={
+        "name": "My adapter",
+        "short_description": "What it retrieves",
+        "default_settings": {},
+        "execution_modes": ["local"],  # local, live and/or fixture
+        "default_execution_mode": "local",
+        "requires": "What credentials/index state are needed",
+        "cost_summary": "How billing works",
+        "limits": ["Known constraints"],
+        "docs_url": "",
+        "family": "custom-rag",        # custom-rag or microsoft-365
+    },
+    capabilities=my_capabilities,       # (provider_id, execution_mode) -> ProviderCapabilities
+    factory=my_factory,                 # keyword args: config, bundle, workspace, transport
+)
+```
+
+- `capabilities` must return `ProviderCapabilities` whose `provider_id` is the supplied `provider_id`; the function is called with the key and default mode during registration.
+- `factory` receives `ProviderConfig`, the loaded dataset `DatasetBundle`, `Workspace` and an optional injectable `HttpTransport`. It must return a `Provider` whose `config` equals the requested config and whose `capabilities.provider_id` equals `config.id`. The base `Provider.query` checks query/provider ids and applies filter/limit validation; `execute` returns a validated `RetrievalResponse`.
+- `default_settings` are merged by the builder. Use `execution_mode` to select another allowed mode. API and CLI config builders default to `default_execution_mode`; local mode receives the local corpus binding and `indexing_status=complete`, so only declare local if retrieval uses the benchmark bundle rather than a stale external index.
+- Built-in keys cannot be replaced. Re-registering a key in the same process is an error. A plugin that returns the wrong object, a provider with a different config, or mismatched capability/provider ids fails closed with `ConfigError`.
+- Secrets belong in environment/keychain resolution inside `execute`, never in exported `settings`. Reports export provider configuration, including plugin settings.
+- Adapter authors remain responsible for accurate capability claims, safe request handling, retryable error mapping, timeout/limit behavior and tests with fixture transports. The runner owns timing, retry bounds, checkpoints, metrics and evaluation.
+
+## Testing and boundary
+
+Gate G18 runs [tests/test_provider_plugins.py](../tests/test_provider_plugins.py): public registration and listing, default/local mode in API and CLI config builders, a completed plugin run through `run_benchmark`, env-module loading through the real CLI, conflict/metadata/capability/factory rejection, and a bad-module error path. The error path checks that `providers list --json` with a missing env module returns the structured `CONFIG_ERROR` envelope (exit 2, no traceback). It also invokes the example adapter with the env var and asserts its unverified metadata.
+
+Not provided: a plugin installation or management UI, browser-level plugin flow, package discovery, dependency management, sandbox/process isolation, signatures, unregister/reload API, version compatibility negotiation, or automatic live validation. Plugins appear in the generic provider-definition API and CLI; consumers must treat metadata as author-declared claims. The scorecard's limitations section records this boundary.

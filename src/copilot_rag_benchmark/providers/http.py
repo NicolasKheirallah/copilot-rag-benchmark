@@ -1,0 +1,162 @@
+"""Small HTTP transport seam so live adapters can be tested without network I/O."""
+
+from __future__ import annotations
+
+import json
+import re
+import urllib.error
+import urllib.parse
+import urllib.request
+from dataclasses import dataclass, field
+from typing import Any, Protocol
+
+from ..errors import ProviderError
+
+_BEARER_PATTERN = re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._~+/=-]{8,}")
+_LABELED_SECRET_PATTERN = re.compile(
+    r"(?i)\b(access_token|refresh_token|id_token|client_secret|api_key|password)\b"
+    r"(\s*[:=]\s*)([\"']?)([^\s\"',;}]+)"
+)
+
+
+def redact_sensitive_text(value: str) -> str:
+    """Remove bearer credentials and labeled secret values from free-form text."""
+
+    value = _BEARER_PATTERN.sub("Bearer [REDACTED]", value)
+    return _LABELED_SECRET_PATTERN.sub(lambda match: f"{match.group(1)}{match.group(2)}{match.group(3)}[REDACTED]", value)
+
+
+@dataclass
+class HttpResponse:
+    status: int
+    headers: dict[str, str] = field(default_factory=dict)
+    body: bytes = b""
+
+    def json(self) -> dict[str, Any]:
+        try:
+            value = json.loads(self.body.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise ProviderError(
+                f"Provider returned a non-JSON response ({len(self.body)} bytes).",
+                code="MALFORMED_PROVIDER_RESPONSE",
+                retryable=False,
+            ) from exc
+        if not isinstance(value, dict):
+            raise ProviderError(
+                "Provider returned a JSON value that is not an object.",
+                code="MALFORMED_PROVIDER_RESPONSE",
+                retryable=False,
+            )
+        return value
+
+
+class HttpTransport(Protocol):
+    def request(
+        self,
+        method: str,
+        url: str,
+        *,
+        headers: dict[str, str] | None = None,
+        json_body: dict[str, Any] | None = None,
+        form_body: dict[str, str] | None = None,
+        timeout: float = 30.0,
+    ) -> HttpResponse: ...
+
+
+class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Reject redirects so a bearer header is never replayed to another URL."""
+
+    def redirect_request(
+        self, req: Any, fp: Any, code: int, msg: str, headers: Any, newurl: str
+    ) -> None:
+        return None
+
+
+class UrllibTransport:
+    """Standard-library HTTPS transport with no retry logic (runner owns retries)."""
+
+    def __init__(self, user_agent: str = "copilot-rag-benchmark/0.1.0") -> None:
+        self.user_agent = user_agent
+
+    def request(
+        self,
+        method: str,
+        url: str,
+        *,
+        headers: dict[str, str] | None = None,
+        json_body: dict[str, Any] | None = None,
+        form_body: dict[str, str] | None = None,
+        timeout: float = 30.0,
+    ) -> HttpResponse:
+        request_headers = {"User-Agent": self.user_agent, **(headers or {})}
+        data: bytes | None = None
+        if json_body is not None:
+            data = json.dumps(json_body, ensure_ascii=False).encode("utf-8")
+            request_headers.setdefault("Content-Type", "application/json")
+        elif form_body is not None:
+            data = urllib.parse.urlencode(form_body).encode("utf-8")
+            request_headers.setdefault("Content-Type", "application/x-www-form-urlencoded")
+        request = urllib.request.Request(url, data=data, headers=request_headers, method=method)
+        try:
+            # Never follow redirects: urllib may forward Authorization to the new URL, outside the validated endpoint.
+            opener = urllib.request.build_opener(_NoRedirectHandler())
+            with opener.open(request, timeout=timeout) as response:  # noqa: S310 - fixed HTTPS endpoints
+                return HttpResponse(
+                    status=int(response.status),
+                    headers={key.lower(): value for key, value in response.headers.items()},
+                    body=response.read(),
+                )
+        except urllib.error.HTTPError as exc:
+            return HttpResponse(
+                status=int(exc.code),
+                headers={key.lower(): value for key, value in (exc.headers.items() if exc.headers else [])},
+                body=exc.read() if hasattr(exc, "read") else b"",
+            )
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            raise ProviderError(
+                f"Network request failed before a provider response was received: {type(exc).__name__}",
+                code="NETWORK_ERROR",
+                retryable=True,
+            ) from exc
+
+
+def parse_retry_after(headers: dict[str, str]) -> float | None:
+    raw = headers.get("retry-after") or headers.get("Retry-After")
+    if raw is None:
+        return None
+    try:
+        return max(0.0, float(raw))
+    except ValueError:
+        return None
+
+
+def safe_error_message(body: bytes) -> str:
+    """Extract a short error message without echoing arbitrary response bodies."""
+
+    try:
+        parsed = json.loads(body.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return ""
+    if isinstance(parsed, dict):
+        error = parsed.get("error")
+        if isinstance(error, dict):
+            message = error.get("message")
+            if isinstance(message, str):
+                return redact_sensitive_text(message[:300])
+        message = parsed.get("message")
+        if isinstance(message, str):
+            return redact_sensitive_text(message[:300])
+    return ""
+
+
+def require_success(
+    response: HttpResponse,
+    *,
+    provider: str,
+    error_mapper: Any,
+) -> dict[str, Any]:
+    """Parse a response or delegate to an adapter-specific error mapper."""
+
+    if 200 <= response.status < 300:
+        return response.json()
+    raise error_mapper(response)

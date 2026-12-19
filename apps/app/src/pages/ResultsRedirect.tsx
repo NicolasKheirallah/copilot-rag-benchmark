@@ -1,0 +1,69 @@
+import { Button } from "@fluentui/react-components";
+import { DataBarVerticalRegular, PlayCircleRegular } from "@fluentui/react-icons";
+import { useQuery } from "@tanstack/react-query";
+import { Navigate, useNavigate } from "react-router-dom";
+import { api, formatApiError } from "../api/client";
+import {
+  EmptyBlock,
+  ErrorBlock,
+  LoadingBlock,
+  PageHeader,
+} from "../components/ui";
+
+export function ResultsRedirect() {
+  const navigate = useNavigate();
+  const runsQuery = useQuery({
+    queryKey: ["runs"],
+    queryFn: ({ signal }) => api.runs(signal),
+  });
+  const header = (
+    <PageHeader
+      eyebrow="Results dashboard"
+      title="Results"
+      subtitle="The latest completed benchmark, or a clear path to create one if no evidence exists yet."
+    />
+  );
+  if (runsQuery.isLoading) {
+    return (
+      <>
+        {header}
+        <LoadingBlock label="Finding the latest completed results…" />
+      </>
+    );
+  }
+  if (runsQuery.isError) {
+    return (
+      <>
+        {header}
+        <ErrorBlock message={formatApiError(runsQuery.error)} onRetry={() => void runsQuery.refetch()} />
+      </>
+    );
+  }
+  const latest = runsQuery.data?.runs.find(
+    (run) =>
+      (run.status === "completed" || run.status === "completed_with_errors") && run.completed_items > 0,
+  );
+  if (latest) {
+    return <Navigate to={`/runs/${latest.id}`} replace />;
+  }
+  return (
+    <>
+      {header}
+      <div className="panel">
+        <EmptyBlock
+          icon={<DataBarVerticalRegular />}
+          title="No completed benchmark results yet"
+          action={
+            <Button appearance="primary" icon={<PlayCircleRegular />} onClick={() => navigate("/benchmarks")}>
+              Build a benchmark
+            </Button>
+          }
+        >
+          Results are opened from a specific run so datasets, comparability checks, and query-level evidence always
+          travel together. Once a run has at least one completed call, this page routes to the latest one. You can
+          always open any earlier run from <strong>Runs</strong>.
+        </EmptyBlock>
+      </div>
+    </>
+  );
+}

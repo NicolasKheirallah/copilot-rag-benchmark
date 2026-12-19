@@ -1,0 +1,879 @@
+"""SQLite persistence for benchmark state and checkpointed query results."""
+
+from __future__ import annotations
+
+import json
+import sqlite3
+import threading
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager, suppress
+from typing import Any
+
+from .errors import ConfigError, NotFoundError, RunStateError
+from .models import (
+    BenchmarkRunRecord,
+    EnvironmentSnapshot,
+    ErrorRecord,
+    QueryEvaluation,
+    RetrievalResponse,
+    RunConfig,
+    utcnow,
+)
+from .util import new_id, parse_utc, utc_now_iso
+from .workspace import SQLITE_SCHEMA_VERSION, Workspace
+
+ACTIVE_STATUSES = {"pending", "running", "paused", "cancelling"}
+TERMINAL_STATUSES = {"cancelled", "completed", "completed_with_errors", "failed"}
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS runs (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    config_json TEXT NOT NULL,
+    environment_json TEXT NOT NULL,
+    status TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    started_at TEXT,
+    finished_at TEXT,
+    updated_at TEXT NOT NULL,
+    notes TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_runs_created_at ON runs(created_at DESC);
+CREATE TABLE IF NOT EXISTS run_items (
+    run_id TEXT NOT NULL REFERENCES runs(id) ON DELETE CASCADE,
+    query_id TEXT NOT NULL,
+    provider_id TEXT NOT NULL,
+    ordinal INTEGER NOT NULL,
+    status TEXT NOT NULL CHECK(status IN ('pending','running','completed','failed','cancelled')),
+    attempts INTEGER NOT NULL DEFAULT 0,
+    started_at TEXT,
+    finished_at TEXT,
+    latency_ms REAL,
+    response_json TEXT,
+    evaluation_json TEXT,
+    error_json TEXT,
+    PRIMARY KEY (run_id, query_id, provider_id)
+);
+CREATE INDEX IF NOT EXISTS idx_run_items_state ON run_items(run_id, status, ordinal);
+CREATE TABLE IF NOT EXISTS run_events (
+    seq INTEGER PRIMARY KEY AUTOINCREMENT,
+    run_id TEXT NOT NULL REFERENCES runs(id) ON DELETE CASCADE,
+    at TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    payload_json TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_run_events_run ON run_events(run_id, seq);
+CREATE TABLE IF NOT EXISTS answer_evaluations (
+    id TEXT PRIMARY KEY,
+    run_id TEXT NOT NULL REFERENCES runs(id) ON DELETE CASCADE,
+    provider_id TEXT NOT NULL,
+    evaluator_id TEXT NOT NULL,
+    evaluator_version TEXT NOT NULL,
+    answers_sha256 TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    result_json TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_answer_evaluations_run ON answer_evaluations(run_id, created_at DESC);
+CREATE TABLE IF NOT EXISTS judge_evaluations (
+    id TEXT PRIMARY KEY,
+    run_id TEXT NOT NULL REFERENCES runs(id) ON DELETE CASCADE,
+    provider_id TEXT NOT NULL,
+    evaluator_id TEXT NOT NULL,
+    evaluator_version TEXT NOT NULL,
+    prompt_version TEXT NOT NULL,
+    judge_model TEXT NOT NULL,
+    answers_sha256 TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    result_json TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_judge_evaluations_run ON judge_evaluations(run_id, created_at DESC);
+"""
+
+
+def _execute_schema_script(connection: sqlite3.Connection, *, stamp_version: bool) -> None:
+    """Run generation DDL atomically so a failed script cannot leave half-tables."""
+
+    script = "BEGIN IMMEDIATE;\n" + SCHEMA
+    if stamp_version:
+        script += f"\nPRAGMA user_version = {SQLITE_SCHEMA_VERSION};\n"
+    script += "COMMIT;\n"
+    try:
+        connection.executescript(script)
+    except Exception:
+        if connection.in_transaction:
+            connection.rollback()
+        raise
+
+
+def _prepare_store_schema(connection: sqlite3.Connection) -> None:
+    """Adopt a fresh database, or open exactly the schema version this build owns.
+
+    SQLite ``user_version`` is the workspace schema authority. An existing
+    database with no version stamp is not guessed at; a database from a newer
+    app is never silently restamped or opened with this build's tables. When
+    SQLITE_SCHEMA_VERSION is bumped, add an explicit, tested migration here
+    before allowing that version through.
+    """
+
+    row = connection.execute("PRAGMA user_version").fetchone()
+    version = int(row[0]) if row is not None else 0
+    if version > SQLITE_SCHEMA_VERSION:
+        raise ConfigError(
+            f"Workspace database schema version {version} is newer than this build supports "
+            f"({SQLITE_SCHEMA_VERSION}). Upgrade Copilot RAG Benchmark instead of opening it "
+            "with an older version; the database was not restamped."
+        )
+    if version < 0:
+        raise ConfigError(
+            f"Workspace database has an invalid schema version ({version}); refusing to open it."
+        )
+    if version == 0:
+        objects = connection.execute(
+            "SELECT name, type FROM sqlite_master "
+            "WHERE name NOT LIKE 'sqlite_%' ORDER BY type, name"
+        ).fetchall()
+        if objects:
+            names = ", ".join(f"{row['type']} {row['name']}" for row in objects[:8])
+            raise ConfigError(
+                "Workspace database has existing objects but no schema version stamp "
+                f"(PRAGMA user_version=0): {names}. Refusing to adopt an unversioned schema; "
+                "back up the workspace and create a fresh workspace or recover it with the "
+                "build that created it."
+            )
+        _execute_schema_script(connection, stamp_version=True)
+        return
+    if version != SQLITE_SCHEMA_VERSION:
+        raise ConfigError(
+            f"Workspace database schema version {version} is older than this build's "
+            f"{SQLITE_SCHEMA_VERSION}, and no migration is registered for it; refusing to open it."
+        )
+    # This project is still on the first schema generation: no migration path
+    # exists yet. Re-running the idempotent CREATE statements adds any missing
+    # table/index from this same generation without changing the version stamp.
+    _execute_schema_script(connection, stamp_version=False)
+
+
+def _run_record(row: sqlite3.Row | None) -> BenchmarkRunRecord | None:
+    if row is None:
+        return None
+    return BenchmarkRunRecord(
+        id=row["id"],
+        config=RunConfig.model_validate_json(row["config_json"]),
+        environment=EnvironmentSnapshot.model_validate_json(row["environment_json"]),
+        status=row["status"],
+        created_at=parse_utc(row["created_at"]),
+        started_at=parse_utc(row["started_at"]) if row["started_at"] else None,
+        finished_at=parse_utc(row["finished_at"]) if row["finished_at"] else None,
+        updated_at=parse_utc(row["updated_at"]),
+        notes=row["notes"],
+    )
+
+
+class RunStore:
+    """Thread-safe local persistence.
+
+    One connection protected by a re-entrant lock keeps state transitions
+    serializable. SQLite WAL mode allows a running benchmark and the local API
+    to coexist in separate processes.
+    """
+
+    def __init__(self, workspace: Workspace) -> None:
+        self.workspace = workspace
+        self.workspace.root.mkdir(parents=True, exist_ok=True)
+        self._lock = threading.RLock()
+        self._connection = sqlite3.connect(
+            workspace.database_path,
+            check_same_thread=False,
+            timeout=15,
+        )
+        self._connection.row_factory = sqlite3.Row
+        try:
+            with self._lock:
+                self._connection.execute("PRAGMA foreign_keys = ON")
+                _prepare_store_schema(self._connection)
+                self._connection.execute("PRAGMA journal_mode = WAL")
+                self._connection.commit()
+        except Exception:
+            self._connection.close()
+            raise
+
+    def close(self) -> None:
+        with self._lock, suppress(sqlite3.Error):
+            self._connection.close()
+
+    def __enter__(self) -> RunStore:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self.close()
+
+    @contextmanager
+    def transaction(self) -> Iterator[sqlite3.Connection]:
+        with self._lock:
+            try:
+                yield self._connection
+                self._connection.commit()
+            except BaseException:
+                self._connection.rollback()
+                raise
+
+    def _event(self, connection: sqlite3.Connection, run_id: str, kind: str, payload: dict[str, Any] | None = None) -> None:
+        connection.execute(
+            "INSERT INTO run_events(run_id, at, kind, payload_json) VALUES (?, ?, ?, ?)",
+            (run_id, utc_now_iso(), kind, json.dumps(payload, ensure_ascii=False) if payload else None),
+        )
+
+    def create_run(
+        self,
+        run_id: str,
+        config: RunConfig,
+        environment: EnvironmentSnapshot,
+        *,
+        pairs: list[tuple[str, str]],
+        initial_status: str = "pending",
+    ) -> BenchmarkRunRecord:
+        now = utc_now_iso()
+        with self.transaction() as connection:
+            connection.execute(
+                """
+                INSERT INTO runs(id, name, config_json, environment_json, status, created_at, updated_at, notes)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    run_id,
+                    config.name,
+                    config.model_dump_json(),
+                    environment.model_dump_json(),
+                    initial_status,
+                    now,
+                    now,
+                    config.notes,
+                ),
+            )
+            connection.executemany(
+                """
+                INSERT INTO run_items(run_id, query_id, provider_id, ordinal, status)
+                VALUES (?, ?, ?, ?, 'pending')
+                """,
+                [(run_id, query_id, provider_id, index) for index, (query_id, provider_id) in enumerate(pairs)],
+            )
+            self._event(connection, run_id, "created", {"items": len(pairs)})
+        record = self.get_run(run_id)
+        assert record is not None
+        return record
+
+    def get_run(self, run_id: str) -> BenchmarkRunRecord | None:
+        with self._lock:
+            row = self._connection.execute("SELECT * FROM runs WHERE id = ?", (run_id,)).fetchone()
+        return _run_record(row)
+
+    def require_run(self, run_id: str) -> BenchmarkRunRecord:
+        record = self.get_run(run_id)
+        if record is None:
+            raise NotFoundError(f"Benchmark run not found: {run_id}")
+        return record
+
+    def list_runs(self) -> list[dict[str, Any]]:
+        with self._lock:
+            rows = self._connection.execute(
+                """
+                SELECT r.id, r.name, r.status, r.created_at, r.started_at, r.finished_at, r.updated_at,
+                       r.config_json,
+                       COUNT(i.query_id) AS total_items,
+                       SUM(CASE WHEN i.status = 'completed' THEN 1 ELSE 0 END) AS completed_items,
+                       SUM(CASE WHEN i.status = 'failed' THEN 1 ELSE 0 END) AS failed_items,
+                       COALESCE(AVG(CASE WHEN i.status = 'completed' THEN i.latency_ms END), NULL) AS mean_latency_ms
+                FROM runs r
+                LEFT JOIN run_items i ON i.run_id = r.id
+                GROUP BY r.id
+                ORDER BY r.created_at DESC
+                """
+            ).fetchall()
+        result = []
+        for row in rows:
+            config = RunConfig.model_validate_json(row["config_json"])
+            total = int(row["total_items"] or 0)
+            completed = int(row["completed_items"] or 0)
+            failed = int(row["failed_items"] or 0)
+            result.append(
+                {
+                    "id": row["id"],
+                    "name": row["name"],
+                    "status": row["status"],
+                    "created_at": row["created_at"],
+                    "started_at": row["started_at"],
+                    "finished_at": row["finished_at"],
+                    "updated_at": row["updated_at"],
+                    "total_items": total,
+                    "completed_items": completed,
+                    "failed_items": failed,
+                    "progress": round((completed + failed) / total, 4) if total else 0.0,
+                    "mean_latency_ms": round(row["mean_latency_ms"], 3) if row["mean_latency_ms"] is not None else None,
+                    "dataset_id": config.dataset_id,
+                    "dataset_version": config.dataset_version,
+                    "dataset_sha256": config.dataset_sha256,
+                    "selected_query_count": len(set(config.query_ids)) if config.query_ids else 0,
+                    "relevance_threshold": config.relevance_threshold,
+                    "k": config.k,
+                    "providers": [{"id": p.id, "name": p.name, "provider": p.provider} for p in config.providers],
+                    "synthetic": None,
+                }
+            )
+        return result
+
+    def set_run_status(
+        self,
+        run_id: str,
+        status: str,
+        *,
+        allowed_from: set[str] | None = None,
+        event: str | None = None,
+        payload: dict[str, Any] | None = None,
+    ) -> None:
+        now = utc_now_iso()
+        with self.transaction() as connection:
+            current = connection.execute(
+                "SELECT status, started_at FROM runs WHERE id = ?", (run_id,)
+            ).fetchone()
+            if current is None:
+                raise NotFoundError(f"Benchmark run not found: {run_id}")
+            if allowed_from is not None and current["status"] not in allowed_from:
+                raise RunStateError(f"Cannot move run {run_id} from {current['status']} to {status}")
+            started = now if status == "running" and current["started_at"] is None else None
+            finished = now if status in TERMINAL_STATUSES else None
+            cursor = connection.execute(
+                """
+                UPDATE runs
+                SET status = ?, updated_at = ?,
+                    started_at = COALESCE(started_at, ?),
+                    finished_at = CASE WHEN ? IS NOT NULL THEN ? WHEN ? IN ('pending','running','paused') THEN NULL ELSE finished_at END
+                WHERE id = ? AND status = ?
+                """,
+                (status, now, started, finished, finished, status, run_id, current["status"]),
+            )
+            if cursor.rowcount != 1:
+                raise RunStateError(f"Run {run_id} changed while moving to {status}")
+            self._event(connection, run_id, event or f"status:{status}", payload)
+
+    def update_run_fields(self, run_id: str, **fields: Any) -> None:
+        allowed = {"started_at", "finished_at", "notes", "updated_at"}
+        unknown = set(fields) - allowed
+        if unknown:
+            raise ValueError(f"Unsupported run fields: {sorted(unknown)}")
+        fields["updated_at"] = utc_now_iso()
+        assignments = ", ".join(f"{name} = ?" for name in fields)
+        with self.transaction() as connection:
+            connection.execute(
+                f"UPDATE runs SET {assignments} WHERE id = ?",  # noqa: S608 - fixed column allowlist
+                (*fields.values(), run_id),
+            )
+
+    def add_event(self, run_id: str, kind: str, payload: dict[str, Any] | None = None) -> None:
+        with self.transaction() as connection:
+            self._event(connection, run_id, kind, payload)
+
+    def events(self, run_id: str) -> list[dict[str, Any]]:
+        with self._lock:
+            rows = self._connection.execute(
+                "SELECT seq, at, kind, payload_json FROM run_events WHERE run_id = ? ORDER BY seq",
+                (run_id,),
+            ).fetchall()
+        return [
+            {
+                "seq": row["seq"],
+                "at": row["at"],
+                "kind": row["kind"],
+                "payload": json.loads(row["payload_json"]) if row["payload_json"] else None,
+            }
+            for row in rows
+        ]
+
+    # ---------- deterministic answer-artifact evaluations ----------
+
+    @staticmethod
+    def _answer_evaluation_metadata(row: sqlite3.Row) -> dict[str, Any]:
+        return {
+            "id": row["id"],
+            "run_id": row["run_id"],
+            "provider_id": row["provider_id"],
+            "evaluator_id": row["evaluator_id"],
+            "evaluator_version": row["evaluator_version"],
+            "answers_sha256": row["answers_sha256"],
+            "created_at": row["created_at"],
+        }
+
+    def save_answer_evaluation(
+        self, *, run_id: str, provider_id: str, result: dict[str, Any]
+    ) -> dict[str, Any]:
+        """Persist an immutable deterministic answer evaluation under a new id."""
+
+        self.require_run(run_id)
+        evaluation_id = new_id("answer")
+        created_at = utc_now_iso()
+        stored = {**result, "evaluation_id": evaluation_id, "evaluated_at": created_at}
+        evaluator = stored.get("evaluator") or {}
+        answer_artifact = stored.get("answer_artifact") or {}
+        evaluator_id = str(evaluator.get("id") or "")
+        evaluator_version = str(evaluator.get("version") or "")
+        answers_sha256 = str(answer_artifact.get("answers_sha256") or "")
+        with self.transaction() as connection:
+            connection.execute(
+                "INSERT INTO answer_evaluations(id, run_id, provider_id, evaluator_id, evaluator_version, answers_sha256, created_at, result_json) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    evaluation_id,
+                    run_id,
+                    provider_id,
+                    evaluator_id,
+                    evaluator_version,
+                    answers_sha256,
+                    created_at,
+                    json.dumps(stored, ensure_ascii=False),
+                ),
+            )
+        return {
+            "id": evaluation_id,
+            "run_id": run_id,
+            "provider_id": provider_id,
+            "evaluator_id": evaluator_id,
+            "evaluator_version": evaluator_version,
+            "answers_sha256": answers_sha256,
+            "created_at": created_at,
+            "result": stored,
+        }
+
+    def list_answer_evaluations(self, run_id: str | None = None) -> list[dict[str, Any]]:
+        """Return newest-first answer-evaluation metadata plus summary for UI lists."""
+
+        if run_id is not None:
+            self.require_run(run_id)
+            with self._lock:
+                rows = self._connection.execute(
+                    "SELECT * FROM answer_evaluations WHERE run_id = ? ORDER BY created_at DESC, id DESC",
+                    (run_id,),
+                ).fetchall()
+        else:
+            with self._lock:
+                rows = self._connection.execute(
+                    "SELECT * FROM answer_evaluations ORDER BY created_at DESC, id DESC"
+                ).fetchall()
+        items: list[dict[str, Any]] = []
+        for row in rows:
+            result = json.loads(row["result_json"])
+            evaluator = result.get("evaluator") or {}
+            items.append(
+                {
+                    **self._answer_evaluation_metadata(row),
+                    "evaluation_id": result.get("evaluation_id", row["id"]),
+                    "evaluated_at": result.get("evaluated_at", row["created_at"]),
+                    "summary": result.get("summary"),
+                    "coverage": result.get("coverage"),
+                    "provider": result.get("provider"),
+                    "answer_artifact": result.get("answer_artifact"),
+                    "evaluator": {
+                        "id": evaluator.get("id"),
+                        "name": evaluator.get("name"),
+                        "version": evaluator.get("version"),
+                        "kind": evaluator.get("kind"),
+                    },
+                }
+            )
+        return items
+
+    def get_answer_evaluation(self, evaluation_id: str) -> dict[str, Any] | None:
+        """Return one persisted answer evaluation with its complete result."""
+
+        with self._lock:
+            row = self._connection.execute(
+                "SELECT * FROM answer_evaluations WHERE id = ?", (evaluation_id,)
+            ).fetchone()
+        if row is None:
+            return None
+        return {
+            **self._answer_evaluation_metadata(row),
+            "result": json.loads(row["result_json"]),
+        }
+
+    # ---------- experimental LLM-judge evaluations ----------
+
+    @staticmethod
+    def _judge_evaluation_metadata(row: sqlite3.Row | Mapping[str, Any]) -> dict[str, Any]:
+        return {
+            "id": row["id"],
+            "run_id": row["run_id"],
+            "provider_id": row["provider_id"],
+            "evaluator_id": row["evaluator_id"],
+            "evaluator_version": row["evaluator_version"],
+            "prompt_version": row["prompt_version"],
+            "judge_model": row["judge_model"],
+            "answers_sha256": row["answers_sha256"],
+            "created_at": row["created_at"],
+        }
+
+    def save_judge_evaluation(
+        self, *, run_id: str, provider_id: str, result: dict[str, Any]
+    ) -> dict[str, Any]:
+        """Persist an immutable, explicitly opt-in LLM-judge result under a new id."""
+
+        self.require_run(run_id)
+        evaluation_id = new_id("judge")
+        created_at = utc_now_iso()
+        stored = {**result, "evaluation_id": evaluation_id, "evaluated_at": created_at}
+        evaluator = stored.get("evaluator") or {}
+        judge = stored.get("judge") or {}
+        answer_artifact = stored.get("answer_artifact") or {}
+        evaluator_id = str(evaluator.get("id") or "")
+        evaluator_version = str(evaluator.get("version") or "")
+        prompt_version = str(evaluator.get("prompt_version") or "")
+        judge_model = str(judge.get("model") or "")
+        answers_sha256 = str(answer_artifact.get("answers_sha256") or "")
+        with self.transaction() as connection:
+            connection.execute(
+                "INSERT INTO judge_evaluations(id, run_id, provider_id, evaluator_id, evaluator_version, "
+                "prompt_version, judge_model, answers_sha256, created_at, result_json) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    evaluation_id,
+                    run_id,
+                    provider_id,
+                    evaluator_id,
+                    evaluator_version,
+                    prompt_version,
+                    judge_model,
+                    answers_sha256,
+                    created_at,
+                    json.dumps(stored, ensure_ascii=False),
+                ),
+            )
+        return {
+            **self._judge_evaluation_metadata(
+                {
+                    "id": evaluation_id,
+                    "run_id": run_id,
+                    "provider_id": provider_id,
+                    "evaluator_id": evaluator_id,
+                    "evaluator_version": evaluator_version,
+                    "prompt_version": prompt_version,
+                    "judge_model": judge_model,
+                    "answers_sha256": answers_sha256,
+                    "created_at": created_at,
+                }
+            ),
+            "evaluation_id": evaluation_id,
+            "evaluated_at": created_at,
+            "summary": stored.get("summary"),
+            "coverage": stored.get("coverage"),
+            "provider": stored.get("provider"),
+            "answer_artifact": stored.get("answer_artifact"),
+            "evaluator": {
+                "id": evaluator.get("id"),
+                "name": evaluator.get("name"),
+                "version": evaluator.get("version"),
+                "kind": evaluator.get("kind"),
+                "prompt_version": evaluator.get("prompt_version"),
+            },
+            "result": stored,
+        }
+
+    def list_judge_evaluations(self, run_id: str | None = None) -> list[dict[str, Any]]:
+        """Return newest-first stored judge-estimate metadata with summary and identity."""
+
+        if run_id is not None:
+            self.require_run(run_id)
+            with self._lock:
+                rows = self._connection.execute(
+                    "SELECT * FROM judge_evaluations WHERE run_id = ? ORDER BY created_at DESC, id DESC",
+                    (run_id,),
+                ).fetchall()
+        else:
+            with self._lock:
+                rows = self._connection.execute(
+                    "SELECT * FROM judge_evaluations ORDER BY created_at DESC, id DESC"
+                ).fetchall()
+        items: list[dict[str, Any]] = []
+        for row in rows:
+            result = json.loads(row["result_json"])
+            evaluator = result.get("evaluator") or {}
+            items.append(
+                {
+                    **self._judge_evaluation_metadata(row),
+                    "evaluation_id": result.get("evaluation_id", row["id"]),
+                    "evaluated_at": result.get("evaluated_at", row["created_at"]),
+                    "summary": result.get("summary"),
+                    "coverage": result.get("coverage"),
+                    "provider": result.get("provider"),
+                    "answer_artifact": result.get("answer_artifact"),
+                    "evaluator": {
+                        "id": evaluator.get("id"),
+                        "name": evaluator.get("name"),
+                        "version": evaluator.get("version"),
+                        "kind": evaluator.get("kind"),
+                        "prompt_version": evaluator.get("prompt_version"),
+                    },
+                }
+            )
+        return items
+
+    def get_judge_evaluation(self, evaluation_id: str) -> dict[str, Any] | None:
+        """Return one persisted judge evaluation with its complete result."""
+
+        with self._lock:
+            row = self._connection.execute(
+                "SELECT * FROM judge_evaluations WHERE id = ?", (evaluation_id,)
+            ).fetchone()
+        if row is None:
+            return None
+        return {
+            **self._judge_evaluation_metadata(row),
+            "result": json.loads(row["result_json"]),
+        }
+
+    def counts(self, run_id: str) -> dict[str, int]:
+        with self._lock:
+            rows = self._connection.execute(
+                "SELECT status, COUNT(*) AS count FROM run_items WHERE run_id = ? GROUP BY status",
+                (run_id,),
+            ).fetchall()
+        counts = {"pending": 0, "running": 0, "completed": 0, "failed": 0, "cancelled": 0}
+        counts.update({row["status"]: int(row["count"]) for row in rows})
+        counts["total"] = sum(counts.values())
+        return counts
+
+    def requeue_running(self, run_id: str) -> int:
+        """Recover items left running by an interrupted process."""
+
+        with self.transaction() as connection:
+            cursor = connection.execute(
+                "UPDATE run_items SET status = 'pending', started_at = NULL WHERE run_id = ? AND status = 'running'",
+                (run_id,),
+            )
+            return int(cursor.rowcount or 0)
+
+    def claim_items(self, run_id: str, limit: int) -> list[dict[str, Any]]:
+        """Atomically claim pending work for a worker process."""
+
+        if limit <= 0:
+            return []
+        now = utc_now_iso()
+        with self.transaction() as connection:
+            rows = connection.execute(
+                """
+                SELECT query_id, provider_id, ordinal, attempts
+                FROM run_items
+                WHERE run_id = ? AND status = 'pending'
+                ORDER BY ordinal
+                LIMIT ?
+                """,
+                (run_id, limit),
+            ).fetchall()
+            if not rows:
+                return []
+            claimed: list[dict[str, Any]] = []
+            for row in rows:
+                cursor = connection.execute(
+                    """
+                    UPDATE run_items
+                    SET status = 'running', attempts = attempts + 1, started_at = ?, finished_at = NULL
+                    WHERE run_id = ? AND query_id = ? AND provider_id = ? AND status = 'pending'
+                    """,
+                    (now, run_id, row["query_id"], row["provider_id"]),
+                )
+                if cursor.rowcount == 1:
+                    item = dict(row)
+                    item["attempts"] = int(row["attempts"]) + 1
+                    claimed.append(item)
+        return claimed
+
+    def complete_item(
+        self,
+        run_id: str,
+        query_id: str,
+        provider_id: str,
+        response: RetrievalResponse,
+        evaluation: QueryEvaluation,
+        *,
+        latency_ms: float,
+        store_raw: bool,
+        attempt: int | None = None,
+    ) -> bool:
+        stored = response.model_copy(deep=True)
+        if not store_raw:
+            stored.raw_response = None
+            stored.diagnostics = {
+                k: v for k, v in stored.diagnostics.items() if k not in {"raw_headers", "request_headers"}
+            }
+        now = utc_now_iso()
+        with self.transaction() as connection:
+            cursor = connection.execute(
+                """
+                UPDATE run_items
+                SET status = 'completed', finished_at = ?, latency_ms = ?,
+                    response_json = ?, evaluation_json = ?, error_json = NULL
+                WHERE run_id = ? AND query_id = ? AND provider_id = ?
+                  AND status = 'running' AND (? IS NULL OR attempts = ?)
+                """,
+                (
+                    now,
+                    latency_ms,
+                    stored.model_dump_json(),
+                    evaluation.model_dump_json(),
+                    run_id,
+                    query_id,
+                    provider_id,
+                    attempt,
+                    attempt,
+                ),
+            )
+            return cursor.rowcount == 1
+
+    def fail_item(
+        self,
+        run_id: str,
+        query_id: str,
+        provider_id: str,
+        error: ErrorRecord,
+        evaluation: QueryEvaluation,
+        *,
+        latency_ms: float | None,
+        attempt: int | None = None,
+    ) -> bool:
+        now = utc_now_iso()
+        with self.transaction() as connection:
+            cursor = connection.execute(
+                """
+                UPDATE run_items
+                SET status = 'failed', finished_at = ?, latency_ms = ?, error_json = ?, evaluation_json = ?
+                WHERE run_id = ? AND query_id = ? AND provider_id = ?
+                  AND status = 'running' AND (? IS NULL OR attempts = ?)
+                """,
+                (
+                    now,
+                    latency_ms,
+                    error.model_dump_json(),
+                    evaluation.model_dump_json(),
+                    run_id,
+                    query_id,
+                    provider_id,
+                    attempt,
+                    attempt,
+                ),
+            )
+            return cursor.rowcount == 1
+
+    def release_item(
+        self,
+        run_id: str,
+        query_id: str,
+        provider_id: str,
+        *,
+        attempt: int | None = None,
+    ) -> bool:
+        """Return an in-flight retry to the pending queue without failing it."""
+
+        with self.transaction() as connection:
+            cursor = connection.execute(
+                """
+                UPDATE run_items
+                SET status = 'pending', started_at = NULL, finished_at = NULL, latency_ms = NULL,
+                    response_json = NULL, evaluation_json = NULL, error_json = NULL
+                WHERE run_id = ? AND query_id = ? AND provider_id = ?
+                  AND status = 'running' AND (? IS NULL OR attempts = ?)
+                """,
+                (run_id, query_id, provider_id, attempt, attempt),
+            )
+            return cursor.rowcount == 1
+
+    def items(self, run_id: str) -> list[dict[str, Any]]:
+        with self._lock:
+            rows = self._connection.execute(
+                "SELECT * FROM run_items WHERE run_id = ? ORDER BY ordinal",
+                (run_id,),
+            ).fetchall()
+        result: list[dict[str, Any]] = []
+        for row in rows:
+            result.append(
+                {
+                    "run_id": row["run_id"],
+                    "query_id": row["query_id"],
+                    "provider_id": row["provider_id"],
+                    "ordinal": row["ordinal"],
+                    "status": row["status"],
+                    "attempts": row["attempts"],
+                    "started_at": row["started_at"],
+                    "finished_at": row["finished_at"],
+                    "latency_ms": row["latency_ms"],
+                    "response": (
+                        RetrievalResponse.model_validate_json(row["response_json"])
+                        if row["response_json"]
+                        else None
+                    ),
+                    "evaluation": (
+                        QueryEvaluation.model_validate_json(row["evaluation_json"])
+                        if row["evaluation_json"]
+                        else None
+                    ),
+                    "error": ErrorRecord.model_validate_json(row["error_json"]) if row["error_json"] else None,
+                }
+            )
+        return result
+
+    def cancel_unfinished_items(self, run_id: str) -> None:
+        with self.transaction() as connection:
+            connection.execute(
+                "UPDATE run_items SET status = 'cancelled' WHERE run_id = ? AND status IN ('pending','running')",
+                (run_id,),
+            )
+
+    def reset_failed_items(self, run_id: str) -> int:
+        with self.transaction() as connection:
+            cursor = connection.execute(
+                "UPDATE run_items SET status = 'pending', error_json = NULL, evaluation_json = NULL, response_json = NULL, finished_at = NULL, started_at = NULL WHERE run_id = ? AND status = 'failed'",
+                (run_id,),
+            )
+            return int(cursor.rowcount or 0)
+
+    def delete_run(self, run_id: str) -> None:
+        record = self.require_run(run_id)
+        if record.status in {"running", "cancelling", "paused", "pending"}:
+            raise RunStateError(f"Cannot delete active run {run_id}; cancel it first")
+        with self.transaction() as connection:
+            connection.execute("DELETE FROM runs WHERE id = ?", (run_id,))
+
+    def summary_counts(self) -> dict[str, int]:
+        with self._lock:
+            rows = self._connection.execute("SELECT status, COUNT(*) AS count FROM runs GROUP BY status").fetchall()
+        return {row["status"]: int(row["count"]) for row in rows}
+
+    # Named helpers for API/runner clarity.
+    def pending_count(self, run_id: str) -> int:
+        return self.counts(run_id)["pending"]
+
+    def progress(self, run_id: str) -> dict[str, Any]:
+        counts = self.counts(run_id)
+        with self._lock:
+            active_rows = self._connection.execute(
+                "SELECT query_id, provider_id FROM run_items WHERE run_id = ? AND status = 'running' ORDER BY ordinal LIMIT 8",
+                (run_id,),
+            ).fetchall()
+        active_items = [{"query_id": row["query_id"], "provider_id": row["provider_id"]} for row in active_rows]
+        total = max(counts["total"], 1)
+        run = self.require_run(run_id)
+        completed = counts["completed"] + counts["failed"]
+        started = run.started_at
+        elapsed_seconds = None
+        if started:
+            end = run.finished_at or utcnow()
+            elapsed_seconds = max(0.0, (end - started).total_seconds())
+        eta_seconds = None
+        if completed >= 5 and counts["pending"] + counts["running"] > 0 and elapsed_seconds is not None:
+            eta_seconds = round(elapsed_seconds / completed * (counts["pending"] + counts["running"]), 2)
+        return {
+            "run_id": run_id,
+            "status": run.status,
+            "counts": counts,
+            "completed_fraction": round(completed / total, 4),
+            "elapsed_seconds": round(elapsed_seconds, 3) if elapsed_seconds is not None else None,
+            "eta_seconds": eta_seconds,
+            "eta_is_estimate": eta_seconds is not None,
+            "active_items": active_items,
+        }

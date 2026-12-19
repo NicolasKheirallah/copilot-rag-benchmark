@@ -1,0 +1,65 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "copilot-rag-benchmark"
+version = "0.1.0"
+description = "Local-first, reproducible evaluation for Microsoft 365 retrieval and custom RAG systems"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Copilot RAG Benchmark contributors" }]
+keywords = ["rag", "retrieval", "benchmark", "evaluation", "microsoft-365", "copilot"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Scientific/Engineering :: Information Analysis",
+]
+dependencies = [
+  "pydantic>=2.8,<3",
+  "typer>=0.12,<1",
+  "pyarrow>=23.0.1,<24",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.2,<10",
+  "pytest-cov>=5,<8",
+  "build>=1.2,<2",
+  "ruff>=0.6,<1",
+]
+embeddings = ["sentence-transformers>=3,<6"]
+mcp = ["mcp>=1.2,<2"]
+keyring = ["keyring>=25,<26"]
+
+[project.scripts]
+copilot-rag-benchmark = "copilot_rag_benchmark.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/copilot_rag_benchmark"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = ["error::DeprecationWarning:copilot_rag_benchmark.*"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 110
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"src/copilot_rag_benchmark/cli.py" = ["B008"]  # Typer option declarations use call defaults by design.
+
+[tool.coverage.run]
+source = ["copilot_rag_benchmark"]
+branch = true

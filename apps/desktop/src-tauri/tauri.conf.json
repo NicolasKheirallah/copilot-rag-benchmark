@@ -1,0 +1,22 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Copilot RAG Benchmark",
+  "version": "0.1.0",
+  "identifier": "org.copilotragbenchmark.desktop",
+  "build": {
+    "frontendDist": "../ui"
+  },
+  "app": {
+    "windows": [],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": false,
+    "targets": "all",
+    "category": "DeveloperTool",
+    "shortDescription": "Local-first retrieval benchmark workbench",
+    "longDescription": "A Tauri 2 shell scaffold that opens an authenticated local Copilot RAG Benchmark engine UI. It does not bundle the Python engine."
+  }
+}
