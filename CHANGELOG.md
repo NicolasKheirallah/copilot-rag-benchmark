@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — Markdown reports render threshold-sensitivity auxiliary table (2026-12-19)
+
+- render_markdown emits caveated table with method, primary threshold/k, per-provider completed n and metric means when opt-in detail present; report test asserts presence/absence. Live Python count corrected to604. Coverage8028. RAG-METRIC-014 still Needs improvement (HTML/CSV/UI). See Phase4.123.
+
 ### Added — opt-in threshold sensitivity in JSON reports (2026-12-19)
 
 - build_run_detail include_threshold_sensitivity flag False by default; API/CLI report builders enable; render_json exports when present; normal run detail unchanged. Test asserts report field and absence from polling. 602 Python. RAG-METRIC-014 Needs improvement. See Phase4.122.

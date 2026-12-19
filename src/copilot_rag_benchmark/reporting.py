@@ -584,6 +584,32 @@ def render_markdown(detail: dict[str, Any]) -> str:
     lines.append("")
 
     lines.extend(_markdown_supplementary(detail))
+    sensitivity = detail.get("threshold_sensitivity")
+    if isinstance(sensitivity, dict) and sensitivity.get("thresholds"):
+        lines.extend(
+            [
+                "## Threshold sensitivity (auxiliary)",
+                "",
+                _markdown_text(str(sensitivity.get("caveat", ""))),
+                "",
+                f"Method: {_markdown_text(str(sensitivity.get('method', '')))}. Primary configured threshold: {sensitivity.get('primary_relevance_threshold')}; k: {sensitivity.get('k')}.",
+                "",
+                "| Threshold | Provider | Completed n | Metric means from completed responses only |",
+                "|---|---|---|---|",
+            ]
+        )
+        for row in sensitivity["thresholds"]:
+            label = f"{row['threshold']}{' (primary)' if row.get('is_primary_threshold') else ''}"
+            for provider_row in row.get("providers", []):
+                means = "; ".join(
+                    f"{_metric_label(key)} {_format_metric(value.get('mean'))} (n={value.get('n')})"
+                    for key, value in sorted(provider_row.get("metrics", {}).items())
+                )
+                lines.append(
+                    f"| {label} | {_markdown_text(str(provider_row.get('provider_id', '')))} | "
+                    f"{provider_row.get('queries_completed', 0)} | {means or 'none'} |"
+                )
+        lines.append("")
     lines.extend(["## Methodology and definitions", ""])
     for key, definition in sorted(detail.get("metric_definitions", {}).items()):
         lines.append(f"- **{key}**: {definition}")

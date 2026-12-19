@@ -447,7 +447,7 @@
       "current_label": "Needs improvement",
       "moscow": "Should",
       "phase": 3,
-      "change": "Binary set metrics use grade>=threshold while nDCG uses all positive grades. Added metrics.threshold_sensitivity_evaluations(...) for sorted validated integer thresholds >=1, plus authenticated GET /api/runs/<id>/threshold-sensitivity?thresholds=1,2 returning completed-only auxiliary per-provider recomputation with CIs, the primary-threshold flag, explicit ITT caveat, and invalid-value 400s. It is now opt-in in JSON reports built by the API/CLI report paths (threshold_sensitivity included; normal run-detail polling and HTML/Markdown/CSV renderers/UI remain unchanged). It is not wired into primary runs or UI, failed calls are excluded, and primary rankings remain configured-threshold only.",
+      "change": "Binary set metrics use grade>=threshold while nDCG uses all positive grades. Added metrics.threshold_sensitivity_evaluations(...) for sorted validated integer thresholds >=1, plus authenticated GET /api/runs/<id>/threshold-sensitivity?thresholds=1,2 returning completed-only auxiliary per-provider recomputation with CIs, the primary-threshold flag, explicit ITT caveat, and invalid-value 400s. It is now opt-in in reports built by the API/CLI report paths: JSON exports include the field and Markdown renders a caveated auxiliary table when present; normal run-detail polling, HTML/CSV renderers and UI remain unchanged. It is not wired into primary runs or UI, failed calls are excluded, and primary rankings remain configured-threshold only.",
       "evidence": "src/copilot_rag_benchmark/metrics.py; analysis.py; api.py; tests/test_metrics.py; tests/test_api.py; EVALUATION_METHODOLOGY.md",
       "effort": "M",
       "effort_days": "3–7 days",

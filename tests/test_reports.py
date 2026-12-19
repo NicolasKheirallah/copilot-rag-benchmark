@@ -25,7 +25,13 @@ from copilot_rag_benchmark.store import RunStore
 from copilot_rag_benchmark.workspace import Workspace
 
 
-def _completed_detail(workspace: Workspace, run_id: str, *, include_raw: bool = False) -> dict[str, Any]:
+def _completed_detail(
+    workspace: Workspace,
+    run_id: str,
+    *,
+    include_raw: bool = False,
+    include_threshold_sensitivity: bool = False,
+) -> dict[str, Any]:
     with RunStore(workspace) as store:
         return build_run_detail(
             store,
@@ -34,6 +40,7 @@ def _completed_detail(workspace: Workspace, run_id: str, *, include_raw: bool = 
             include_queries=True,
             include_query_hits=True,
             include_raw=include_raw,
+            include_threshold_sensitivity=include_threshold_sensitivity,
         )
 
 
@@ -562,3 +569,18 @@ def test_report_supplement_normalizes_malformed_metadata_and_uses_safe_markdown_
     markdown = render_report(detail, "md")
     assert r"#### Evaluation bad\`id" in markdown
     assert "#### `bad" not in markdown
+
+
+def test_markdown_report_shows_auxiliary_threshold_sensitivity_only_when_requested(
+    workspace: Workspace, run_local
+) -> None:
+    result = run_local(keys=("local-bm25",), k=5, bootstrap_samples=5)
+    plain = render_report(_completed_detail(workspace, result["run_id"]), "md")
+    assert "## Threshold sensitivity (auxiliary)" not in plain
+    detail = _completed_detail(workspace, result["run_id"], include_threshold_sensitivity=True)
+    markdown = render_report(detail, "md")
+    assert "## Threshold sensitivity (auxiliary)" in markdown
+    assert "Primary configured threshold: 1; k: 5." in markdown
+    assert "| 1 (primary) | local-bm25 | 27 |" in markdown
+    assert "completed-responses-only auxiliary recomputation" in markdown
+    assert "failed calls are excluded" in markdown
