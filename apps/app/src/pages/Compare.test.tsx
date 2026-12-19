@@ -216,3 +216,66 @@ describe("ResultsRedirect retained runs", () => {
     expect(screen.getByText("No completed benchmark results yet")).toBeInTheDocument();
   });
 });
+
+
+describe("Compare opt-in simulation", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("requests and renders simulation-based power only after the switch is enabled", async () => {
+    vi.mocked(api.runs).mockResolvedValue({ ok: true, runs: [makeRunListItem()] });
+    const baseline = makeCompareResponse();
+    const simulated = makeCompareResponse();
+    simulated.metrics["ndcg@5"].power_simulation = {
+      available: true,
+      simulations: 1000,
+      seed: 7,
+      alpha: 0.05,
+      tolerance: 0.05,
+      observed_n: 27,
+      n_pairs: 27,
+      observed_mean_difference: 0.04,
+      observed_sd_difference: 0.1,
+      assumptions: "Normal sample-mean model; planning aid only.",
+      effect_rows: [
+        {
+          effect: 0.04,
+          power_estimate: 0.62,
+          monte_carlo_standard_error: 0.015,
+          power_ci_low: 0.59,
+          power_ci_high: 0.65,
+          analytic_power: 0.615,
+          within_tolerance: true,
+        },
+      ],
+    };
+    vi.mocked(api.compare).mockImplementation(async (params) =>
+      params.powerSimulation ? simulated : baseline,
+    );
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter
+          initialEntries={[
+            "/compare?leftRun=run_1&leftProvider=local-bm25&rightRun=run_1&rightProvider=local-hybrid",
+          ]}
+        >
+          <Routes>
+            <Route path="/compare" element={<ComparePage />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    await screen.findByRole("heading", { name: "Metric differences" });
+    const toggle = screen.getByRole("switch", { name: "Include simulation-based power check" });
+    expect(toggle).not.toBeChecked();
+    expect(screen.queryByText(/Simulation-based power check/)).not.toBeInTheDocument();
+    fireEvent.click(toggle);
+    await waitFor(() => expect(api.compare).toHaveBeenCalledTimes(2));
+    expect(vi.mocked(api.compare).mock.calls.at(-1)?.[0]).toMatchObject({ powerSimulation: true });
+    expect(await screen.findByText(/Simulation-based power check/)).toBeInTheDocument();
+    expect(screen.getByText(/effect 0\.040 → power 62%/)).toBeInTheDocument();
+    expect(screen.getByText(/analytic 62%/)).toBeInTheDocument();
+  });
+});

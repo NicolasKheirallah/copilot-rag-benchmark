@@ -227,6 +227,7 @@ export function ComparePage() {
   const [gateMaxDrop, setGateMaxDrop] = useState("0.02");
   const [gateError, setGateError] = useState("");
   const [appliedGate, setAppliedGate] = useState<{ metric: string; maxDrop: number } | null>(null);
+  const [powerSimulation, setPowerSimulation] = useState(false);
 
   const runsQuery = useQuery({
     queryKey: ["runs"],
@@ -353,6 +354,7 @@ export function ComparePage() {
       selectionRevision,
       appliedGate?.metric ?? "",
       appliedGate?.maxDrop ?? null,
+      powerSimulation,
     ],
     queryFn: ({ signal }) =>
       api.compare(
@@ -362,6 +364,7 @@ export function ComparePage() {
           rightRun: rightRunId,
           rightProvider: rightProviderId,
           ...(appliedGate ? { gateMetric: appliedGate.metric, maxDrop: appliedGate.maxDrop } : {}),
+          powerSimulation,
         },
         signal,
       ),
@@ -941,6 +944,16 @@ export function ComparePage() {
                       Normal-approximation planning aid over observed paired differences — not a significance test.
                       It ignores multiplicity, clustering and non-normality. Gate decisions do not use it.
                     </p>
+                    <Switch
+                      checked={powerSimulation}
+                      onChange={(_, input) => setPowerSimulation(input.checked)}
+                      label="Include simulation-based power check"
+                    />
+                    <p className="small muted" style={{ margin: "4px 0 8px" }}>
+                      Opt in to a deterministic Monte Carlo check (normal sample-mean model) using the observed
+                      paired SD. It is a planning aid, not a significance test or guarantee; it ignores clustering
+                      and non-normality. Changing this switch re-requests the comparison.
+                    </p>
                     <ul className="small" style={{ margin: 0, paddingLeft: 20 }}>
                       {metricEntries.map(([key, item]) => {
                         const guidance = item.power_guidance;
@@ -966,6 +979,44 @@ export function ComparePage() {
                         );
                       })}
                     </ul>
+                    {powerSimulation ? (
+                      <div style={{ marginTop: 12 }}>
+                        <p className="small muted" style={{ margin: "0 0 6px" }}>
+                          Simulation-based power check — 1,000 seeded normal-model draws per effect. This is
+                          planning metadata only and does not alter differences, p-values or gate decisions.
+                        </p>
+                        <ul className="small" style={{ margin: 0, paddingLeft: 20 }}>
+                          {metricEntries.map(([key, item]) => {
+                            const simulation = item.power_simulation;
+                            if (!simulation) {
+                              return <li key={key}>{humanizeKey(key)}: no simulation summary returned.</li>;
+                            }
+                            if (!simulation.available) {
+                              return (
+                                <li key={key}>
+                                  {humanizeKey(key)}: simulation unavailable
+                                  {simulation.reason ? ` — ${simulation.reason}` : " for this metric."}
+                                </li>
+                              );
+                            }
+                            return (
+                              <li key={key}>
+                                {humanizeKey(key)}:{" "}
+                                {(simulation.effect_rows ?? []).map((row) => (
+                                  <span key={`${key}-${row.effect}`}>
+                                    effect {formatMetric(row.effect)} → power{" "}
+                                    {Math.round(row.power_estimate * 100)}% (MC 95% CI{" "}
+                                    {Math.round(row.power_ci_low * 100)}–{Math.round(row.power_ci_high * 100)}%;{" "}
+                                    analytic {Math.round(row.analytic_power * 100)}%;
+                                    {row.within_tolerance ? " within" : " outside"} tolerance).{" "}
+                                  </span>
+                                ))}
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      </div>
+                    ) : null}
                   </details>
                   <div style={{ marginTop: 16 }}>
                     <DifferencePlot metrics={metricEntries} />

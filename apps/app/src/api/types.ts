@@ -651,6 +651,32 @@ export interface PowerGuidance {
   assumptions?: string;
 }
 
+export interface PowerSimulationEffectRow {
+  effect: number;
+  power_estimate: number;
+  monte_carlo_standard_error: number;
+  power_ci_low: number;
+  power_ci_high: number;
+  analytic_power: number;
+  within_tolerance: boolean;
+}
+
+export interface PowerSimulation {
+  available: boolean;
+  reason?: string;
+  method?: string;
+  alpha?: number;
+  simulations?: number;
+  seed?: number;
+  tolerance?: number;
+  observed_n?: number;
+  n_pairs?: number;
+  observed_mean_difference?: number;
+  observed_sd_difference?: number;
+  assumptions?: string;
+  effect_rows?: PowerSimulationEffectRow[];
+}
+
 export interface PairedMetricResult {
   left_mean: number | null;
   right_mean: number | null;
@@ -673,6 +699,7 @@ export interface PairedMetricResult {
   p_value_holm?: number | null;
   effect_size_cohens_dz?: number | null;
   power_guidance?: PowerGuidance;
+  power_simulation?: PowerSimulation;
   small_sample_warning?: string | null;
   probability_improved_definition?: string;
   multiple_comparison_correction?: string;

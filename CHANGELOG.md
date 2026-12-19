@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — Compare page opt-in simulation-based power check (2026-12-19)
+
+- Switch in Power & MDE disclosure re-requests compare with power_simulation=1 and renders seeded effect rows with MC power CI, analytic power and tolerance. New UI test. UI107; bundle530.34/160.29 (Vite160.58). Reports remain unwired. See Phase4.131.
+
 ### Added — CLI compare --power-simulation flag (2026-12-19)
 
 - compare_command exposes --power-simulation and forwards to compare_runs; JSON output includes per-metric summary; default output unchanged. CLI test confirms opt-in and equal difference. Compare page/report remain unwired. See Phase4.130.
