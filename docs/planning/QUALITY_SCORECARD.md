@@ -8,19 +8,19 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 
 ## Executive assessment
 
-**Weighted quality score: 7.87 / 10. Target: ≥9.4. Gap: 1.53.** The product is a credible local-first Microsoft retrieval audit foundation with materially improved scientific and reliability integrity. It is **not yet** a fully validated enterprise evaluation platform because representative data, judge calibration, licensed live provider evidence, transport/load qualification and release packaging remain incomplete. No score is inflated to reach the target.
+**Weighted quality score: 7.97 / 10. Target: ≥9.4. Gap: 1.43.** The product is a credible local-first Microsoft retrieval audit foundation with materially improved scientific and reliability integrity. It is **not yet** a fully validated enterprise evaluation platform because representative data, judge calibration, licensed live provider evidence, transport/load qualification and release packaging remain incomplete. No score is inflated to reach the target.
 
 ## Weighted dimensions
 
 | Dimension | Score /10 | Weight | Contribution | Basis / gap |
 |---|---|---|---|---|
-| Scientific and mathematical correctness | 8.6 | 0.15 | 1.29 | Metric v2.0 ranks/duplicates/ordering corrected with worked tests plus 250 randomized independent slot-model oracle cases; external trec_eval/ir_measures differential and representative live data remain. |
+| Scientific and mathematical correctness | 8.7 | 0.15 | 1.30 | Metric v2.0 ranks/duplicates/ordering corrected with worked tests, 250 randomized independent slot-model oracle cases and expanded dataset-quality/evidence diagnostics; external trec_eval/ir_measures differential and representative live data remain. |
 | Statistical validity | 7.2 | 0.12 | 0.86 | ITT/sign-flip/d_z/Holm/non-inferiority gate implemented; power/MDE, cluster resampling and equivalence testing missing. |
 | Reproducibility and provenance | 8.1 | 0.10 | 0.81 | Content+manifest digest, metric version, environment, deterministic seeds, locks; external state cannot be frozen and dataset versions now archive on replace through content-addressed history with list/load APIs; pruning, API/UI history exposure and migration of earlier overwrites remain open. |
-| Runner reliability and lifecycle | 8.3 | 0.10 | 0.83 | Leases, atomic finalization, orphan recovery, checkpoint error handling tested; in-flight HTTP cancellation and load soak missing. |
-| Provider correctness and honesty | 6.9 | 0.10 | 0.69 | Fixture contracts/ranking/filter/content protection hardened; Graph pagination now declared unsupported; provider-bound credential env and HTTP-date Retry-After. Live Microsoft evidence limited, Copilot 403, Work IQ schema drift/cursor pagination unimplemented. |
+| Runner reliability and lifecycle | 8.7 | 0.10 | 0.87 | Leases, atomic finalization, orphan recovery, checkpoint error handling, context-propagated cooperative HTTP cancellation, absolute socket watchdogs and per-provider adaptive concurrency verified with fault/socket tests; extended soak/backup evidence remain. |
+| Provider correctness and honesty | 7.3 | 0.10 | 0.73 | Fixture contracts/ranking/filter/content protection hardened; Graph pagination honestly declared unsupported; provider-bound credential env, HTTP-date Retry-After, total socket deadline and cooperative cancellation tested. Live Microsoft evidence limited, Copilot 403, Work IQ schema drift/cursor pagination unimplemented. |
 | Security and privacy posture | 7.9 | 0.10 | 0.79 | Loopback auth, upload gate, consent, contentProtection, recursive/free-form redaction (schemes/camelCase/quoted), provider-bound credentials, URL/CSV hardening; no fresh advisory scan/SBOM, encryption, or plugin sandbox. |
-| Test and verification quality | 8.4 | 0.10 | 0.84 | 675 Python tests including 250 randomized oracle cases, 116 UI tests across 18 files, 8 E2E tests (4 desktop flows + 4 responsive tablet/mobile), coverage 87% over 8,619 statements, ruff/typecheck/build; broader test matrix, coverage-guided mutation testing and manual accessibility/assistive-technology review remain missing. |
+| Test and verification quality | 8.5 | 0.10 | 0.85 | 687 Python tests including 250 randomized oracle cases, socket cancellation/deadline and adaptive-throttling regressions, 116 UI tests across 18 files, 8 E2E tests, coverage 88% over 8,877 statements, ruff/typecheck/build; broader mutation/fuzzing and manual accessibility evidence remain. |
 | UX and accessibility | 7.5 | 0.08 | 0.60 | Trust-critical labeling/denominators/withholding/nav fixes and Lab stale-file-read race guard; long model-job progress/cancel, stale-refetch consistency closed with invalidate/reject tests and fail-closed WorkspaceGate exception; full WCAG audit open. |
 | Performance and scalability | 6.9 | 0.06 | 0.41 | Small deterministic probe shows no material regression; large corpus/concurrency/DB/API/frontend load unmeasured. |
 | Architecture and maintainability | 8.0 | 0.04 | 0.32 | Clear shared engine; unused reset helper removed; persisted RunConfig.metrics compatibility question, transport design and plugin trust boundary remain; Tauri scaffold unverified. |
@@ -32,8 +32,8 @@ Measurements on this working tree (macOS arm64, local machine) unless marked bas
 
 | Check | Result | Evidence / boundary |
 |---|---|---|
-| Python test suite | **675 passed** (baseline 289), 42 warnings from Typer deprecations, ~19.2 s with coverage | `uv run pytest`; includes statistical validity, content policy, hardening regressions and 250 randomized independent metric-oracle cases |
-| Python coverage | **87%** statements (`8613 stmts, 885 miss, 3100 branch, 423 partial`), baseline 83% | `uv run pytest --cov=copilot_rag_benchmark --cov-report=term-missing:skip-covered`; not all modules/branches exercised |
+| Python test suite | **687 passed** (baseline 289), 49 warnings from Typer deprecations, ~41.6 s with coverage | `uv run pytest`; includes statistical validity, content policy, hardening regressions, 250 randomized independent metric-oracle cases, local-socket cancellation/deadlines and adaptive-throttling tests |
+| Python coverage | **88%** statements (`8877 stmts, 895 miss, 3200 branch, 439 partial`), baseline 83% | `uv run pytest --cov=copilot_rag_benchmark --cov-report=term-missing:skip-covered`; not all modules/branches exercised |
 | Python lint | **passed** | `uv run ruff check src tests --no-cache` |
 | UI component tests | **18 files / 116 tests passed** (baseline 16 files / 81) | `pnpm --dir apps/app test` |
 | UI typecheck | **passed** | `pnpm --dir apps/app typecheck` (`tsc --noEmit`) |
@@ -61,7 +61,7 @@ Measurements on this working tree (macOS arm64, local machine) unless marked bas
 
 ## Target path to 9.4
 
-Closing the 1.53-point gap is not a documentation task. The dominant missing evidence is scientific validity of generation/grounding and representative data, plus live provider verification and release hardening. Required order: (1) representative consented dataset and human annotation; (2) judge calibration and validated semantic metrics; (3) licensed live provider pilots; (4) transport cancellation/load/idempotency; (5) SBOM/advisory/cross-OS CI; (6) packaging only if distribution claims are made.
+Closing the 1.43-point gap is not a documentation task. The dominant missing evidence is scientific validity of generation/grounding and representative data, plus live provider verification and release hardening. Required order: (1) representative consented dataset and human annotation; (2) judge calibration and validated semantic metrics; (3) licensed live provider pilots; (4) transport cancellation/load/idempotency; (5) SBOM/advisory/cross-OS CI; (6) packaging only if distribution claims are made.
 
 ## Residual limitations
 

@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-import json
 import http.client
+import json
+import os
 import re
 import socket
 import threading
@@ -18,8 +19,8 @@ from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 from typing import Any, Protocol
 
-from ..errors import ProviderError
 from ..cancellation import current_cancellation
+from ..errors import ProviderError
 
 MAX_HTTP_RESPONSE_BYTES = 16 * 1024 * 1024
 
@@ -122,6 +123,19 @@ def _abort_socket(sock: socket.socket) -> None:
         sock.close()
 
 
+def _abort_response_fd(response: Any, fd: int) -> None:
+    """Wake a blocked body read by shutting down a duplicate of its descriptor."""
+
+    with suppress(OSError):
+        duplicate = socket.socket(fileno=os.dup(fd))
+        try:
+            duplicate.shutdown(socket.SHUT_RDWR)
+        finally:
+            duplicate.close()
+    with suppress(Exception):
+        response.close()
+
+
 class _DeadlineConnectionMixin:
     """Arm an absolute request watchdog after the socket exists.
 
@@ -192,6 +206,13 @@ def _read_bounded_response(
     chunks: list[bytes] = []
     total = 0
     while True:
+        token = current_cancellation()
+        if token is not None and token.cancelled:
+            raise ProviderError(
+                "Provider request was cancelled before a complete response was received.",
+                code="REQUEST_CANCELLED",
+                retryable=False,
+            )
         remaining = deadline - time.monotonic()
         if remaining <= 0:
             raise ProviderError(
@@ -201,6 +222,12 @@ def _read_bounded_response(
             )
         _set_stream_timeout(stream, remaining)
         chunk = stream.read(min(65_536, max_bytes - total + 1))
+        if token is not None and token.cancelled:
+            raise ProviderError(
+                "Provider request was cancelled before a complete response was received.",
+                code="REQUEST_CANCELLED",
+                retryable=False,
+            )
         if not chunk:
             break
         total += len(chunk)
@@ -275,6 +302,24 @@ class UrllibTransport:
                 _DeadlineHTTPSHandler(),
             )
             with opener.open(request, timeout=timeout) as response:  # noqa: S310 - fixed HTTPS endpoints
+                if token is not None:
+                    # urllib detaches its connection socket from the
+                    # HTTPConnection after headers; shut down a duplicate of the
+                    # response descriptor so a blocked body read wakes promptly.
+                    # Do not also register response.close: it can block on the
+                    # buffered reader lock while the request thread is in read().
+                    try:
+                        response_fd = response.fileno()
+                    except (AttributeError, OSError, ValueError):
+                        response_fd = -1
+                    if isinstance(response_fd, int) and response_fd >= 0:
+                        control.unregisters.append(
+                            token.register(
+                                lambda bound_fd=response_fd, bound_response=response: _abort_response_fd(
+                                    bound_response, bound_fd
+                                )
+                            )
+                        )
                 length_header = response.headers.get("Content-Length")
                 if length_header and length_header.isdigit() and int(length_header) > MAX_HTTP_RESPONSE_BYTES:
                     raise ProviderError(
@@ -291,6 +336,19 @@ class UrllibTransport:
         except urllib.error.HTTPError as exc:
             if token is not None and token.cancelled:
                 raise _cancelled() from exc
+            if token is not None:
+                try:
+                    error_fd = exc.fp.fileno() if exc.fp is not None else -1
+                except (AttributeError, OSError, ValueError):
+                    error_fd = -1
+                if isinstance(error_fd, int) and error_fd >= 0:
+                    control.unregisters.append(
+                        token.register(
+                            lambda bound_fd=error_fd, bound_error=exc: _abort_response_fd(bound_error, bound_fd)
+                        )
+                    )
+                else:
+                    control.unregisters.append(token.register(exc.close))
             try:
                 body = _read_bounded_response(exc, deadline=deadline)
             except (TimeoutError, OSError):
@@ -305,7 +363,7 @@ class UrllibTransport:
             )
         except ProviderError:
             if token is not None and token.cancelled:
-                raise _cancelled()
+                raise _cancelled() from None
             raise
         except (urllib.error.URLError, TimeoutError, OSError) as exc:
             if token is not None and token.cancelled:

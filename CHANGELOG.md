@@ -4,6 +4,15 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Changed — MoSCoW completion round: transport cancellation, adaptive throttling, dataset diagnostics (2026-12-19)
+
+- **Total-deadline HTTP/transport hardening:** added an absolute per-request watchdog and deadline-aware HTTP/HTTPS connection classes so slow/dripping headers or bodies cannot outlive the request budget; preserved 16 MiB body cap, remaining-budget socket timeouts and HTTP-date Retry-After. OS DNS resolution inherits the platform resolver.
+- **Cooperative in-flight cancellation:** added `CancellationToken` and a context-propagated cancellation scope. Runner cancel interrupts blocking header/body reads through socket shutdown (including a duplicated response descriptor for body reads), returns `REQUEST_CANCELLED` without counting cancelled calls as provider failures, and atomically finalizes unfinished items as cancelled while completed evidence stays intact. Custom providers can use `current_cancellation()`.
+- **Adaptive per-provider concurrency:** added an AIMD in-flight limiter (`throttling.py`): rate-limit errors halve only that provider's new-work allowance (floor 1); healthy streaks restore it to global concurrency. Durable capacity-aware `claim_items` skips capped providers without blocking other providers.
+- **Dataset diagnostics:** validation now warns/errors on expected answers without positive qrels, supporting-evidence unknown/inaccessible/duplicate documents, undeclared language values, duplicate normalized titles, and reports unjudged documents and binary-only grade distributions.
+- **Registry/docs:** RAG-PROVIDER-025, RAG-RUNNER-012, RAG-RUNNER-013 and RAG-DATASET-008 advanced to remediated. Weighted quality assessment **7.97/10 vs ≥9.4 target — not met**. Measured: **687 Python tests passed**, **88%** statement/branch coverage over 8,877 statements (baseline 83%); Ruff clean; UI remains 116 tests / 18 files and 8 Playwright tests from the prior checkpoint (UI code unchanged this round).
+
+
 ### Fixed — second review: budget-neutral evidence reversal, ensemble counts, live-region/abort copy, stale UX state and docs (2026-12-19)
 
 - Reversed evidence reuses exact bounded excerpt set; context_policy conditional. Per-query claims_compared sums to top-level. aria-hidden ticker + static status; judge abort says server may save evaluation; reset stale abort state. Counts Python675. See Phase4.206.

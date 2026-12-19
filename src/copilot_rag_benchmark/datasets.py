@@ -250,6 +250,79 @@ def validate_bundle(bundle: DatasetBundle) -> ValidationReport:
                 "A relevant document has an ACL but the query has no access_context; providers may evaluate an unrestricted view.",
                 query.id,
             )
+        if query.expected_answer and not relevant:
+            add(
+                "warning",
+                "EXPECTED_ANSWER_WITHOUT_POSITIVE_QREL",
+                "Query provides an expected_answer but no positive relevance judgment; lexical reference overlap may look defined while retrieval recall is undefined.",
+                query.id,
+            )
+        evidence_ids: set[str] = set()
+        for evidence in query.supporting_evidence:
+            if evidence.document_id is None:
+                continue
+            if evidence.document_id in evidence_ids:
+                add(
+                    "warning",
+                    "SUPPORTING_EVIDENCE_DUPLICATE_DOCUMENT",
+                    f"Query repeats supporting evidence for document '{evidence.document_id}'.",
+                    query.id,
+                )
+            evidence_ids.add(evidence.document_id)
+            cited_document = documents.get(evidence.document_id)
+            if cited_document is None:
+                add(
+                    "error",
+                    "SUPPORTING_EVIDENCE_UNKNOWN_DOCUMENT",
+                    f"Supporting evidence references unknown document '{evidence.document_id}'.",
+                    query.id,
+                )
+            elif query.access_context is not None and not _document_allows(cited_document, query.access_context):
+                add(
+                    "error",
+                    "SUPPORTING_EVIDENCE_NOT_ACCESSIBLE",
+                    f"Supporting evidence document '{evidence.document_id}' is not accessible to the query principal.",
+                    query.id,
+                )
+
+    if bundle.manifest.languages:
+        declared_languages = {language.casefold() for language in bundle.manifest.languages}
+        for record in [*bundle.documents, *bundle.queries]:
+            if record.language.casefold() not in declared_languages:
+                add(
+                    "warning",
+                    "LANGUAGE_NOT_DECLARED",
+                    f"Record language '{record.language}' is not listed in manifest.languages.",
+                    record.id,
+                )
+    seen_titles: dict[str, str] = {}
+    for document in bundle.documents:
+        title_key = normalized_text(document.title)
+        if not title_key:
+            continue
+        if title_key in seen_titles:
+            add(
+                "warning",
+                "DUPLICATE_DOCUMENT_TITLE",
+                f"Document title duplicates document '{seen_titles[title_key]}' after case/whitespace normalization; verify that distinct documents remain identifiable.",
+                document.id,
+            )
+        else:
+            seen_titles[title_key] = document.id
+    judged_document_ids = {judgment.document_id for judgment in bundle.judgments}
+    unjudged_documents = sum(1 for document in bundle.documents if document.id not in judged_document_ids)
+    if unjudged_documents:
+        add(
+            "info",
+            "UNJUDGED_DOCUMENTS",
+            f"{unjudged_documents} document(s) have no judgment in this dataset; unjudged documents are non-relevant for metrics and cannot evidence coverage.",
+        )
+    if bundle.judgments and not any(judgment.grade > 1 for judgment in bundle.judgments):
+        add(
+            "info",
+            "BINARY_ONLY_JUDGMENTS",
+            "No judgment has grade > 1; graded nDCG still computes but reduces to binary relevance.",
+        )
 
     if bundle.manifest.synthetic:
         add(

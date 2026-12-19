@@ -18,6 +18,7 @@ from copilot_rag_benchmark.analysis import (
     compare_runs,
     get_run_context,
 )
+from copilot_rag_benchmark.cancellation import current_cancellation
 from copilot_rag_benchmark.datasets import DatasetStore, content_sha256
 from copilot_rag_benchmark.errors import (
     ConfigError,
@@ -221,6 +222,66 @@ def test_pause_then_resume_does_not_repeat_or_lose_completed_work(
             execute_run(store=store, workspace=workspace, run_id=record.id)
         with pytest.raises(RunStateError, match="already terminal"):
             cancel_run(store, record.id)
+
+
+def test_cancel_cooperatively_aborts_in_flight_provider_without_failure(
+    workspace: Workspace, bundle, config_factory, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    config = config_factory(
+        keys=("local-bm25",),
+        query_ids=[bundle.queries[0].id, bundle.queries[1].id],
+        k=5,
+        concurrency=1,
+        max_retries=0,
+        bootstrap_samples=10,
+    )
+    entered = threading.Event()
+    observed: list[bool] = []
+
+    def cooperative(self, query, *, limit, timeout_seconds):
+        token = current_cancellation()
+        assert token is not None
+        entered.set()
+        if token.wait(10):
+            observed.append(token.cancelled)
+            raise ProviderError("request cancelled", code="REQUEST_CANCELLED", retryable=False)
+        raise AssertionError("test did not cancel the blocking provider call")
+
+    monkeypatch.setattr(LocalRetrievalProvider, "execute", cooperative)
+    with RunStore(workspace) as store:
+        record = create_run(store, workspace=workspace, bundle=bundle, config=config)
+        results: list[dict[str, Any]] = []
+        errors: list[BaseException] = []
+
+        def runner() -> None:
+            try:
+                results.append(execute_run(store=store, workspace=workspace, run_id=record.id))
+            except BaseException as exc:  # pragma: no cover - only broken orchestration
+                errors.append(exc)
+
+        thread = threading.Thread(target=runner, name="cancel-cooperative-test")
+        thread.start()
+        assert entered.wait(10), "provider call never started"
+        started_cancel = time.monotonic()
+        cancelled = cancel_run(store, record.id)
+        assert cancelled.status == "cancelling"
+        thread.join(timeout=5)
+        assert not thread.is_alive(), "cancel did not interrupt the blocking provider"
+        assert time.monotonic() - started_cancel < 2.0
+        assert not errors, errors
+        assert results and results[0]["status"] == "cancelled"
+        assert results[0]["worker_errors"] == []
+        counts = store.counts(record.id)
+        assert counts == {
+            "pending": 0,
+            "running": 0,
+            "completed": 0,
+            "failed": 0,
+            "cancelled": 2,
+            "total": 2,
+        }
+        assert observed == [True]
+        assert store.lease_owner(record.id) is None
 
 
 def test_pause_and_cancel_state_rules_and_pending_cancellation(

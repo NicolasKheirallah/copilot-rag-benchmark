@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import threading
 from collections.abc import Callable, Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from contextvars import ContextVar
 
 
@@ -49,10 +49,8 @@ class CancellationToken:
             else:
                 self._callbacks.add(callback)
         if called_now:
-            try:
+            with suppress(Exception):
                 callback()
-            except Exception:
-                pass
             return lambda: None
 
         def unregister() -> None:

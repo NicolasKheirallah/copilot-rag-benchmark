@@ -24,6 +24,7 @@ from copilot_rag_benchmark.models import (
     Document,
     Query,
     RelevanceJudgment,
+    SupportingEvidence,
 )
 from copilot_rag_benchmark.synthetic import generate_synthetic_dataset
 from copilot_rag_benchmark.workspace import Workspace
@@ -371,3 +372,57 @@ def test_validation_warns_on_normalized_duplicate_text_and_query_title_overlap()
     assert any(issue.record_id == "q2" for issue in by_code["DUPLICATE_QUERY_TEXT"])
     assert any(issue.record_id == "q1" for issue in by_code["AMBIGUOUS_QUERY_TITLE_MATCH"])
     assert "d1" in by_code["AMBIGUOUS_QUERY_TITLE_MATCH"][0].message
+
+
+def test_validation_reports_evidence_lineage_language_title_and_judgment_coverage_diagnostics() -> None:
+    bundle = DatasetBundle(
+        manifest=DatasetManifest(
+            id="diagnostics", version="1.0.0", name="Diagnostics", languages=["en"]
+        ),
+        documents=[
+            Document(id="d1", title="Travel Policy", text="Travel policy text.", language="en"),
+            Document(id="d2", title="travel policy", text="Another document.", language="fr"),
+            Document(
+                id="d3",
+                title="Restricted",
+                text="Restricted text.",
+                language="en",
+                allowed_principals=["group:hr"],
+            ),
+        ],
+        queries=[
+            Query(
+                id="q1",
+                text="travel rule",
+                language="en",
+                expected_answer="Use economy travel.",
+                access_context=AccessContext(principal="alice"),
+                supporting_evidence=[
+                    SupportingEvidence(document_id="missing", passage="travel"),
+                    SupportingEvidence(document_id="d3", passage="restricted"),
+                    SupportingEvidence(document_id="d3", passage="again"),
+                ],
+            ),
+            Query(
+                id="q2",
+                text="unanswered query",
+                language="de",
+                expected_answer="This has no positive judgment.",
+            ),
+        ],
+        judgments=[RelevanceJudgment(query_id="q1", document_id="d1", grade=1)],
+    )
+    report = validate_bundle(bundle)
+    assert report.valid is False
+    by_code: dict[str, list] = {}
+    for issue in report.issues:
+        by_code.setdefault(issue.code, []).append(issue)
+    assert {issue.record_id for issue in by_code["SUPPORTING_EVIDENCE_NOT_ACCESSIBLE"]} == {"q1"}
+    assert {issue.record_id for issue in by_code["SUPPORTING_EVIDENCE_DUPLICATE_DOCUMENT"]} == {"q1"}
+    assert {issue.record_id for issue in by_code["SUPPORTING_EVIDENCE_UNKNOWN_DOCUMENT"]} == {"q1"}
+    assert {issue.record_id for issue in by_code["LANGUAGE_NOT_DECLARED"]} == {"d2", "q2"}
+    assert {issue.record_id for issue in by_code["DUPLICATE_DOCUMENT_TITLE"]} == {"d2"}
+    assert {issue.record_id for issue in by_code["EXPECTED_ANSWER_WITHOUT_POSITIVE_QREL"]} == {"q2"}
+    assert by_code["UNJUDGED_DOCUMENTS"][0].severity == "info"
+    assert any("2 document(s)" in issue.message for issue in by_code["UNJUDGED_DOCUMENTS"])
+    assert by_code["BINARY_ONLY_JUDGMENTS"][0].severity == "info"

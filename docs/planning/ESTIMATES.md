@@ -21,7 +21,7 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 |---|---|---|
 | S | 57 | 4 |
 | M | 112 | 12 |
-| L | 45 | 28 |
+| L | 45 | 24 |
 | XL | 7 | 6 |
 
 ## Program-level estimate

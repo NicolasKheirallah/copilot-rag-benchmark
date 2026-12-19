@@ -982,8 +982,19 @@ class RunStore:
             )
             return int(cursor.rowcount or 0)
 
-    def claim_items(self, run_id: str, limit: int) -> list[dict[str, Any]]:
-        """Atomically claim pending work for a worker process."""
+    def claim_items(
+        self,
+        run_id: str,
+        limit: int,
+        *,
+        provider_capacities: Mapping[str, int] | None = None,
+    ) -> list[dict[str, Any]]:
+        """Atomically claim pending work for a worker process.
+
+        ``provider_capacities`` optionally caps how many newly claimed items
+        each provider may receive (adaptive throttling). A provider already at
+        capacity is skipped without blocking other providers' pending work.
+        """
 
         if limit <= 0:
             return []
@@ -995,14 +1006,19 @@ class RunStore:
                 FROM run_items
                 WHERE run_id = ? AND status = 'pending'
                 ORDER BY ordinal
-                LIMIT ?
                 """,
-                (run_id, limit),
+                (run_id,),
             ).fetchall()
             if not rows:
                 return []
+            remaining = dict(provider_capacities) if provider_capacities is not None else None
             claimed: list[dict[str, Any]] = []
             for row in rows:
+                if len(claimed) >= limit:
+                    break
+                provider_id = str(row["provider_id"])
+                if remaining is not None and remaining.get(provider_id, 0) <= 0:
+                    continue
                 cursor = connection.execute(
                     """
                     UPDATE run_items
@@ -1015,6 +1031,8 @@ class RunStore:
                     item = dict(row)
                     item["attempts"] = int(row["attempts"]) + 1
                     claimed.append(item)
+                    if remaining is not None:
+                        remaining[provider_id] = remaining.get(provider_id, 0) - 1
         return claimed
 
     def complete_item(

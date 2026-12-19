@@ -41,12 +41,12 @@
     },
     "by_current_status": {
       "verified": 109,
-      "remediated": 57,
+      "remediated": 61,
       "hardened": 5,
-      "needs": 6,
-      "partial": 21,
+      "needs": 4,
+      "partial": 20,
       "live_blocked": 4,
-      "missing": 13,
+      "missing": 12,
       "deferred": 6
     },
     "by_moscow": {
@@ -2556,30 +2556,30 @@
       "name": "Bounded HTTP responses and total-deadline cancellation",
       "domain": "providers",
       "baseline": "needs",
-      "current": "partial",
+      "current": "remediated",
       "baseline_label": "Needs improvement",
-      "current_label": "Partial",
+      "current_label": "Remediated and verified in this program",
       "moscow": "Must",
       "phase": 5,
-      "change": "16 MiB body cap, inter-chunk deadline and best-effort remaining-budget socket timeout per body read are implemented and tested. Connect/header total-deadline enforcement and cooperative cancellation of in-flight calls remain incomplete.",
-      "evidence": "src/copilot_rag_benchmark/providers/http.py; src/copilot_rag_benchmark/runner.py",
+      "change": "16 MiB body cap, inter-chunk deadline, remaining-budget socket timeout, a per-request absolute watchdog that closes the socket for slow/dripping headers or bodies, and context-propagated cooperative cancellation that shuts down in-flight response sockets are implemented with local-server timeout/cancellation tests. OS DNS resolution itself follows the platform resolver and is not interrupted in-process; the request is abandoned when its socket read wakes.",
+      "evidence": "src/copilot_rag_benchmark/providers/http.py; src/copilot_rag_benchmark/cancellation.py; tests/test_transport_cancellation.py",
       "effort": "L",
       "effort_days": "8–20 days",
       "scores": {
-        "scientific": 8,
-        "user": 7,
+        "scientific": 9,
+        "user": 8,
         "reliability": 10,
-        "feasibility": 8,
+        "feasibility": 9,
         "strategic": 8,
         "productivity": 7,
-        "efficiency": 7
+        "efficiency": 8
       },
-      "weighted": 79.5,
+      "weighted": 86.0,
       "deps": [
         "RAG-PROVIDER-001"
       ],
-      "confidence": 7,
-      "acceptance": "Bounded HTTP responses and total-deadline cancellation meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
+      "confidence": 9,
+      "acceptance": "The shipped behavior for Bounded HTTP responses and total-deadline cancellation is exercised by its named tests and a full regression run; the documented undefined/failure/caveat states remain observable in API and report outputs."
     },
     {
       "id": "RAG-PROVIDER-026",
@@ -2944,13 +2944,13 @@
       "name": "Dataset validation and quality warnings",
       "domain": "dataset",
       "baseline": "needs",
-      "current": "needs",
+      "current": "remediated",
       "baseline_label": "Needs improvement",
-      "current_label": "Needs improvement",
+      "current_label": "Remediated and verified in this program",
       "moscow": "Must",
       "phase": 5,
-      "change": "Duplicate IDs, conflicting/unknown qrels, empty collections, ACL inconsistencies and unjudged queries are reported. Added deterministic warning diagnostics: DUPLICATE_DOCUMENT_TEXT and DUPLICATE_QUERY_TEXT after case/whitespace normalization, plus AMBIGUOUS_QUERY_TITLE_MATCH when a query exactly matches a document title (length>=20 normalized chars) after normalization. These flag possible accidental leakage/redundancy without claiming semantic ambiguity detection; human review and deeper semantic diagnostics remain necessary.",
-      "evidence": "src/copilot_rag_benchmark/datasets.py:validate_bundle; docs/benchmark/DATASET_QUALITY.md",
+      "change": "Validation now reports structural errors and deterministic quality diagnostics: duplicate IDs/text/titles, duplicate queries, query-title leakage risk, unknown/conflicting qrels, empty collections, ACL/access inconsistencies, expected answers without positive qrels, unknown or inaccessible supporting-evidence documents, duplicate evidence references, undeclared languages and informational unjudged-document/binary-only-grade coverage. Diagnostics flag review candidates and make no semantic-entailment claim; human review remains required before representative-data claims.",
+      "evidence": "src/copilot_rag_benchmark/datasets.py:validate_bundle; tests/test_datasets.py; docs/benchmark/DATASET_QUALITY.md",
       "effort": "L",
       "effort_days": "8–20 days",
       "scores": {
@@ -2966,8 +2966,8 @@
       "deps": [
         "RAG-DATASET-001"
       ],
-      "confidence": 7,
-      "acceptance": "Dataset validation and quality warnings meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
+      "confidence": 9,
+      "acceptance": "The shipped behavior for Dataset validation and quality warnings is exercised by its named tests and a full regression run; the documented undefined/failure/caveat states remain observable in API and report outputs."
     },
     {
       "id": "RAG-DATASET-009",
@@ -3663,60 +3663,60 @@
       "name": "Cooperative cancellation of in-flight HTTP calls",
       "domain": "runner",
       "baseline": "missing",
-      "current": "missing",
+      "current": "remediated",
       "baseline_label": "Missing",
-      "current_label": "Missing",
+      "current_label": "Remediated and verified in this program",
       "moscow": "Should",
       "phase": 5,
-      "change": "Pause/cancel cannot interrupt a blocking socket until its timeout; pass a cancellation token/socket shutdown path through provider.query and transport.",
-      "evidence": "src/copilot_rag_benchmark/runner.py; src/copilot_rag_benchmark/providers/http.py",
+      "change": "Runner owns a CancellationToken propagated through provider query execution into the HTTP transport. Cancel marks the run and token; active header/body reads are interrupted by response/socket shutdown, return REQUEST_CANCELLED without being counted as provider failures, and atomic finalization records unfinished items as cancelled while completed evidence is preserved. Custom providers can read current_cancellation(); local and fake transports remain unaffected.",
+      "evidence": "src/copilot_rag_benchmark/cancellation.py; src/copilot_rag_benchmark/runner.py; src/copilot_rag_benchmark/providers/http.py; tests/test_runner.py; tests/test_transport_cancellation.py",
       "effort": "L",
       "effort_days": "8–20 days",
       "scores": {
-        "scientific": 7,
+        "scientific": 8,
         "user": 8,
-        "reliability": 9,
-        "feasibility": 8,
-        "strategic": 7,
+        "reliability": 10,
+        "feasibility": 9,
+        "strategic": 8,
         "productivity": 7,
-        "efficiency": 7
+        "efficiency": 8
       },
-      "weighted": 76.5,
+      "weighted": 83.5,
       "deps": [
         "RAG-PROVIDER-025"
       ],
-      "confidence": 5,
-      "acceptance": "Cooperative cancellation of in-flight HTTP calls meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
+      "confidence": 9,
+      "acceptance": "The shipped behavior for Cooperative cancellation of in-flight HTTP calls is exercised by its named tests and a full regression run; the documented undefined/failure/caveat states remain observable in API and report outputs."
     },
     {
       "id": "RAG-RUNNER-013",
       "name": "Adaptive provider throttling and rate budgets",
       "domain": "runner",
       "baseline": "needs",
-      "current": "needs",
+      "current": "remediated",
       "baseline_label": "Needs improvement",
-      "current_label": "Needs improvement",
+      "current_label": "Remediated and verified in this program",
       "moscow": "Should",
       "phase": 5,
-      "change": "Retries and per-call timeouts exist, but concurrency is global and not lowered per provider on throttling; add per-provider budgets/backoff with deterministic tests.",
-      "evidence": "src/copilot_rag_benchmark/runner.py; src/copilot_rag_benchmark/models.py:RunConfig",
+      "change": "Added a per-provider AIMD in-flight limiter shared by runner workers: a ProviderRateLimitError halves only that provider's new-work allowance (floor 1), successes restore it additively up to configured global concurrency, and capacity-aware durable claiming skips capped providers without blocking others' pending work. Existing retries/backoff/Retry-After budgets remain independent. Tests cover limiter arithmetic, cross-provider capacity claiming and a throttled multi-worker run with reduced post-throttle overlap.",
+      "evidence": "src/copilot_rag_benchmark/throttling.py; src/copilot_rag_benchmark/runner.py; src/copilot_rag_benchmark/store.py:claim_items; tests/test_adaptive_throttling.py",
       "effort": "L",
       "effort_days": "8–20 days",
       "scores": {
-        "scientific": 7,
-        "user": 7,
-        "reliability": 9,
-        "feasibility": 8,
-        "strategic": 7,
+        "scientific": 8,
+        "user": 8,
+        "reliability": 10,
+        "feasibility": 9,
+        "strategic": 8,
         "productivity": 7,
-        "efficiency": 7
+        "efficiency": 8
       },
-      "weighted": 74.5,
+      "weighted": 83.5,
       "deps": [
         "RAG-RUNNER-002"
       ],
-      "confidence": 7,
-      "acceptance": "Adaptive provider throttling and rate budgets meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
+      "confidence": 9,
+      "acceptance": "The shipped behavior for Adaptive provider throttling and rate budgets is exercised by its named tests and a full regression run; the documented undefined/failure/caveat states remain observable in API and report outputs."
     },
     {
       "id": "RAG-RUNNER-014",
@@ -6297,7 +6297,7 @@
       "current_label": "Needs improvement",
       "moscow": "Should",
       "phase": 6,
-      "change": "Measured Python coverage is 87% statement/branch after hardening, randomized metric-oracle tests, utility branch tests, no-live auth contracts and HTTP transport boundary tests (pre-read oversized Content-Length refusal, body deadline, stream oversize, network-error wrapping, form encoding, non-object JSON, naive retry-after date, redacted top-level error message, require_success delegation); continue with fuzzing, persistence fault-injection and UI long-request/cancellation tests.",
+      "change": "Measured Python coverage is 88% statement/branch after hardening, randomized metric-oracle tests, socket cancellation/deadline tests, adaptive-throttling tests, dataset diagnostics, utility branch tests, auth contracts and HTTP transport boundary tests; continue with broader mutation/fuzz campaigns and manual accessibility evidence.",
       "evidence": "tests/; docs/planning/QUALITY_SCORECARD.md",
       "effort": "L",
       "effort_days": "8–20 days",

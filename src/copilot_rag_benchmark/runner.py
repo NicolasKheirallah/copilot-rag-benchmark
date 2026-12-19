@@ -39,6 +39,7 @@ from .models import (
 from .providers import create_provider
 from .providers.base import Provider
 from .store import RunStore
+from .throttling import AdaptiveProviderLimiter
 from .util import new_id
 from .workspace import Workspace
 
@@ -299,6 +300,7 @@ def _execute_item(
     throttle_lock: threading.Lock,
     claim_attempt: int | None = None,
     cancel_token: CancellationToken | None = None,
+    limiter: AdaptiveProviderLimiter | None = None,
 ) -> str:
     """Run one query/provider item with bounded retries and isolated failure capture."""
 
@@ -326,6 +328,8 @@ def _execute_item(
                 # Leave the item running for atomic finalization to settle as
                 # cancelled; a user cancellation is not a provider failure.
                 return "cancelled"
+            if limiter is not None and isinstance(exc, ProviderRateLimitError):
+                limiter.note_throttle(provider.config.id)
             last_error = exc
             if getattr(exc, "retryable", False) and retry_attempt < config.max_retries:
                 if stop_event.is_set():
@@ -392,6 +396,8 @@ def _execute_item(
         # supervisor so the run pauses and the successful response is not
         # discarded as a misclassified provider failure.
         latency_ms = (time.perf_counter() - started) * 1000.0
+        if limiter is not None:
+            limiter.note_success(provider.config.id)
         response = response.model_copy(
             update={
                 "retry_count": retries,
@@ -482,6 +488,7 @@ def _run_worker(
     throttle_lock: threading.Lock,
     claim_attempt: int | None = None,
     cancel_token: CancellationToken | None = None,
+    limiter: AdaptiveProviderLimiter | None = None,
 ) -> str:
     return _execute_item(
         run_id=run_id,
@@ -495,6 +502,7 @@ def _run_worker(
         throttle_lock=throttle_lock,
         claim_attempt=claim_attempt,
         cancel_token=cancel_token,
+        limiter=limiter,
     )
 
 
@@ -602,6 +610,7 @@ def execute_run(
         stop_event = threading.Event()
         pause_requested = threading.Event()
         cancel_token = CancellationToken()
+        limiter = AdaptiveProviderLimiter(providers, config.concurrency)
         throttle_events = [0]
         throttle_lock = threading.Lock()
         worker_exceptions: list[str] = []
@@ -639,7 +648,17 @@ def execute_run(
                         break
                     free_slots = config.concurrency - len(active)
                     if free_slots > 0:
-                        claimed = store.claim_items(run_id, free_slots)
+                        capacity_now: dict[str, int] = {}
+                        for provider_id in providers:
+                            running_for_provider = sum(
+                                1 for item in active.values() if item["provider_id"] == provider_id
+                            )
+                            capacity_now[provider_id] = max(
+                                0, limiter.limit_for(provider_id) - running_for_provider
+                            )
+                        claimed = store.claim_items(
+                            run_id, free_slots, provider_capacities=capacity_now
+                        )
                         for item in claimed:
                             provider = providers[item["provider_id"]]
                             query = queries_by_id[item["query_id"]]
@@ -656,6 +675,7 @@ def execute_run(
                                 throttle_lock=throttle_lock,
                                 claim_attempt=item.get("attempts"),
                                 cancel_token=cancel_token,
+                                limiter=limiter,
                             )
                             active[future] = item
                     if not active:

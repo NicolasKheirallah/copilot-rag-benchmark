@@ -13,7 +13,7 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 | Total registry items | 221 |
 | By MoSCoW | Must: 94, Should: 90, Could: 31, Won't: 6 |
 | By baseline status | Broken: 42, Implemented; live verification blocked: 2, Missing: 56, Needs improvement: 35, Partial: 9, Verified: 77 |
-| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 13, Needs improvement: 6, Partial: 21, Remediated and verified in this program: 57, Verified: 109 |
+| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 12, Needs improvement: 4, Partial: 20, Remediated and verified in this program: 61, Verified: 109 |
 | By domain | Retrieval metrics: 24, Statistical analysis: 16, Generation, grounding and judging: 22, Provider adapters: 32, Datasets and provenance: 20, Benchmark execution: 16, Persistence and reproducibility: 13, Security and privacy: 23, CLI, API and automation: 12, Product experience: 24, Architecture, performance and engineering: 19 |
 
 The seed audit brief requires at least 150 non-fabricated items. This registry contains **221** distinct, evidence-linked entries, plus the separate defect ledger in [REMEDIATION_TRACKER.md](../planning/REMEDIATION_TRACKER.md). Entries are generated from one source to keep status, dependencies, acceptance and scores consistent.
@@ -114,6 +114,7 @@ The seed audit brief requires at least 150 non-fabricated items. This registry c
 | RAG-PROVIDER-023 | Cross-engine filter semantic equivalence gate | Broken | Remediated and verified in this program | Must | 4 | M | 89.0 |
 | RAG-PROVIDER-001 | Typed provider contract and factory | Verified | Verified | Must | 2 | M | 87.5 |
 | RAG-PROVIDER-014 | Work IQ content-protection filtering | Broken | Remediated and verified in this program | Must | 2 | M | 87.0 |
+| RAG-PROVIDER-025 | Bounded HTTP responses and total-deadline cancellation | Needs improvement | Remediated and verified in this program | Must | 5 | L | 86.0 |
 | RAG-PROVIDER-004 | Copilot Retrieval adapter fixture contract | Verified | Verified | Must | 2 | L | 85.5 |
 | RAG-PROVIDER-009 | Graph Search adapter fixture contract | Verified | Verified | Must | 2 | L | 85.5 |
 | RAG-PROVIDER-016 | Local BM25 baseline | Verified | Verified | Must | 2 | M | 84.0 |
@@ -125,7 +126,6 @@ The seed audit brief requires at least 150 non-fabricated items. This registry c
 | RAG-PROVIDER-027 | Provider-bound credential environment and keyring account | Needs improvement | Remediated and verified in this program | Must | 4 | M | 81.5 |
 | RAG-PROVIDER-017 | Local hashed-vector baseline | Verified | Verified | Should | 2 | M | 80.0 |
 | RAG-PROVIDER-019 | Local hybrid lexical rerank baseline | Verified | Verified | Should | 2 | M | 80.0 |
-| RAG-PROVIDER-025 | Bounded HTTP responses and total-deadline cancellation | Needs improvement | Partial | Must | 5 | L | 79.5 |
 | RAG-PROVIDER-012 | Work IQ retrieve adapter fixture contract | Verified | Verified | Must | 2 | L | 78.5 |
 | RAG-PROVIDER-021 | Trusted external provider plugin contract | Verified | Verified | Should | 2 | M | 78.0 |
 | RAG-PROVIDER-024 | Workspace-contained fixture paths | Broken | Remediated and verified in this program | Must | 2 | S | 77.0 |
@@ -157,7 +157,7 @@ The seed audit brief requires at least 150 non-fabricated items. This registry c
 | RAG-DATASET-003 | BEIR import with lossless extension sidecar | Needs improvement | Remediated and verified in this program | Should | 5 | M | 82.5 |
 | RAG-DATASET-004 | CSV directory import/export | Verified | Verified | Must | 5 | M | 82.5 |
 | RAG-DATASET-005 | Parquet directory import/export | Verified | Verified | Must | 5 | M | 82.5 |
-| RAG-DATASET-008 | Dataset validation and quality warnings | Needs improvement | Needs improvement | Must | 5 | L | 81.0 |
+| RAG-DATASET-008 | Dataset validation and quality warnings | Needs improvement | Remediated and verified in this program | Must | 5 | L | 81.0 |
 | RAG-DATASET-012 | Thread/process-safe atomic dataset replacement | Broken | Remediated and verified in this program | Must | 5 | M | 79.0 |
 | RAG-DATASET-016 | Representative, consented enterprise benchmark dataset | Missing | Missing | Must | 5 | XL | 77.5 |
 | RAG-DATASET-014 | Immutable dataset-version history and retention | Partial | Verified | Should | 5 | M | 76.5 |
@@ -182,10 +182,10 @@ The seed audit brief requires at least 150 non-fabricated items. This registry c
 | RAG-RUNNER-008 | Pause, resume and graceful in-flight drain | Verified | Verified | Must | 2 | M | 83.5 |
 | RAG-RUNNER-009 | Cancellation with partial evidence preserved | Verified | Verified | Must | 2 | M | 83.5 |
 | RAG-RUNNER-010 | Per-item failure isolation and failure breakdown | Verified | Verified | Must | 2 | M | 83.5 |
+| RAG-RUNNER-012 | Cooperative cancellation of in-flight HTTP calls | Missing | Remediated and verified in this program | Should | 5 | L | 83.5 |
+| RAG-RUNNER-013 | Adaptive provider throttling and rate budgets | Needs improvement | Remediated and verified in this program | Should | 5 | L | 83.5 |
 | RAG-RUNNER-011 | Immutable retry-failed subset run | Verified | Verified | Should | 2 | M | 82.5 |
 | RAG-RUNNER-015 | Raw response storage toggle and omission | Verified | Verified | Should | 2 | S | 82.0 |
-| RAG-RUNNER-012 | Cooperative cancellation of in-flight HTTP calls | Missing | Missing | Should | 5 | L | 76.5 |
-| RAG-RUNNER-013 | Adaptive provider throttling and rate budgets | Needs improvement | Needs improvement | Should | 5 | L | 74.5 |
 | RAG-RUNNER-014 | Idempotent benchmark submission keys | Missing | Verified | Should | 8 | M | 73.5 |
 | RAG-RUNNER-016 | Paused/idle clock and non-negative ETA handling | Broken | Remediated and verified in this program | Should | 2 | S | 70.5 |
 
@@ -2245,25 +2245,25 @@ Each record includes every evaluation field requested by the program: stable ID,
 ### RAG-PROVIDER-025 — Bounded HTTP responses and total-deadline cancellation
 
 - **Product domain:** Provider adapters (`providers`)
-- **Baseline → current status:** Needs improvement → Partial
+- **Baseline → current status:** Needs improvement → Remediated and verified in this program
 - **MoSCoW / phase:** Must · Phase 5
-- **Description:** Bounded HTTP responses and total-deadline cancellation. 16 MiB body cap, inter-chunk deadline and best-effort remaining-budget socket timeout per body read are implemented and tested. Connect/header total-deadline enforcement and cooperative cancellation of in-flight calls remain incomplete.
+- **Description:** Bounded HTTP responses and total-deadline cancellation. 16 MiB body cap, inter-chunk deadline, remaining-budget socket timeout, a per-request absolute watchdog that closes the socket for slow/dripping headers or bodies, and context-propagated cooperative cancellation that shuts down in-flight response sockets are implemented with local-server timeout/cancellation tests. OS DNS resolution itself follows the platform resolver and is not interrupted in-process; the request is abandoned when its socket read wakes.
 - **User problem:** Heterogeneous retrieval services differ in result units, ranking guarantees, filters, permissions and response metadata.
-- **Current implementation status:** Partial. 16 MiB body cap, inter-chunk deadline and best-effort remaining-budget socket timeout per body read are implemented and tested. Connect/header total-deadline enforcement and cooperative cancellation of in-flight calls remain incomplete.
-- **Repository evidence:** `src/copilot_rag_benchmark/providers/http.py; src/copilot_rag_benchmark/runner.py`
-- **Proposed improvement / technical approach:** 16 MiB body cap, inter-chunk deadline and best-effort remaining-budget socket timeout per body read are implemented and tested. Connect/header total-deadline enforcement and cooperative cancellation of in-flight calls remain incomplete. Typed provider contract, declared capabilities, fail-closed normalization, fixture compatibility tests and honest live-verification labels.
+- **Current implementation status:** Remediated and verified in this program. 16 MiB body cap, inter-chunk deadline, remaining-budget socket timeout, a per-request absolute watchdog that closes the socket for slow/dripping headers or bodies, and context-propagated cooperative cancellation that shuts down in-flight response sockets are implemented with local-server timeout/cancellation tests. OS DNS resolution itself follows the platform resolver and is not interrupted in-process; the request is abandoned when its socket read wakes.
+- **Repository evidence:** `src/copilot_rag_benchmark/providers/http.py; src/copilot_rag_benchmark/cancellation.py; tests/test_transport_cancellation.py`
+- **Proposed improvement / technical approach:** 16 MiB body cap, inter-chunk deadline, remaining-budget socket timeout, a per-request absolute watchdog that closes the socket for slow/dripping headers or bodies, and context-propagated cooperative cancellation that shuts down in-flight response sockets are implemented with local-server timeout/cancellation tests. OS DNS resolution itself follows the platform resolver and is not interrupted in-process; the request is abandoned when its socket read wakes. Typed provider contract, declared capabilities, fail-closed normalization, fixture compatibility tests and honest live-verification labels.
 - **Mathematical / scientific considerations:** Only rank-bearing policies permit MRR/MAP/nDCG; provider score magnitudes are never compared numerically across providers.
 - **Provider dependencies:** Typed provider contract, declared capabilities, fail-closed normalization, fixture compatibility tests and honest live-verification labels.; provider-specific constraints are tracked in the linked provider capabilities review.
 - **Data requirements:** Sanitized provider fixtures/live responses, document resolver context, delegated identity metadata and API contract snapshots.
 - **Security implications:** Local-first by default; no secret values enter reports. Outbound model calls require workspace opt-in for non-loopback endpoints, per-request consent and content-protection screening. Imported content and provider responses are untrusted.
 - **UI/UX requirements:** Expose execution mode, ranking policy, credential readiness, limits and comparability warnings beside provider selection.
 - **Dependencies:** RAG-PROVIDER-001
-- **Acceptance criteria:** Bounded HTTP responses and total-deadline cancellation meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide.
-- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `src/copilot_rag_benchmark/providers/http.py; src/copilot_rag_benchmark/runner.py`.
+- **Acceptance criteria:** The shipped behavior for Bounded HTTP responses and total-deadline cancellation is exercised by its named tests and a full regression run; the documented undefined/failure/caveat states remain observable in API and report outputs.
+- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `src/copilot_rag_benchmark/providers/http.py; src/copilot_rag_benchmark/cancellation.py; tests/test_transport_cancellation.py`.
 - **Complexity:** L (8–20 days planning range).
-- **Value / feasibility / confidence:** scientific=8, user=7, reliability=10, feasibility=8, strategic=8, productivity=7, efficiency=7; implementation confidence 7/10.
-- **Priority rationale:** Weighted priority 79.5/100 under the declared 25/20/15/15/10/10/5 model. Mandatory correctness, privacy or release-integrity gate overrides numerical ordering.
-- **Supporting references:** Repository evidence `src/copilot_rag_benchmark/providers/http.py; src/copilot_rag_benchmark/runner.py`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
+- **Value / feasibility / confidence:** scientific=9, user=8, reliability=10, feasibility=9, strategic=8, productivity=7, efficiency=8; implementation confidence 9/10.
+- **Priority rationale:** Weighted priority 86.0/100 under the declared 25/20/15/15/10/10/5 model. Mandatory correctness, privacy or release-integrity gate overrides numerical ordering.
+- **Supporting references:** Repository evidence `src/copilot_rag_benchmark/providers/http.py; src/copilot_rag_benchmark/cancellation.py; tests/test_transport_cancellation.py`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
 
 ### RAG-PROVIDER-026 — HTTP-date and long Retry-After handling
 
@@ -2544,25 +2544,25 @@ Each record includes every evaluation field requested by the program: stable ID,
 ### RAG-DATASET-008 — Dataset validation and quality warnings
 
 - **Product domain:** Datasets and provenance (`dataset`)
-- **Baseline → current status:** Needs improvement → Needs improvement
+- **Baseline → current status:** Needs improvement → Remediated and verified in this program
 - **MoSCoW / phase:** Must · Phase 5
-- **Description:** Dataset validation and quality warnings. Duplicate IDs, conflicting/unknown qrels, empty collections, ACL inconsistencies and unjudged queries are reported. Added deterministic warning diagnostics: DUPLICATE_DOCUMENT_TEXT and DUPLICATE_QUERY_TEXT after case/whitespace normalization, plus AMBIGUOUS_QUERY_TITLE_MATCH when a query exactly matches a document title (length>=20 normalized chars) after normalization. These flag possible accidental leakage/redundancy without claiming semantic ambiguity detection; human review and deeper semantic diagnostics remain necessary.
+- **Description:** Dataset validation and quality warnings. Validation now reports structural errors and deterministic quality diagnostics: duplicate IDs/text/titles, duplicate queries, query-title leakage risk, unknown/conflicting qrels, empty collections, ACL/access inconsistencies, expected answers without positive qrels, unknown or inaccessible supporting-evidence documents, duplicate evidence references, undeclared languages and informational unjudged-document/binary-only-grade coverage. Diagnostics flag review candidates and make no semantic-entailment claim; human review remains required before representative-data claims.
 - **User problem:** Benchmark conclusions are only reproducible when the exact corpus, queries, qrels, ACLs and provenance survive storage and interchange.
-- **Current implementation status:** Needs improvement. Duplicate IDs, conflicting/unknown qrels, empty collections, ACL inconsistencies and unjudged queries are reported. Added deterministic warning diagnostics: DUPLICATE_DOCUMENT_TEXT and DUPLICATE_QUERY_TEXT after case/whitespace normalization, plus AMBIGUOUS_QUERY_TITLE_MATCH when a query exactly matches a document title (length>=20 normalized chars) after normalization. These flag possible accidental leakage/redundancy without claiming semantic ambiguity detection; human review and deeper semantic diagnostics remain necessary.
-- **Repository evidence:** `src/copilot_rag_benchmark/datasets.py:validate_bundle; docs/benchmark/DATASET_QUALITY.md`
-- **Proposed improvement / technical approach:** Duplicate IDs, conflicting/unknown qrels, empty collections, ACL inconsistencies and unjudged queries are reported. Added deterministic warning diagnostics: DUPLICATE_DOCUMENT_TEXT and DUPLICATE_QUERY_TEXT after case/whitespace normalization, plus AMBIGUOUS_QUERY_TITLE_MATCH when a query exactly matches a document title (length>=20 normalized chars) after normalization. These flag possible accidental leakage/redundancy without claiming semantic ambiguity detection; human review and deeper semantic diagnostics remain necessary. Versioned manifests, typed validation, atomic locked storage, immutable run provenance digests and lossless export sidecars.
+- **Current implementation status:** Remediated and verified in this program. Validation now reports structural errors and deterministic quality diagnostics: duplicate IDs/text/titles, duplicate queries, query-title leakage risk, unknown/conflicting qrels, empty collections, ACL/access inconsistencies, expected answers without positive qrels, unknown or inaccessible supporting-evidence documents, duplicate evidence references, undeclared languages and informational unjudged-document/binary-only-grade coverage. Diagnostics flag review candidates and make no semantic-entailment claim; human review remains required before representative-data claims.
+- **Repository evidence:** `src/copilot_rag_benchmark/datasets.py:validate_bundle; tests/test_datasets.py; docs/benchmark/DATASET_QUALITY.md`
+- **Proposed improvement / technical approach:** Validation now reports structural errors and deterministic quality diagnostics: duplicate IDs/text/titles, duplicate queries, query-title leakage risk, unknown/conflicting qrels, empty collections, ACL/access inconsistencies, expected answers without positive qrels, unknown or inaccessible supporting-evidence documents, duplicate evidence references, undeclared languages and informational unjudged-document/binary-only-grade coverage. Diagnostics flag review candidates and make no semantic-entailment claim; human review remains required before representative-data claims. Versioned manifests, typed validation, atomic locked storage, immutable run provenance digests and lossless export sidecars.
 - **Mathematical / scientific considerations:** Content digest covers records; manifest digest covers synthetic/source/licence identity; both are rechecked before analysis or resume.
 - **Provider dependencies:** Versioned manifests, typed validation, atomic locked storage, immutable run provenance digests and lossless export sidecars.; provider-specific constraints are tracked in the linked provider capabilities review.
 - **Data requirements:** Documents, queries, judgments, ACL/access context, filters, reference answers, manifest metadata and content checksums.
 - **Security implications:** Local-first by default; no secret values enter reports. Outbound model calls require workspace opt-in for non-loopback endpoints, per-request consent and content-protection screening. Imported content and provider responses are untrusted.
 - **UI/UX requirements:** Use neutral provenance labels, never call user-supplied data 'real', and disclose synthetic/partial/ACL conditions prominently.
 - **Dependencies:** RAG-DATASET-001
-- **Acceptance criteria:** Dataset validation and quality warnings meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide.
-- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `src/copilot_rag_benchmark/datasets.py:validate_bundle; docs/benchmark/DATASET_QUALITY.md`.
+- **Acceptance criteria:** The shipped behavior for Dataset validation and quality warnings is exercised by its named tests and a full regression run; the documented undefined/failure/caveat states remain observable in API and report outputs.
+- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `src/copilot_rag_benchmark/datasets.py:validate_bundle; tests/test_datasets.py; docs/benchmark/DATASET_QUALITY.md`.
 - **Complexity:** L (8–20 days planning range).
-- **Value / feasibility / confidence:** scientific=8, user=8, reliability=9, feasibility=9, strategic=7, productivity=7, efficiency=8; implementation confidence 7/10.
+- **Value / feasibility / confidence:** scientific=8, user=8, reliability=9, feasibility=9, strategic=7, productivity=7, efficiency=8; implementation confidence 9/10.
 - **Priority rationale:** Weighted priority 81.0/100 under the declared 25/20/15/15/10/10/5 model. Mandatory correctness, privacy or release-integrity gate overrides numerical ordering.
-- **Supporting references:** Repository evidence `src/copilot_rag_benchmark/datasets.py:validate_bundle; docs/benchmark/DATASET_QUALITY.md`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
+- **Supporting references:** Repository evidence `src/copilot_rag_benchmark/datasets.py:validate_bundle; tests/test_datasets.py; docs/benchmark/DATASET_QUALITY.md`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
 
 ### RAG-DATASET-009 — ACL/access-context consistency at validation and gate time
 
@@ -3096,48 +3096,48 @@ Each record includes every evaluation field requested by the program: stable ID,
 ### RAG-RUNNER-012 — Cooperative cancellation of in-flight HTTP calls
 
 - **Product domain:** Benchmark execution (`runner`)
-- **Baseline → current status:** Missing → Missing
+- **Baseline → current status:** Missing → Remediated and verified in this program
 - **MoSCoW / phase:** Should · Phase 5
-- **Description:** Cooperative cancellation of in-flight HTTP calls. Pause/cancel cannot interrupt a blocking socket until its timeout; pass a cancellation token/socket shutdown path through provider.query and transport.
+- **Description:** Cooperative cancellation of in-flight HTTP calls. Runner owns a CancellationToken propagated through provider query execution into the HTTP transport. Cancel marks the run and token; active header/body reads are interrupted by response/socket shutdown, return REQUEST_CANCELLED without being counted as provider failures, and atomic finalization records unfinished items as cancelled while completed evidence is preserved. Custom providers can read current_cancellation(); local and fake transports remain unaffected.
 - **User problem:** Long-running provider calls fail, throttle, pause and race with controls; losing completed evidence or duplicating paid calls is unacceptable.
-- **Current implementation status:** Missing. Pause/cancel cannot interrupt a blocking socket until its timeout; pass a cancellation token/socket shutdown path through provider.query and transport.
-- **Repository evidence:** `src/copilot_rag_benchmark/runner.py; src/copilot_rag_benchmark/providers/http.py`
-- **Proposed improvement / technical approach:** Pause/cancel cannot interrupt a blocking socket until its timeout; pass a cancellation token/socket shutdown path through provider.query and transport. Durable per-item checkpoints, bounded retries/concurrency, cross-process leases, atomic finalization and failure-penalized reporting.
+- **Current implementation status:** Remediated and verified in this program. Runner owns a CancellationToken propagated through provider query execution into the HTTP transport. Cancel marks the run and token; active header/body reads are interrupted by response/socket shutdown, return REQUEST_CANCELLED without being counted as provider failures, and atomic finalization records unfinished items as cancelled while completed evidence is preserved. Custom providers can read current_cancellation(); local and fake transports remain unaffected.
+- **Repository evidence:** `src/copilot_rag_benchmark/cancellation.py; src/copilot_rag_benchmark/runner.py; src/copilot_rag_benchmark/providers/http.py; tests/test_runner.py; tests/test_transport_cancellation.py`
+- **Proposed improvement / technical approach:** Runner owns a CancellationToken propagated through provider query execution into the HTTP transport. Cancel marks the run and token; active header/body reads are interrupted by response/socket shutdown, return REQUEST_CANCELLED without being counted as provider failures, and atomic finalization records unfinished items as cancelled while completed evidence is preserved. Custom providers can read current_cancellation(); local and fake transports remain unaffected. Durable per-item checkpoints, bounded retries/concurrency, cross-process leases, atomic finalization and failure-penalized reporting.
 - **Mathematical / scientific considerations:** Intent-to-treat failure penalty is the worst bounded value (0 higher-is-better, 1 lower-is-better) only when the metric is structurally eligible.
 - **Provider dependencies:** Durable per-item checkpoints, bounded retries/concurrency, cross-process leases, atomic finalization and failure-penalized reporting.; provider-specific constraints are tracked in the linked provider capabilities review.
 - **Data requirements:** Run configuration, run items, attempt counters, provider errors, progress events and lease ownership.
 - **Security implications:** Local-first by default; no secret values enter reports. Outbound model calls require workspace opt-in for non-loopback endpoints, per-request consent and content-protection screening. Imported content and provider responses are untrusted.
 - **UI/UX requirements:** Show live progress/failures/cancel controls, preserve partial evidence as diagnostic, and withhold rankings until terminal completion.
 - **Dependencies:** RAG-PROVIDER-025
-- **Acceptance criteria:** Cooperative cancellation of in-flight HTTP calls meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide.
-- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `src/copilot_rag_benchmark/runner.py; src/copilot_rag_benchmark/providers/http.py`.
+- **Acceptance criteria:** The shipped behavior for Cooperative cancellation of in-flight HTTP calls is exercised by its named tests and a full regression run; the documented undefined/failure/caveat states remain observable in API and report outputs.
+- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `src/copilot_rag_benchmark/cancellation.py; src/copilot_rag_benchmark/runner.py; src/copilot_rag_benchmark/providers/http.py; tests/test_runner.py; tests/test_transport_cancellation.py`.
 - **Complexity:** L (8–20 days planning range).
-- **Value / feasibility / confidence:** scientific=7, user=8, reliability=9, feasibility=8, strategic=7, productivity=7, efficiency=7; implementation confidence 5/10.
-- **Priority rationale:** Weighted priority 76.5/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
-- **Supporting references:** Repository evidence `src/copilot_rag_benchmark/runner.py; src/copilot_rag_benchmark/providers/http.py`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
+- **Value / feasibility / confidence:** scientific=8, user=8, reliability=10, feasibility=9, strategic=8, productivity=7, efficiency=8; implementation confidence 9/10.
+- **Priority rationale:** Weighted priority 83.5/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
+- **Supporting references:** Repository evidence `src/copilot_rag_benchmark/cancellation.py; src/copilot_rag_benchmark/runner.py; src/copilot_rag_benchmark/providers/http.py; tests/test_runner.py; tests/test_transport_cancellation.py`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
 
 ### RAG-RUNNER-013 — Adaptive provider throttling and rate budgets
 
 - **Product domain:** Benchmark execution (`runner`)
-- **Baseline → current status:** Needs improvement → Needs improvement
+- **Baseline → current status:** Needs improvement → Remediated and verified in this program
 - **MoSCoW / phase:** Should · Phase 5
-- **Description:** Adaptive provider throttling and rate budgets. Retries and per-call timeouts exist, but concurrency is global and not lowered per provider on throttling; add per-provider budgets/backoff with deterministic tests.
+- **Description:** Adaptive provider throttling and rate budgets. Added a per-provider AIMD in-flight limiter shared by runner workers: a ProviderRateLimitError halves only that provider's new-work allowance (floor 1), successes restore it additively up to configured global concurrency, and capacity-aware durable claiming skips capped providers without blocking others' pending work. Existing retries/backoff/Retry-After budgets remain independent. Tests cover limiter arithmetic, cross-provider capacity claiming and a throttled multi-worker run with reduced post-throttle overlap.
 - **User problem:** Long-running provider calls fail, throttle, pause and race with controls; losing completed evidence or duplicating paid calls is unacceptable.
-- **Current implementation status:** Needs improvement. Retries and per-call timeouts exist, but concurrency is global and not lowered per provider on throttling; add per-provider budgets/backoff with deterministic tests.
-- **Repository evidence:** `src/copilot_rag_benchmark/runner.py; src/copilot_rag_benchmark/models.py:RunConfig`
-- **Proposed improvement / technical approach:** Retries and per-call timeouts exist, but concurrency is global and not lowered per provider on throttling; add per-provider budgets/backoff with deterministic tests. Durable per-item checkpoints, bounded retries/concurrency, cross-process leases, atomic finalization and failure-penalized reporting.
+- **Current implementation status:** Remediated and verified in this program. Added a per-provider AIMD in-flight limiter shared by runner workers: a ProviderRateLimitError halves only that provider's new-work allowance (floor 1), successes restore it additively up to configured global concurrency, and capacity-aware durable claiming skips capped providers without blocking others' pending work. Existing retries/backoff/Retry-After budgets remain independent. Tests cover limiter arithmetic, cross-provider capacity claiming and a throttled multi-worker run with reduced post-throttle overlap.
+- **Repository evidence:** `src/copilot_rag_benchmark/throttling.py; src/copilot_rag_benchmark/runner.py; src/copilot_rag_benchmark/store.py:claim_items; tests/test_adaptive_throttling.py`
+- **Proposed improvement / technical approach:** Added a per-provider AIMD in-flight limiter shared by runner workers: a ProviderRateLimitError halves only that provider's new-work allowance (floor 1), successes restore it additively up to configured global concurrency, and capacity-aware durable claiming skips capped providers without blocking others' pending work. Existing retries/backoff/Retry-After budgets remain independent. Tests cover limiter arithmetic, cross-provider capacity claiming and a throttled multi-worker run with reduced post-throttle overlap. Durable per-item checkpoints, bounded retries/concurrency, cross-process leases, atomic finalization and failure-penalized reporting.
 - **Mathematical / scientific considerations:** Intent-to-treat failure penalty is the worst bounded value (0 higher-is-better, 1 lower-is-better) only when the metric is structurally eligible.
 - **Provider dependencies:** Durable per-item checkpoints, bounded retries/concurrency, cross-process leases, atomic finalization and failure-penalized reporting.; provider-specific constraints are tracked in the linked provider capabilities review.
 - **Data requirements:** Run configuration, run items, attempt counters, provider errors, progress events and lease ownership.
 - **Security implications:** Local-first by default; no secret values enter reports. Outbound model calls require workspace opt-in for non-loopback endpoints, per-request consent and content-protection screening. Imported content and provider responses are untrusted.
 - **UI/UX requirements:** Show live progress/failures/cancel controls, preserve partial evidence as diagnostic, and withhold rankings until terminal completion.
 - **Dependencies:** RAG-RUNNER-002
-- **Acceptance criteria:** Adaptive provider throttling and rate budgets meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide.
-- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `src/copilot_rag_benchmark/runner.py; src/copilot_rag_benchmark/models.py:RunConfig`.
+- **Acceptance criteria:** The shipped behavior for Adaptive provider throttling and rate budgets is exercised by its named tests and a full regression run; the documented undefined/failure/caveat states remain observable in API and report outputs.
+- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `src/copilot_rag_benchmark/throttling.py; src/copilot_rag_benchmark/runner.py; src/copilot_rag_benchmark/store.py:claim_items; tests/test_adaptive_throttling.py`.
 - **Complexity:** L (8–20 days planning range).
-- **Value / feasibility / confidence:** scientific=7, user=7, reliability=9, feasibility=8, strategic=7, productivity=7, efficiency=7; implementation confidence 7/10.
-- **Priority rationale:** Weighted priority 74.5/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
-- **Supporting references:** Repository evidence `src/copilot_rag_benchmark/runner.py; src/copilot_rag_benchmark/models.py:RunConfig`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
+- **Value / feasibility / confidence:** scientific=8, user=8, reliability=10, feasibility=9, strategic=8, productivity=7, efficiency=8; implementation confidence 9/10.
+- **Priority rationale:** Weighted priority 83.5/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
+- **Supporting references:** Repository evidence `src/copilot_rag_benchmark/throttling.py; src/copilot_rag_benchmark/runner.py; src/copilot_rag_benchmark/store.py:claim_items; tests/test_adaptive_throttling.py`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
 
 ### RAG-RUNNER-014 — Idempotent benchmark submission keys
 
@@ -5122,11 +5122,11 @@ Each record includes every evaluation field requested by the program: stable ID,
 - **Product domain:** Architecture, performance and engineering (`architecture`)
 - **Baseline → current status:** Needs improvement → Needs improvement
 - **MoSCoW / phase:** Should · Phase 6
-- **Description:** Raise and sustain automated test coverage. Measured Python coverage is 87% statement/branch after hardening, randomized metric-oracle tests, utility branch tests, no-live auth contracts and HTTP transport boundary tests (pre-read oversized Content-Length refusal, body deadline, stream oversize, network-error wrapping, form encoding, non-object JSON, naive retry-after date, redacted top-level error message, require_success delegation); continue with fuzzing, persistence fault-injection and UI long-request/cancellation tests.
+- **Description:** Raise and sustain automated test coverage. Measured Python coverage is 88% statement/branch after hardening, randomized metric-oracle tests, socket cancellation/deadline tests, adaptive-throttling tests, dataset diagnostics, utility branch tests, auth contracts and HTTP transport boundary tests; continue with broader mutation/fuzz campaigns and manual accessibility evidence.
 - **User problem:** The platform needs maintainable boundaries, measurable performance and current documentation without unnecessary infrastructure.
-- **Current implementation status:** Needs improvement. Measured Python coverage is 87% statement/branch after hardening, randomized metric-oracle tests, utility branch tests, no-live auth contracts and HTTP transport boundary tests (pre-read oversized Content-Length refusal, body deadline, stream oversize, network-error wrapping, form encoding, non-object JSON, naive retry-after date, redacted top-level error message, require_success delegation); continue with fuzzing, persistence fault-injection and UI long-request/cancellation tests.
+- **Current implementation status:** Needs improvement. Measured Python coverage is 88% statement/branch after hardening, randomized metric-oracle tests, socket cancellation/deadline tests, adaptive-throttling tests, dataset diagnostics, utility branch tests, auth contracts and HTTP transport boundary tests; continue with broader mutation/fuzz campaigns and manual accessibility evidence.
 - **Repository evidence:** `tests/; docs/planning/QUALITY_SCORECARD.md`
-- **Proposed improvement / technical approach:** Measured Python coverage is 87% statement/branch after hardening, randomized metric-oracle tests, utility branch tests, no-live auth contracts and HTTP transport boundary tests (pre-read oversized Content-Length refusal, body deadline, stream oversize, network-error wrapping, form encoding, non-object JSON, naive retry-after date, redacted top-level error message, require_success delegation); continue with fuzzing, persistence fault-injection and UI long-request/cancellation tests. Incremental module boundaries, shared engine, deterministic probes, explicit debt tracking and evidence-backed release gates.
+- **Proposed improvement / technical approach:** Measured Python coverage is 88% statement/branch after hardening, randomized metric-oracle tests, socket cancellation/deadline tests, adaptive-throttling tests, dataset diagnostics, utility branch tests, auth contracts and HTTP transport boundary tests; continue with broader mutation/fuzz campaigns and manual accessibility evidence. Incremental module boundaries, shared engine, deterministic probes, explicit debt tracking and evidence-backed release gates.
 - **Mathematical / scientific considerations:** Performance changes are reported only through repeated measured runs; complexity claims are labelled asymptotic or measured.
 - **Provider dependencies:** Incremental module boundaries, shared engine, deterministic probes, explicit debt tracking and evidence-backed release gates.; provider-specific constraints are tracked in the linked provider capabilities review.
 - **Data requirements:** Source modules, tests, locks, CI workflows, probe results and documentation evidence.

@@ -61,8 +61,8 @@ The Python package is the single behavioral authority. CLI and API delegate to t
 
 ## Recommended next architecture work
 
-- Add cooperative cancellation/transport deadline budget and cancellation tests at the HTTP socket layer.
+- Validate cancellation/deadline behavior under DNS and connect failures and keep socket-level regression tests.
 - Add idempotency-key persistence around run-creation/retry routes; make retry semantics explicit in API schema.
 - Resolve the persisted `RunConfig.metrics` compatibility question (validate/implement or versioned removal); add OpenAPI generation only after route contracts stabilize.
-- Add backup/restore verification and total-deadline/load tests before packaging claims.
+- Extend backup/restore verification and sustained load tests before packaging claims.
 - Keep deterministic answer checks separate from judge estimate schema; version judge/rubric contracts and calibration datasets.
