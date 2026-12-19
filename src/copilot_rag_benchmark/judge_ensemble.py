@@ -68,6 +68,7 @@ def summarize_judge_ensemble(evaluations: Sequence[Mapping[str, Any]]) -> dict[s
         answers_sha256 = (evaluation.get("answer_artifact") or {}).get("answers_sha256")
         contexts.add((run_id, provider_id, answers_sha256))
         evaluator = evaluation.get("evaluator") or {}
+        prompt = evaluator.get("prompt") or {}
         judge = evaluation.get("judge") or {}
         identities.append(
             {
@@ -75,6 +76,8 @@ def summarize_judge_ensemble(evaluations: Sequence[Mapping[str, Any]]) -> dict[s
                 "evaluator_id": evaluator.get("id"),
                 "evaluator_version": evaluator.get("version"),
                 "prompt_version": evaluator.get("prompt_version"),
+                "prompt_variant": prompt.get("prompt_variant", "standard"),
+                "prompt_sha256": prompt.get("prompt_sha256"),
                 "judge_model": judge.get("model"),
                 "evidence_order": evaluation.get("evidence_order"),
             }
@@ -160,6 +163,7 @@ def summarize_judge_ensemble(evaluations: Sequence[Mapping[str, Any]]) -> dict[s
         "distinct_prompt_versions": len(
             {item["prompt_version"] for item in identities if item["prompt_version"] is not None}
         ),
+        "distinct_prompt_variants": len({item["prompt_variant"] for item in identities}),
         "queries": per_query,
         "metrics": metric_totals,
         "claim_disagreement": {

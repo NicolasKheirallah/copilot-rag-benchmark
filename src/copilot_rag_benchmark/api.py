@@ -1824,6 +1824,9 @@ class LocalAPIHandler(BaseHTTPRequestHandler):
             "timeout_seconds",
             "max_context_chars",
             "max_chars_per_evidence",
+            "prompt_variant",
+            "answer_order",
+            "evidence_order",
             "bootstrap_samples",
             "allow_content_upload",
         }
@@ -1861,6 +1864,12 @@ class LocalAPIHandler(BaseHTTPRequestHandler):
                 f"Invalid judge evaluation configuration at {location}: {first.get('msg', 'invalid')}"
             ) from exc
         bootstrap_samples = payload.get("bootstrap_samples")
+        answer_order = payload.get("answer_order", "original")
+        evidence_order = payload.get("evidence_order", "ranked")
+        if answer_order not in {"original", "reversed"}:
+            raise ConfigError("answer_order must be 'original' or 'reversed'.")
+        if evidence_order not in {"ranked", "reversed"}:
+            raise ConfigError("evidence_order must be 'ranked' or 'reversed'.")
         if bootstrap_samples is not None and (
             isinstance(bootstrap_samples, bool)
             or not isinstance(bootstrap_samples, int)
@@ -1881,6 +1890,8 @@ class LocalAPIHandler(BaseHTTPRequestHandler):
                 consent_to_send_content=True,
                 api_key=api_key,
                 bootstrap_samples=bootstrap_samples,
+                answer_order=answer_order,
+                evidence_order=evidence_order,
             )
             saved = store.save_judge_evaluation(
                 run_id=run_id, provider_id=provider_id.strip(), result=evaluated

@@ -126,3 +126,16 @@ def test_ensemble_rejects_duplicate_ids_and_missing_string_query_id() -> None:
     malformed["results"] = [{"query_id": 7}]
     with pytest.raises(ConfigError, match="without a string query_id"):
         summarize_judge_ensemble([first, malformed])
+
+
+def test_ensemble_identifies_prompt_variant_and_system_prompt_digest() -> None:
+    first = _evaluation("eval-standard", "m", [_query_result("q1", 0.5, 0.5, "supported")])
+    second = _evaluation("eval-strict", "m", [_query_result("q1", 0.5, 0.5, "supported")])
+    first["evaluator"]["prompt"] = {"prompt_variant": "standard", "prompt_sha256": "sha-standard"}
+    second["evaluator"]["prompt"] = {"prompt_variant": "strict", "prompt_sha256": "sha-strict"}
+    summary = summarize_judge_ensemble([first, second])
+    assert summary["distinct_prompt_variants"] == 2 and summary["distinct_prompt_versions"] == 1
+    by_id = {item["evaluation_id"]: item for item in summary["judge_identities"]}
+    assert by_id["eval-strict"]["prompt_variant"] == "strict"
+    assert by_id["eval-strict"]["prompt_sha256"] == "sha-strict"
+    assert summary["judge_identities"][0]["prompt_variant"] == "standard"

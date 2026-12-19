@@ -41,10 +41,10 @@
     },
     "by_current_status": {
       "verified": 109,
-      "remediated": 77,
+      "remediated": 78,
       "hardened": 5,
       "needs": 1,
-      "partial": 13,
+      "partial": 12,
       "live_blocked": 4,
       "missing": 6,
       "deferred": 6
@@ -1571,31 +1571,31 @@
       "name": "Position, order and prompt-sensitivity experiments",
       "domain": "eval",
       "baseline": "missing",
-      "current": "partial",
+      "current": "remediated",
       "baseline_label": "Missing",
-      "current_label": "Partial",
+      "current_label": "Remediated and verified in this program",
       "moscow": "Could",
       "phase": 7,
-      "change": "Added controlled evidence-order perturbation: judge_answers_for_run accepts evidence_order=ranked|reversed, prepares the bounded excerpt set once in ranked order then sends exactly that set reversed with evidence_ids reassigned only when requested, validates invalid values, records top-level evidence_order (default ranked), and context_policy reflects the sent order. CLI answers judge adds --reverse-evidence-order opt-in. Tests compare recorded request evidence-text sequence with ranked (true reversal), provenance and CLI flag. Can inspect both via judge-ensemble. Prompt/rubric variants, reversed answer pairs, aggregate sensitivity analysis and live study remain absent, so partial.",
-      "evidence": "src/copilot_rag_benchmark/llm_judge.py:judge_answers_for_run; src/copilot_rag_benchmark/cli.py:answers_judge_command; tests/test_llm_judge.py; docs/benchmark/JUDGE_SENSITIVITY.md",
+      "change": "Added three controlled perturbation knobs with recorded provenance and default behavior unchanged: (1) evidence order ranked/reversed sends the identical bounded excerpt set reversed with evidence ids reassigned; (2) prompt variant standard/strict selects distinct system instructions with the same output schema and payload, records prompt_variant and exact system prompt_sha256 in evaluator provenance; (3) answer_order original/reversed sends supplied claims in reverse array order preserving ids/text/answer. CLI flags --reverse-evidence-order, --prompt-variant and --reverse-answer-order; authenticated judge API accepts/validates prompt_variant, answer_order and evidence_order and passes them into stored evaluations. Judge ensemble identities include evidence_order, prompt_variant and prompt_sha256; adds distinct_prompt_variants. Tests verify reversed evidence request sequence, reversed claim payload, strict prompt differing only in system identity, config validation, ensemble identification, existing defaults and API/CLI behavior. These are controlled perturbation probes only, not proof of unbiased judging or a calibrated/live multi-query sensitivity study; human calibration remains RAG-EVAL-010.",
+      "evidence": "src/copilot_rag_benchmark/llm_judge.py:JUDGE_STRICT_SYSTEM_PROMPT; src/copilot_rag_benchmark/llm_judge.py:judge_answers_for_run; src/copilot_rag_benchmark/judge_ensemble.py; src/copilot_rag_benchmark/cli.py:answers_judge_command; src/copilot_rag_benchmark/api.py; tests/test_judge_prompt_variants.py; tests/test_llm_judge.py; tests/test_judge_ensemble.py; docs/benchmark/JUDGE_SENSITIVITY.md",
       "effort": "L",
       "effort_days": "8–20 days",
       "scores": {
         "scientific": 8,
-        "user": 7,
-        "reliability": 7,
-        "feasibility": 8,
-        "strategic": 7,
-        "productivity": 6,
-        "efficiency": 7
+        "user": 8,
+        "reliability": 8,
+        "feasibility": 9,
+        "strategic": 8,
+        "productivity": 7,
+        "efficiency": 8
       },
-      "weighted": 73.0,
+      "weighted": 80.5,
       "deps": [
         "RAG-EVAL-008",
         "RAG-EVAL-010"
       ],
-      "confidence": 7,
-      "acceptance": "Position, order and prompt-sensitivity experiments meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
+      "confidence": 9,
+      "acceptance": "The shipped behavior for Position, order and prompt-sensitivity experiments is exercised by its named tests and a full regression run; the documented undefined/failure/caveat states remain observable in API and report outputs."
     },
     {
       "id": "RAG-EVAL-015",

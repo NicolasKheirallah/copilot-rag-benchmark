@@ -4,6 +4,16 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — controlled judge evidence-order, claim-position and prompt-variant perturbations (2026-12-19)
+
+- Added `JudgeModelConfig.prompt_variant` (`standard` default / `strict` conservative system instructions, same output schema and parser). `_judge_messages` records exact prompt SHA-256 and reversed claim arrays when requested; persisted judge provenance records `evaluator.prompt.prompt_variant` and `answer_order` (default `original`); judge ensemble identities expose both variant/digest and `distinct_prompt_variants`.
+- Added CLI flags `--prompt-variant` and `--reverse-answer-order` (alongside existing `--reverse-evidence-order`), and authenticated judge API fields `prompt_variant`, `answer_order`, `evidence_order` with value validation. Tests verify equivalent payload aside from system identity, payload claim reversal, config validation, ensemble identity and defaults unchanged. These remain controlled perturbation probes only, not calibrated/live sensitivity studies.
+- Registry: RAG-EVAL-014 advanced to remediated. Full verification: 751 Python tests passed, 87.86% exact coverage over 9,904 statements (983 miss, 3,634 branch, 498 partial), Ruff clean; weighted self-assessment 8.24/10 vs ≥9.4 target — not met.
+
+### Fixed — cooperative cancellation interrupts blocked TCP connect (2026-12-19)
+
+- Cancellable socket-creation loop registers socket abort before connect; blocked-connect regression. DNS resolution remains uninterruptible. Python747/88% (87.90)/9,890. See Phase4.210.
+
 ### Added — authenticated read-only multi-judge disagreement API (2026-12-19)
 
 - Added `GET /api/runs/{run_id}/judge-ensemble?evaluation_ids=ID1,ID2`: requires at least two unique stored judge evaluation ids belonging to that run (404 otherwise; malformed/ambiguous contexts 400), normalizes older stored identity fields, and returns the descriptive disagreement summary (metric spread/disagreement, claim modal disagreement, distinct models/prompts, repeat statuses) without majority consensus, network calls or mutation. Tests cover API valid context, invalid id count and missing run. RAG-EVAL-013 advanced to remediated for CLI/API inspection; no in-app panel is claimed.

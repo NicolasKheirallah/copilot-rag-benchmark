@@ -2057,6 +2057,16 @@ def answers_judge_command(
         "--reverse-evidence-order",
         help="Perturbation: prepare bounded ranked-order excerpts once, send that exact set reversed, and record evidence_order=reversed.",
     ),
+    prompt_variant: str = typer.Option(
+        "standard",
+        "--prompt-variant",
+        help="Prompt-sensitivity perturbation: standard or strict system instructions (stable output schema).",
+    ),
+    reverse_answer_order: bool = typer.Option(
+        False,
+        "--reverse-answer-order",
+        help="Position perturbation: send supplied claims in reverse order (same ids/content); records answer_order=reversed.",
+    ),
     output: Path | None = typer.Option(
         None, "--output", "-o", help="Write the judge evaluation JSON to this file."
     ),
@@ -2091,6 +2101,7 @@ def answers_judge_command(
                 timeout_seconds=timeout_seconds,
                 max_context_chars=max_context_chars,
                 max_chars_per_evidence=max_chars_per_evidence,
+                prompt_variant=prompt_variant,
             )
         except ValidationError as exc:
             first = exc.errors()[0]
@@ -2109,6 +2120,7 @@ def answers_judge_command(
                 provider_id=provider,
                 answer_document=document,
                 config=config,
+                answer_order="reversed" if reverse_answer_order else "original",
                 consent_to_send_content=allow_content_upload,
                 api_key=api_key,
                 evidence_order="reversed" if reverse_evidence_order else "ranked",
