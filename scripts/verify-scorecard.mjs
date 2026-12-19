@@ -187,6 +187,7 @@ try {
   assert(scorecard.includes("## Phase 4.96 progress — latency charts no longer draw missing p50/p95 latency as zero-ms bars (2026-12-19)"), "scorecard is missing the latency null-chart fix section");
   assert(scorecard.includes("## Phase 4.97 progress — auxiliary relevance-threshold sensitivity evaluator (2026-12-19)"), "scorecard is missing the threshold sensitivity helper section");
   assert(scorecard.includes("## Phase 4.98 progress — threshold-sensitivity helper rejects non-integer thresholds before sorting (2026-12-19)"), "scorecard is missing the threshold validation hardening section");
+  assert(scorecard.includes("## Phase 4.99 progress — undefined-versus-zero fallback audit closes with safe-context evidence (2026-12-19)"), "scorecard is missing the undefined-vs-zero fallback audit section");
   assert(scorecard.includes("the dev launcher starts/stops a source-checkout engine"), "scorecard must distinguish the development launcher from packaged desktop distribution");
   assert(!scorecard.includes("no Python sidecar/runtime, signing, installer, updater, or clean-VM run"), "scorecard must not retain the stale Tauri runtime limitation");
   assert(scorecard.includes("## Limited live tenant smoke — 2026-12-19"), "scorecard is missing the limited live-tenant smoke section");

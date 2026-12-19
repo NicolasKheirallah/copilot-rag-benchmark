@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Noted — undefined-versus-zero fallback audit records safe contexts (2026-12-19)
+
+- Reviewed remaining numeric ??0/or0 sites in charts, Compare, Overview, Runs, Datasets, EvaluationLab; all guarded/count/scale defaults. No code change. RAG-METRIC-012 remains Needs improvement; docs Phase4.99.
+
 ### Fixed — threshold-sensitivity helper validates raw thresholds before sorting (2026-12-19)
 
 - threshold_sensitivity_evaluations now rejects non-integer/bool/<1 thresholds with ValueError before set/sort (text thresholds no longer raise TypeError). Added regression. Python600; UI87;31 gates. Phase4.98.

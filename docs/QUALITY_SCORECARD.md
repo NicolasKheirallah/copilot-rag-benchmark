@@ -951,6 +951,14 @@ Hardened threshold_sensitivity_evaluations validation order: it now materializes
 
 **Scope:** threshold-sensitivity helper input-validation ordering only.
 
+## Phase 4.99 progress — undefined-versus-zero fallback audit closes with safe-context evidence (2026-12-19)
+
+Reviewed remaining numeric ??0/or0 fallbacks in charts, Compare, Overview, Runs, Datasets and EvaluationLab after the ProviderLatencyChart fix. All were safe: post-null guards before comparison text, count defaults, sort bottom values, scale/domain calculations, or missing field fallbacks whose undefined semantics do not assert a zero measurement. Confirmed RunListItem.k is required, so Overview's latestK fallback is not reachable for current payloads; selected_query_count fallback only suppresses a subset badge. No additional production change was needed. RAG-METRIC-012 remains Needs improvement for future metrics, with this audit recorded in its evidence text.
+
+**Evidence for Phase 4.99:** source audit of current numeric fallback sites; docs verifiers and full31 gates reverified. Counts unchanged (600 Python at86% over7,880 statements, miss907, branch2784, partial409; UI87/17; 4 Playwright). Bundle unchanged529.60 kB raw /160.18 kB gate gzip (Vite160.47). Docs/changelog updated.
+
+**Scope:** audit/documentation only; no behavior change.
+
 ## Frontend bundle splitting and G15 — 2026-12-19
 
 The production UI previously shipped one JS entry chunk of 1,181.78 kB raw (328.24 kB Vite gzip). All twelve page routes are now loaded through `React.lazy` named-export adapters in `App.tsx`; a Suspense boundary around `AppShell`'s `Outlet` keeps the sidebar/command chrome mounted and shows the existing accessible `LoadingBlock` while a route chunk loads. Shared chart and UI dependencies remain in shared chunks (the `charts` chunk is 416.30 kB raw) and are loaded only by routes that import them; the first route's full network cost is not the entry alone.

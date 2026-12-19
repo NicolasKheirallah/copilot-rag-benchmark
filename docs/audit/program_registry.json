@@ -389,7 +389,7 @@
       "current_label": "Needs improvement",
       "moscow": "Must",
       "phase": 3,
-      "change": "Null metrics, zero values, missing counts and valid n are preserved through API, UI and reports. Fixed ProviderLatencyChart, which coerced missing p50/p95 latencies to 0 when another provider had latency, drawing missing data as a zero-ms bar; buildLatencyChartData now retains null and a regression asserts null stays null while defined zero stays zero. Further consistency auditing remains as new metrics are added.",
+      "change": "Null metrics, zero values, missing counts and valid n are preserved through API, UI and reports. Fixed ProviderLatencyChart, which coerced missing p50/p95 latencies to 0 when another provider had latency, drawing missing data as a zero-ms bar; buildLatencyChartData now retains null and a regression asserts null stays null while defined zero stays zero. A follow-up 2026-12-19 audit of remaining numeric ??0/or0 fallbacks in charts, Compare, Overview, Runs, Datasets and EvaluationLab found only safe contexts (post-null guards, count defaults, scale/domain calculations); no further defect was found.",
       "evidence": "src/copilot_rag_benchmark/metrics.py; apps/app/src/pages/RunDashboard.tsx; tests/test_metrics.py",
       "effort": "M",
       "effort_days": "3–7 days",
