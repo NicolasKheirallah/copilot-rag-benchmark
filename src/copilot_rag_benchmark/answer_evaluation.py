@@ -115,6 +115,17 @@ ANSWER_METRIC_DEFINITIONS: dict[str, dict[str, Any]] = {
         "higher_is_better": True,
         "range": "0–1",
     },
+    "required_fact_coverage": {
+        "label": "Required fact lexical coverage",
+        "definition": (
+            "Share of human/rubric-supplied query.required_facts whose normalized token sequence appears "
+            "contiguously in the normalized answer text. Undefined when the query declares no required_facts. "
+            "An abstained answer scores 0 when required facts exist. Lexical phrase presence only: paraphrases "
+            "may score poorly, a present phrase may be negated, and this is not semantic completeness or truth."
+        ),
+        "higher_is_better": True,
+        "range": "0–1",
+    },
 }
 
 ANSWER_LIMITATIONS: list[str] = [
@@ -122,6 +133,7 @@ ANSWER_LIMITATIONS: list[str] = [
     "Citation checks are structural/qrel-based: a citation resolving to a judged-relevant retrieved document is not proof that the cited text entails the claim.",
     "Quote matching checks normalized token containment only; it does not verify semantic support.",
     "Reference token F1 and exact match are lexical overlap against expected_answer; paraphrases can score poorly and high overlap is not semantic correctness.",
+    "Required fact coverage checks contiguous normalized token presence of human-supplied facts only; it ignores negation, paraphrase and factual entailment and is not semantic completeness.",
     "Groundedness, faithfulness, answer relevance and citation entailment require a separately versioned evaluator with model/rubric/prompt metadata; they are not computed here.",
     "Metrics are unweighted macro means over evaluated answers with a defined value; check each metric's n. Bootstrap intervals cover query-sampling variability only.",
     "Citation hit_rank refers to the in-context top-K evidence of this run/provider; citations to other contexts are invalid.",
@@ -228,6 +240,8 @@ def evaluate_answer_artifact(
         "citation_quotes_matched": 0,
         "answer_token_count": len(answer_tokens(artifact.answer_text)),
         "reference_token_count": 0,
+        "required_facts_total": len(query.required_facts),
+        "required_facts_matched": 0,
     }
     claim_details: list[dict[str, Any]] = []
     cited_ranks: set[int] = set()
@@ -323,6 +337,16 @@ def evaluate_answer_artifact(
             exact = 0.0
         metrics["reference_token_f1"] = f1
         metrics["reference_exact_match"] = exact
+
+    if query.required_facts:
+        produced = [] if artifact.status == "abstained" else answer_tokens(artifact.answer_text)
+        matched = 0
+        for fact in query.required_facts:
+            fact_tokens = answer_tokens(fact)
+            if _contains_token_sequence(produced, fact_tokens):
+                matched += 1
+        diagnostics["required_facts_matched"] = matched
+        metrics["required_fact_coverage"] = matched / len(query.required_facts)
 
     return {
         "query_id": query.id,

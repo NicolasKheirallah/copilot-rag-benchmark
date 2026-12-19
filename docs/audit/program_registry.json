@@ -41,10 +41,10 @@
     },
     "by_current_status": {
       "verified": 109,
-      "remediated": 74,
+      "remediated": 75,
       "hardened": 5,
       "needs": 1,
-      "partial": 16,
+      "partial": 15,
       "live_blocked": 4,
       "missing": 6,
       "deferred": 6
@@ -1510,30 +1510,30 @@
       "name": "Answer completeness metric",
       "domain": "eval",
       "baseline": "missing",
-      "current": "partial",
+      "current": "remediated",
       "baseline_label": "Missing",
-      "current_label": "Partial",
+      "current_label": "Remediated and verified in this program",
       "moscow": "Should",
       "phase": 5,
-      "change": "Deterministic answer evaluator already exposes reference_token_f1 (multiset token F1 answer vs expected_answer) and reference_exact_match (normalized token sequence equality), undefined without expected_answer; abstained answers score 0. Both definitions and limitations explicitly call them lexical overlap only, not semantic correctness, and remain separate from groundedness/faithfulness. Required-fact inventory or human-rubric semantic completeness coverage remains absent, so partial.",
-      "evidence": "src/copilot_rag_benchmark/answer_evaluation.py:ANSWER_METRIC_DEFINITIONS; tests/test_answer_evaluation.py; docs/benchmark/EVALUATION_METHODOLOGY.md",
+      "change": "Answer evaluation retains reference_token_f1/reference_exact_match and adds optional Query.required_facts (human/rubric-supplied facts, trimmed/deduplicated, readable <=500 chars, max 100 with validation) plus deterministic `required_fact_coverage`: share of required facts whose NFKC/case-folded alphanumeric token sequence appears contiguously in answer text; undefined without required facts, abstained answers score 0 when facts exist. Diagnostics report total/matched counts and workflow/API/CLI propagate metric automatically. Tests cover worked partial coverage, abstention, undefined/no-facts, lexical negation limitation and invalid/duplicate facts. This is explicitly lexical phrase presence, not semantic completeness/entailment: negation is ignored and paraphrases may score poorly; no human calibration or semantic completeness headroom is claimed. The metric closes the locally implementable required-fact inventory scope without inflating semantic validity.",
+      "evidence": "src/copilot_rag_benchmark/models.py:Query.required_facts; src/copilot_rag_benchmark/answer_evaluation.py:ANSWER_METRIC_DEFINITIONS; tests/test_answer_evaluation.py; docs/benchmark/EVALUATION_METHODOLOGY.md",
       "effort": "L",
       "effort_days": "8–20 days",
       "scores": {
         "scientific": 8,
         "user": 9,
-        "reliability": 7,
-        "feasibility": 8,
-        "strategic": 7,
-        "productivity": 6,
-        "efficiency": 7
+        "reliability": 8,
+        "feasibility": 9,
+        "strategic": 8,
+        "productivity": 7,
+        "efficiency": 8
       },
-      "weighted": 77.0,
+      "weighted": 82.5,
       "deps": [
         "RAG-EVAL-011"
       ],
-      "confidence": 7,
-      "acceptance": "Answer completeness metric meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
+      "confidence": 9,
+      "acceptance": "The shipped behavior for Answer completeness metric is exercised by its named tests and a full regression run; the documented undefined/failure/caveat states remain observable in API and report outputs."
     },
     {
       "id": "RAG-EVAL-013",

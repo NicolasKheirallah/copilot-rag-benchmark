@@ -56,10 +56,28 @@ class Query(Contract):
     category: str = Field(default="uncategorized", max_length=80)
     difficulty: Literal["easy", "medium", "hard", "unspecified"] = "unspecified"
     expected_answer: str | None = None
+    # Optional human/rubric-written facts used for deterministic lexical coverage.
+    required_facts: list[str] = Field(default_factory=list, max_length=100)
     supporting_evidence: list[SupportingEvidence] = Field(default_factory=list)
     filters: dict[str, Any] = Field(default_factory=dict)
     access_context: AccessContext | None = None
     metadata: dict[str, Any] = Field(default_factory=dict)
+
+    @field_validator("required_facts")
+    @classmethod
+    def validate_required_facts(cls, value: list[str]) -> list[str]:
+        cleaned: list[str] = []
+        seen: set[str] = set()
+        for fact in value:
+            text = " ".join(fact.split())
+            if not text or len(text) > 500 or not any(character.isalnum() for character in text):
+                raise ValueError("required_facts entries must be non-empty readable text of at most 500 characters")
+            key = text.casefold()
+            if key in seen:
+                raise ValueError("required_facts must not contain duplicate facts after whitespace/case normalization")
+            seen.add(key)
+            cleaned.append(text)
+        return cleaned
 
 
 class RelevanceJudgment(Contract):

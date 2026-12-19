@@ -450,3 +450,33 @@ def test_answer_evaluation_persistence_is_append_only_and_cascades_with_run(
         assert store.get_answer_evaluation(first["id"]) is None
         with pytest.raises(NotFoundError):
             store.list_answer_evaluations(run_id)
+
+
+def test_required_fact_coverage_uses_human_supplied_facts_and_stays_lexical() -> None:
+    query = Query(
+        id="q", text="Question", required_facts=["  requires approval ", "security review", "not present"],
+    )
+    assert query.required_facts == ["requires approval", "security review", "not present"]
+    artifact = AnswerArtifact(
+        query_id="q",
+        answer_text="The policy requires approval; no security review is required.",
+        claims=[AnswerClaim(id="c1", text="The policy requires approval.", citations=[AnswerCitation(hit_rank=1)])],
+    )
+    result = evaluate_answer_artifact(artifact, query=query, hits=[RetrievedHit(rank=1, document_id="d1")])
+    assert result["metrics"]["required_fact_coverage"] == pytest.approx(2 / 3)
+    assert result["diagnostics"]["required_facts_total"] == 3
+    assert result["diagnostics"]["required_facts_matched"] == 2
+    # Negation is intentionally not modeled: "no security review" still contains the phrase.
+    assert any("ignores negation" in item for item in ANSWER_LIMITATIONS)
+    assert "not semantic completeness" in ANSWER_METRIC_DEFINITIONS["required_fact_coverage"]["definition"]
+    abstained = AnswerArtifact(query_id="q", status="abstained", answer_text="", claims=[])
+    assert evaluate_answer_artifact(abstained, query=query, hits=[])["metrics"]["required_fact_coverage"] == 0.0
+    no_facts = evaluate_answer_artifact(artifact, query=Query(id="q", text="Question"), hits=[])
+    assert no_facts["metrics"]["required_fact_coverage"] is None
+    assert no_facts["diagnostics"]["required_facts_total"] == 0
+
+
+def test_query_required_facts_reject_blank_duplicate_and_unreadable_entries() -> None:
+    for bad in ([""], ["   "], ["!!!"], ["a" * 501], ["Fact one", " fact   ONE "]):
+        with pytest.raises(ValidationError, match="required_facts"):
+            Query(id="q", text="Question", required_facts=bad)

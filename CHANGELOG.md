@@ -4,6 +4,12 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — optional human-authored required-fact lexical coverage for answers (2026-12-19)
+
+- Added optional Query.required_facts (trimmed, duplicate/blank/unreadable/max-length validated, max 100) and deterministic `required_fact_coverage`: share of supplied facts whose normalized contiguous token sequence appears in answer text; undefined without facts, abstained answers score 0 when facts exist. Diagnostics include required_facts_total/matched; API/CLI/summary/workflow propagate automatically.
+- Explicitly lexical phrase presence, not semantic completeness: negation is ignored, paraphrases may miss, and no human calibration or semantic truth is claimed. Tests cover partial coverage, abstention, undefined/no-facts, negation limitation, and invalid/duplicate facts. RAG-EVAL-012 advanced to remediated within this scoped metric; human rubric/semantic study remains external.
+- Verification: 742 Python tests passed, 87.87% exact coverage over 9,840 statements (978 miss, 3,604 branch, 489 partial), Ruff clean; weighted self-assessment 8.19/10 vs ≥9.4 target — not met.
+
 ### Added — read-only end-to-end evaluation workflow CLI/API (2026-12-19)
 
 - Added `evaluation-workflow RUN_ID --provider ID [--answers-sha256] [--json]` and authenticated `GET /api/runs/{run_id}/evaluation-workflow?provider_id=...` joining stored retrieval metrics/latency/throughput/cost, answer artifact/producer, deterministic answer/citation checks, and uncalibrated judge estimates with usage-token coverage and append-only human-annotation counts. Multiple answer hashes require explicit selection; unknown provider/hash and nonterminal runs fail closed. Stages remain separate with no composite score; unrecorded generation/judge monetary costs stay null. Tests cover stage joining, ambiguity, usage completeness, missing stages, CLI and API; no live generation/judge call or dedicated UI workflow.
