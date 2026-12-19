@@ -45,7 +45,7 @@ def invoke_json(*args: str, expect: int = 0) -> dict[str, Any]:
 def test_help_init_demo_idempotence_and_provider_commands(tmp_path: Path) -> None:
     help_result = invoke("--help")
     assert "Local-first, reproducible evaluation" in help_result.output
-    for command in ("init", "run", "compare", "report", "serve", "doctor", "datasets", "runs"):
+    for command in ("init", "run", "compare", "report", "serve", "doctor", "integrity", "datasets", "runs"):
         assert command in help_result.output
     ws = tmp_path / "cli-workspace"
     first = invoke_json("-w", str(ws), "init", "--demo", "--json")
@@ -513,3 +513,25 @@ def test_runs_retry_failed_creates_and_executes_a_new_subset_run(
             "cancelled": 0,
             "total": 1,
         }
+
+
+def test_workspace_integrity_reports_clean_workspace_and_restored_copy(tmp_path) -> None:
+    import shutil
+
+    workspace = tmp_path / "source"
+    invoke_json("-w", str(workspace), "init", "--demo", "--json")
+    report = invoke_json("-w", str(workspace), "integrity", "--json")
+    assert report["ok"] is True
+    assert report["schema_supported"] is True and report["integrity_check"] == ["ok"]
+    assert report["foreign_key_violations"] == 0 and report["table_count"] > 0
+    restored = tmp_path / "restored"
+    shutil.copytree(workspace, restored)
+    restored_report = invoke_json("-w", str(restored), "integrity", "--json")
+    assert restored_report["ok"] is True
+    assert restored_report["schema_version"] == report["schema_version"]
+    restored_datasets = invoke_json("-w", str(restored), "datasets", "list", "--json")
+    assert [item["manifest"]["id"] for item in restored_datasets["datasets"]] == ["synthetic-enterprise"]
+    with (restored / "benchmark.sqlite3").open("r+b") as handle:
+        handle.write(b"not-a-sqlite-database")
+    corrupt = invoke_json("-w", str(restored), "integrity", "--json", expect=3)
+    assert corrupt["ok"] is False and "SQLite audit failed" in corrupt["error"]

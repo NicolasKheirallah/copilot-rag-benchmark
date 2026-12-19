@@ -111,6 +111,56 @@ class Workspace:
         except ValueError:
             return str(path.resolve())
 
+    def integrity_report(self) -> dict[str, Any]:
+        """Read-only SQLite integrity/schema audit; never migrates or repairs."""
+        report: dict[str, Any] = {
+            "workspace": str(self.root),
+            "database": str(self.database_path),
+            "exists": self.database_path.exists(),
+            "config_present": self.config_path.exists(),
+            "ok": False,
+        }
+        if not self.database_path.exists():
+            report["error"] = "Workspace database not found. Run 'copilot-rag-benchmark init' first."
+            return report
+        try:
+            connection = sqlite3.connect(
+                f"{self.database_path.as_uri()}?mode=ro", uri=True, timeout=5
+            )
+            connection.row_factory = sqlite3.Row
+            try:
+                version = int(connection.execute("PRAGMA user_version").fetchone()[0])
+                integrity = [str(row[0]) for row in connection.execute("PRAGMA integrity_check")]
+                foreign_key_rows = connection.execute("PRAGMA foreign_key_check").fetchall()
+                table_count = int(
+                    connection.execute(
+                        "SELECT COUNT(*) FROM sqlite_master WHERE type IN ('table','view') "
+                        "AND name NOT LIKE 'sqlite_%'"
+                    ).fetchone()[0]
+                )
+                journal_mode = str(connection.execute("PRAGMA journal_mode").fetchone()[0])
+            finally:
+                connection.close()
+        except sqlite3.DatabaseError as exc:
+            report["error"] = f"SQLite audit failed: {exc}"
+            return report
+        supported = 1 <= version <= SQLITE_SCHEMA_VERSION
+        report.update(
+            {
+                "schema_version": version,
+                "schema_expected": SQLITE_SCHEMA_VERSION,
+                "schema_supported": supported,
+                "integrity_check": integrity,
+                "integrity_ok": integrity == ["ok"],
+                "foreign_key_violations": len(foreign_key_rows),
+                "foreign_keys_ok": not foreign_key_rows,
+                "table_count": table_count,
+                "journal_mode": journal_mode,
+                "ok": supported and integrity == ["ok"] and not foreign_key_rows,
+            }
+        )
+        return report
+
     def diagnostics(self) -> dict[str, object]:
         result: dict[str, object] = {
             "workspace": str(self.root),

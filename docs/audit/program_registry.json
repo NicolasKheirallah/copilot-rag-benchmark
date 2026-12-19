@@ -40,9 +40,9 @@
       "partial": 9
     },
     "by_current_status": {
-      "verified": 101,
+      "verified": 102,
       "remediated": 57,
-      "missing": 33,
+      "missing": 32,
       "hardened": 5,
       "needs": 7,
       "live_blocked": 4,
@@ -6351,13 +6351,13 @@
       "name": "Workspace backup/restore runbook and integrity audit command",
       "domain": "architecture",
       "baseline": "missing",
-      "current": "missing",
+      "current": "verified",
       "baseline_label": "Missing",
-      "current_label": "Missing",
+      "current_label": "Verified",
       "moscow": "Could",
       "phase": 9,
-      "change": "No documented tested backup/restore or SQLite integrity command is packaged; add offline snapshot verification without unnecessary infrastructure.",
-      "evidence": "docs/engineering/DATA_INTEGRITY.md; src/copilot_rag_benchmark/cli.py",
+      "change": "Added top-level integrity command backed by read-only Workspace.integrity_report(): schema version/support, PRAGMA integrity_check, foreign_key_check, table count and journal mode; JSON and exit3 on failure; never migrates/repairs. Tests cover clean demo workspace, restored directory copy with dataset listing, and corrupted database. DATA_INTEGRITY now has a stopped-workspace backup/restore runbook (stop writers, copy entire workspace, verify source+backup, move damaged workspace aside, restore/verify/list) and corrected schema version3 guidance.",
+      "evidence": "src/copilot_rag_benchmark/workspace.py; src/copilot_rag_benchmark/cli.py; tests/test_cli.py; docs/engineering/DATA_INTEGRITY.md",
       "effort": "M",
       "effort_days": "3–7 days",
       "scores": {
@@ -6373,8 +6373,8 @@
       "deps": [
         "RAG-STORE-009"
       ],
-      "confidence": 5,
-      "acceptance": "Workspace backup/restore runbook and integrity audit command meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
+      "confidence": 9,
+      "acceptance": "integrity CLI/read-only report checks schema support, integrity_check, foreign keys and table count; tests cover clean workspace, restored copy with demo dataset and corrupted DB exit3. Runbook covers stopped-workspace full-directory backup, source+backup verification, safe restore and encrypted-storage/retention limits; no hot-backup/RPO guarantee claimed."
     },
     {
       "id": "RAG-ARCH-015",

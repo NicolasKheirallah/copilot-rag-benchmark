@@ -873,9 +873,9 @@ A("architecture", "Raise and sustain automated test coverage", "needs", "needs",
 A("architecture", "Mutation testing and coverage-guided fuzzing", "missing", "missing", "Should", 9,
   "No mutation score or fuzz campaign exists; malformed-import tests are hand-built and should be extended around parsers/auth/API boundaries.",
   "tests/test_import_robustness.py; .github/workflows/ci.yml", "L", (7, 5, 8, 9, 6, 7, 7), deps=("RAG-ARCH-012",))
-A("architecture", "Workspace backup/restore runbook and integrity audit command", "missing", "missing", "Could", 9,
-  "No documented tested backup/restore or SQLite integrity command is packaged; add offline snapshot verification without unnecessary infrastructure.",
-  "docs/engineering/DATA_INTEGRITY.md; src/copilot_rag_benchmark/cli.py", "M", (5, 6, 8, 9, 4, 6, 8), deps=("RAG-STORE-009",))
+A("architecture", "Workspace backup/restore runbook and integrity audit command", "missing", "verified", "Could", 9,
+  "Added top-level integrity command backed by read-only Workspace.integrity_report(): schema version/support, PRAGMA integrity_check, foreign_key_check, table count and journal mode; JSON and exit3 on failure; never migrates/repairs. Tests cover clean demo workspace, restored directory copy with dataset listing, and corrupted database. DATA_INTEGRITY now has a stopped-workspace backup/restore runbook (stop writers, copy entire workspace, verify source+backup, move damaged workspace aside, restore/verify/list) and corrected schema version3 guidance.",
+  "src/copilot_rag_benchmark/workspace.py; src/copilot_rag_benchmark/cli.py; tests/test_cli.py; docs/engineering/DATA_INTEGRITY.md", "M", (5, 6, 8, 9, 4, 6, 8), deps=("RAG-STORE-009",), acceptance="integrity CLI/read-only report checks schema support, integrity_check, foreign keys and table count; tests cover clean workspace, restored copy with demo dataset and corrupted DB exit3. Runbook covers stopped-workspace full-directory backup, source+backup verification, safe restore and encrypted-storage/retention limits; no hot-backup/RPO guarantee claimed."),
 A("architecture", "Third-party notices and build provenance", "missing", "missing", "Should", 9,
   "Root MIT licence exists, but transitive Python/Node notices, build hashes and release provenance are not packaged.",
   "LICENSE; pyproject.toml; apps/app/package.json", "M", (4, 5, 7, 9, 6, 6, 8), deps=("RAG-SEC-016",))
@@ -2087,7 +2087,7 @@ write(
 
 ## Schema compatibility and migration
 
-SQLite schema uses `PRAGMA user_version`. Current version is **2**, adding `run_leases`. Initialization refuses nonzero mismatches/unversioned nonempty databases unless an explicit migration applies; v1→v2 is additive and idempotent. `tests/test_sqlite_schema_version.py` covers fresh DB, existing v2, v1 migration and refusal states. Pydantic manifests/artifacts reject unsupported schema versions; run config records metric implementation version.
+SQLite schema uses `PRAGMA user_version`. Current version is **3**, adding `api_idempotency` on top of v2 `run_leases`. Initialization refuses nonzero mismatches/unversioned nonempty databases unless an explicit migration applies; v1/v2→3 migrations are additive and preserve runs. `tests/test_sqlite_schema_version.py` covers fresh DB, v1/v2 migrations, rollback and refusal states. Pydantic manifests/artifacts reject unsupported schema versions; run config records metric implementation version.
 
 ## Failure scenarios tested
 
@@ -2102,7 +2102,16 @@ SQLite schema uses `PRAGMA user_version`. Current version is **2**, adding `run_
 ## Known gaps and operational guidance
 
 - Replacement with old-version archival is not automatic. Export or retain version directories before replace.
-- No tested built-in backup/restore or integrity audit command; copy workspace while all executors are stopped and verify SQLite integrity/checksums in a maintenance procedure.
+- Run `copilot-rag-benchmark -w <workspace> integrity --json` for a read-only SQLite audit (integrity_check, foreign_key_check, schema version/table count). It never migrates or repairs and does not coordinate with active writers; use it during maintenance. Tests cover a clean workspace, restored directory copy with a demo dataset and a corrupted database returning exit3.
+
+### Stopped-workspace backup/restore runbook
+
+1. Stop every writer and its process: `serve`, in-flight `run`/resume, auth/API callers and any CLI command using this workspace. Do not copy a live database or its `-wal`/`-shm` sidecars as a backup.
+2. With writers stopped, copy the **entire workspace directory** to a sibling path (for example `cp -a <workspace> <workspace-backup-YYYYMMDD>`; on Windows use Explorer or `robocopy /E`). This retains `config.toml`, `benchmark.sqlite3`, datasets, run evidence, indexes, logs and exports. A database file alone is not a complete workspace backup because referenced documents live on disk.
+3. Run `copilot-rag-benchmark -w <workspace> integrity --json` on the source and the backup. Require `ok:true`, `integrity_check:["ok"]`, zero foreign-key violations and supported schema; any false/error means stop and preserve both copies for diagnosis, never auto-repair.
+4. Restore by choosing a fresh destination while no writer uses it: move the damaged workspace aside (never delete it), copy the backup directory to the intended path and run `integrity --json` plus a `datasets list` check. Repoint CLI `-w` (or the API server) at the restored path only after both pass.
+5. Record backup time/path, source workspace label, schema version, integrity output and restore operator outside the repository; backups contain enterprise content and raw responses unless excluded. They are not encrypted by this product, so store them under OS-controlled encrypted storage with appropriate retention.
+6. A copied directory is a point-in-time snapshot; changes after the copy are not included. Re-run any interrupted benchmark after restore rather than assuming a partial run is valid. This runbook is a local single-host procedure, not an RPO/RTO or hot-backup guarantee.
 - External provider index contents, permission trimming and hosted model versions cannot be frozen; only declared binding/freshness and configuration are recorded.
 - SQLite handles local single-host concurrency; do not place the database on a network filesystem and assume POSIX/Windows advisory lock semantics across hosts.
 - Keep raw response storage off unless needed for debugging; raw payloads contain enterprise content and no encryption-at-rest feature exists beyond OS controls.
@@ -2405,7 +2414,7 @@ write(
 | Phase | Scope | Key deliverables | Acceptance / evidence | Status |
 |---|---|---|---|---|
 | 0 | Baseline & audit | Commit, environment/source manifest, test/coverage/E2E/perf baseline, defect catalog | Reproducible commit; artifacts saved; baseline numbers recorded | Complete |
-| 1 | Metrics & statistics | Metric v2.0, ITT/eligibility, three-outcome gate, sign-flip/d_z/Holm, tests/docs | 619 Python tests incl. worked hardening/statistical tests and 250 randomized metric-oracle cases; formulas documented | Complete for found defects; external library differential/power open |
+| 1 | Metrics & statistics | Metric v2.0, ITT/eligibility, three-outcome gate, sign-flip/d_z/Holm, tests/docs | 620 Python tests incl. worked hardening/statistical tests and 250 randomized metric-oracle cases; formulas documented | Complete for found defects; external library differential/power open |
 | 2 | Runner/store reliability | Lease/heartbeat, atomic finalization, orphan cancel, checkpoint error recovery, v2 schema migration | Race/fault-injection tests pass; migration tests pass | Complete for tested paths |
 | 3 | Provenance/data integrity | Manifest digest freeze, sidecars, empty ACL, typed errors, concurrent saves | Roundtrip/concurrency/rewrite rejection tests pass | Complete for offline interchange; representative data open |
 | 4 | Privacy/provider safety | Content-protection gate, workspace upload opt-in, loopback key omission, recursive/free-form redaction, provider-bound credentials, path containment | Security/policy tests; content withheld before model call; redaction and credential tests | Largely complete; total transport cancellation and Work IQ schema/probing gaps open |
@@ -2461,7 +2470,7 @@ score_dims = [
     ("Runner reliability and lifecycle", 8.3, 0.10, "Leases, atomic finalization, orphan recovery, checkpoint error handling tested; in-flight HTTP cancellation and load soak missing."),
     ("Provider correctness and honesty", 6.9, 0.10, "Fixture contracts/ranking/filter/content protection hardened; Graph pagination now declared unsupported; provider-bound credential env and HTTP-date Retry-After. Live Microsoft evidence limited, Copilot 403, Work IQ schema drift/cursor pagination unimplemented."),
     ("Security and privacy posture", 7.9, 0.10, "Loopback auth, upload gate, consent, contentProtection, recursive/free-form redaction (schemes/camelCase/quoted), provider-bound credentials, URL/CSV hardening; no fresh advisory scan/SBOM, encryption, or plugin sandbox."),
-    ("Test and verification quality", 8.4, 0.10, "619 Python tests including 250 randomized oracle cases, 110 UI tests across 17 files, 4 E2E flows, coverage 86% over 8,221 statements, ruff/typecheck/build; matrix breadth, mutation/fuzz and mobile axe missing."),
+    ("Test and verification quality", 8.4, 0.10, "620 Python tests including 250 randomized oracle cases, 110 UI tests across 17 files, 4 E2E flows, coverage 86% over 8,253 statements, ruff/typecheck/build; matrix breadth, mutation/fuzz and mobile axe missing."),
     ("UX and accessibility", 7.5, 0.08, "Trust-critical labeling/denominators/withholding/nav fixes and Lab stale-file-read race guard; long model-job progress/cancel, stale-refetch consistency closed with invalidate/reject tests and fail-closed WorkspaceGate exception; full WCAG audit open."),
     ("Performance and scalability", 6.9, 0.06, "Small deterministic probe shows no material regression; large corpus/concurrency/DB/API/frontend load unmeasured."),
     ("Architecture and maintainability", 8.0, 0.04, "Clear shared engine; unused reset helper removed; persisted RunConfig.metrics compatibility question, transport design and plugin trust boundary remain; Tauri scaffold unverified."),
@@ -2490,8 +2499,8 @@ Measurements on this working tree (macOS arm64, local machine) unless marked bas
 
 | Check | Result | Evidence / boundary |
 |---|---|---|
-| Python test suite | **619 passed** (baseline 289), 42 warnings from Typer deprecations, ~19.2 s with coverage | `uv run pytest`; includes statistical validity, content policy, hardening regressions and 250 randomized independent metric-oracle cases |
-| Python coverage | **86%** statements (`8221 stmts, 927 miss, 2946 branch, 427 partial`), baseline 83% | `uv run pytest --cov=copilot_rag_benchmark --cov-report=term-missing:skip-covered`; not all modules/branches exercised |
+| Python test suite | **620 passed** (baseline 289), 42 warnings from Typer deprecations, ~19.2 s with coverage | `uv run pytest`; includes statistical validity, content policy, hardening regressions and 250 randomized independent metric-oracle cases |
+| Python coverage | **86%** statements (`8253 stmts, 932 miss, 2954 branch, 429 partial`), baseline 83% | `uv run pytest --cov=copilot_rag_benchmark --cov-report=term-missing:skip-covered`; not all modules/branches exercised |
 | Python lint | **passed** | `uv run ruff check src tests --no-cache` |
 | UI component tests | **17 files / 110 tests passed** (baseline 16 files / 81) | `pnpm --dir apps/app test` |
 | UI typecheck | **passed** | `pnpm --dir apps/app typecheck` (`tsc --noEmit`) |

@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — read-only workspace integrity command and backup/restore runbook (2026-12-19)
+
+- integrity CLI/Workspace.integrity_report: read-only SQLite schema/integrity/FK/table checks, exit3 failures; restored demo dataset copy tested, corrupt DB fails. DATA_INTEGRITY v3 fix + stopped-workspace runbook. RAG-ARCH-014 Verified. Python620; coverage8253. See Phase4.164.
+
 ### Added — capped R-Precision@K metric integrated and rank-gated (2026-12-19)
 
 - r_precision@k = precision among top min(R,K) ranked slots; undefined R=0/unranked; definitions/summary/report/failure eligibility + tests. RAG-METRIC-015 Verified. Python619; coverage8221. See Phase4.163.

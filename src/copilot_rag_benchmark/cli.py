@@ -1103,6 +1103,33 @@ def report_command(
             )
 
 
+@app.command("integrity")
+def integrity_command(
+    ctx: typer.Context,
+    json_output: bool = typer.Option(False, "--json", is_flag=True, help="Emit machine-readable JSON."),
+) -> None:
+    """Read-only SQLite integrity/schema audit. Does not migrate, repair or write data."""
+
+    with _errors(json_output):
+        report = Workspace(_ctx_workspace(ctx)).integrity_report()
+    if json_output:
+        _json_out(report)
+    elif report.get("ok"):
+        typer.echo(
+            "Workspace integrity: OK "
+            f"(schema {report.get('schema_version')}, tables {report.get('table_count')}, "
+            f"foreign_key_violations {report.get('foreign_key_violations')})"
+        )
+    else:
+        typer.secho(
+            "Workspace integrity: FAILED — " + str(report.get("error") or "see JSON audit details"),
+            fg=typer.colors.RED,
+            err=True,
+        )
+    if not report.get("ok"):
+        raise typer.Exit(code=EXIT_INVALID_DATA)
+
+
 @app.command("doctor")
 def doctor_command(
     ctx: typer.Context,

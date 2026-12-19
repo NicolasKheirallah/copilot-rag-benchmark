@@ -22,7 +22,7 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 
 ## Schema compatibility and migration
 
-SQLite schema uses `PRAGMA user_version`. Current version is **2**, adding `run_leases`. Initialization refuses nonzero mismatches/unversioned nonempty databases unless an explicit migration applies; v1→v2 is additive and idempotent. `tests/test_sqlite_schema_version.py` covers fresh DB, existing v2, v1 migration and refusal states. Pydantic manifests/artifacts reject unsupported schema versions; run config records metric implementation version.
+SQLite schema uses `PRAGMA user_version`. Current version is **3**, adding `api_idempotency` on top of v2 `run_leases`. Initialization refuses nonzero mismatches/unversioned nonempty databases unless an explicit migration applies; v1/v2→3 migrations are additive and preserve runs. `tests/test_sqlite_schema_version.py` covers fresh DB, v1/v2 migrations, rollback and refusal states. Pydantic manifests/artifacts reject unsupported schema versions; run config records metric implementation version.
 
 ## Failure scenarios tested
 
@@ -37,7 +37,16 @@ SQLite schema uses `PRAGMA user_version`. Current version is **2**, adding `run_
 ## Known gaps and operational guidance
 
 - Replacement with old-version archival is not automatic. Export or retain version directories before replace.
-- No tested built-in backup/restore or integrity audit command; copy workspace while all executors are stopped and verify SQLite integrity/checksums in a maintenance procedure.
+- Run `copilot-rag-benchmark -w <workspace> integrity --json` for a read-only SQLite audit (integrity_check, foreign_key_check, schema version/table count). It never migrates or repairs and does not coordinate with active writers; use it during maintenance. Tests cover a clean workspace, restored directory copy with a demo dataset and a corrupted database returning exit3.
+
+### Stopped-workspace backup/restore runbook
+
+1. Stop every writer and its process: `serve`, in-flight `run`/resume, auth/API callers and any CLI command using this workspace. Do not copy a live database or its `-wal`/`-shm` sidecars as a backup.
+2. With writers stopped, copy the **entire workspace directory** to a sibling path (for example `cp -a <workspace> <workspace-backup-YYYYMMDD>`; on Windows use Explorer or `robocopy /E`). This retains `config.toml`, `benchmark.sqlite3`, datasets, run evidence, indexes, logs and exports. A database file alone is not a complete workspace backup because referenced documents live on disk.
+3. Run `copilot-rag-benchmark -w <workspace> integrity --json` on the source and the backup. Require `ok:true`, `integrity_check:["ok"]`, zero foreign-key violations and supported schema; any false/error means stop and preserve both copies for diagnosis, never auto-repair.
+4. Restore by choosing a fresh destination while no writer uses it: move the damaged workspace aside (never delete it), copy the backup directory to the intended path and run `integrity --json` plus a `datasets list` check. Repoint CLI `-w` (or the API server) at the restored path only after both pass.
+5. Record backup time/path, source workspace label, schema version, integrity output and restore operator outside the repository; backups contain enterprise content and raw responses unless excluded. They are not encrypted by this product, so store them under OS-controlled encrypted storage with appropriate retention.
+6. A copied directory is a point-in-time snapshot; changes after the copy are not included. Re-run any interrupted benchmark after restore rather than assuming a partial run is valid. This runbook is a local single-host procedure, not an RPO/RTO or hot-backup guarantee.
 - External provider index contents, permission trimming and hosted model versions cannot be frozen; only declared binding/freshness and configuration are recorded.
 - SQLite handles local single-host concurrency; do not place the database on a network filesystem and assume POSIX/Windows advisory lock semantics across hosts.
 - Keep raw response storage off unless needed for debugging; raw payloads contain enterprise content and no encryption-at-rest feature exists beyond OS controls.
