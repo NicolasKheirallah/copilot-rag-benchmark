@@ -570,6 +570,24 @@ describe("EvaluationLabPage", () => {
     expect(screen.getByLabelText("Run with retrieval evidence")).toBeInTheDocument();
   });
 
+  it("keeps the loaded stored-evaluations state and warns when its background refresh fails", async () => {
+    vi.mocked(api.runs).mockResolvedValue({ ok: true, runs: [makeRunListItem()] });
+    vi.mocked(api.run).mockResolvedValue(makeRunDetail());
+    vi.mocked(api.answerEvaluations)
+      .mockResolvedValueOnce({ ok: true, run_id: "run_1", evaluations: [] })
+      .mockRejectedValueOnce(new Error("stored evaluations refresh failed"));
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    renderLab(queryClient);
+    await waitFor(() => expect(api.answerEvaluations).toHaveBeenCalledTimes(1));
+    expect(await screen.findByText(/No evaluations are stored for this run yet/)).toBeInTheDocument();
+    await act(async () => {
+      await queryClient.invalidateQueries({ queryKey: ["answerEvaluations", "run_1"] });
+    });
+    await waitFor(() => expect(api.answerEvaluations).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText("Stored evaluations refresh interrupted")).toBeInTheDocument();
+    expect(screen.getByText(/No evaluations are stored for this run yet/)).toBeInTheDocument();
+  });
+
   it("imports an answer artifact and displays the stored deterministic evaluation", async () => {
     const detail = makeAnswerDetail();
     let created = false;

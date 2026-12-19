@@ -34,7 +34,7 @@ It is deliberately local-first:
 | Local API/UI server | Bearer-protected loopback API, Host/Origin checks, CSP, path traversal protection, static SPA serving |
 | Fluent 2 UI | React 18 + Fluent UI React v9, twelve routes, command palette, Query Inspector, compare view, reports, settings |
 | Reports | Self-contained script-free HTML, Markdown, JSON, CSV; escaping and CSV formula mitigation |
-| Tests | 600 Python tests (including 250 randomized metric-oracle cases), 92 Vitest tests across 17 files, 4 Playwright flows with accessibility smoke checks; 86% Python statement/branch coverage |
+| Tests | 600 Python tests (including 250 randomized metric-oracle cases), 93 Vitest tests across 17 files, 4 Playwright flows with accessibility smoke checks; 86% Python statement/branch coverage |
 
 ### Deliberately not claimed
 

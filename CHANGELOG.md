@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Fixed — Evaluation Lab retains stored-evaluations list through background refresh failure (2026-12-19)
+
+- evaluationsQuery.isError with cached data now shows an InlineNotice with Retry while list/empty state remains; no-data errors unchanged. Test waits for activation then invalidates/rejects. UI93; Vite report gzip160.46; RAG-UX-021 remains Partial. See Phase4.106.
+
 ### Fixed — Evaluation Lab retains loaded runs list on background refresh error (2026-12-19)
 
 - runsQuery.isError with cached data now shows an InlineNotice with Retry over retained Evaluation Lab workflow/run selector; no-data ErrorBlock unchanged. Test covers success→invalidate→reject; UI92; RAG-UX-021 remains Partial. See Phase4.105.

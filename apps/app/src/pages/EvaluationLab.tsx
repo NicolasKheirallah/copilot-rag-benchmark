@@ -1281,9 +1281,21 @@ export function EvaluationLabPage() {
 
               <aside className="lab-history" aria-label="Stored answer evaluations">
                 <h3>Stored evaluations for this run</h3>
+                {evaluationsQuery.isError && evaluationsQuery.data ? (
+                  <InlineNotice intent="warning" title="Stored evaluations refresh interrupted">
+                    Showing the last loaded stored evaluations; a background refresh failed.{" "}
+                    <Button
+                      appearance="secondary"
+                      size="small"
+                      onClick={() => void evaluationsQuery.refetch()}
+                    >
+                      Retry
+                    </Button>
+                  </InlineNotice>
+                ) : null}
                 {evaluationsQuery.isLoading ? (
                   <LoadingBlock label="Loading stored answer evaluations…" />
-                ) : evaluationsQuery.isError ? (
+                ) : evaluationsQuery.isError && !evaluationsQuery.data ? (
                   <InlineNotice intent="error" title="Could not load stored evaluations">
                     {formatApiError(evaluationsQuery.error)}{" "}
                     <Button
