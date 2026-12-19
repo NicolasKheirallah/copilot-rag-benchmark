@@ -30,7 +30,7 @@ All commands below were run from the repository root while building this snapsho
 | Python coverage | `uv run pytest -q --cov=copilot_rag_benchmark --cov-report=term-missing:skip-covered` | **86%** combined statement/branch coverage over 8,159 statements (fresh program baseline 83%; legacy phase evidence reported 86% on older counts). Not a target or guarantee; optional extras/live paths lower coverage. |
 | UI unit/component | `pnpm --dir apps/app test` | **17 files / 109 tests passed** (baseline: 81 tests passed). Covers format/safe URL helpers, ComparabilityPanel, client session/401 flow, SessionGate, Builder defaults/privacy race, Query Inspector, Reports, Compare (including the engine-backed regression-gate form), Run Dashboard/URL sync, trend series, deep links, guarded answer-file reads, and the Evaluation Lab workflows. |
 | UI typecheck | `pnpm --dir apps/app typecheck` | Success. |
-| UI production build | `pnpm --dir apps/app build` | Success; route-level lazy loading: entry 530.34 kB raw / 160.29 kB zlib-gzip (Vite reports 160.59 kB), eleven lazy page chunks, 17 JS chunks total after the dataset JSON import UI; the shared charts chunk (417.5 kB) is not in the entry. One CSS asset ~47.3 kB (~8.0 kB gzip). |
+| UI production build | `pnpm --dir apps/app build` | Success; route-level lazy loading: entry 530.34 kB raw / 160.30 kB zlib-gzip (Vite reports 160.59 kB), eleven lazy page chunks, 17 JS chunks total after the dataset JSON import UI; the shared charts chunk (417.5 kB) is not in the entry. One CSS asset ~47.3 kB (~8.0 kB gzip). |
 | Limited live tenant smoke (not a CI gate) | Authenticated one-off harness in the signed-in Avarante tenant; sanitized record in [LIVE_VALIDATION.md](LIVE_VALIDATION.md) | Delegated PKCE sign-in succeeded. Graph Search: all 4 calls returned through the adapter; 3 queries returned 3 hits each (provider-reported totals 49, 158, 107), one returned 0; scores null. Copilot Retrieval: HTTP 403 `Authorization Failed - User does not have valid license`. Work IQ: not enabled (no service principal), no call. No tenant text, raw payload or token recorded in the repo. |
 | Browser E2E | `pnpm --dir apps/app exec playwright test` | **4 passed** in Chromium on the post-remediation snapshot (baseline: 3 passed). Builder → run → Query Inspector → compare → reports → Evaluation Lab answer import/persisted result → extractive baseline generate → download → review generated quotes → evaluate → stored producer identity → LLM generation → consent-gated judge creation; pre-run navigation/command palette; token deep-link strip; first-run onboarding; dataset generation/import/export flow. |
 | Accessibility smoke inside E2E | axe-core 4.14 via `page.addScriptTag`, 13 rule families | **Zero violations** for Overview, Run dashboard, Compare, Reports, and the Evaluation Lab result at the tested states. Not a full WCAG audit; see limitations. |
@@ -1416,6 +1416,14 @@ Rather than claiming unavailable Linux/Windows executions, added README "Platfor
 **Evidence for Phase 4.156:** docs verifiers and full31 gates reverified. Counts unchanged: Python615, coverage86% over8,159 statements (miss926, branch2920, partial425); UI109/17. Entry bundle unchanged530.34 kB raw /160.29 kB gate gzip (Vite reports160.59).
 
 **Scope:** README platform-evidence/claim narrowing plus stale UI count correction and RAG-CLI-009 closure.
+
+## Phase 4.157 progress — RAG-STATS-016 verified: Compare explains effect size, multiplicity-adjusted p-values and uncertainty (2026-12-19)
+
+Added a "Reading effect sizes and uncertainty" disclosure below the paired metric table. It states Cohen d_z is mean paired difference/sample SD, unitless/descriptive on this benchmark's paired queries, signed right-minus-left, with no universal small/medium/large labels and no direct cross-metric/dataset comparison. It explains the p column as Holm-adjusted paired sign-flip evidence under exchangeability, not the probability the null is true or replication chance, to read with effect, CI and paired n; the 95% CI/difference plot covers sample uncertainty only, not external validity, provider drift or live equivalence. Extended the Compare UI test to assert the disclosure and key warnings. RAG-STATS-016 is now Verified.
+
+**Evidence for Phase 4.157:** Vitest17 files/109 passed; typecheck; build; bundle budget; docs verifiers; full31 gates reverified. Python counts unchanged:615, coverage86% over8,159 statements (miss926, branch2920, partial425). UI109/17; 4 Playwright. Entry bundle530.34 kB raw /160.30 kB gate gzip (Vite reports160.59). Docs/changelog updated.
+
+**Scope:** Compare guidance disclosure, existing UI test assertions and RAG-STATS-016 closure.
 
 ## Frontend bundle splitting and G15 — 2026-12-19
 

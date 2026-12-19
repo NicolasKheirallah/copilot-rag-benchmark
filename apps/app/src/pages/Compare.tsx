@@ -939,6 +939,20 @@ export function ComparePage() {
                     </table>
                   </div>
                   <details style={{ marginTop: 12 }}>
+                    <summary className="small">Reading effect sizes and uncertainty</summary>
+                    <p className="small muted" style={{ margin: "8px 0" }}>
+                      Cohen d_z is the mean paired difference divided by its sample SD: a unitless descriptive shift on
+                      this benchmark's paired queries, signed right minus left. There are no universal small/medium/large
+                      thresholds, and values are not directly comparable across metrics or datasets.
+                    </p>
+                    <p className="small muted" style={{ margin: "8px 0" }}>
+                      The p column is the Holm-adjusted paired sign-flip value: evidence against symmetric zero shift under
+                      exchangeability, not the probability the null is true or the chance a rerun repeats. Read it with the
+                      effect, confidence interval and paired n. The 95% CI and difference plot show uncertainty of this
+                      sample's paired mean difference, not external validity, provider drift or live equivalence.
+                    </p>
+                  </details>
+                  <details style={{ marginTop: 12 }}>
                     <summary className="small">Power &amp; MDE planning</summary>
                     <p className="small muted" style={{ margin: "8px 0" }}>
                       Normal-approximation planning aid over observed paired differences — not a significance test.

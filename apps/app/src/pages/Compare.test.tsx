@@ -68,6 +68,9 @@ describe("Compare", () => {
     expect(screen.getByText("0.900")).toBeInTheDocument();
     expect(screen.getByText("Power & MDE planning")).toBeInTheDocument();
     expect(screen.getByText(/MDE at n=27 is 0\.060/)).toBeInTheDocument();
+    expect(screen.getByText("Reading effect sizes and uncertainty")).toBeInTheDocument();
+    expect(screen.getByText(/no universal small\/medium\/large thresholds/)).toBeInTheDocument();
+    expect(screen.getByText(/probability the null is true/)).toBeInTheDocument();
     expect(screen.getByText(/about 17 paired queries/)).toBeInTheDocument();
     expect(screen.getByText("0.880")).toBeInTheDocument();
     expect(screen.queryByText(/Coverage \(micro\)/)).not.toBeInTheDocument();

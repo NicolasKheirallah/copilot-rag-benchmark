@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — Compare guidance for effect size, p-values and uncertainty (2026-12-19)
+
+- Reading effect sizes and uncertainty disclosure explains d_z limits, no universal thresholds, p-value meaning and CI scope. UI test asserts; RAG-STATS-016 Verified. UI109; gate gzip160.30. See Phase4.157.
+
 ### Verified — RAG-CLI-009 Linux/Windows evidence gap closed by narrowing platform claims (2026-12-19)
 
 - README explicitly limits local evidence to macOS arm64; Windows/Linux provisional/no hosted CI observed. Corrected stale README UI count to109. No code change. See Phase4.156.

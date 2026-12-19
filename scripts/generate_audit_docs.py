@@ -333,9 +333,9 @@ A("stats", "Dependence-aware / clustered bootstrap", "missing", "missing", "Coul
 A("stats", "Equivalence / TOST reporting", "missing", "missing", "Could", 6,
   "Non-inferiority margin is bounded in the gate, but no formal equivalence test exists; add only with pre-registered equivalence bounds.",
   "src/copilot_rag_benchmark/analysis.py:regression_gate", "M", (7, 6, 7, 9, 5, 5, 8), deps=("RAG-STATS-010",))
-A("stats", "Effect-size interpretation and confidence education", "needs", "needs", "Could", 7,
-  "Report d_z and p-values; add contextual guidance and uncertainty visualizations without universal 'small/medium/large' claims.",
-  "apps/app/src/pages/Compare.tsx; docs/benchmark/STATISTICAL_METHODS.md", "S", (6, 7, 6, 10, 4, 6, 9), deps=("RAG-STATS-005",))
+A("stats", "Effect-size interpretation and confidence education", "needs", "verified", "Could", 7,
+  "Report d_z and p-values and already show a paired difference/uncertainty plot. Compare now adds a 'Reading effect sizes and uncertainty' disclosure explaining d_z as a unitless descriptive paired shift with no universal small/medium/large thresholds, Holm-adjusted sign-flip p-values as exchangeability evidence rather than null-truth/replication probability, and the 95% CI/difference plot as sample uncertainty only. The UI test asserts the disclosure and key warnings. Verified.",
+  "apps/app/src/pages/Compare.tsx; apps/app/src/pages/Compare.test.tsx; docs/benchmark/STATISTICAL_METHODS.md", "S", (6, 7, 6, 10, 4, 6, 9), deps=("RAG-STATS-005",), acceptance="Compare UI asserts a disclosure that labels d_z descriptive/unitless with no universal thresholds, interprets Holm-adjusted p-value cautiously, and ties uncertainty to CI/difference plot without claiming external validity.")
 
 # --- Generation, grounding and LLM judges: 22 candidates --------------------
 A("eval", "Answer artifact contract", "verified", "verified", "Must", 4,

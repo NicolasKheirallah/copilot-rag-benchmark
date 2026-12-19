@@ -13,7 +13,7 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 | Total registry items | 221 |
 | By MoSCoW | Must: 94, Should: 90, Could: 31, Won't: 6 |
 | By baseline status | Broken: 42, Implemented; live verification blocked: 2, Missing: 56, Needs improvement: 35, Partial: 9, Verified: 77 |
-| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 35, Needs improvement: 8, Partial: 8, Remediated and verified in this program: 57, Verified: 98 |
+| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 35, Needs improvement: 7, Partial: 8, Remediated and verified in this program: 57, Verified: 99 |
 | By domain | Retrieval metrics: 24, Statistical analysis: 16, Generation, grounding and judging: 22, Provider adapters: 32, Datasets and provenance: 20, Benchmark execution: 16, Persistence and reproducibility: 13, Security and privacy: 23, CLI, API and automation: 12, Product experience: 24, Architecture, performance and engineering: 19 |
 
 The seed audit brief requires at least 150 non-fabricated items. This registry contains **221** distinct, evidence-linked entries, plus the separate defect ledger in [REMEDIATION_TRACKER.md](../planning/REMEDIATION_TRACKER.md). Entries are generated from one source to keep status, dependencies, acceptance and scores consistent.
@@ -77,7 +77,7 @@ The seed audit brief requires at least 150 non-fabricated items. This registry c
 | RAG-STATS-012 | Order-invariant comparison seed and draw selection | Needs improvement | Remediated and verified in this program | Should | 3 | S | 73.5 |
 | RAG-STATS-014 | Dependence-aware / clustered bootstrap | Missing | Missing | Could | 6 | L | 69.0 |
 | RAG-STATS-015 | Equivalence / TOST reporting | Missing | Missing | Could | 6 | M | 67.5 |
-| RAG-STATS-016 | Effect-size interpretation and confidence education | Needs improvement | Needs improvement | Could | 7 | S | 67.5 |
+| RAG-STATS-016 | Effect-size interpretation and confidence education | Needs improvement | Verified | Could | 7 | S | 67.5 |
 
 ### Generation, grounding and judging (22)
 
@@ -1164,25 +1164,25 @@ Each record includes every evaluation field requested by the program: stable ID,
 ### RAG-STATS-016 — Effect-size interpretation and confidence education
 
 - **Product domain:** Statistical analysis (`stats`)
-- **Baseline → current status:** Needs improvement → Needs improvement
+- **Baseline → current status:** Needs improvement → Verified
 - **MoSCoW / phase:** Could · Phase 7
-- **Description:** Effect-size interpretation and confidence education. Report d_z and p-values; add contextual guidance and uncertainty visualizations without universal 'small/medium/large' claims.
+- **Description:** Effect-size interpretation and confidence education. Report d_z and p-values and already show a paired difference/uncertainty plot. Compare now adds a 'Reading effect sizes and uncertainty' disclosure explaining d_z as a unitless descriptive paired shift with no universal small/medium/large thresholds, Holm-adjusted sign-flip p-values as exchangeability evidence rather than null-truth/replication probability, and the 95% CI/difference plot as sample uncertainty only. The UI test asserts the disclosure and key warnings. Verified.
 - **User problem:** Users need to distinguish observed differences from sampling noise without overstating small paired samples.
-- **Current implementation status:** Needs improvement. Report d_z and p-values; add contextual guidance and uncertainty visualizations without universal 'small/medium/large' claims.
-- **Repository evidence:** `apps/app/src/pages/Compare.tsx; docs/benchmark/STATISTICAL_METHODS.md`
-- **Proposed improvement / technical approach:** Report d_z and p-values; add contextual guidance and uncertainty visualizations without universal 'small/medium/large' claims. Seeded paired resampling over queries with explicit estimands, uncertainty intervals, effect size, randomization p-values and multiplicity control.
+- **Current implementation status:** Verified. Report d_z and p-values and already show a paired difference/uncertainty plot. Compare now adds a 'Reading effect sizes and uncertainty' disclosure explaining d_z as a unitless descriptive paired shift with no universal small/medium/large thresholds, Holm-adjusted sign-flip p-values as exchangeability evidence rather than null-truth/replication probability, and the 95% CI/difference plot as sample uncertainty only. The UI test asserts the disclosure and key warnings. Verified.
+- **Repository evidence:** `apps/app/src/pages/Compare.tsx; apps/app/src/pages/Compare.test.tsx; docs/benchmark/STATISTICAL_METHODS.md`
+- **Proposed improvement / technical approach:** Report d_z and p-values and already show a paired difference/uncertainty plot. Compare now adds a 'Reading effect sizes and uncertainty' disclosure explaining d_z as a unitless descriptive paired shift with no universal small/medium/large thresholds, Holm-adjusted sign-flip p-values as exchangeability evidence rather than null-truth/replication probability, and the 95% CI/difference plot as sample uncertainty only. The UI test asserts the disclosure and key warnings. Verified. Seeded paired resampling over queries with explicit estimands, uncertainty intervals, effect size, randomization p-values and multiplicity control.
 - **Mathematical / scientific considerations:** Paired right-minus-left differences over the same query set; percentile bootstrap CI, two-sided sign-flip test, Cohen's d_z and Holm adjustment.
 - **Provider dependencies:** Seeded paired resampling over queries with explicit estimands, uncertainty intervals, effect size, randomization p-values and multiplicity control.; provider-specific constraints are tracked in the linked provider capabilities review.
 - **Data requirements:** Paired per-query metric series for the same dataset snapshot, selected attempt set, cutoff and metric version.
 - **Security implications:** Local-first by default; no secret values enter reports. Outbound model calls require workspace opt-in for non-loopback endpoints, per-request consent and content-protection screening. Imported content and provider responses are untrusted.
 - **UI/UX requirements:** Show n, CI, adjusted p-value, effect size and small-sample warnings; never render uncertainty as a guarantee.
 - **Dependencies:** RAG-STATS-005
-- **Acceptance criteria:** Effect-size interpretation and confidence education meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide.
-- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `apps/app/src/pages/Compare.tsx; docs/benchmark/STATISTICAL_METHODS.md`.
+- **Acceptance criteria:** Compare UI asserts a disclosure that labels d_z descriptive/unitless with no universal thresholds, interprets Holm-adjusted p-value cautiously, and ties uncertainty to CI/difference plot without claiming external validity.
+- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `apps/app/src/pages/Compare.tsx; apps/app/src/pages/Compare.test.tsx; docs/benchmark/STATISTICAL_METHODS.md`.
 - **Complexity:** S (0.5–2 days planning range).
-- **Value / feasibility / confidence:** scientific=6, user=7, reliability=6, feasibility=10, strategic=4, productivity=6, efficiency=9; implementation confidence 7/10.
+- **Value / feasibility / confidence:** scientific=6, user=7, reliability=6, feasibility=10, strategic=4, productivity=6, efficiency=9; implementation confidence 9/10.
 - **Priority rationale:** Weighted priority 67.5/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
-- **Supporting references:** Repository evidence `apps/app/src/pages/Compare.tsx; docs/benchmark/STATISTICAL_METHODS.md`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
+- **Supporting references:** Repository evidence `apps/app/src/pages/Compare.tsx; apps/app/src/pages/Compare.test.tsx; docs/benchmark/STATISTICAL_METHODS.md`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
 
 ### RAG-EVAL-001 — Answer artifact contract
 
