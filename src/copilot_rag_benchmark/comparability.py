@@ -155,6 +155,61 @@ def evaluate_cross_run_checks(
             remediation="Re-run the remote providers against the same declared index snapshot/freshness window before comparing rankings.",
         )
     )
+    snapshot_entries: list[tuple[str, Any]] = []
+    for side, provider_config in (("left", left_provider), ("right", right_provider)):
+        if getattr(provider_config, "execution_mode", None) == "live":
+            snapshot_entries.append((side, provider_config))
+    snapshot_labels: list[str] = []
+    snapshot_pairs: set[tuple[str, str]] = set()
+    snapshot_complete = True
+    any_snapshot_declared = False
+    for side, provider_config in snapshot_entries:
+        pair = getattr(provider_config, "index_snapshot_id", None)
+        sha = getattr(provider_config, "index_snapshot_sha256", None)
+        any_snapshot_declared = any_snapshot_declared or bool(pair) or bool(sha)
+        if pair and sha:
+            snapshot_pairs.add((pair, sha))
+        else:
+            snapshot_complete = False
+        snapshot_labels.append(
+            f"{side}:{provider_config.id}="
+            + (f"{pair[:48]}…/{sha[:12]}" if pair and sha else "unspecified")
+        )
+    if not snapshot_entries:
+        snapshot_passed = True
+        snapshot_detail = "Both selected providers are non-live; no remote index snapshot comparison applies."
+    elif not any_snapshot_declared:
+        snapshot_passed = True
+        snapshot_detail = (
+            "No immutable index snapshot identity was declared for selected live providers; "
+            "freshness remains self-attested."
+        )
+    else:
+        snapshot_passed = snapshot_complete and len(snapshot_pairs) == 1
+        snapshot_detail = (
+            "Selected provider index snapshots (self-attested, not cryptographically verified): "
+            + "; ".join(snapshot_labels)
+            + (
+                ". Declarations match."
+                if snapshot_passed
+                else ". Declared snapshots must be present and equivalent across runs."
+            )
+        )
+    checks.append(
+        _check(
+            "cross_run_index_snapshot",
+            "Selected providers declare equivalent immutable index snapshot identity",
+            passed=snapshot_passed,
+            severity="warning",
+            impact="blocks_ranking",
+            detail=snapshot_detail,
+            remediation=(
+                "Compare runs that declare the same index_snapshot_id/sha256 for their live selected "
+                "providers, or treat snapshot differences as a disclosed limitation from the same verified index state."
+            ),
+        )
+    )
+
     left_policy = left_capabilities.ranking_policy
     right_policy = right_capabilities.ranking_policy
     policies_match = left_policy == right_policy and left_policy != "unranked"

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import sys
 import uuid
@@ -43,6 +44,7 @@ def _restore_provider_plugin_state() -> Callable[[], None]:
         "capabilities": dict(provider_registry._PLUGIN_CAPABILITIES),
         "definitions": dict(provider_registry._DEFINITIONS),
         "loaded": set(provider_registry._LOADED_PLUGIN_MODULES),
+        "provenance": dict(provider_registry._PLUGIN_MODULE_PROVENANCE),
     }
 
     def restore() -> None:
@@ -55,6 +57,8 @@ def _restore_provider_plugin_state() -> Callable[[], None]:
         provider_registry._DEFINITIONS.update(snapshot["definitions"])
         provider_registry._LOADED_PLUGIN_MODULES.clear()
         provider_registry._LOADED_PLUGIN_MODULES.update(snapshot["loaded"])
+        provider_registry._PLUGIN_MODULE_PROVENANCE.clear()
+        provider_registry._PLUGIN_MODULE_PROVENANCE.update(snapshot["provenance"])
 
     yield restore
     restore()
@@ -286,3 +290,83 @@ def test_providers_list_reports_bad_plugin_env_through_structured_json_error(
     assert payload["ok"] is False
     assert payload["error"]["code"] == "CONFIG_ERROR"
     assert "Could not load provider plugin module" in payload["error"]["message"]
+
+
+def _write_pinned_plugin(tmp_path: Path, module_name: str, key: str) -> tuple[bytes, str]:
+    source = (
+        "from copilot_rag_benchmark.models import ProviderCapabilities\n"
+        "from copilot_rag_benchmark.providers import register_provider\n"
+        "def _cap(provider_id, execution_mode):\n"
+        "    return ProviderCapabilities(provider_id=provider_id, display_name='Pinned plugin',\n"
+        "        family='custom-rag', description='Pin test.',\n"
+        "        auth_requirements='none', licensing='test', maturity='reference')\n"
+        "def _factory(**_):\n"
+        "    raise RuntimeError('factory not needed')\n"
+        f"register_provider({key!r}, definition={{'name': 'Pinned plugin', 'execution_modes': ['local']}},\n"
+        "    capabilities=_cap, factory=_factory)\n"
+    ).encode()
+    (tmp_path / f"{module_name}.py").write_bytes(source)
+    return source, hashlib.sha256(source).hexdigest()
+
+
+def test_plugin_sha256_pin_is_verified_before_import_and_recorded(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    module_name = f"pinned_plugin_{uuid.uuid4().hex[:10]}"
+    key = f"test-pinned-{uuid.uuid4().hex[:8]}"
+    source, digest = _write_pinned_plugin(tmp_path, module_name, key)
+    monkeypatch.syspath_prepend(str(tmp_path))
+    monkeypatch.setenv(provider_registry.PLUGIN_MODULES_ENV, module_name)
+    monkeypatch.setenv(provider_registry.PLUGIN_SHA256_ENV, f"{module_name}={digest}")
+    try:
+        assert load_provider_plugins() == (module_name,)
+        by_key = {item["key"]: item for item in provider_definitions()}
+        item = by_key[key]
+        assert item["plugin_integrity"] == "sha256-pinned"
+        assert item["plugin_source_sha256"] == digest
+        assert item["plugin_module"] == module_name
+        assert item["plugin_source_path"].endswith(f"{module_name}.py")
+        assert key not in provider_registry.BUILTIN_PROVIDER_KEYS
+    finally:
+        sys.modules.pop(module_name, None)
+
+
+def test_plugin_sha256_pin_rejects_mismatch_missing_and_malformed_before_import(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    module_name = f"unpinned_plugin_{uuid.uuid4().hex[:10]}"
+    source = (
+        "raise RuntimeError('must not execute')\n"
+        f"OPENED = '{module_name}'\n"
+    ).encode()
+    (tmp_path / f"{module_name}.py").write_bytes(source)
+    monkeypatch.syspath_prepend(str(tmp_path))
+    monkeypatch.setenv(provider_registry.PLUGIN_MODULES_ENV, module_name)
+    monkeypatch.setenv(provider_registry.PLUGIN_SHA256_ENV, f"{module_name}={'0' * 64}")
+    with pytest.raises(ConfigError, match="SHA-256 mismatch"):
+        load_provider_plugins()
+    assert module_name not in sys.modules
+    assert module_name not in provider_registry._LOADED_PLUGIN_MODULES
+
+    other = f"other_plugin_{uuid.uuid4().hex[:10]}"
+    other_source = b"PLUGIN_SAFE = True\n"
+    (tmp_path / f"{other}.py").write_bytes(other_source)
+    monkeypatch.setenv(provider_registry.PLUGIN_MODULES_ENV, f"{other},{module_name}")
+    monkeypatch.setenv(provider_registry.PLUGIN_SHA256_ENV, f"{other}={hashlib.sha256(other_source).hexdigest()}")
+    with pytest.raises(ConfigError, match="no SHA-256 pin"):
+        load_provider_plugins()
+    assert module_name not in sys.modules
+    sys.modules.pop(other, None)
+
+    monkeypatch.setenv(provider_registry.PLUGIN_MODULES_ENV, module_name)
+    for bad in ("malformed", f"{module_name}=xyz", f"{module_name}={'a' * 64},{module_name}={'b' * 64}", f"bad-name={'a' * 64}"):
+        monkeypatch.setenv(provider_registry.PLUGIN_SHA256_ENV, bad)
+        with pytest.raises(ConfigError):
+            load_provider_plugins()
+    monkeypatch.setenv(provider_registry.PLUGIN_SHA256_ENV, f"not_requested_plugin={'a' * 64}")
+    with pytest.raises(ConfigError, match="unrequested"):
+        load_provider_plugins()
+    assert module_name not in sys.modules
+    for bad_name in ("bad-module", "with space", "__import__"):
+        with pytest.raises(ConfigError):
+            load_provider_plugins(bad_name)

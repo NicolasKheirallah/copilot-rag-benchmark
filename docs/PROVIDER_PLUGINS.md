@@ -6,6 +6,12 @@ Status: implemented external extension contract, verified by gate G18 on 2026-12
 
 Provider plugins are **trusted in-process Python code**. Importing a plugin executes arbitrary code with the same filesystem, network and credential access as the engine. Only set `COPILOT_RAG_PROVIDER_PLUGINS` to modules you control and have reviewed. The engine does not discover plugins from the workspace, does not install packages, and does not sandbox or sign them. `live_verified` is always false for plugin definitions; the gate checks structure, not the honesty of your capability claims or the quality of your retrieval system.
 
+### Optional source pinning (integrity check, not a sandbox)
+
+For reviewed module files, set `COPILOT_RAG_PROVIDER_PLUGIN_SHA256` to a comma-separated allowlist of `module.name=<64 lowercase hex sha256>` entries matching the module files requested through `COPILOT_RAG_PROVIDER_PLUGINS`. Generate a digest from the exact source file you reviewed (for example `shasum -a 256 path/to/plugin.py`). When this variable is set, loading fails closed **before importing** on a missing pin for any requested module, a pin for an unrequested module, malformed/duplicate pins, unreadable/namespace/extension modules, or any SHA-256 mismatch. Module names must be valid dotted Python identifiers. Providers list/definition output exposes `plugin_integrity` (`sha256-pinned` or `unpinned-trusted`), `plugin_source_sha256`, `plugin_module` and `plugin_source_path` so consumers can distinguish reviewed pins from plain trusted loading.
+
+Pinning detects changes to the source file at load time; it does **not** sandbox the plugin, restrict imports/filesystem/network/credentials, verify bytecode caches or protect against a source file changing after the check (TOCTOU). A matching pin is not a signature or proof of safety. Continue to run only reviewed code in an appropriately isolated environment; OS/process isolation remains open under `RAG-PROVIDER-022`.
+
 ## Enable a plugin
 
 Set a comma-separated list of importable module names before invoking the CLI or API server:

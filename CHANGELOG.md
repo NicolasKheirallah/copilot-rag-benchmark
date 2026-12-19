@@ -4,6 +4,12 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Hardened — opt-in plugin source pinning, cross-run snapshot comparison and review idempotency (2026-12-19)
+
+- Provider plugins: added optional `COPILOT_RAG_PROVIDER_PLUGIN_SHA256` pre-import source pinning. When set, every requested module requires a unique lowercase SHA-256 pin; malformed/missing/unrequested pins, invalid module names, unreadable/namespace modules, hash mismatch or mismatched cached provenance fail closed before import. Verified source digest/origin/integrity is exposed in provider definitions (`sha256-pinned`/`unpinned-trusted`); this is integrity pinning, not runtime sandboxing (RAG-PROVIDER-022 remains partial). Tests cover pinned provenance and all rejection gates. RAG-SEC-023 advanced to remediated.
+- Cross-run comparisons now include `cross_run_index_snapshot` (warning/blocks_ranking): live providers declaring conflicting or partial index snapshot identity are not comparable; local/non-live and undeclared-snapshot legacy runs remain explicitly limited without false failure. Dataset review POST now supports Idempotency-Key replay (2xx completion) and rejects `after` payloads on non-edit actions without recording.
+- Verification: 732 Python tests passed, 87.73% exact coverage over 9,586 statements (displayed 88%; threshold 87.5 passed), Ruff clean; weighted self-assessment 8.15/10 vs ≥9.4 target — not met.
+
 ### Verified — offline Tauri scaffold build/tests and enforced Python coverage floor (2026-12-19)
 
 - Offline Cargo cache was available in this environment: `cargo check --offline`, `cargo test --offline` (loopback HTTP-only URL validation test passed), `cargo build --offline` in `apps/desktop/src-tauri`, and `node scripts/verify-desktop.mjs` (launcher loopback validation, env-only handoff and cleanup tests) all passed. RAG-ARCH-004 advanced to remediated for the local scaffold/development launcher only; bundled runtime, installer/signing/notarization, updater and clean-VM evidence remain open under RAG-ARCH-005.

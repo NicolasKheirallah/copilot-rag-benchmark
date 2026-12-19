@@ -1806,3 +1806,39 @@ def test_dataset_review_queue_api_appends_human_decisions(api) -> None:
         "GET", "/api/datasets/synthetic-enterprise/review-queue?include_resolved=maybe"
     )
     assert status == 400
+
+
+def test_dataset_review_post_idempotency_key_replays_without_duplicate(api) -> None:
+    client = api["client"]
+    status, initial, _ = client.json(
+        "GET", "/api/datasets/synthetic-enterprise/review-queue?version=1.0.0"
+    )
+    assert status == 200
+    target = next(item for item in initial["pending"] if item["target_type"] == "query")
+    body = {
+        "version": "1.0.0",
+        "target_type": "query",
+        "query_id": target["query_id"],
+        "action": "accept",
+        "reviewer": "idempotent-reviewer",
+    }
+    headers = {"Idempotency-Key": "review-retry-001"}
+    status, first, _ = client.json(
+        "POST", "/api/datasets/synthetic-enterprise/reviews", body=body, headers=headers
+    )
+    assert status == 201 and first["ok"] is True
+    status, replay_headers, replay_raw = client.request(
+        "POST", "/api/datasets/synthetic-enterprise/reviews", body=body, headers=headers
+    )
+    assert status == 201 and json.loads(replay_raw) == first
+    assert replay_headers.get("idempotency-replayed") == "true"
+    status, history, _ = client.json(
+        "GET", "/api/datasets/synthetic-enterprise/review-history?version=1.0.0"
+    )
+    assert status == 200 and len(history["reviews"]) == 1
+
+    changed = {**body, "reviewer": "changed-reviewer"}
+    status, conflict, _ = client.json(
+        "POST", "/api/datasets/synthetic-enterprise/reviews", body=changed, headers=headers
+    )
+    assert status == 409 and conflict["error"]["code"] == "CONFLICT"

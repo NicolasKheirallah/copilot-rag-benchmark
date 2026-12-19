@@ -182,3 +182,21 @@ def test_review_cli_queue_record_and_history(workspace: Workspace) -> None:
     )
     assert bad_after.exit_code == 2
     assert "JSON object" in bad_after.output
+
+
+def test_accept_reject_with_after_is_rejected_without_recording(workspace: Workspace) -> None:
+    bundle = _bundle(workspace)
+    query = bundle.queries[0]
+    with RunStore(workspace) as store:
+        with pytest.raises(ConfigError, match="after is only allowed for edit actions"):
+            record_annotation_review(
+                store,
+                bundle,
+                target_type="query",
+                query_id=query.id,
+                document_id=None,
+                action="accept",
+                reviewer="reviewer-a",
+                after={"text": "must not be silently dropped"},
+            )
+        assert review_history(store, bundle) == []

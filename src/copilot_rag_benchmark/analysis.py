@@ -856,6 +856,7 @@ def compare_runs(
             for check_id, title in (
                 ("cross_run_result_unit", "Selected providers compare the same result unit"),
                 ("cross_run_freshness", "Selected providers declare equivalent index freshness"),
+                ("cross_run_index_snapshot", "Selected providers declare equivalent immutable index snapshot identity"),
             )
         ]
     cross_ok = all(check["passed"] for check in cross_checks)

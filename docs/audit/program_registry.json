@@ -41,12 +41,12 @@
     },
     "by_current_status": {
       "verified": 109,
-      "remediated": 71,
+      "remediated": 72,
       "hardened": 5,
-      "needs": 2,
-      "partial": 15,
+      "needs": 1,
+      "partial": 16,
       "live_blocked": 4,
-      "missing": 9,
+      "missing": 8,
       "deferred": 6
     },
     "by_moscow": {
@@ -2468,13 +2468,13 @@
       "name": "Provider plugin isolation/sandbox",
       "domain": "providers",
       "baseline": "missing",
-      "current": "missing",
+      "current": "partial",
       "baseline_label": "Missing",
-      "current_label": "Missing",
+      "current_label": "Partial",
       "moscow": "Could",
       "phase": 9,
-      "change": "Plugins execute in-process with full workspace privileges by design; sandboxing is out of scope for v0.1 but must stay disclosed.",
-      "evidence": "docs/PROVIDER_PLUGINS.md; src/copilot_rag_benchmark/providers/registry.py",
+      "change": "Plugins still execute trusted in-process Python with full workspace privileges; no subprocess/OS sandbox, per-plugin filesystem/network restriction or capability confinement exists. Added optional pre-import SHA-256 source pinning and provenance recording (RAG-SEC-023), which detects unreviewed source changes but is not runtime isolation; remain partial and disclosed.",
+      "evidence": "docs/PROVIDER_PLUGINS.md; src/copilot_rag_benchmark/providers/registry.py; tests/test_provider_plugins.py",
       "effort": "XL",
       "effort_days": "20–60 days",
       "scores": {
@@ -2490,7 +2490,7 @@
       "deps": [
         "RAG-PROVIDER-021"
       ],
-      "confidence": 5,
+      "confidence": 7,
       "acceptance": "Provider plugin isolation/sandbox meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
     },
     {
@@ -4856,30 +4856,30 @@
       "name": "Provider plugin trust-boundary documentation and containment",
       "domain": "security",
       "baseline": "needs",
-      "current": "needs",
+      "current": "remediated",
       "baseline_label": "Needs improvement",
-      "current_label": "Needs improvement",
+      "current_label": "Remediated and verified in this program",
       "moscow": "Should",
       "phase": 9,
-      "change": "Plugins run trusted in-process Python code with workspace privileges; docs disclose this, but no subprocess/permission isolation exists.",
-      "evidence": "docs/PROVIDER_PLUGINS.md; src/copilot_rag_benchmark/providers/registry.py",
+      "change": "Expanded PROVIDER_PLUGINS trust-boundary guidance with explicit opt-in source pinning: `COPILOT_RAG_PROVIDER_PLUGIN_SHA256` maps requested module names to lowercase SHA-256 digests. When set, every requested module must have a valid unique pin; missing/unrequested/malformed pins, unreadable/namespace modules, hash mismatches or mismatched cached provenance fail closed with ConfigError BEFORE import. Plugin modules must have valid dotted identifiers; verified source digest/origin/integrity (`sha256-pinned` or `unpinned-trusted`) are exposed in provider definitions and provenance is cached for the process. Tests cover valid pinned load/provenance, mismatch before executing source, missing/malformed/duplicate/unknown pins and invalid module names. This is integrity pinning, not a sandbox: plugins remain trusted in-process code with workspace privileges, source can change after check, and runtime isolation remains RAG-PROVIDER-022.",
+      "evidence": "docs/PROVIDER_PLUGINS.md; src/copilot_rag_benchmark/providers/registry.py; tests/test_provider_plugins.py",
       "effort": "L",
       "effort_days": "8–20 days",
       "scores": {
-        "scientific": 6,
-        "user": 6,
-        "reliability": 8,
-        "feasibility": 7,
-        "strategic": 5,
-        "productivity": 5,
-        "efficiency": 6
+        "scientific": 8,
+        "user": 8,
+        "reliability": 9,
+        "feasibility": 9,
+        "strategic": 7,
+        "productivity": 7,
+        "efficiency": 8
       },
-      "weighted": 62.5,
+      "weighted": 81.0,
       "deps": [
         "RAG-PROVIDER-022"
       ],
-      "confidence": 7,
-      "acceptance": "Provider plugin trust-boundary documentation and containment meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
+      "confidence": 9,
+      "acceptance": "The shipped behavior for Provider plugin trust-boundary documentation and containment is exercised by its named tests and a full regression run; the documented undefined/failure/caveat states remain observable in API and report outputs."
     },
     {
       "id": "RAG-CLI-001",

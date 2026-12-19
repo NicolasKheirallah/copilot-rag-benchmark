@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import importlib
+import importlib.util
 import json
 import os
 import re
@@ -41,11 +44,56 @@ BUILTIN_PROVIDER_KEYS = (
 )
 
 PLUGIN_MODULES_ENV = "COPILOT_RAG_PROVIDER_PLUGINS"
+PLUGIN_SHA256_ENV = "COPILOT_RAG_PROVIDER_PLUGIN_SHA256"
 _PLUGIN_KEY_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,79}$")
+_PLUGIN_MODULE_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*$")
+_SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 _PLUGIN_KEYS: list[str] = []
 _PLUGIN_FACTORIES: dict[str, Callable[..., Provider]] = {}
 _PLUGIN_CAPABILITIES: dict[str, Callable[[str, str], ProviderCapabilities]] = {}
 _LOADED_PLUGIN_MODULES: set[str] = set()
+_PLUGIN_MODULE_PROVENANCE: dict[str, dict[str, str]] = {}
+_ACTIVE_PLUGIN_MODULE: str | None = None
+
+
+def _plugin_pins() -> dict[str, str]:
+    raw = os.environ.get(PLUGIN_SHA256_ENV, "").strip()
+    if not raw:
+        return {}
+    pins: dict[str, str] = {}
+    for entry in raw.split(","):
+        name, separator, digest = entry.strip().partition("=")
+        if not separator or not _PLUGIN_MODULE_RE.fullmatch(name.strip()):
+            raise ConfigError(
+                f"{PLUGIN_SHA256_ENV} entries must use module.name=<64 lowercase hex sha256>."
+            )
+        name = name.strip()
+        digest = digest.strip().lower()
+        if not _SHA256_RE.fullmatch(digest):
+            raise ConfigError(f"Invalid SHA-256 pin for plugin module '{name}'.")
+        if name in pins:
+            raise ConfigError(f"Duplicate SHA-256 pin for plugin module '{name}'.")
+        pins[name] = digest
+    return pins
+
+
+def _plugin_source_fingerprint(name: str) -> tuple[str, str]:
+    try:
+        spec = importlib.util.find_spec(name)
+    except (ImportError, ValueError) as exc:
+        raise ConfigError(f"Could not load provider plugin module '{name}': {exc}") from exc
+    if spec is None:
+        raise ConfigError(f"Could not load provider plugin module '{name}': module was not found")
+    origin = getattr(spec, "origin", None) if spec is not None else None
+    if not isinstance(origin, str) or origin in {"built-in", "frozen"}:
+        raise ConfigError(
+            f"Provider plugin module '{name}' must resolve to a readable source file for provenance hashing."
+        )
+    path = Path(origin)
+    if not path.is_file():
+        raise ConfigError(f"Provider plugin module '{name}' source file is not readable: {origin}")
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    return digest, str(path.resolve())
 
 
 def load_provider_plugins(specs: str | None = None) -> tuple[str, ...]:
@@ -60,16 +108,55 @@ def load_provider_plugins(specs: str | None = None) -> tuple[str, ...]:
     raw = os.environ.get(PLUGIN_MODULES_ENV, "") if specs is None else specs
     names = tuple(part.strip() for part in raw.split(",") if part.strip())
     for name in names:
+        if not _PLUGIN_MODULE_RE.fullmatch(name):
+            raise ConfigError(f"Invalid provider plugin module name: {name!r}")
+    pins = _plugin_pins()
+    unknown_pins = sorted(set(pins) - set(names))
+    if unknown_pins:
+        raise ConfigError(
+            "SHA-256 pins were supplied for unrequested provider plugin module(s): "
+            + ", ".join(unknown_pins)
+        )
+    global _ACTIVE_PLUGIN_MODULE
+    for name in names:
         if name in _LOADED_PLUGIN_MODULES:
+            if name in pins:
+                provenance = _PLUGIN_MODULE_PROVENANCE.get(name)
+                if provenance is None or not hmac.compare_digest(
+                    str(provenance.get("plugin_source_sha256") or ""), pins[name]
+                ):
+                    raise ConfigError(
+                        f"Provider plugin module '{name}' does not match the requested SHA-256 pin; "
+                        "restart with a reviewed module."
+                    )
             continue
+        if pins and name not in pins:
+            raise ConfigError(
+                f"{PLUGIN_SHA256_ENV} is set, but provider plugin module '{name}' has no SHA-256 pin."
+            )
+        fingerprint, resolved_origin = _plugin_source_fingerprint(name)
+        if name in pins and not hmac.compare_digest(fingerprint, pins[name]):
+            raise ConfigError(
+                f"SHA-256 mismatch for provider plugin module '{name}'; refusing to import unpinned code."
+            )
         _LOADED_PLUGIN_MODULES.add(name)
+        _PLUGIN_MODULE_PROVENANCE[name] = {
+            "plugin_module": name,
+            "plugin_source_sha256": fingerprint,
+            "plugin_source_path": resolved_origin,
+            "plugin_integrity": "sha256-pinned" if name in pins else "unpinned-trusted",
+        }
         try:
+            _ACTIVE_PLUGIN_MODULE = name
             importlib.import_module(name)
         except Exception as exc:
             _LOADED_PLUGIN_MODULES.discard(name)
+            _PLUGIN_MODULE_PROVENANCE.pop(name, None)
             raise ConfigError(
                 f"Could not load provider plugin module '{name}': {type(exc).__name__}: {exc}"
             ) from exc
+        finally:
+            _ACTIVE_PLUGIN_MODULE = None
     return names
 
 
@@ -147,6 +234,10 @@ def register_provider(
         "runnable_now": bool(definition.get("runnable_now", default_mode == "local")),
         "credential_env": definition.get("credential_env"),
     }
+    if _ACTIVE_PLUGIN_MODULE is not None:
+        normalized.update(_PLUGIN_MODULE_PROVENANCE.get(_ACTIVE_PLUGIN_MODULE, {}))
+    else:
+        normalized["plugin_integrity"] = "trusted-in-process-unpinned"
     _PLUGIN_KEYS.append(key)
     _PLUGIN_FACTORIES[key] = factory
     _PLUGIN_CAPABILITIES[key] = capabilities
@@ -403,6 +494,10 @@ def provider_definitions() -> list[dict[str, Any]]:
             "credential_present": bool((os.environ.get(credential_env) or "").strip())
             if credential_env
             else None,
+            "plugin_integrity": definition.get("plugin_integrity") if is_plugin else None,
+            "plugin_source_sha256": definition.get("plugin_source_sha256") if is_plugin else None,
+            "plugin_module": definition.get("plugin_module") if is_plugin else None,
+            "plugin_source_path": definition.get("plugin_source_path") if is_plugin else None,
             "capabilities": caps.model_dump(mode="json"),
             "capability_contract": {
                 "schema": "provider-capability-contract-v1",

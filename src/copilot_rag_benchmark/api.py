@@ -739,6 +739,8 @@ class LocalAPIHandler(BaseHTTPRequestHandler):
             scope = "benchmarks"
         elif len(segments) == 4 and segments[:2] == ["api", "runs"] and segments[3] == "retry-failed":
             scope = f"retry-failed:{segments[2]}"
+        elif len(segments) == 4 and segments[:2] == ["api", "datasets"] and segments[3] == "reviews":
+            scope = f"dataset-reviews:{segments[2]}"
         else:
             return None
         canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
@@ -909,7 +911,7 @@ class LocalAPIHandler(BaseHTTPRequestHandler):
                             try:
                                 self._dispatch_post(path, payload)
                                 response = self._last_json_response
-                                if response is not None and response[0] == 202:
+                                if response is not None and 200 <= response[0] < 300:
                                     with RunStore(self.server.workspace) as store:
                                         store.complete_idempotency_request(
                                             scope,

@@ -441,7 +441,8 @@ def test_comparison_pairs_queries_rejects_other_snapshots_and_handles_different_
         assert comparison["rankings_allowed"] is True
         assert comparison["same_k"] is True
         assert comparison["samples"] == 50
-        assert len(comparison["checks"]) == 10
+        assert len(comparison["checks"]) == 11
+        assert {check["id"]: check for check in comparison["checks"]}["cross_run_index_snapshot"]["passed"] is True
         assert all(check["passed"] for check in comparison["checks"])
         assert all(check["severity"] == "pass" for check in comparison["checks"])
         assert comparison["dataset"]["synthetic"] is True
@@ -689,6 +690,56 @@ def test_cross_run_comparison_withholds_mismatched_units_and_freshness(
         assert freshness_mismatch["rankings_allowed"] is False
         assert freshness_checks["cross_run_result_unit"]["passed"] is True
         assert freshness_checks["cross_run_freshness"]["passed"] is False
+
+        def workiq_snapshot_config(snapshot_id: str, sha: str, name: str) -> RunConfig:
+            provider = default_provider_config("workiq-retrieval").model_copy(
+                update={
+                    "execution_mode": "live",
+                    "indexing_status": "complete",
+                    "corpus_binding": sha_bundle,
+                    "index_freshness": "snapshot-C",
+                    "index_snapshot_id": snapshot_id,
+                    "index_snapshot_sha256": sha,
+                }
+            )
+            return _runner_config(bundle, [provider], name=name)
+
+        sha_bundle = content_sha256(bundle)
+        snapshot_c = run_benchmark(
+            store=store,
+            workspace=workspace,
+            bundle=bundle,
+            config=workiq_snapshot_config("snap-C", "a" * 64, "Work IQ C"),
+        )
+        snapshot_d = run_benchmark(
+            store=store,
+            workspace=workspace,
+            bundle=bundle,
+            config=workiq_snapshot_config("snap-D", "b" * 64, "Work IQ D"),
+        )
+        same_snapshot = compare_runs(
+            store,
+            workspace,
+            left_run_id=snapshot_c["run_id"],
+            left_provider_id="workiq-retrieval",
+            right_run_id=snapshot_c["run_id"],
+            right_provider_id="workiq-retrieval",
+        )
+        same_snapshot_checks = {check["id"]: check for check in same_snapshot["checks"]}
+        assert same_snapshot_checks["cross_run_index_snapshot"]["passed"] is True
+        snapshot_mismatch = compare_runs(
+            store,
+            workspace,
+            left_run_id=snapshot_c["run_id"],
+            left_provider_id="workiq-retrieval",
+            right_run_id=snapshot_d["run_id"],
+            right_provider_id="workiq-retrieval",
+        )
+        snapshot_checks = {check["id"]: check for check in snapshot_mismatch["checks"]}
+        assert snapshot_mismatch["status"] == "not_comparable"
+        assert snapshot_mismatch["rankings_allowed"] is False
+        assert snapshot_checks["cross_run_freshness"]["passed"] is True
+        assert snapshot_checks["cross_run_index_snapshot"]["passed"] is False
 
 
 def test_pause_then_cancel_during_active_call_keeps_cancelled_items(

@@ -136,6 +136,8 @@ def record_annotation_review(
         raise ConfigError("reviewer or note exceeds its length limit.")
     if action in {"edit", "reject"} and not clean_note:
         raise ConfigError("edit and reject actions require a rationale note.")
+    if after is not None and action != "edit":
+        raise ConfigError("after is only allowed for edit actions.")
     if target_type == "judgment" and not document_id:
         raise ConfigError("A judgment review requires document_id.")
     if target_type == "query" and document_id is not None:

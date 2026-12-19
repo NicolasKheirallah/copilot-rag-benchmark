@@ -13,7 +13,7 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 | Total registry items | 221 |
 | By MoSCoW | Must: 94, Should: 90, Could: 31, Won't: 6 |
 | By baseline status | Broken: 42, Implemented; live verification blocked: 2, Missing: 56, Needs improvement: 35, Partial: 9, Verified: 77 |
-| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 9, Needs improvement: 2, Partial: 15, Remediated and verified in this program: 71, Verified: 109 |
+| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 8, Needs improvement: 1, Partial: 16, Remediated and verified in this program: 72, Verified: 109 |
 | By domain | Retrieval metrics: 24, Statistical analysis: 16, Generation, grounding and judging: 22, Provider adapters: 32, Datasets and provenance: 20, Benchmark execution: 16, Persistence and reproducibility: 13, Security and privacy: 23, CLI, API and automation: 12, Product experience: 24, Architecture, performance and engineering: 19 |
 
 The seed audit brief requires at least 150 non-fabricated items. This registry contains **221** distinct, evidence-linked entries, plus the separate defect ledger in [REMEDIATION_TRACKER.md](../planning/REMEDIATION_TRACKER.md). Entries are generated from one source to keep status, dependencies, acceptance and scores consistent.
@@ -139,7 +139,7 @@ The seed audit brief requires at least 150 non-fabricated items. This registry c
 | RAG-PROVIDER-026 | HTTP-date and long Retry-After handling | Needs improvement | Hardened and verified in this program | Should | 5 | M | 74.5 |
 | RAG-PROVIDER-020 | Optional sentence-transformers embedding backend | Partial | Partial | Could | 6 | M | 69.5 |
 | RAG-PROVIDER-030 | External vector-store adapters (Qdrant, Weaviate, OpenSearch, Elasticsearch, Chroma, pgvector) | Missing | Missing | Could | 8 | XL | 66.0 |
-| RAG-PROVIDER-022 | Provider plugin isolation/sandbox | Missing | Missing | Could | 9 | XL | 60.5 |
+| RAG-PROVIDER-022 | Provider plugin isolation/sandbox | Missing | Partial | Could | 9 | XL | 60.5 |
 | RAG-PROVIDER-032 | Unsupported application-only Work IQ access | Missing | Won't have for now | Won't | 9 | S | 52.0 |
 | RAG-PROVIDER-031 | Reverse-engineer hidden Copilot reasoning | Missing | Won't have for now | Won't | 9 | S | 45.5 |
 
@@ -223,6 +223,7 @@ The seed audit brief requires at least 150 non-fabricated items. This registry c
 | RAG-SEC-010 | Explicit per-request outbound consent disclosure | Verified | Verified | Must | 0 | S | 81.5 |
 | RAG-SEC-007 | Recursive provider-settings redaction in public payloads | Broken | Remediated and verified in this program | Must | 0 | M | 81.0 |
 | RAG-SEC-016 | SBOM and third-party license notices | Missing | Remediated and verified in this program | Should | 9 | M | 81.0 |
+| RAG-SEC-023 | Provider plugin trust-boundary documentation and containment | Needs improvement | Remediated and verified in this program | Should | 9 | L | 81.0 |
 | RAG-SEC-014 | Report HTML/Markdown escaping | Verified | Verified | Should | 4 | M | 80.0 |
 | RAG-SEC-012 | Unsafe source URL schemes withheld | Broken | Remediated and verified in this program | Must | 0 | S | 77.5 |
 | RAG-SEC-018 | Prompt-instruction boundary for retrieved content | Partial | Verified | Must | 4 | M | 76.5 |
@@ -232,7 +233,6 @@ The seed audit brief requires at least 150 non-fabricated items. This registry c
 | RAG-SEC-013 | CSV spreadsheet-formula neutralization | Broken | Remediated and verified in this program | Should | 0 | S | 69.5 |
 | RAG-SEC-022 | Doctor network policy opt-in | Verified | Verified | Should | 0 | S | 68.5 |
 | RAG-SEC-019 | Chat-template control-token neutralization | Missing | Verified | Could | 9 | M | 65.5 |
-| RAG-SEC-023 | Provider plugin trust-boundary documentation and containment | Needs improvement | Needs improvement | Should | 9 | L | 62.5 |
 | RAG-SEC-017 | Encryption at rest for local workspace content | Missing | Missing | Could | 9 | L | 58.5 |
 
 ### CLI, API and automation (12)
@@ -2176,13 +2176,13 @@ Each record includes every evaluation field requested by the program: stable ID,
 ### RAG-PROVIDER-022 — Provider plugin isolation/sandbox
 
 - **Product domain:** Provider adapters (`providers`)
-- **Baseline → current status:** Missing → Missing
+- **Baseline → current status:** Missing → Partial
 - **MoSCoW / phase:** Could · Phase 9
-- **Description:** Provider plugin isolation/sandbox. Plugins execute in-process with full workspace privileges by design; sandboxing is out of scope for v0.1 but must stay disclosed.
+- **Description:** Provider plugin isolation/sandbox. Plugins still execute trusted in-process Python with full workspace privileges; no subprocess/OS sandbox, per-plugin filesystem/network restriction or capability confinement exists. Added optional pre-import SHA-256 source pinning and provenance recording (RAG-SEC-023), which detects unreviewed source changes but is not runtime isolation; remain partial and disclosed.
 - **User problem:** Heterogeneous retrieval services differ in result units, ranking guarantees, filters, permissions and response metadata.
-- **Current implementation status:** Missing. Plugins execute in-process with full workspace privileges by design; sandboxing is out of scope for v0.1 but must stay disclosed.
-- **Repository evidence:** `docs/PROVIDER_PLUGINS.md; src/copilot_rag_benchmark/providers/registry.py`
-- **Proposed improvement / technical approach:** Plugins execute in-process with full workspace privileges by design; sandboxing is out of scope for v0.1 but must stay disclosed. Typed provider contract, declared capabilities, fail-closed normalization, fixture compatibility tests and honest live-verification labels.
+- **Current implementation status:** Partial. Plugins still execute trusted in-process Python with full workspace privileges; no subprocess/OS sandbox, per-plugin filesystem/network restriction or capability confinement exists. Added optional pre-import SHA-256 source pinning and provenance recording (RAG-SEC-023), which detects unreviewed source changes but is not runtime isolation; remain partial and disclosed.
+- **Repository evidence:** `docs/PROVIDER_PLUGINS.md; src/copilot_rag_benchmark/providers/registry.py; tests/test_provider_plugins.py`
+- **Proposed improvement / technical approach:** Plugins still execute trusted in-process Python with full workspace privileges; no subprocess/OS sandbox, per-plugin filesystem/network restriction or capability confinement exists. Added optional pre-import SHA-256 source pinning and provenance recording (RAG-SEC-023), which detects unreviewed source changes but is not runtime isolation; remain partial and disclosed. Typed provider contract, declared capabilities, fail-closed normalization, fixture compatibility tests and honest live-verification labels.
 - **Mathematical / scientific considerations:** Only rank-bearing policies permit MRR/MAP/nDCG; provider score magnitudes are never compared numerically across providers.
 - **Provider dependencies:** Typed provider contract, declared capabilities, fail-closed normalization, fixture compatibility tests and honest live-verification labels.; provider-specific constraints are tracked in the linked provider capabilities review.
 - **Data requirements:** Sanitized provider fixtures/live responses, document resolver context, delegated identity metadata and API contract snapshots.
@@ -2190,11 +2190,11 @@ Each record includes every evaluation field requested by the program: stable ID,
 - **UI/UX requirements:** Expose execution mode, ranking policy, credential readiness, limits and comparability warnings beside provider selection.
 - **Dependencies:** RAG-PROVIDER-021
 - **Acceptance criteria:** Provider plugin isolation/sandbox meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide.
-- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `docs/PROVIDER_PLUGINS.md; src/copilot_rag_benchmark/providers/registry.py`.
+- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `docs/PROVIDER_PLUGINS.md; src/copilot_rag_benchmark/providers/registry.py; tests/test_provider_plugins.py`.
 - **Complexity:** XL (20–60 days planning range).
-- **Value / feasibility / confidence:** scientific=6, user=6, reliability=8, feasibility=6, strategic=5, productivity=5, efficiency=5; implementation confidence 5/10.
+- **Value / feasibility / confidence:** scientific=6, user=6, reliability=8, feasibility=6, strategic=5, productivity=5, efficiency=5; implementation confidence 7/10.
 - **Priority rationale:** Weighted priority 60.5/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
-- **Supporting references:** Repository evidence `docs/PROVIDER_PLUGINS.md; src/copilot_rag_benchmark/providers/registry.py`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
+- **Supporting references:** Repository evidence `docs/PROVIDER_PLUGINS.md; src/copilot_rag_benchmark/providers/registry.py; tests/test_provider_plugins.py`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
 
 ### RAG-PROVIDER-023 — Cross-engine filter semantic equivalence gate
 
@@ -4016,25 +4016,25 @@ Each record includes every evaluation field requested by the program: stable ID,
 ### RAG-SEC-023 — Provider plugin trust-boundary documentation and containment
 
 - **Product domain:** Security and privacy (`security`)
-- **Baseline → current status:** Needs improvement → Needs improvement
+- **Baseline → current status:** Needs improvement → Remediated and verified in this program
 - **MoSCoW / phase:** Should · Phase 9
-- **Description:** Provider plugin trust-boundary documentation and containment. Plugins run trusted in-process Python code with workspace privileges; docs disclose this, but no subprocess/permission isolation exists.
+- **Description:** Provider plugin trust-boundary documentation and containment. Expanded PROVIDER_PLUGINS trust-boundary guidance with explicit opt-in source pinning: `COPILOT_RAG_PROVIDER_PLUGIN_SHA256` maps requested module names to lowercase SHA-256 digests. When set, every requested module must have a valid unique pin; missing/unrequested/malformed pins, unreadable/namespace modules, hash mismatches or mismatched cached provenance fail closed with ConfigError BEFORE import. Plugin modules must have valid dotted identifiers; verified source digest/origin/integrity (`sha256-pinned` or `unpinned-trusted`) are exposed in provider definitions and provenance is cached for the process. Tests cover valid pinned load/provenance, mismatch before executing source, missing/malformed/duplicate/unknown pins and invalid module names. This is integrity pinning, not a sandbox: plugins remain trusted in-process code with workspace privileges, source can change after check, and runtime isolation remains RAG-PROVIDER-022.
 - **User problem:** Enterprise queries, passages and credentials must not leak through logs, reports, browser links or unintended outbound model calls.
-- **Current implementation status:** Needs improvement. Plugins run trusted in-process Python code with workspace privileges; docs disclose this, but no subprocess/permission isolation exists.
-- **Repository evidence:** `docs/PROVIDER_PLUGINS.md; src/copilot_rag_benchmark/providers/registry.py`
-- **Proposed improvement / technical approach:** Plugins run trusted in-process Python code with workspace privileges; docs disclose this, but no subprocess/permission isolation exists. Local-first loopback architecture, constant-time bearer auth, least-privilege credentials, redaction, explicit consent and fail-closed content policy.
+- **Current implementation status:** Remediated and verified in this program. Expanded PROVIDER_PLUGINS trust-boundary guidance with explicit opt-in source pinning: `COPILOT_RAG_PROVIDER_PLUGIN_SHA256` maps requested module names to lowercase SHA-256 digests. When set, every requested module must have a valid unique pin; missing/unrequested/malformed pins, unreadable/namespace modules, hash mismatches or mismatched cached provenance fail closed with ConfigError BEFORE import. Plugin modules must have valid dotted identifiers; verified source digest/origin/integrity (`sha256-pinned` or `unpinned-trusted`) are exposed in provider definitions and provenance is cached for the process. Tests cover valid pinned load/provenance, mismatch before executing source, missing/malformed/duplicate/unknown pins and invalid module names. This is integrity pinning, not a sandbox: plugins remain trusted in-process code with workspace privileges, source can change after check, and runtime isolation remains RAG-PROVIDER-022.
+- **Repository evidence:** `docs/PROVIDER_PLUGINS.md; src/copilot_rag_benchmark/providers/registry.py; tests/test_provider_plugins.py`
+- **Proposed improvement / technical approach:** Expanded PROVIDER_PLUGINS trust-boundary guidance with explicit opt-in source pinning: `COPILOT_RAG_PROVIDER_PLUGIN_SHA256` maps requested module names to lowercase SHA-256 digests. When set, every requested module must have a valid unique pin; missing/unrequested/malformed pins, unreadable/namespace modules, hash mismatches or mismatched cached provenance fail closed with ConfigError BEFORE import. Plugin modules must have valid dotted identifiers; verified source digest/origin/integrity (`sha256-pinned` or `unpinned-trusted`) are exposed in provider definitions and provenance is cached for the process. Tests cover valid pinned load/provenance, mismatch before executing source, missing/malformed/duplicate/unknown pins and invalid module names. This is integrity pinning, not a sandbox: plugins remain trusted in-process code with workspace privileges, source can change after check, and runtime isolation remains RAG-PROVIDER-022. Local-first loopback architecture, constant-time bearer auth, least-privilege credentials, redaction, explicit consent and fail-closed content policy.
 - **Mathematical / scientific considerations:** Not applicable beyond deterministic classification of policy outcomes; no secret or protected content is used as a score input.
 - **Provider dependencies:** Local-first loopback architecture, constant-time bearer auth, least-privilege credentials, redaction, explicit consent and fail-closed content policy.; provider-specific constraints are tracked in the linked provider capabilities review.
 - **Data requirements:** Session tokens, Entra delegated tokens or API keys held outside reports, provider settings, retrieved content, raw responses and error messages.
 - **Security implications:** Local-first by default; no secret values enter reports. Outbound model calls require workspace opt-in for non-loopback endpoints, per-request consent and content-protection screening. Imported content and provider responses are untrusted.
 - **UI/UX requirements:** State actual privacy behavior, require clear consent, never promise 'nothing leaves' when an opt-in remote path exists, and withhold unsafe links.
 - **Dependencies:** RAG-PROVIDER-022
-- **Acceptance criteria:** Provider plugin trust-boundary documentation and containment meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide.
-- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `docs/PROVIDER_PLUGINS.md; src/copilot_rag_benchmark/providers/registry.py`.
+- **Acceptance criteria:** The shipped behavior for Provider plugin trust-boundary documentation and containment is exercised by its named tests and a full regression run; the documented undefined/failure/caveat states remain observable in API and report outputs.
+- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `docs/PROVIDER_PLUGINS.md; src/copilot_rag_benchmark/providers/registry.py; tests/test_provider_plugins.py`.
 - **Complexity:** L (8–20 days planning range).
-- **Value / feasibility / confidence:** scientific=6, user=6, reliability=8, feasibility=7, strategic=5, productivity=5, efficiency=6; implementation confidence 7/10.
-- **Priority rationale:** Weighted priority 62.5/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
-- **Supporting references:** Repository evidence `docs/PROVIDER_PLUGINS.md; src/copilot_rag_benchmark/providers/registry.py`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
+- **Value / feasibility / confidence:** scientific=8, user=8, reliability=9, feasibility=9, strategic=7, productivity=7, efficiency=8; implementation confidence 9/10.
+- **Priority rationale:** Weighted priority 81.0/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
+- **Supporting references:** Repository evidence `docs/PROVIDER_PLUGINS.md; src/copilot_rag_benchmark/providers/registry.py; tests/test_provider_plugins.py`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
 
 ### RAG-CLI-001 — Shared evaluation engine across CLI, API and browser
 
