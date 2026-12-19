@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — path-free normalized Node third-party licence inventory (2026-12-19)
+
+- 287 entries / 292 name-version pairs from pnpm licenses list --json; metadata only, no licence texts/Node SBOM. RAG-SEC-016 remains Partial. See Phase4.145.
+
 ### Added — reproducible Python CycloneDX SBOM with disclosed incomplete graph (2026-12-19)
 
 - python-3.11.cdx.json: CycloneDX1.7,114 components, cyclonedx-py9.0.2, SHA recorded; node SBOM/licence notices absent; RAG-SEC-016 Partial. See Phase4.144.

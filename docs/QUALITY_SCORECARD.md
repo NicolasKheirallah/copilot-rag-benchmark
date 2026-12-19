@@ -1321,6 +1321,14 @@ Generated docs/audit/sboms/python-3.11.cdx.json using pinned cyclonedx-py9.0.2 f
 
 **Scope:** Python SBOM artifact and evidence note; no application code/lockfile changes.
 
+## Phase 4.145 progress — normalized Node third-party licence inventory added (2026-12-19)
+
+Ran pnpm --dir apps/app licenses list --json and wrote path-free docs/audit/licenses/node-licenses.json: 287 package entries / 292 name-version pairs across 10 licence expressions, retaining name/versions/expression/author/homepage. Added docs/audit/NODE_LICENSE_INVENTORY_2026-12-19.md with command and limitations: metadata only; no full licence text/NOTICE obligations, Python licence notices, Node SBOM or signing. RAG-SEC-016 stays Partial.
+
+**Evidence for Phase 4.145:** inventory parses and has counts; docs verifiers; full31 gates reverified. Counts unchanged: Python612, coverage86% over8,142 statements (miss926, branch2918, partial425); UI108/17. Entry bundle unchanged530.34 kB raw /160.30 kB gate gzip (Vite reports160.59).
+
+**Scope:** Node licence inventory artifact and evidence note; no application code/lockfile changes.
+
 ## Frontend bundle splitting and G15 — 2026-12-19
 
 The production UI previously shipped one JS entry chunk of 1,181.78 kB raw (328.24 kB Vite gzip). All twelve page routes are now loaded through `React.lazy` named-export adapters in `App.tsx`; a Suspense boundary around `AppShell`'s `Outlet` keeps the sidebar/command chrome mounted and shows the existing accessible `LoadingBlock` while a route chunk loads. Shared chart and UI dependencies remain in shared chunks (the `charts` chunk is 416.30 kB raw) and are loaded only by routes that import them; the first route's full network cost is not the entry alone.
