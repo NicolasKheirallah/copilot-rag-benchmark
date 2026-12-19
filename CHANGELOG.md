@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Tests — judge-creation cancel-waiting path now covered by pending UI test (2026-12-19)
+
+- AbortSignal, neutral stopped notice, server caveat, no duplicate call. UI116/18. See Phase4.199.
+
 ### Added — client-side abort/cancel-waiting for pending LLM generation and judge requests (2026-12-19)
 
 - Per-request AbortSignal + Stop waiting button + neutral server-continuation notice. RAG-UX-013 still partial. UI115/18. See Phase4.198.

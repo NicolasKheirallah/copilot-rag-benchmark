@@ -1164,6 +1164,42 @@ describe("EvaluationLabPage", () => {
     );
   });
 
+  it("stops waiting for a pending judge request and shows the server-work caveat", async () => {
+    let capturedSignal: AbortSignal | undefined;
+    vi.mocked(api.runs).mockResolvedValue({ ok: true, runs: [makeRunListItem()] });
+    vi.mocked(api.run).mockResolvedValue(makeRunDetail());
+    vi.mocked(api.answerEvaluations).mockResolvedValue({ ok: true, run_id: "run_1", evaluations: [] });
+    vi.mocked(api.judgeEvaluations).mockResolvedValue({ ok: true, run_id: "run_1", evaluations: [] });
+    vi.mocked(api.createJudgeEvaluation).mockImplementation((_runId, _payload, signal) => {
+      capturedSignal = signal;
+      return new Promise((_resolve, reject) => {
+        signal?.addEventListener("abort", () => reject(Object.assign(new Error("aborted"), { name: "AbortError" })));
+      });
+    });
+    renderLab();
+    const user = userEvent.setup();
+    await user.upload(
+      await screen.findByLabelText("Answer-artifact JSON"),
+      new File([JSON.stringify(makeAnswerDocument())], "answers.json", { type: "application/json" }),
+    );
+    await screen.findByText("answers.json");
+    await user.type(screen.getByLabelText("Judge endpoint URL"), "http://127.0.0.1:11434/v1/chat/completions");
+    await user.type(screen.getByLabelText("Judge model identifier"), "fixture-judge");
+    await user.click(
+      screen.getByLabelText(/I confirm the loaded answer artifact, its claims and the recorded evidence may be sent/),
+    );
+    await user.click(screen.getByRole("button", { name: "Run LLM judge on loaded answers" }));
+    await waitFor(() => expect(api.createJudgeEvaluation).toHaveBeenCalledTimes(1));
+    expect(capturedSignal).toBeDefined();
+    expect(capturedSignal?.aborted).toBe(false);
+    await user.click(screen.getByRole("button", { name: "Stop waiting for LLM request" }));
+    expect(capturedSignal?.aborted).toBe(true);
+    expect(await screen.findByText("Stopped waiting for the judge request")).toBeInTheDocument();
+    expect(screen.getByText(/server may still finish the request/)).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Stop waiting for LLM request" })).not.toBeInTheDocument());
+    expect(api.createJudgeEvaluation).toHaveBeenCalledTimes(1);
+  });
+
   it("disables judge creation without an answer artifact or consent and when partial coverage is allowed", async () => {
     vi.mocked(api.runs).mockResolvedValue({ ok: true, runs: [makeRunListItem()] });
     vi.mocked(api.run).mockResolvedValue(makeRunDetail());
