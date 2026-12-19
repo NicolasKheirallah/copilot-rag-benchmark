@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Verified — RAG-METRIC-014 threshold sensitivity documented across API, reports and UI (2026-12-19)
+
+- EVALUATION_METHODOLOGY explains helper + run endpoint, JSON/MD/HTML/RunDashboard surfaces, completed-only caveat, configured-threshold primary and CSV exclusion; RAG-METRIC-014 Verified. No code changed. See Phase4.126.
+
 ### Added — Run Dashboard threshold-sensitivity auxiliary panel (2026-12-19)
 
 - Typed client method calls /api/runs/<id>/threshold-sensitivity; collapsed panel shows caveat/method/primary threshold, per-threshold/provider mean+n table, loading/error/retry. Test asserts API call and content. UI106; bundle530.29/160.27 (Vite160.56); RAG-METRIC-014 remains Needs improvement. See Phase4.125.

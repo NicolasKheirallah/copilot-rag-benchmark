@@ -1169,6 +1169,14 @@ Added typed ThresholdSensitivityResponse/client api.runThresholdSensitivity and 
 
 **Scope:** threshold-sensitivity API client/type, RunDashboard panel and component test; RAG-METRIC-014 still Needs improvement.
 
+## Phase 4.126 progress — RAG-METRIC-014 verified: threshold sensitivity documented and surfaced across API/reports/UI (2026-12-19)
+
+Updated EVALUATION_METHODOLOGY.md in the generator to describe the helper, run-level API (completed-only, CI, primary-threshold flag, ITT caveat, 400s), JSON/Markdown/HTML report fields/sections and Run Dashboard panel. The methodology discloses that primary ranks remain configured-threshold only, failed calls are excluded from auxiliary sensitivity, and CSV remains per-query-only by design. Registry RAG-METRIC-014 now Verified with explicit acceptance covering threshold validation, stable nDCG, API auth/input flags, report formats and UI panel. No code changed; docs/registry closure only.
+
+**Evidence for Phase 4.126:** docs verifiers plus full31 gates reverified. Counts unchanged: Python604, coverage86% over8,041 statements (miss921, branch2862, partial420); UI106/17. Entry bundle unchanged530.29 kB raw /160.27 kB gate gzip (Vite reports160.56).
+
+**Scope:** methodology documentation and RAG-METRIC-014 registry status closure.
+
 ## Frontend bundle splitting and G15 — 2026-12-19
 
 The production UI previously shipped one JS entry chunk of 1,181.78 kB raw (328.24 kB Vite gzip). All twelve page routes are now loaded through `React.lazy` named-export adapters in `App.tsx`; a Suspense boundary around `AppShell`'s `Outlet` keeps the sidebar/command chrome mounted and shows the existing accessible `LoadingBlock` while a route chunk loads. Shared chart and UI dependencies remain in shared chunks (the `charts` chunk is 416.30 kB raw) and are loaded only by routes that import them; the first route's full network cost is not the entry alone.

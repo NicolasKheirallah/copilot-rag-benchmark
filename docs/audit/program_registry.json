@@ -40,9 +40,9 @@
       "partial": 9
     },
     "by_current_status": {
-      "verified": 86,
+      "verified": 87,
       "remediated": 57,
-      "needs": 16,
+      "needs": 15,
       "missing": 37,
       "hardened": 5,
       "live_blocked": 4,
@@ -442,13 +442,13 @@
       "name": "Relevance-threshold consistency across metrics",
       "domain": "metrics",
       "baseline": "needs",
-      "current": "needs",
+      "current": "verified",
       "baseline_label": "Needs improvement",
-      "current_label": "Needs improvement",
+      "current_label": "Verified",
       "moscow": "Should",
       "phase": 3,
-      "change": "Binary set metrics use grade>=threshold while nDCG uses all positive grades. Added metrics.threshold_sensitivity_evaluations(...) for sorted validated integer thresholds >=1, plus authenticated GET /api/runs/<id>/threshold-sensitivity?thresholds=1,2 returning completed-only auxiliary per-provider recomputation with CIs, the primary-threshold flag, explicit ITT caveat, and invalid-value 400s. It is now opt-in in reports built by the API/CLI report paths: JSON exports include the field, Markdown renders a caveated auxiliary table, and HTML includes an accessible 'Threshold sensitivity (auxiliary)' section when present. The Run Dashboard has a collapsed Threshold sensitivity (auxiliary) panel using the runThresholdSensitivity endpoint, showing caveat, method/primary threshold and provider metric table with n. Normal run-detail polling and CSV remain unchanged. It is not wired into primary runs or UI, failed calls are excluded, and primary rankings remain configured-threshold only.",
-      "evidence": "src/copilot_rag_benchmark/metrics.py; analysis.py; api.py; tests/test_metrics.py; tests/test_api.py; EVALUATION_METHODOLOGY.md",
+      "change": "Binary set metrics use grade>=threshold while nDCG uses all positive grades. metrics.threshold_sensitivity_evaluations validates sorted integer thresholds >=1 and the authenticated GET /api/runs/<id>/threshold-sensitivity?thresholds=1,2 returns completed-only auxiliary per-provider recomputation with CIs, the primary-threshold flag, explicit ITT caveat and invalid-value 400s. Report paths opt in: JSON includes the field, Markdown renders a caveated table, HTML includes an accessible 'Threshold sensitivity (auxiliary)' section, and the Run Dashboard panel calls the endpoint with caveat/method/primary threshold/table. Primary run-detail polling remains unchanged; CSV stays per-query-only by design. Failed calls are excluded and primary rankings remain configured-threshold only.",
+      "evidence": "src/copilot_rag_benchmark/metrics.py; analysis.py; api.py; reporting.py; tests/test_metrics.py; tests/test_api.py; tests/test_reports.py; apps/app/src/pages/RunDashboard.tsx; EVALUATION_METHODOLOGY.md",
       "effort": "M",
       "effort_days": "3–7 days",
       "scores": {
@@ -462,8 +462,8 @@
       },
       "weighted": 76.5,
       "deps": [],
-      "confidence": 7,
-      "acceptance": "Relevance-threshold consistency across metrics meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
+      "confidence": 9,
+      "acceptance": "Tests cover threshold validation and stable nDCG, API auth/primary flag/invalid inputs, JSON/Markdown/HTML reports and Run Dashboard panel. Primary metrics remain configured-threshold; sensitivity is explicitly completed-only and not a ranking."
     },
     {
       "id": "RAG-METRIC-015",
