@@ -2473,7 +2473,7 @@
       "current_label": "Partial",
       "moscow": "Could",
       "phase": 9,
-      "change": "Plugins still execute trusted in-process Python with full workspace privileges; no subprocess/OS sandbox, per-plugin filesystem/network restriction or capability confinement exists. Added optional pre-import SHA-256 source pinning and provenance recording (RAG-SEC-023), which detects unreviewed source changes but is not runtime isolation; remain partial and disclosed.",
+      "change": "Plugins still execute trusted in-process Python with full workspace privileges; no subprocess/OS sandbox or runtime filesystem/network restriction exists. Pre-import SHA-256 source pinning/provenance (RAG-SEC-023) is retained; added opt-in COPILOT_RAG_PLUGIN_CONFINEMENT static source review (plugin_policy.py) that AST-checks imports against a pure/copilot_rag_benchmark allowlist and rejects relative imports plus common dynamic escape calls (__import__, eval, exec, compile, open, input, breakpoint), recording confinement provenance when enabled. Tests cover safe/unsafe policies, syntax errors and opt-in flag. Static review can be bypassed by obfuscated Python and is explicitly not an OS sandbox, so item remains partial until real process/OS isolation exists.",
       "evidence": "docs/PROVIDER_PLUGINS.md; src/copilot_rag_benchmark/providers/registry.py; tests/test_provider_plugins.py",
       "effort": "XL",
       "effort_days": "20–60 days",

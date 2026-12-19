@@ -4,6 +4,11 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — opt-in static source policy for provider plugins (2026-12-19)
+
+- Added `providers/plugin_policy.py` and registry integration: with `COPILOT_RAG_PLUGIN_CONFINEMENT=1` plugin source is AST checked before import against an allowlist of pure modules/copilot types; non-allowlisted imports, relative imports and common dynamic-escape calls (`__import__`, eval, exec, compile, open, input, breakpoint) fail closed and provenance records confinement when enabled. Tests cover safe/unsafe policies, syntax errors and opt-in env. Explicit limitation: static review is not an OS sandbox/subprocess confinement; RAG-PROVIDER-022 remains partial.
+- Full verification: 766 Python tests passed, 88.04% exact coverage over 10,316 statements (996 miss, 3,786 branch, 519 partial), Ruff clean; weighted self-assessment unchanged 8.40/10 vs ≥9.4 target — not met.
+
 ### Added — optional AES-256-GCM encrypted stopped-workspace backups (2026-12-19)
 
 - Added workspace_encryption.py and CLI backup-encrypt/restore-decrypt: stopped workspace directories stream through tar into chunked AES-256-GCM archive with scrypt-derived key, random salt/nonces, chunk-index AAD and authenticated EOF; restore refuses existing destination and uses safe tar filter, detects wrong passphrase/tampering. Env-only passphrase never printed; refuses active SQLite WAL/SHM and symlinks. Tests cover multi-chunk roundtrip/integrity, ciphertext opacity, wrong passphrase, tamper and config refusals. Registry RAG-SEC-017 advanced to partial only: live SQLite/provider files remain plaintext at rest; this protects stopped backups/exports.

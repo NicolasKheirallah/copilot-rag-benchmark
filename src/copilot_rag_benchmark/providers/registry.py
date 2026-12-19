@@ -28,6 +28,7 @@ from .custom_rest import CustomRestProvider, custom_rest_capabilities
 from .graph_search import GRAPH_SEARCH_DOCS_URL, GraphSearchProvider, graph_capabilities
 from .http import HttpTransport
 from .local_rag import LocalRetrievalProvider, local_capabilities
+from .plugin_policy import audit_plugin_source, plugin_confinement_enabled
 from .resolver import DocumentResolver
 from .workiq import WORKIQ_RETRIEVE_DOCS_URL, WorkIQRetrievalProvider, workiq_capabilities
 
@@ -139,12 +140,21 @@ def load_provider_plugins(specs: str | None = None) -> tuple[str, ...]:
             raise ConfigError(
                 f"SHA-256 mismatch for provider plugin module '{name}'; refusing to import unpinned code."
             )
+        confinement = "static-import-policy" if plugin_confinement_enabled() else "in-process-unconfined"
+        if plugin_confinement_enabled():
+            audit = audit_plugin_source(Path(resolved_origin).read_text(encoding="utf-8"), module_name=name)
+            if not audit["ok"]:
+                raise ConfigError(
+                    f"Provider plugin '{name}' violates static confinement policy: "
+                    + "; ".join(audit["violations"][:8])
+                )
         _LOADED_PLUGIN_MODULES.add(name)
         _PLUGIN_MODULE_PROVENANCE[name] = {
             "plugin_module": name,
             "plugin_source_sha256": fingerprint,
             "plugin_source_path": resolved_origin,
             "plugin_integrity": "sha256-pinned" if name in pins else "unpinned-trusted",
+            "plugin_confinement": confinement,
         }
         try:
             _ACTIVE_PLUGIN_MODULE = name
