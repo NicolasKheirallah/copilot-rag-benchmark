@@ -34,9 +34,9 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 | 10 | RAG-STORE-008 | Atomic report generation and exports | Partial | Should | M | 74.0 | Report renderers are deterministic and raw responses excluded, but HTTP download generation/report size bounds and large-export streaming have not been load-tested. |
 | 11 | RAG-DATASET-019 | Structured datasheet, licence and consent metadata | Partial | Should | M | 72.5 | Manifest has name, description, source, licence, tags and synthetic flag, but no enforced datasheet sections for collection, consent, annotation protocol or limitations. |
 | 12 | RAG-METRIC-010 | Query-conditioned vs micro coverage labelling | Needs improvement | Should | S | 72.5 | Recall already exposes per-query conditioning; coverage must remain explicitly labelled as set-union micro coverage so a swapped-retrieval example cannot look like perfection. |
-| 13 | RAG-METRIC-022 | Large-result-set bounds and K-domain tests | Needs improvement | Should | S | 72.5 | Top-K truncation is covered at small K; add explicit large-K, K>returned hits, and provider-result-cap boundary tests. |
-| 14 | RAG-SEC-015 | Dependency advisory scanning in CI | Partial | Must | S | 72.5 | Pinned OSV/pip-audit and pnpm audit scripts are defined; a fresh online advisory scan was not completed in this local baseline. |
-| 15 | RAG-UX-021 | Retain loaded evidence across transient refetch errors | Partial | Should | M | 71.0 | RunDashboard and Compare now keep last data and show a warning on background refresh failure; Query Inspector, Overview, Runs, Reports and Evaluation Lab still replace cached content in several error branches. |
+| 13 | RAG-SEC-015 | Dependency advisory scanning in CI | Partial | Must | S | 72.5 | Pinned OSV/pip-audit and pnpm audit scripts are defined; a fresh online advisory scan was not completed in this local baseline. |
+| 14 | RAG-UX-021 | Retain loaded evidence across transient refetch errors | Partial | Should | M | 71.0 | RunDashboard and Compare now keep last data and show a warning on background refresh failure; Query Inspector, Overview, Runs, Reports and Evaluation Lab still replace cached content in several error branches. |
+| 15 | RAG-CLI-008 | GitHub Actions workflow definition | Partial | Should | S | 66.5 | CI workflow defines Python/UI/desktop/audit/docs jobs, but GitHub-hosted matrices were not executed in this local baseline. |
 
 ## Execution notes
 

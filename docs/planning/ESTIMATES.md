@@ -19,7 +19,7 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 
 | Effort | Item count | Open/partial/deferred count |
 |---|---|---|
-| S | 57 | 13 |
+| S | 57 | 12 |
 | M | 113 | 29 |
 | L | 44 | 28 |
 | XL | 7 | 6 |
@@ -42,4 +42,4 @@ The registry spans 221 candidates, including completed baseline capabilities and
 
 ## Completed in this remediation snapshot
 
-The changes span 50+ files, including metric/statistics corrections, runner/store lease/finalization, data provenance, privacy normalization, UI trust fixes, randomized independent metric-oracle checks, and additional Python/UI regression tests. At the latest measured snapshot Python had 598 passing tests versus 289 at baseline, UI had 83 passing tests versus 81, and Playwright had 4 passing flows. This is a factual summary, not an estimate of effort or productivity.
+The changes span 50+ files, including metric/statistics corrections, runner/store lease/finalization, data provenance, privacy normalization, UI trust fixes, randomized independent metric-oracle checks, and additional Python/UI regression tests. At the latest measured snapshot Python had 599 passing tests versus 289 at baseline, UI had 83 passing tests versus 81, and Playwright had 4 passing flows. This is a factual summary, not an estimate of effort or productivity.

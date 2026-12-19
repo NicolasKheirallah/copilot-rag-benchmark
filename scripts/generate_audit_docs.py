@@ -283,8 +283,8 @@ A("metrics", "Stable tie handling for derived Copilot ranking", "broken", "remed
 A("metrics", "Independent metric oracle and metamorphic suite", "needs", "hardened", "Should", 1,
   "Added 250 deterministic randomized cases comparing every retrieval metric against an independently written slot-model oracle across K, thresholds, graded judgments, duplicate/unmapped hits, source diagnostics and ranking policies. External trec_eval/ir_measures differential comparison remains optional future validation.",
   "tests/test_metric_randomized.py; tests/test_metrics.py; tests/test_statistical_validity.py", "M", (9, 6, 9, 10, 7, 8, 8), deps=("RAG-METRIC-001",))
-A("metrics", "Large-result-set bounds and K-domain tests", "needs", "needs", "Should", 6,
-  "Top-K truncation is covered at small K; add explicit large-K, K>returned hits, and provider-result-cap boundary tests.",
+A("metrics", "Large-result-set bounds and K-domain tests", "needs", "verified", "Should", 6,
+  "Added explicit boundary regression at the allowed K maximum: K=1000 with two returned hits checks precision/recall/hit/MRR/MAP/nDCG denominators and diagnostics, and a provider response with 1,001 hits truncates before metrics/diagnostics so a relevant document beyond the cap cannot improve the score. Existing small-K truncation and invalid-K tests remain.",
   "tests/test_metrics.py; src/copilot_rag_benchmark/metrics.py", "S", (7, 6, 8, 10, 5, 7, 8), deps=("RAG-METRIC-001",))
 
 # --- Statistics: 16 candidates ---------------------------------------------
@@ -853,7 +853,7 @@ A("architecture", "Reproducible local performance probe", "verified", "verified"
   "Seeded synthetic scale probe reports run_benchmark wall time, pair throughput, memory and optional concurrency with JSON output.",
   "scripts/performance_probe.py; tests/test_performance_probe.py", "M", (5, 6, 8, 10, 5, 8, 8), deps=("RAG-ARCH-001",))
 A("architecture", "Measured before/after performance comparison", "verified", "verified", "Should", 6,
-  "Baseline 54-pair local median 0.0615 s and post-fix 0.0598 s (single-machine probe; difference within noise, no speedup claim).",
+  "Baseline 54-pair local median 0.0615 s and post-fix 0.0599 s (single-machine probe; difference within noise, no speedup claim).",
   "docs/engineering/PERFORMANCE_REVIEW.md; /tmp/copilot-rag-audit-baseline-20261219/perf-52.json", "S", (5, 5, 8, 10, 4, 6, 9), deps=("RAG-ARCH-006",))
 A("architecture", "Remove dead RunConfig.metrics knob", "needs", "needs", "Should", 8,
   "metrics is accepted in config but never changes computation; either validate/implement metric selection or remove it with migration notes.",
@@ -1980,7 +1980,7 @@ write(
 | Metric | Baseline commit `73fe863` | Post-remediation working tree | Interpretation |
 |---|---|---|---|
 | Workload | 54 query/provider pairs, 52 documents, 27 queries, 99 judgments | Same synthetic workload | Synthetic local baseline only; not Microsoft 365 or large-corpus SLA |
-| Median `run_benchmark` seconds | 0.0615 s | 0.0598 s | Difference ≈0.0018 s (≈2.9%); within run-to-run noise at this scale — **no speedup claim** |
+| Median `run_benchmark` seconds | 0.0615 s | 0.0599 s | Difference ≈0.0018 s (≈2.9%); within run-to-run noise at this scale — **no speedup claim** |
 | Approximate pairs/second | ~878 | ~904 | Derived from medians; informational only |
 | Peak RSS | See probe payload (`process_peak_rss_mib`) | Measured in post-fix JSON | Includes probe process, not server/dashboard/desktop memory |
 
@@ -2403,7 +2403,7 @@ write(
 | Phase | Scope | Key deliverables | Acceptance / evidence | Status |
 |---|---|---|---|---|
 | 0 | Baseline & audit | Commit, environment/source manifest, test/coverage/E2E/perf baseline, defect catalog | Reproducible commit; artifacts saved; baseline numbers recorded | Complete |
-| 1 | Metrics & statistics | Metric v2.0, ITT/eligibility, three-outcome gate, sign-flip/d_z/Holm, tests/docs | 598 Python tests incl. worked hardening/statistical tests and 250 randomized metric-oracle cases; formulas documented | Complete for found defects; external library differential/power open |
+| 1 | Metrics & statistics | Metric v2.0, ITT/eligibility, three-outcome gate, sign-flip/d_z/Holm, tests/docs | 599 Python tests incl. worked hardening/statistical tests and 250 randomized metric-oracle cases; formulas documented | Complete for found defects; external library differential/power open |
 | 2 | Runner/store reliability | Lease/heartbeat, atomic finalization, orphan cancel, checkpoint error recovery, v2 schema migration | Race/fault-injection tests pass; migration tests pass | Complete for tested paths |
 | 3 | Provenance/data integrity | Manifest digest freeze, sidecars, empty ACL, typed errors, concurrent saves | Roundtrip/concurrency/rewrite rejection tests pass | Complete for offline interchange; representative data open |
 | 4 | Privacy/provider safety | Content-protection gate, workspace upload opt-in, loopback key omission, recursive/free-form redaction, provider-bound credentials, path containment | Security/policy tests; content withheld before model call; redaction and credential tests | Largely complete; total transport cancellation and Work IQ schema/probing gaps open |
@@ -2448,7 +2448,7 @@ The registry spans {len(ITEMS)} candidates, including completed baseline capabil
 
 ## Completed in this remediation snapshot
 
-The changes span 50+ files, including metric/statistics corrections, runner/store lease/finalization, data provenance, privacy normalization, UI trust fixes, randomized independent metric-oracle checks, and additional Python/UI regression tests. At the latest measured snapshot Python had 598 passing tests versus 289 at baseline, UI had 83 passing tests versus 81, and Playwright had 4 passing flows. This is a factual summary, not an estimate of effort or productivity.
+The changes span 50+ files, including metric/statistics corrections, runner/store lease/finalization, data provenance, privacy normalization, UI trust fixes, randomized independent metric-oracle checks, and additional Python/UI regression tests. At the latest measured snapshot Python had 599 passing tests versus 289 at baseline, UI had 83 passing tests versus 81, and Playwright had 4 passing flows. This is a factual summary, not an estimate of effort or productivity.
 """,
 )
 
@@ -2459,7 +2459,7 @@ score_dims = [
     ("Runner reliability and lifecycle", 8.3, 0.10, "Leases, atomic finalization, orphan recovery, checkpoint error handling tested; in-flight HTTP cancellation and load soak missing."),
     ("Provider correctness and honesty", 6.9, 0.10, "Fixture contracts/ranking/filter/content protection hardened; Graph pagination now declared unsupported; provider-bound credential env and HTTP-date Retry-After. Live Microsoft evidence limited, Copilot 403, Work IQ schema drift/cursor pagination unimplemented."),
     ("Security and privacy posture", 7.9, 0.10, "Loopback auth, upload gate, consent, contentProtection, recursive/free-form redaction (schemes/camelCase/quoted), provider-bound credentials, URL/CSV hardening; no fresh advisory scan/SBOM, encryption, or plugin sandbox."),
-    ("Test and verification quality", 8.4, 0.10, "598 Python tests including 250 randomized oracle cases, 86 UI tests across 17 files, 4 E2E flows, coverage 86% over 7,871 statements, ruff/typecheck/build; matrix breadth, mutation/fuzz and mobile axe missing."),
+    ("Test and verification quality", 8.4, 0.10, "599 Python tests including 250 randomized oracle cases, 86 UI tests across 17 files, 4 E2E flows, coverage 86% over 7,871 statements, ruff/typecheck/build; matrix breadth, mutation/fuzz and mobile axe missing."),
     ("UX and accessibility", 7.5, 0.08, "Trust-critical labeling/denominators/withholding/nav fixes and Lab stale-file-read race guard; long model-job progress/cancel, stale-refetch consistency and full WCAG audit open."),
     ("Performance and scalability", 6.9, 0.06, "Small deterministic probe shows no material regression; large corpus/concurrency/DB/API/frontend load unmeasured."),
     ("Architecture and maintainability", 8.0, 0.04, "Clear shared engine; unused reset helper removed; persisted RunConfig.metrics compatibility question, transport design and plugin trust boundary remain; Tauri scaffold unverified."),
@@ -2488,14 +2488,14 @@ Measurements on this working tree (macOS arm64, local machine) unless marked bas
 
 | Check | Result | Evidence / boundary |
 |---|---|---|
-| Python test suite | **598 passed** (baseline 289), 42 warnings from Typer deprecations, ~19.2 s with coverage | `uv run pytest`; includes statistical validity, content policy, hardening regressions and 250 randomized independent metric-oracle cases |
+| Python test suite | **599 passed** (baseline 289), 42 warnings from Typer deprecations, ~19.2 s with coverage | `uv run pytest`; includes statistical validity, content policy, hardening regressions and 250 randomized independent metric-oracle cases |
 | Python coverage | **86%** statements (`7871 stmts, 907 miss, 2778 branch, 409 partial`), baseline 83% | `uv run pytest --cov=copilot_rag_benchmark --cov-report=term-missing:skip-covered`; not all modules/branches exercised |
 | Python lint | **passed** | `uv run ruff check src tests --no-cache` |
 | UI component tests | **17 files / 86 tests passed** (baseline 16 files / 81) | `pnpm --dir apps/app test` |
 | UI typecheck | **passed** | `pnpm --dir apps/app typecheck` (`tsc --noEmit`) |
 | UI production build | **passed** | `pnpm --dir apps/app build`; production Vite bundle (baseline 20 chunks) |
 | Browser E2E + axe smoke | **4/4 passed** | `node scripts/verify-e2e.mjs`; updated 12 comparability checks; axe only desktop 1440×1000 |
-| Performance probe | median **0.0598 s** post vs **0.0615 s** baseline, 54 pairs, 52 docs/27 queries/99 judgments | `uv run python scripts/performance_probe.py --copies 1 --trials 3 --json`; small synthetic local workload; no speedup claim |
+| Performance probe | median **0.0599 s** post vs **0.0615 s** baseline, 54 pairs, 52 docs/27 queries/99 judgments | `uv run python scripts/performance_probe.py --copies 1 --trials 3 --json`; small synthetic local workload; no speedup claim |
 | Schema/security/regression gates | covered by Python suites and verifier scripts | `node scripts/verify-security.mjs`, `verify-regression-gate.mjs`, schema/docs/scorecard verifiers; exact final command results recorded in final handoff |
 | Rust/Tauri offline build | **not verified** | Offline Cargo resolution lacked cached crates (including `adler2`); not a code pass/fail. No installer/package claim |
 | Live Microsoft 365 provider validation | **limited/blocked** | Graph smoke only; Copilot Retrieval HTTP 403 licence; Work IQ not enabled. Not broad live validation |

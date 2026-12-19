@@ -13,7 +13,7 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 | Total registry items | 221 |
 | By MoSCoW | Must: 94, Should: 90, Could: 31, Won't: 6 |
 | By baseline status | Broken: 42, Implemented; live verification blocked: 2, Missing: 56, Needs improvement: 35, Partial: 9, Verified: 77 |
-| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 37, Needs improvement: 17, Partial: 12, Remediated and verified in this program: 57, Verified: 83 |
+| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 37, Needs improvement: 16, Partial: 12, Remediated and verified in this program: 57, Verified: 84 |
 | By domain | Retrieval metrics: 24, Statistical analysis: 16, Generation, grounding and judging: 22, Provider adapters: 32, Datasets and provenance: 20, Benchmark execution: 16, Persistence and reproducibility: 13, Security and privacy: 23, CLI, API and automation: 12, Product experience: 24, Architecture, performance and engineering: 19 |
 
 The seed audit brief requires at least 150 non-fabricated items. This registry contains **221** distinct, evidence-linked entries, plus the separate defect ledger in [REMEDIATION_TRACKER.md](../planning/REMEDIATION_TRACKER.md). Entries are generated from one source to keep status, dependencies, acceptance and scores consistent.
@@ -52,7 +52,7 @@ The seed audit brief requires at least 150 non-fabricated items. This registry c
 | RAG-METRIC-014 | Relevance-threshold consistency across metrics | Needs improvement | Needs improvement | Should | 3 | M | 76.5 |
 | RAG-METRIC-009 | Micro document coverage | Needs improvement | Needs improvement | Should | 3 | M | 74.0 |
 | RAG-METRIC-010 | Query-conditioned vs micro coverage labelling | Needs improvement | Needs improvement | Should | 3 | S | 72.5 |
-| RAG-METRIC-022 | Large-result-set bounds and K-domain tests | Needs improvement | Needs improvement | Should | 6 | S | 72.5 |
+| RAG-METRIC-022 | Large-result-set bounds and K-domain tests | Needs improvement | Verified | Should | 6 | S | 72.5 |
 | RAG-METRIC-015 | R-Precision | Missing | Missing | Could | 8 | S | 69.5 |
 | RAG-METRIC-024 | Fabricate relevance scores for unscored provider hits | Missing | Won't have for now | Won't | 9 | S | 66.5 |
 | RAG-METRIC-016 | Capped recall / recall ceiling diagnostics | Missing | Missing | Could | 8 | S | 62.5 |
@@ -796,23 +796,23 @@ Each record includes every evaluation field requested by the program: stable ID,
 ### RAG-METRIC-022 — Large-result-set bounds and K-domain tests
 
 - **Product domain:** Retrieval metrics (`metrics`)
-- **Baseline → current status:** Needs improvement → Needs improvement
+- **Baseline → current status:** Needs improvement → Verified
 - **MoSCoW / phase:** Should · Phase 6
-- **Description:** Large-result-set bounds and K-domain tests. Top-K truncation is covered at small K; add explicit large-K, K>returned hits, and provider-result-cap boundary tests.
+- **Description:** Large-result-set bounds and K-domain tests. Added explicit boundary regression at the allowed K maximum: K=1000 with two returned hits checks precision/recall/hit/MRR/MAP/nDCG denominators and diagnostics, and a provider response with 1,001 hits truncates before metrics/diagnostics so a relevant document beyond the cap cannot improve the score. Existing small-K truncation and invalid-K tests remain.
 - **User problem:** Evaluators need per-query retrieval scores whose denominators, cutoffs, duplicates and undefined states are unambiguous.
-- **Current implementation status:** Needs improvement. Top-K truncation is covered at small K; add explicit large-K, K>returned hits, and provider-result-cap boundary tests.
+- **Current implementation status:** Verified. Added explicit boundary regression at the allowed K maximum: K=1000 with two returned hits checks precision/recall/hit/MRR/MAP/nDCG denominators and diagnostics, and a provider response with 1,001 hits truncates before metrics/diagnostics so a relevant document beyond the cap cannot improve the score. Existing small-K truncation and invalid-K tests remain.
 - **Repository evidence:** `tests/test_metrics.py; src/copilot_rag_benchmark/metrics.py`
-- **Proposed improvement / technical approach:** Top-K truncation is covered at small K; add explicit large-K, K>returned hits, and provider-result-cap boundary tests. Pure functions over frozen qrels and returned rank slots; compare every rule with hand-computed and randomized independent reference calculations.
+- **Proposed improvement / technical approach:** Added explicit boundary regression at the allowed K maximum: K=1000 with two returned hits checks precision/recall/hit/MRR/MAP/nDCG denominators and diagnostics, and a provider response with 1,001 hits truncates before metrics/diagnostics so a relevant document beyond the cap cannot improve the score. Existing small-K truncation and invalid-K tests remain. Pure functions over frozen qrels and returned rank slots; compare every rule with hand-computed and randomized independent reference calculations.
 - **Mathematical / scientific considerations:** Thresholded binary relevance for set metrics; exponential-gain graded nDCG from all positive grades; undefined values stay null. Duplicate/unmapped slots carry zero gain.
 - **Provider dependencies:** Pure functions over frozen qrels and returned rank slots; provider-specific constraints are tracked in the linked provider capabilities review.
 - **Data requirements:** Query-document relevance judgments, top-K response identities and provider-declared ranking policy.
 - **Security implications:** Local-first by default; no secret values enter reports. Outbound model calls require workspace opt-in for non-loopback endpoints, per-request consent and content-protection screening. Imported content and provider responses are untrusted.
 - **UI/UX requirements:** Show metric definition, valid n, missing count, CI and explicit unavailable states on run/compare surfaces.
 - **Dependencies:** RAG-METRIC-001
-- **Acceptance criteria:** Large-result-set bounds and K-domain tests meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide.
+- **Acceptance criteria:** The shipped behavior for Large-result-set bounds and K-domain tests is exercised by its named tests and a full regression run; the documented undefined/failure/caveat states remain observable in API and report outputs.
 - **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `tests/test_metrics.py; src/copilot_rag_benchmark/metrics.py`.
 - **Complexity:** S (0.5–2 days planning range).
-- **Value / feasibility / confidence:** scientific=7, user=6, reliability=8, feasibility=10, strategic=5, productivity=7, efficiency=8; implementation confidence 7/10.
+- **Value / feasibility / confidence:** scientific=7, user=6, reliability=8, feasibility=10, strategic=5, productivity=7, efficiency=8; implementation confidence 9/10.
 - **Priority rationale:** Weighted priority 72.5/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
 - **Supporting references:** Repository evidence `tests/test_metrics.py; src/copilot_rag_benchmark/metrics.py`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
 
@@ -5007,11 +5007,11 @@ Each record includes every evaluation field requested by the program: stable ID,
 - **Product domain:** Architecture, performance and engineering (`architecture`)
 - **Baseline → current status:** Verified → Verified
 - **MoSCoW / phase:** Should · Phase 6
-- **Description:** Measured before/after performance comparison. Baseline 54-pair local median 0.0615 s and post-fix 0.0598 s (single-machine probe; difference within noise, no speedup claim).
+- **Description:** Measured before/after performance comparison. Baseline 54-pair local median 0.0615 s and post-fix 0.0599 s (single-machine probe; difference within noise, no speedup claim).
 - **User problem:** The platform needs maintainable boundaries, measurable performance and current documentation without unnecessary infrastructure.
-- **Current implementation status:** Verified. Baseline 54-pair local median 0.0615 s and post-fix 0.0598 s (single-machine probe; difference within noise, no speedup claim).
+- **Current implementation status:** Verified. Baseline 54-pair local median 0.0615 s and post-fix 0.0599 s (single-machine probe; difference within noise, no speedup claim).
 - **Repository evidence:** `docs/engineering/PERFORMANCE_REVIEW.md; /tmp/copilot-rag-audit-baseline-20261219/perf-52.json`
-- **Proposed improvement / technical approach:** Baseline 54-pair local median 0.0615 s and post-fix 0.0598 s (single-machine probe; difference within noise, no speedup claim). Incremental module boundaries, shared engine, deterministic probes, explicit debt tracking and evidence-backed release gates.
+- **Proposed improvement / technical approach:** Baseline 54-pair local median 0.0615 s and post-fix 0.0599 s (single-machine probe; difference within noise, no speedup claim). Incremental module boundaries, shared engine, deterministic probes, explicit debt tracking and evidence-backed release gates.
 - **Mathematical / scientific considerations:** Performance changes are reported only through repeated measured runs; complexity claims are labelled asymptotic or measured.
 - **Provider dependencies:** Incremental module boundaries, shared engine, deterministic probes, explicit debt tracking and evidence-backed release gates.; provider-specific constraints are tracked in the linked provider capabilities review.
 - **Data requirements:** Source modules, tests, locks, CI workflows, probe results and documentation evidence.

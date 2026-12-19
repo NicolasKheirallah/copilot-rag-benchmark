@@ -93,6 +93,41 @@ def test_k_truncation_divides_precision_by_k_and_caps_ideal_dcg() -> None:
     assert ndcg_at_k(ids, grades, 2) == pytest.approx(3 / ideal)
 
 
+def test_large_k_boundaries_and_result_cap_use_top_maximum_k_slots() -> None:
+    judgments = [
+        RelevanceJudgment(query_id="q", document_id="a", grade=2),
+        RelevanceJudgment(query_id="q", document_id="b", grade=1),
+    ]
+    response = _response([_hit(1, "a"), _hit(2, "x", source_url="https://example.test/x")])
+    result = evaluate_retrieval(query_id="q", provider_id="p", response=response, judgments=judgments, k=1000)
+    assert result.metrics["precision@1000"] == pytest.approx(1 / 1000)
+    assert result.metrics["recall@1000"] == pytest.approx(1 / 2)
+    assert result.metrics["hit_rate@1000"] == 1.0
+    assert result.metrics["mrr@1000"] == 1.0
+    assert result.metrics["map@1000"] == pytest.approx(1 / 2)
+    assert result.metrics["ndcg@1000"] == pytest.approx(3 / (3 + 1 / math.log2(3)))
+    assert result.metrics["duplicate_rate@1000"] == 0.0
+    assert result.metrics["missing_source_rate@1000"] == 0.0
+    assert result.retrieved_count == 2 and result.unjudged_count == 1
+
+    # At the allowed K maximum, a provider response with one extra result must
+    # truncate before every metric and diagnostic; a relevant document beyond
+    # the cap cannot improve the score.
+    oversized = _response([_hit(rank, f"d{rank}") for rank in range(1, 1002)])
+    capped = evaluate_retrieval(
+        query_id="q",
+        provider_id="p",
+        response=oversized,
+        judgments=[RelevanceJudgment(query_id="q", document_id="d1001", grade=1)],
+        k=1000,
+    )
+    assert capped.retrieved_count == 1000
+    assert capped.metrics["precision@1000"] == 0.0
+    assert capped.metrics["recall@1000"] == 0.0
+    assert capped.metrics["ndcg@1000"] == 0.0
+    assert capped.unjudged_count == 1000
+
+
 def test_mapped_duplicates_keep_a_zero_gain_slot_and_do_not_promote_later_hits() -> None:
     judgments = [
         RelevanceJudgment(query_id="q", document_id="a", grade=1),

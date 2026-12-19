@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — maximum-K and 1,001-result truncation boundary regression (2026-12-19)
+
+- tests/test_metrics.py checks K=1000 with two returned hits and a provider response with 1,001 hits truncated before metrics/diagnostics; relevant doc beyond cap cannot score. RAG-METRIC-022 Verified. Python599; UI86;31 gates. See Phase4.95.
+
 ### Added — automatic client Idempotency-Key reuse for benchmark and retry submissions (2026-12-19)
 
 - apiPost accepts optional Idempotency-Key. startBenchmark and retryFailed now use apiPostWithIdempotency to reuse a generated key after network failure/IDEMPOTENCY_IN_PROGRESS and clear after success or deterministic4xx. Two client tests; RAG-CLI-011 Verified. No dedicated replay toast.
