@@ -10,7 +10,7 @@ Baseline commit `73fe86361aeeeab3392c1f496c7a99ad45295047` was audited across me
 
 **Current weighted quality assessment: 7.87/10; target ≥9.4 not met.** The gap is dominated by missing representative enterprise data, uncalibrated LLM judges/semantic groundedness, limited live Microsoft tenant evidence, incomplete total-deadline/cooperative transport cancellation and load evidence, no fresh advisory scan/SBOM, and unverified Tauri packaging. The historical phase records below remain valuable change evidence but older counts (289 Python / 81 UI / 83–87% coverage / 3 E2E flows) are superseded by this snapshot:
 
-- **Python:** 662 passed (289 baseline; +311, including 250 randomized metric-oracle cases), 87% combined statement/branch coverage over 8,488 statements (baseline 83%), Ruff clean.
+- **Python:** 664 passed (289 baseline; +311, including 250 randomized metric-oracle cases), 87% combined statement/branch coverage over 8,488 statements (baseline 83%), Ruff clean.
 - **UI:** 17 files / 113 tests passed, TypeScript typecheck passed, production build passed.
 - **Browser E2E + axe smoke:** 4/4 flows passed; comparability now asserts 12 passed checks. Axe remains limited to a 1440×1000 desktop viewport.
 - **Performance probe:** median 0.0600 s post-remediation vs 0.0615 s baseline on the same 54-pair synthetic local workload (52 documents, 27 queries, 99 judgments); difference is within noise, no speedup claim.
@@ -26,7 +26,7 @@ All commands below were run from the repository root while building this snapsho
 
 | Area | Command | Observed result |
 |---|---|---|
-| Python unit/scientific/integration/CLI/API/security | `uv run pytest -q` | **662 passed** on the latest snapshot (baseline source count: 289 passed); includes statistical validity, content-policy, hardening regressions and 250 randomized independent metric-oracle cases. Deprecation warnings originate from Typer's `is_flag` parameter path (external library, not project code). |
+| Python unit/scientific/integration/CLI/API/security | `uv run pytest -q` | **664 passed** on the latest snapshot (baseline source count: 289 passed); includes statistical validity, content-policy, hardening regressions and 250 randomized independent metric-oracle cases. Deprecation warnings originate from Typer's `is_flag` parameter path (external library, not project code). |
 | Python coverage | `uv run pytest -q --cov=copilot_rag_benchmark --cov-report=term-missing:skip-covered` | **87%** combined statement/branch coverage over 8,488 statements (fresh program baseline 83%; legacy phase evidence reported 87% on older counts). Not a target or guarantee; optional extras/live paths lower coverage. |
 | UI unit/component | `pnpm --dir apps/app test` | **17 files / 113 tests passed** (baseline: 81 tests passed). Covers format/safe URL helpers, ComparabilityPanel, client session/401 flow, SessionGate, Builder defaults/privacy race, Query Inspector, Reports, Compare (including the engine-backed regression-gate form), Run Dashboard/URL sync, trend series, deep links, guarded answer-file reads, and the Evaluation Lab workflows. |
 | UI typecheck | `pnpm --dir apps/app typecheck` | Success. |
@@ -49,7 +49,7 @@ The objective sets a target of **≥9.2/10 overall**, with no unresolved critica
 | Dimension | Measured current evidence | Assessment against the production-grade 9.2 target |
 |---|---|---|
 | Scientific validity | Retrieval metrics have independent worked-example tests, deterministic contracts, seeded bootstrap intervals and withheld-ranking comparability gates. Answer/judge layers are explicitly experimental. No human-calibrated semantic judge or separate groundedness/completeness metric exists. | Bounded retrieval evidence is strong; production-grade semantic evaluation is **not met**. |
-| Functional correctness | 31/31 gates, 662 Python tests, 113 Vitest tests across 17 files, 4 Chromium flows, CLI/API/UI exercised against the real local engine, typecheck/build clean. | **Strong for the documented v0.1 scope**, not evidence of broad live correctness. |
+| Functional correctness | 31/31 gates, 664 Python tests, 113 Vitest tests across 17 files, 4 Chromium flows, CLI/API/UI exercised against the real local engine, typecheck/build clean. | **Strong for the documented v0.1 scope**, not evidence of broad live correctness. |
 | Security/privacy | Auth/Host/Origin/CSP/path/secret/raw-boundary/report-suppression tests pass; report metadata leak and redirect-token issues found and fixed; review ledger has no known unresolved critical finding. | Strong local boundaries; **not independently verified** and no penetration test/fuzzing program. |
 | Reliability | Checkpointed runner, pause/resume/cancel/retry, SQLite schema guards, atomic writes, deterministic fixtures and error isolation are tested. | Strong local fault handling; no production load/soak evidence or desktop lifecycle. |
 | Architecture | Provider-independent engine, versioned contracts, shared CLI/API/UI analysis, local-first SQLite, trusted plugin contract, response/report safety boundaries. | **Substantially delivered**, with explicitly trusted in-process plugins and no packaged runtime. |
@@ -63,7 +63,7 @@ The objective sets a target of **≥9.2/10 overall**, with no unresolved critica
 
 **Verdict:** no unresolved critical defect is currently identified in the review dispositions, but that is not proof of absence; high-severity evidence gaps above keep the overall 9.2 target unmet. Closing the target needs broad consented live validation, a pre-registered human calibration/semantic-groundedness study, a signed clean-VM desktop release, off-platform CI evidence, and independent security/accessibility review. Until those exist, the project should be presented as a strong local-first alpha/foundation, not a 9.2-rated production platform.
 
-### What the 662 Python tests include
+### What the 664 Python tests include
 
 - independently hand-computed ranking metric examples, dedup and unmapped slot cases, missing/undefined semantics, nDCG formula, bootstrap and paired statistics;
 - synthetic determinism, validation failures, ACL/qrel consistency, all five export/import formats, checksum tamper detection, path traversal;
@@ -1678,6 +1678,14 @@ Audit found the new snapshot guard relied on integrity_report.ok, which does not
 **Evidence for Phase 4.190:** Python662 passed, 87% over8,488 statements (miss889, branch3042, partial425); ruff; docs verifiers; full31 gates reverified. UI snapshot unchanged113/17; typecheck/build/bundle unchanged530.47 raw/160.34 gate (Vite160.64). Docs/changelog updated.
 
 **Scope:** backup/restore completeness guard, regression test and docs.
+
+## Phase 4.191 progress — bounded SQLite contention probe confirms concurrent writers/readers, large payload and many-provider items; RAG-STORE-010 partial (2026-12-19)
+
+Added sqlite_contention_probe.py. Observed 6 writer connections×8 create→running→completed sequences (48/48 completed), 4 concurrent reader connections/66 snapshots, zero errors/alive threads, writer sequence median0.484ms/p95 12.344ms/max24.727ms, reader snapshot median0.487ms/p95 1.534ms; exact1024KiB event payload roundtrip; one16-provider×27item run read432/432 items; integrity ok/WAL. JSON+MD evidence and fast probe test included. This is a very short local thread probe, not sustained soak/cross-host/network-FS/SLA qualification, so RAG-STORE-010 moves missing→partial.
+
+**Evidence for Phase 4.191:** Python664 passed, 87% over8,488 statements (miss886, branch3042, partial425); ruff; docs verifiers; full31 gates reverified. UI snapshot unchanged113/17; typecheck/build/bundle unchanged530.47 raw/160.34 gate (Vite160.64). Docs/changelog updated.
+
+**Scope:** bounded SQLite contention probe/evidence/test and RAG-STORE-010 partial status; no sustained-load or SLA claim.
 
 ## Frontend bundle splitting and G15 — 2026-12-19
 

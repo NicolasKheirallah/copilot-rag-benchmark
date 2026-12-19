@@ -1,0 +1,56 @@
+{
+  "probe": "sqlite-contention-bounded-v1",
+  "generated_at_utc": "2026-12-19T17:06:16.300128+00:00",
+  "application_version": "0.1.0",
+  "platform": "macOS-27.0.1-arm64-arm-64bit",
+  "parameters": {
+    "writers": 6,
+    "readers": 4,
+    "writes_per_writer": 8,
+    "large_payload_kib": 1024,
+    "provider_count": 16,
+    "items_per_provider": 27
+  },
+  "writer_run_sequence": {
+    "n": 48,
+    "median_ms": 0.4841,
+    "p95_ms": 12.3443,
+    "max_ms": 24.727
+  },
+  "reader_snapshot": {
+    "n": 66,
+    "median_ms": 0.4871,
+    "p95_ms": 1.5338,
+    "max_ms": 1.9355
+  },
+  "counts": {
+    "writer_runs": 48,
+    "reader_snapshots": 66,
+    "expected_writer_runs": 48
+  },
+  "observed_probe_runs": 48,
+  "completed_probe_runs": 48,
+  "errors": [],
+  "alive_threads": [],
+  "large_payload": {
+    "requested_kib": 1024,
+    "write_ms": 5.0556,
+    "read_ms": 0.7942,
+    "roundtrip_exact": true
+  },
+  "many_provider": {
+    "providers": 16,
+    "items_per_provider": 27,
+    "expected_items": 432,
+    "observed_items": 432,
+    "create_ms": 1.4507,
+    "items_read_ms": 0.621
+  },
+  "integrity_ok": true,
+  "schema_version": 3,
+  "journal_mode": "wal",
+  "elapsed_seconds": 0.062,
+  "online_snapshot_claim": false,
+  "sla_or_soak_claim": false,
+  "scope": "Bounded local threads with separate SQLite connections in one temp workspace; not a long-duration soak or cross-host SLA."
+}

@@ -44,8 +44,8 @@
       "remediated": 57,
       "hardened": 5,
       "needs": 7,
-      "partial": 14,
-      "missing": 19,
+      "partial": 15,
+      "missing": 18,
       "live_blocked": 4,
       "deferred": 6
     },
@@ -4081,13 +4081,13 @@
       "name": "SQLite contention and sustained-load qualification",
       "domain": "store",
       "baseline": "missing",
-      "current": "missing",
+      "current": "partial",
       "baseline_label": "Missing",
-      "current_label": "Missing",
+      "current_label": "Partial",
       "moscow": "Should",
       "phase": 6,
-      "change": "A local performance probe exists, but concurrent writer/reader soak, large-result storage and many-provider contention are unmeasured.",
-      "evidence": "scripts/performance_probe.py; docs/engineering/PERFORMANCE_REVIEW.md",
+      "change": "Added bounded sqlite_contention_probe.py using separate RunStore connections: 6 writers×8 create→running→completed sequences (48/48 completed), 4 readers×66 list/summary snapshots, zero errors/alive threads, writer p95 12.344ms, reader p95 1.534ms; exact 1024KiB event payload round-trip; 16 providers×27 items=432/432 read; integrity ok, WAL. Test covers clean run and input rejection; evidence JSON/MD preserve machine-specific timings. Probe is a very short local thread exercise, not sustained soak, cross-host/network filesystem qualification or SLA, so partial.",
+      "evidence": "scripts/sqlite_contention_probe.py; tests/test_sqlite_contention_probe.py; docs/audit/SQLITE_CONTENTION_2026-12-19.json; docs/audit/SQLITE_CONTENTION_2026-12-19.md; scripts/performance_probe.py; docs/engineering/PERFORMANCE_REVIEW.md",
       "effort": "L",
       "effort_days": "8–20 days",
       "scores": {
@@ -4103,7 +4103,7 @@
       "deps": [
         "RAG-STORE-001"
       ],
-      "confidence": 5,
+      "confidence": 7,
       "acceptance": "SQLite contention and sustained-load qualification meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
     },
     {

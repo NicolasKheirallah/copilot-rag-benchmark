@@ -637,9 +637,9 @@ A("store", "Atomic report generation and exports", "needs", "partial", "Should",
 A("store", "Backup and restore workflow", "missing", "verified", "Could", 9,
   "Added top-level backup/restore commands and workspace_backup.py. Both require stopped writers, validate source via read-only integrity_report, copy the whole workspace to a hidden sibling temp, validate the copied directory, then rename into a fresh destination; refuse existing destination or destination inside source, clean temp on failures, return receipt with online_snapshot=false. Tests cover clean backup+restore, existing/nested/invalid source refusals, invalid restore, CLI JSON receipt. DATA_INTEGRITY documents commands and non-goals: no online snapshot, global writer lock, rotation, encryption, signature or RPO guarantee. Existing integrity command/runbook remains.",
   "src/copilot_rag_benchmark/workspace_backup.py; src/copilot_rag_benchmark/cli.py:backup,restore; tests/test_workspace_backup.py; tests/test_cli.py; docs/engineering/DATA_INTEGRITY.md", "M", (6, 7, 8, 9, 5, 6, 8), deps=("RAG-STORE-001",), acceptance="Backup/restore use a sibling temp copy verified before rename to a fresh destination; existing/in-workspace destinations and invalid sources fail without exposing a partial destination. CLI receipts/tests pass and docs do not claim online or encrypted snapshot.")
-A("store", "SQLite contention and sustained-load qualification", "missing", "missing", "Should", 6,
-  "A local performance probe exists, but concurrent writer/reader soak, large-result storage and many-provider contention are unmeasured.",
-  "scripts/performance_probe.py; docs/engineering/PERFORMANCE_REVIEW.md", "L", (6, 6, 8, 9, 6, 5, 7), deps=("RAG-STORE-001",))
+A("store", "SQLite contention and sustained-load qualification", "missing", "partial", "Should", 6,
+  "Added bounded sqlite_contention_probe.py using separate RunStore connections: 6 writers×8 create→running→completed sequences (48/48 completed), 4 readers×66 list/summary snapshots, zero errors/alive threads, writer p95 12.344ms, reader p95 1.534ms; exact 1024KiB event payload round-trip; 16 providers×27 items=432/432 read; integrity ok, WAL. Test covers clean run and input rejection; evidence JSON/MD preserve machine-specific timings. Probe is a very short local thread exercise, not sustained soak, cross-host/network filesystem qualification or SLA, so partial.",
+  "scripts/sqlite_contention_probe.py; tests/test_sqlite_contention_probe.py; docs/audit/SQLITE_CONTENTION_2026-12-19.json; docs/audit/SQLITE_CONTENTION_2026-12-19.md; scripts/performance_probe.py; docs/engineering/PERFORMANCE_REVIEW.md", "L", (6, 6, 8, 9, 6, 5, 7), deps=("RAG-STORE-001",))
 A("store", "Deterministic local execution reproducibility level", "verified", "verified", "Should", 4,
   "Seeded local retrievers and frozen qrels/config give deterministic metric results within the declared metric version.",
   "src/copilot_rag_benchmark/providers/local_rag.py; docs/benchmark/REPRODUCIBILITY.md", "S", (8, 7, 9, 10, 7, 6, 9), deps=("RAG-STORE-005",))
@@ -2415,7 +2415,7 @@ write(
 | Phase | Scope | Key deliverables | Acceptance / evidence | Status |
 |---|---|---|---|---|
 | 0 | Baseline & audit | Commit, environment/source manifest, test/coverage/E2E/perf baseline, defect catalog | Reproducible commit; artifacts saved; baseline numbers recorded | Complete |
-| 1 | Metrics & statistics | Metric v2.0, ITT/eligibility, three-outcome gate, sign-flip/d_z/Holm, tests/docs | 662 Python tests incl. worked hardening/statistical tests and 250 randomized metric-oracle cases; formulas documented | Complete for found defects; external library differential/power open |
+| 1 | Metrics & statistics | Metric v2.0, ITT/eligibility, three-outcome gate, sign-flip/d_z/Holm, tests/docs | 664 Python tests incl. worked hardening/statistical tests and 250 randomized metric-oracle cases; formulas documented | Complete for found defects; external library differential/power open |
 | 2 | Runner/store reliability | Lease/heartbeat, atomic finalization, orphan cancel, checkpoint error recovery, v2 schema migration | Race/fault-injection tests pass; migration tests pass | Complete for tested paths |
 | 3 | Provenance/data integrity | Manifest digest freeze, sidecars, empty ACL, typed errors, concurrent saves | Roundtrip/concurrency/rewrite rejection tests pass | Complete for offline interchange; representative data open |
 | 4 | Privacy/provider safety | Content-protection gate, workspace upload opt-in, loopback key omission, recursive/free-form redaction, provider-bound credentials, path containment | Security/policy tests; content withheld before model call; redaction and credential tests | Largely complete; total transport cancellation and Work IQ schema/probing gaps open |
@@ -2471,7 +2471,7 @@ score_dims = [
     ("Runner reliability and lifecycle", 8.3, 0.10, "Leases, atomic finalization, orphan recovery, checkpoint error handling tested; in-flight HTTP cancellation and load soak missing."),
     ("Provider correctness and honesty", 6.9, 0.10, "Fixture contracts/ranking/filter/content protection hardened; Graph pagination now declared unsupported; provider-bound credential env and HTTP-date Retry-After. Live Microsoft evidence limited, Copilot 403, Work IQ schema drift/cursor pagination unimplemented."),
     ("Security and privacy posture", 7.9, 0.10, "Loopback auth, upload gate, consent, contentProtection, recursive/free-form redaction (schemes/camelCase/quoted), provider-bound credentials, URL/CSV hardening; no fresh advisory scan/SBOM, encryption, or plugin sandbox."),
-    ("Test and verification quality", 8.4, 0.10, "662 Python tests including 250 randomized oracle cases, 113 UI tests across 17 files, 4 E2E flows, coverage 87% over 8,488 statements, ruff/typecheck/build; matrix breadth, mutation/fuzz and mobile axe missing."),
+    ("Test and verification quality", 8.4, 0.10, "664 Python tests including 250 randomized oracle cases, 113 UI tests across 17 files, 4 E2E flows, coverage 87% over 8,488 statements, ruff/typecheck/build; matrix breadth, mutation/fuzz and mobile axe missing."),
     ("UX and accessibility", 7.5, 0.08, "Trust-critical labeling/denominators/withholding/nav fixes and Lab stale-file-read race guard; long model-job progress/cancel, stale-refetch consistency closed with invalidate/reject tests and fail-closed WorkspaceGate exception; full WCAG audit open."),
     ("Performance and scalability", 6.9, 0.06, "Small deterministic probe shows no material regression; large corpus/concurrency/DB/API/frontend load unmeasured."),
     ("Architecture and maintainability", 8.0, 0.04, "Clear shared engine; unused reset helper removed; persisted RunConfig.metrics compatibility question, transport design and plugin trust boundary remain; Tauri scaffold unverified."),
@@ -2500,8 +2500,8 @@ Measurements on this working tree (macOS arm64, local machine) unless marked bas
 
 | Check | Result | Evidence / boundary |
 |---|---|---|
-| Python test suite | **662 passed** (baseline 289), 42 warnings from Typer deprecations, ~19.2 s with coverage | `uv run pytest`; includes statistical validity, content policy, hardening regressions and 250 randomized independent metric-oracle cases |
-| Python coverage | **87%** statements (`8488 stmts, 889 miss, 3042 branch, 425 partial`), baseline 83% | `uv run pytest --cov=copilot_rag_benchmark --cov-report=term-missing:skip-covered`; not all modules/branches exercised |
+| Python test suite | **664 passed** (baseline 289), 42 warnings from Typer deprecations, ~19.2 s with coverage | `uv run pytest`; includes statistical validity, content policy, hardening regressions and 250 randomized independent metric-oracle cases |
+| Python coverage | **87%** statements (`8488 stmts, 886 miss, 3042 branch, 425 partial`), baseline 83% | `uv run pytest --cov=copilot_rag_benchmark --cov-report=term-missing:skip-covered`; not all modules/branches exercised |
 | Python lint | **passed** | `uv run ruff check src tests --no-cache` |
 | UI component tests | **17 files / 113 tests passed** (baseline 16 files / 81) | `pnpm --dir apps/app test` |
 | UI typecheck | **passed** | `pnpm --dir apps/app typecheck` (`tsc --noEmit`) |

@@ -13,7 +13,7 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 | Total registry items | 221 |
 | By MoSCoW | Must: 94, Should: 90, Could: 31, Won't: 6 |
 | By baseline status | Broken: 42, Implemented; live verification blocked: 2, Missing: 56, Needs improvement: 35, Partial: 9, Verified: 77 |
-| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 19, Needs improvement: 7, Partial: 14, Remediated and verified in this program: 57, Verified: 109 |
+| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 18, Needs improvement: 7, Partial: 15, Remediated and verified in this program: 57, Verified: 109 |
 | By domain | Retrieval metrics: 24, Statistical analysis: 16, Generation, grounding and judging: 22, Provider adapters: 32, Datasets and provenance: 20, Benchmark execution: 16, Persistence and reproducibility: 13, Security and privacy: 23, CLI, API and automation: 12, Product experience: 24, Architecture, performance and engineering: 19 |
 
 The seed audit brief requires at least 150 non-fabricated items. This registry contains **221** distinct, evidence-linked entries, plus the separate defect ledger in [REMEDIATION_TRACKER.md](../planning/REMEDIATION_TRACKER.md). Entries are generated from one source to keep status, dependencies, acceptance and scores consistent.
@@ -205,7 +205,7 @@ The seed audit brief requires at least 150 non-fabricated items. This registry c
 | RAG-STORE-013 | Experiment lineage and cross-run manifest export | Missing | Partial | Could | 8 | L | 74.5 |
 | RAG-STORE-008 | Atomic report generation and exports | Needs improvement | Partial | Should | 6 | M | 74.0 |
 | RAG-STORE-009 | Backup and restore workflow | Missing | Verified | Could | 9 | M | 69.5 |
-| RAG-STORE-010 | SQLite contention and sustained-load qualification | Missing | Missing | Should | 6 | L | 67.0 |
+| RAG-STORE-010 | SQLite contention and sustained-load qualification | Missing | Partial | Should | 6 | L | 67.0 |
 
 ### Security and privacy (23)
 
@@ -3418,13 +3418,13 @@ Each record includes every evaluation field requested by the program: stable ID,
 ### RAG-STORE-010 — SQLite contention and sustained-load qualification
 
 - **Product domain:** Persistence and reproducibility (`store`)
-- **Baseline → current status:** Missing → Missing
+- **Baseline → current status:** Missing → Partial
 - **MoSCoW / phase:** Should · Phase 6
-- **Description:** SQLite contention and sustained-load qualification. A local performance probe exists, but concurrent writer/reader soak, large-result storage and many-provider contention are unmeasured.
+- **Description:** SQLite contention and sustained-load qualification. Added bounded sqlite_contention_probe.py using separate RunStore connections: 6 writers×8 create→running→completed sequences (48/48 completed), 4 readers×66 list/summary snapshots, zero errors/alive threads, writer p95 12.344ms, reader p95 1.534ms; exact 1024KiB event payload round-trip; 16 providers×27 items=432/432 read; integrity ok, WAL. Test covers clean run and input rejection; evidence JSON/MD preserve machine-specific timings. Probe is a very short local thread exercise, not sustained soak, cross-host/network filesystem qualification or SLA, so partial.
 - **User problem:** Stored evidence must survive crashes, schema evolution and concurrent writers without rewriting historical provenance or result meaning.
-- **Current implementation status:** Missing. A local performance probe exists, but concurrent writer/reader soak, large-result storage and many-provider contention are unmeasured.
-- **Repository evidence:** `scripts/performance_probe.py; docs/engineering/PERFORMANCE_REVIEW.md`
-- **Proposed improvement / technical approach:** A local performance probe exists, but concurrent writer/reader soak, large-result storage and many-provider contention are unmeasured. SQLite WAL with versioned schema, explicit migrations, atomic writes/file locks and frozen environment/dataset/metric manifests.
+- **Current implementation status:** Partial. Added bounded sqlite_contention_probe.py using separate RunStore connections: 6 writers×8 create→running→completed sequences (48/48 completed), 4 readers×66 list/summary snapshots, zero errors/alive threads, writer p95 12.344ms, reader p95 1.534ms; exact 1024KiB event payload round-trip; 16 providers×27 items=432/432 read; integrity ok, WAL. Test covers clean run and input rejection; evidence JSON/MD preserve machine-specific timings. Probe is a very short local thread exercise, not sustained soak, cross-host/network filesystem qualification or SLA, so partial.
+- **Repository evidence:** `scripts/sqlite_contention_probe.py; tests/test_sqlite_contention_probe.py; docs/audit/SQLITE_CONTENTION_2026-12-19.json; docs/audit/SQLITE_CONTENTION_2026-12-19.md; scripts/performance_probe.py; docs/engineering/PERFORMANCE_REVIEW.md`
+- **Proposed improvement / technical approach:** Added bounded sqlite_contention_probe.py using separate RunStore connections: 6 writers×8 create→running→completed sequences (48/48 completed), 4 readers×66 list/summary snapshots, zero errors/alive threads, writer p95 12.344ms, reader p95 1.534ms; exact 1024KiB event payload round-trip; 16 providers×27 items=432/432 read; integrity ok, WAL. Test covers clean run and input rejection; evidence JSON/MD preserve machine-specific timings. Probe is a very short local thread exercise, not sustained soak, cross-host/network filesystem qualification or SLA, so partial. SQLite WAL with versioned schema, explicit migrations, atomic writes/file locks and frozen environment/dataset/metric manifests.
 - **Mathematical / scientific considerations:** Reproducibility is scoped by deterministic local execution, configuration reproducibility or best-effort external state; external indexes cannot be frozen.
 - **Provider dependencies:** SQLite WAL with versioned schema, explicit migrations, atomic writes/file locks and frozen environment/dataset/metric manifests.; provider-specific constraints are tracked in the linked provider capabilities review.
 - **Data requirements:** SQLite checkpoint DB, dataset versions, run manifest, environment snapshot, raw/parsed responses and report exports.
@@ -3432,11 +3432,11 @@ Each record includes every evaluation field requested by the program: stable ID,
 - **UI/UX requirements:** Show snapshot identity, metric version, failures, exclusions and reproducibility limits in the run/report UI.
 - **Dependencies:** RAG-STORE-001
 - **Acceptance criteria:** SQLite contention and sustained-load qualification meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide.
-- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `scripts/performance_probe.py; docs/engineering/PERFORMANCE_REVIEW.md`.
+- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `scripts/sqlite_contention_probe.py; tests/test_sqlite_contention_probe.py; docs/audit/SQLITE_CONTENTION_2026-12-19.json; docs/audit/SQLITE_CONTENTION_2026-12-19.md; scripts/performance_probe.py; docs/engineering/PERFORMANCE_REVIEW.md`.
 - **Complexity:** L (8–20 days planning range).
-- **Value / feasibility / confidence:** scientific=6, user=6, reliability=8, feasibility=9, strategic=6, productivity=5, efficiency=7; implementation confidence 5/10.
+- **Value / feasibility / confidence:** scientific=6, user=6, reliability=8, feasibility=9, strategic=6, productivity=5, efficiency=7; implementation confidence 7/10.
 - **Priority rationale:** Weighted priority 67.0/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
-- **Supporting references:** Repository evidence `scripts/performance_probe.py; docs/engineering/PERFORMANCE_REVIEW.md`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
+- **Supporting references:** Repository evidence `scripts/sqlite_contention_probe.py; tests/test_sqlite_contention_probe.py; docs/audit/SQLITE_CONTENTION_2026-12-19.json; docs/audit/SQLITE_CONTENTION_2026-12-19.md; scripts/performance_probe.py; docs/engineering/PERFORMANCE_REVIEW.md`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
 
 ### RAG-STORE-011 — Deterministic local execution reproducibility level
 

@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Tests — bounded SQLite contention probe and evidence (2026-12-19)
+
+- 6 writer/4 reader connections, 48 completed sequences, 66 reader snapshots, 1MiB payload, 16×27 provider items, no errors. RAG-STORE-010 partial. Python664. See Phase4.191.
+
 ### Fixed — backup/restore refuse database-only snapshots without config.toml (2026-12-19)
 
 - Config-presence guard on both operations with refusal/no-destination test. Python662. See Phase4.190.
