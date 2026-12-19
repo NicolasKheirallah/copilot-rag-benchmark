@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Changed — HTTP reports stream UTF-8 chunks without a full bytes copy (2026-12-19)
+
+- _utf8_chunks/_utf8_length and _send_text; 64Ki-char slices, encoded-length guard, chunk writes; Unicode test. RAG-STORE-008 Partial (renderer still whole string). Python618; coverage8214. See Phase4.162.
+
 ### Added — Compare page equivalence-margin input and TOST results (2026-12-19)
 
 - TOST disclosure validates positive margin, re-requests compare with equivalenceMargin, displays equivalent + p/CI/n and clear. UI test covers invalid no-request and valid. RAG-STATS-015 Verified. UI110; bundle530.43/160.32. See Phase4.161.

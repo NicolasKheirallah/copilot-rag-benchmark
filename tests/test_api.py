@@ -518,6 +518,16 @@ def test_completed_run_reads_query_detail_compare_and_reports(api, completed_run
     assert status == 404
 
 
+def test_utf8_report_chunking_preserves_multibyte_text_and_counts_bytes() -> None:
+    from copilot_rag_benchmark.api import _utf8_chunks, _utf8_length
+
+    text = "a😀éß" * 1000
+    chunks = list(_utf8_chunks(text, chunk_chars=7))
+    assert b"".join(chunks) == text.encode("utf-8")
+    assert _utf8_length(text, chunk_chars=7) == len(text.encode("utf-8"))
+    assert all(chunk for chunk in chunks)
+
+
 def test_http_report_download_is_bounded_before_sending_an_oversized_body(api, completed_run: str, monkeypatch) -> None:
     client: APIClient = api["client"]
     monkeypatch.setattr("copilot_rag_benchmark.api.MAX_REPORT_BYTES", 16)

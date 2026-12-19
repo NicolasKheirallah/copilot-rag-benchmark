@@ -19,6 +19,7 @@ import sys
 import threading
 import traceback
 import webbrowser
+from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -76,6 +77,18 @@ MAX_REPORT_BYTES = 64 * 1024 * 1024
 LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
 TERMINAL_RUN_STATUSES = {"completed", "completed_with_errors", "failed", "cancelled"}
 REPORT_FILENAMES = {"md": "md", "markdown": "md", "html": "html", "json": "json", "csv": "csv"}
+REPORT_CHUNK_CHARS = 65_536
+
+
+def _utf8_chunks(text: str, *, chunk_chars: int = REPORT_CHUNK_CHARS) -> Iterator[bytes]:
+    if chunk_chars < 1:
+        raise ValueError("chunk_chars must be at least 1")
+    for start in range(0, len(text), chunk_chars):
+        yield text[start : start + chunk_chars].encode("utf-8")
+
+
+def _utf8_length(text: str, *, chunk_chars: int = REPORT_CHUNK_CHARS) -> int:
+    return sum(len(chunk) for chunk in _utf8_chunks(text, chunk_chars=chunk_chars))
 
 
 class Abort(Exception):
@@ -641,6 +654,27 @@ class LocalAPIHandler(BaseHTTPRequestHandler):
         # Intentionally quiet: request paths must never end up in logs with query tokens.
         return
 
+    def _send_response_headers(
+        self,
+        status: int,
+        content_type: str,
+        content_length: int,
+        *,
+        headers: dict[str, str] | None = None,
+        cache_control: str = "no-store",
+    ) -> None:
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(content_length))
+        self.send_header("Cache-Control", cache_control)
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+        for key, value in (headers or {}).items():
+            self.send_header(key, value)
+        self.end_headers()
+
     def _send_bytes(
         self,
         status: int,
@@ -650,20 +684,30 @@ class LocalAPIHandler(BaseHTTPRequestHandler):
         headers: dict[str, str] | None = None,
         cache_control: str = "no-store",
     ) -> None:
-        self.send_response(status)
-        self.send_header("Content-Type", content_type)
-        self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", cache_control)
-        self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("Referrer-Policy", "no-referrer")
-        self.send_header("X-Frame-Options", "DENY")
-        self.send_header("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
-        for key, value in (headers or {}).items():
-            self.send_header(key, value)
-        self.end_headers()
+        self._send_response_headers(
+            status, content_type, len(body), headers=headers, cache_control=cache_control
+        )
         if self.command != "HEAD":
             with contextlib.suppress(BrokenPipeError, ConnectionResetError):
                 self.wfile.write(body)
+
+    def _send_text(
+        self,
+        status: int,
+        text: str,
+        content_type: str,
+        *,
+        headers: dict[str, str] | None = None,
+        cache_control: str = "no-store",
+    ) -> None:
+        encoded_length = _utf8_length(text)
+        self._send_response_headers(
+            status, content_type, encoded_length, headers=headers, cache_control=cache_control
+        )
+        if self.command != "HEAD":
+            with contextlib.suppress(BrokenPipeError, ConnectionResetError):
+                for chunk in _utf8_chunks(text):
+                    self.wfile.write(chunk)
 
     def _json(self, status: int, payload: Any, *, headers: dict[str, str] | None = None) -> None:
         self._last_json_response: tuple[int, dict[str, Any]] | None = (status, payload)
@@ -1224,12 +1268,13 @@ class LocalAPIHandler(BaseHTTPRequestHandler):
                 answer_evaluations=store.list_answer_evaluations(run_id),
                 judge_evaluations=store.list_judge_evaluations(run_id),
             )
-        content = render_report(detail, format_name).encode("utf-8")
-        if len(content) > MAX_REPORT_BYTES:
+        content = render_report(detail, format_name)
+        content_length = _utf8_length(content)
+        if content_length > MAX_REPORT_BYTES:
             raise Abort(
                 413,
                 "REPORT_TOO_LARGE",
-                f"Rendered report is {len(content)} bytes, above the HTTP download limit of {MAX_REPORT_BYTES} bytes. "
+                f"Rendered report is {content_length} bytes, above the HTTP download limit of {MAX_REPORT_BYTES} bytes. "
                 "Use the CLI report command to write the export directly to disk.",
             )
         extension = REPORT_FILENAMES.get(format_name, format_name)
@@ -1240,7 +1285,7 @@ class LocalAPIHandler(BaseHTTPRequestHandler):
             "csv": "text/csv; charset=utf-8",
         }[extension]
         filename = f"{run_id}-report.{extension}"
-        self._send_bytes(
+        self._send_text(
             200,
             content,
             content_type,
