@@ -809,9 +809,17 @@ export function EvaluationLabPage() {
           uncalibrated model estimates and never enter deterministic metrics or rankings.
         </InlineNotice>
 
+        {runsQuery.isError && runsQuery.data ? (
+          <InlineNotice intent="warning" title="Evaluation Lab runs refresh interrupted">
+            Showing the last loaded runs with recorded retrieval evidence; a background refresh failed.{" "}
+            <Button size="small" appearance="subtle" onClick={() => void runsQuery.refetch()}>
+              Retry
+            </Button>
+          </InlineNotice>
+        ) : null}
         {runsQuery.isLoading ? (
           <LoadingBlock label="Loading runs with recorded retrieval evidence…" />
-        ) : runsQuery.isError ? (
+        ) : runsQuery.isError && !runsQuery.data ? (
           <ErrorBlock
             title="Could not load benchmark runs"
             message={formatApiError(runsQuery.error)}

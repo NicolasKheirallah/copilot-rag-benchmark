@@ -553,6 +553,23 @@ describe("EvaluationLabPage", () => {
     expect(screen.getByRole("heading", { name: "Benchmark builder route" })).toBeInTheDocument();
   });
 
+  it("keeps the last loaded Evaluation Lab runs and warns when their background refresh fails", async () => {
+    vi.mocked(api.runs)
+      .mockResolvedValueOnce({ ok: true, runs: [makeRunListItem()] })
+      .mockRejectedValueOnce(new Error("evaluation lab runs refresh failed"));
+    vi.mocked(api.run).mockResolvedValue(makeRunDetail());
+    vi.mocked(api.answerEvaluations).mockResolvedValue({ ok: true, run_id: "run_1", evaluations: [] });
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    renderLab(queryClient);
+    expect(await screen.findByLabelText("Run with retrieval evidence")).toBeInTheDocument();
+    await act(async () => {
+      await queryClient.invalidateQueries({ queryKey: ["runs"] });
+    });
+    await waitFor(() => expect(api.runs).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText("Evaluation Lab runs refresh interrupted")).toBeInTheDocument();
+    expect(screen.getByLabelText("Run with retrieval evidence")).toBeInTheDocument();
+  });
+
   it("imports an answer artifact and displays the stored deterministic evaluation", async () => {
     const detail = makeAnswerDetail();
     let created = false;

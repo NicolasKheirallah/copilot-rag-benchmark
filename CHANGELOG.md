@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Fixed — Evaluation Lab retains loaded runs list on background refresh error (2026-12-19)
+
+- runsQuery.isError with cached data now shows an InlineNotice with Retry over retained Evaluation Lab workflow/run selector; no-data ErrorBlock unchanged. Test covers success→invalidate→reject; UI92; RAG-UX-021 remains Partial. See Phase4.105.
+
 ### Fixed — Query Inspector keeps same-query evidence on failed progress-token refresh (2026-12-19)
 
 - Guarded placeholderData + last-successful QueryDetail ref keyed by queryId prevents cross-query leakage and shows InlineNotice with Retry while evidence stays visible on isError; no-data errors remain ErrorBlock. Test covers success→refreshToken advance→reject; UI91; RAG-UX-021 remains Partial. See Phase4.104.
