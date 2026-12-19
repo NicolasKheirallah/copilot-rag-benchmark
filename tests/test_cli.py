@@ -60,7 +60,7 @@ def test_help_init_demo_idempotence_and_provider_commands(tmp_path: Path) -> Non
     assert (ws / "benchmark.sqlite3").is_file()
     assert (ws / "datasets" / "synthetic-enterprise" / "1.0.0" / "manifest.json").is_file()
     providers = invoke_json("-w", str(ws), "providers", "list", "--json")
-    assert len(providers["providers"]) == 11
+    assert len(providers["providers"]) == 12
     assert all(provider["live_verified"] is False for provider in providers["providers"] if provider["family"] == "microsoft-365")
     one = invoke_json("-w", str(ws), "providers", "show", "workiq-retrieval", "--json")
     # The exact envelope differs by minor release; it must carry the definition.

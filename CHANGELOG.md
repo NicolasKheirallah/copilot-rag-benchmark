@@ -4,6 +4,11 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — Weaviate GraphQL nearVector retrieval adapter (2026-12-19)
+
+- Added providers/weaviate.py registered as built-in weaviate-rest (custom-rag family): nearVector GraphQL query using deterministic local hashing embeddings, property mapping (id/title/content/url), `_additional.id` fallback and distance→1-distance provider score, public-HTTPS validation, env bearer token, fixture/injected transport, fail-closed malformed/config contracts; no filters/pagination or live Weaviate verified. Fixture tests and provider-definition/count fixtures updated to 12 built-ins. Registry RAG-PROVIDER-030 remains partial: OpenSearch/Elasticsearch, Qdrant and Weaviate covered; Chroma and pgvector remain absent.
+- Full verification: 772 Python tests passed, 87.51% exact coverage over 10,625 statements (1,073 miss, 3,910 branch, 550 partial), Ruff clean; weighted self-assessment 8.44/10 vs ≥9.4 target — not met.
+
 ### Added — Qdrant REST vector-search adapter (2026-12-19)
 
 - Added providers/qdrant.py registered as built-in qdrant-rest (custom-rag family): points/query with deterministic hashing query embedding (configurable dimensions) and payload field mapping, public-HTTPS endpoint validation, bearer env auth, fixture/injected transport, provider-order score normalization, fail-closed fixture/malformed/config contracts; no filter/pagination or live cluster verified. Fixture tests and provider-definition/count fixtures updated to 11 built-ins. Registry RAG-PROVIDER-030 remains partial: OpenSearch/Elasticsearch and Qdrant covered; Weaviate, Chroma and pgvector remain absent.

@@ -84,7 +84,7 @@ def make_query(
 
 def test_provider_definitions_are_explicit_and_do_not_claim_live_verification() -> None:
     definitions = provider_definitions()
-    assert len(definitions) == 11
+    assert len(definitions) == 12
     by_key = {item["key"]: item for item in definitions}
     assert set(by_key) == {
         "local-bm25",
@@ -98,6 +98,7 @@ def test_provider_definitions_are_explicit_and_do_not_claim_live_verification() 
             "custom-rest",
             "opensearch-rest",
             "qdrant-rest",
+            "weaviate-rest",
         }
     for key in ("local-bm25", "local-vector", "local-hybrid", "local-hybrid-rerank"):
         assert by_key[key]["family"] == "custom-rag"
