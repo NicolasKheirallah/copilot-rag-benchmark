@@ -68,6 +68,7 @@ from .runner import (
 from .store import RunStore
 from .util import atomic_write_text
 from .workspace import Workspace, bootstrap_workspace
+from .workspace_backup import backup_workspace, restore_workspace
 
 EXIT_OK = 0
 EXIT_ERROR = 1
@@ -1149,6 +1150,41 @@ def integrity_command(
         )
     if not report.get("ok"):
         raise typer.Exit(code=EXIT_INVALID_DATA)
+
+
+@app.command("backup")
+def backup_command(
+    ctx: typer.Context,
+    destination: Path = typer.Argument(..., help="Fresh destination path; must not exist and must be outside the workspace."),
+    json_output: bool = typer.Option(False, "--json", is_flag=True, help="Emit a machine-readable receipt."),
+) -> None:
+    """Copy an initialized stopped workspace to a fresh path, verify integrity, then atomically rename."""
+
+    with _errors(json_output):
+        result = backup_workspace(_open_workspace(ctx), destination)
+    if json_output:
+        _json_out(result)
+    else:
+        typer.echo(f"Backup written: {result['destination']} (integrity OK, schema {result['integrity'].get('schema_version')})")
+
+
+@app.command("restore")
+def restore_command(
+    backup: Path = typer.Argument(..., help="Verified backup directory to restore."),
+    destination: Path = typer.Argument(..., help="Fresh destination path for the restored workspace."),
+    json_output: bool = typer.Option(False, "--json", is_flag=True, help="Emit a machine-readable receipt."),
+) -> None:
+    """Copy a verified backup into a fresh workspace path, verify integrity, then rename."""
+
+    with _errors(json_output):
+        source = Workspace(backup)
+        if not source.database_path.exists():
+            raise ConfigError("Backup workspace database not found; restore needs a complete backup directory.")
+        result = restore_workspace(source, destination)
+    if json_output:
+        _json_out(result)
+    else:
+        typer.echo(f"Workspace restored: {result['destination']} (integrity OK, schema {result['integrity'].get('schema_version')})")
 
 
 @app.command("experiment-export")

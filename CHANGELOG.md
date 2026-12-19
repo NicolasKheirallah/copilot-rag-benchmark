@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — built-in stopped-workspace backup/restore snapshot commands (2026-12-19)
+
+- backup/restore use validated sibling-temp copy + rename; refuse overwrite/inside-source; CLI receipts. RAG-STORE-009 verified. Python661. See Phase4.189.
+
 ### Added — reusable local regression-gate GitHub Action and scheduled workflow template (2026-12-19)
 
 - Composite action wraps compare CLI/JUnit/SARIF with env-passed inputs; template baseline artifact convention. Static actionlint/YAML + tests only; RAG-CLI-012 partial. Python657. See Phase4.188.
