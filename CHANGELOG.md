@@ -4,6 +4,8 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Fixed — scorecard header reflects generated 8.48 weighted assessment (2026-12-19)
+
 ### Fixed — HTTP report export renders once through a bounded temporary file (2026-12-19)
 
 - Replaced two-pass content-length calculation with one render to SpooledTemporaryFile; exact UTF-8 Content-Length and chunked body, size guard before headers. Python790 /11218. See Phase4.213.
