@@ -1118,6 +1118,75 @@ class DatasetStore:
     def _lock_path(self, dataset_id: str) -> Path:
         return self.workspace.datasets_dir / f".{dataset_id}.lock"
 
+    def _history_path(self, dataset_id: str, version: str, content_sha: str | None = None) -> Path:
+        for value, label in ((dataset_id, "dataset id"), (version, "dataset version")):
+            if value in {".", ".."} or not _SAFE_DATASET_COMPONENT.match(value):
+                raise NotFoundError(f"Invalid {label}: {value!r}")
+        root = self.workspace.datasets_dir / ".history" / dataset_id / version
+        if content_sha is not None:
+            if not re.fullmatch(r"[0-9a-f]{64}", content_sha):
+                raise NotFoundError(f"Invalid dataset revision digest: {content_sha!r}")
+            root = root / content_sha
+        return root
+
+    def _archive_current_revision(
+        self, target: Path, dataset_id: str, version: str, replacement_sha: str | None
+    ) -> None:
+        """Keep a content-addressed copy of an existing version before replacing it."""
+        manifest_path = target / "manifest.json"
+        try:
+            old_manifest = DatasetManifest.model_validate_json(manifest_path.read_text(encoding="utf-8"))
+        except (OSError, ValidationError):
+            return
+        digest = old_manifest.content_sha256
+        if not digest or not re.fullmatch(r"[0-9a-f]{64}", digest) or digest == replacement_sha:
+            return
+        archive = self._history_path(dataset_id, version, digest)
+        if archive.exists():
+            return
+        archive.parent.mkdir(parents=True, exist_ok=True)
+        snapshot = Path(tempfile.mkdtemp(prefix=f".archive-{digest[:12]}-", dir=archive.parent))
+        try:
+            shutil.copytree(target, snapshot, dirs_exist_ok=True)
+            snapshot.rename(archive)
+        finally:
+            if snapshot.exists():
+                shutil.rmtree(snapshot, ignore_errors=True)
+
+    def list_history(self, dataset_id: str, version: str) -> list[DatasetManifest]:
+        """Return archived manifests for a dataset version, oldest first."""
+        with _dataset_lock(self._lock_path(dataset_id), exclusive=False):
+            root = self._history_path(dataset_id, version)
+            if not root.is_dir():
+                return []
+            manifests: list[DatasetManifest] = []
+            for entry in root.iterdir():
+                if not entry.is_dir() or not re.fullmatch(r"[0-9a-f]{64}", entry.name):
+                    continue
+                try:
+                    manifest = DatasetManifest.model_validate_json(
+                        (entry / "manifest.json").read_text(encoding="utf-8")
+                    )
+                except (OSError, ValidationError):
+                    continue
+                if manifest.content_sha256 == entry.name:
+                    manifests.append(manifest)
+            manifests.sort(key=lambda item: (item.created_at, item.content_sha256 or ""))
+            return manifests
+
+    def load_history(self, dataset_id: str, version: str, content_sha: str) -> DatasetBundle:
+        """Load a verified archived revision without changing the current version."""
+        with _dataset_lock(self._lock_path(dataset_id), exclusive=False):
+            archive = self._history_path(dataset_id, version, content_sha)
+            if not archive.is_dir():
+                raise NotFoundError(
+                    f"Dataset history revision not found: {dataset_id}@{version}#{content_sha}"
+                )
+            bundle = load_canonical_dir(archive)
+            if content_sha256(bundle) != content_sha:
+                raise DatasetValidationError("Dataset history checksum mismatch")
+            return bundle
+
     def save(self, bundle: DatasetBundle, *, replace: bool = False) -> DatasetManifest:
         validation = validate_bundle(bundle)
         if not validation.valid:
@@ -1144,6 +1213,10 @@ class DatasetStore:
         temporary = Path(tempfile.mkdtemp(prefix=".import-", dir=target.parent))
         backup: Path | None = None
         try:
+            if target.exists():
+                self._archive_current_revision(
+                    target, manifest.id, manifest.version, manifest.content_sha256
+                )
             _write_canonical_dir(temporary, stored_bundle, exist_ok=True)
             if target.exists():
                 backup = target.with_name(f".backup-{target.name}-{uuid.uuid4().hex}")

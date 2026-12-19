@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — immutable dataset revision history on replace (2026-12-19)
+
+- DatasetStore.replace now archives prior canonical version under .history by SHA before swap; list_history/load_history verified; dedupe identical content, tamper/missing/path tests. 602 Python tests; RAG-DATASET-014 remains Partial (no API/UI/prune/migration). See Phase4.113.
+
 ### Verified — RAG-UX-021 stale-data retention closed with WorkspaceGate fail-closed exception (2026-12-19)
 
 - Marked RAG-UX-021 verified after all evidence-bearing views received retained-data invalidate→reject tests and warnings; documented intentional WorkspaceGate security boundary; UX-10 resolved. Registry verified85/partial11; UI99. See Phase4.112.

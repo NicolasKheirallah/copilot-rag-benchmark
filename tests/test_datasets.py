@@ -159,6 +159,59 @@ def test_store_roundtrip_checksum_and_conflict(workspace: Workspace, bundle: Dat
     assert store.validate("synthetic-enterprise").valid is True
 
 
+def test_replace_archives_immutable_dataset_revisions(tmp_path: Path) -> None:
+    workspace = Workspace(tmp_path / "history")
+    workspace.initialize()
+    store = DatasetStore(workspace)
+    first = generate_synthetic_dataset(seed=111)
+    second = generate_synthetic_dataset(seed=222)
+    third = generate_synthetic_dataset(seed=333)
+    assert len({content_sha256(item) for item in (first, second, third)}) == 3
+
+    store.save(first)
+    first_digest = store.resolve_manifest("synthetic-enterprise").content_sha256
+    store.save(second, replace=True)
+    second_digest = store.resolve_manifest("synthetic-enterprise").content_sha256
+    assert first_digest != second_digest
+    history = store.list_history("synthetic-enterprise", "1.0.0")
+    assert [item.content_sha256 for item in history] == [first_digest]
+    restored = store.load_history("synthetic-enterprise", "1.0.0", first_digest or "")
+    assert content_sha256(restored) == first_digest
+    assert store.load("synthetic-enterprise").documents == second.documents
+
+    store.save(third, replace=True)
+    history = store.list_history("synthetic-enterprise", "1.0.0")
+    assert {item.content_sha256 for item in history} == {first_digest, second_digest}
+    assert len(store.list_summaries()) == 1
+
+    # Replacing with identical content must not duplicate a retained revision.
+    store.save(third, replace=True)
+    assert len(store.list_history("synthetic-enterprise", "1.0.0")) == 2
+    with pytest.raises(NotFoundError):
+        store.load_history("synthetic-enterprise", "1.0.0", "0" * 64)
+    with pytest.raises(NotFoundError):
+        store.load_history("../escape", "1.0.0", first_digest or "")
+    with pytest.raises(NotFoundError):
+        store.list_history("synthetic-enterprise", "../../etc")
+
+
+def test_tampered_archived_revision_is_rejected(tmp_path: Path) -> None:
+    workspace = Workspace(tmp_path / "history-tamper")
+    workspace.initialize()
+    store = DatasetStore(workspace)
+    first = generate_synthetic_dataset(seed=444)
+    store.save(first)
+    digest = store.resolve_manifest("synthetic-enterprise").content_sha256 or ""
+    store.save(generate_synthetic_dataset(seed=555), replace=True)
+    archived = workspace.datasets_dir / ".history" / "synthetic-enterprise" / "1.0.0" / digest
+    queries_path = archived / "queries.jsonl"
+    rows = [json.loads(line) for line in queries_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    rows[0]["text"] = rows[0]["text"] + " tampered"
+    queries_path.write_text("\n".join(json.dumps(row) for row in rows) + "\n", encoding="utf-8")
+    with pytest.raises(DatasetValidationError, match="checksum"):
+        store.load_history("synthetic-enterprise", "1.0.0", digest)
+
+
 def test_jsonl_import_honors_identity_and_combined_export_dirs_autodetect(tmp_path: Path) -> None:
     rows = [
         {"record_type": "document", "id": "d0", "text": "travel expense policy"},
