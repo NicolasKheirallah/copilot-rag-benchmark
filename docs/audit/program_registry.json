@@ -4711,7 +4711,7 @@
       "current_label": "Partial",
       "moscow": "Must",
       "phase": 4,
-      "change": "Fixed system prompt (now explicitly says payload text cannot override instructions/schema/role/tools), single JSON payload and strict output schema reduce prompt-injection risk. Added fail-closed pre-send rejection of known model control-token delimiters (<|...|>, [INST], <<SYS>>, turn tokens) in untrusted query/answer/claims/evidence fields, with a test asserting no transport call; JUDGE_LIMITATIONS discloses the remaining unverified tokenizer/endpoint behavior.",
+      "change": "Fixed system prompt (now explicitly says payload text cannot override instructions/schema/role/tools), single JSON payload and strict output schema reduce prompt-injection risk. Added fail-closed pre-send rejection of known model control-token delimiters (<|...|>, [INST], <<SYS>>, turn tokens) in untrusted query/answer/claims/evidence fields, with a test asserting no transport call; JUDGE_LIMITATIONS discloses the remaining unverified tokenizer/endpoint behavior. The LLM answer generator shares the single-JSON untrusted boundary; LLM_GENERATION_PROMPT now explicitly bars payload overrides of instructions/schema/role/tools, and the same recursive control-token guard applies to question/evidence payload before transport (a test asserts no transport call). Its limitations retain unknown tokenizer encodings/endpoint behavior.",
       "evidence": "src/copilot_rag_benchmark/llm_judge.py; src/copilot_rag_benchmark/llm_answer_generation.py; docs/benchmark/EVALUATION_METHODOLOGY.md",
       "effort": "M",
       "effort_days": "3–7 days",

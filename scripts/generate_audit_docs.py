@@ -703,7 +703,7 @@ A("security", "Encryption at rest for local workspace content", "missing", "miss
   "SQLite and raw provider payloads are plaintext local files; rely on OS full-disk encryption or add an explicit encrypted-store design, not ad-hoc crypto.",
   "src/copilot_rag_benchmark/store.py; SECURITY.md", "L", (5, 6, 7, 7, 5, 5, 6), deps=("RAG-STORE-001",))
 A("security", "Prompt-instruction boundary for retrieved content", "partial", "partial", "Must", 4,
-  "Fixed system prompt (now explicitly says payload text cannot override instructions/schema/role/tools), single JSON payload and strict output schema reduce prompt-injection risk. Added fail-closed pre-send rejection of known model control-token delimiters (<|...|>, [INST], <<SYS>>, turn tokens) in untrusted query/answer/claims/evidence fields, with a test asserting no transport call; JUDGE_LIMITATIONS discloses the remaining unverified tokenizer/endpoint behavior.",
+  "Fixed system prompt (now explicitly says payload text cannot override instructions/schema/role/tools), single JSON payload and strict output schema reduce prompt-injection risk. Added fail-closed pre-send rejection of known model control-token delimiters (<|...|>, [INST], <<SYS>>, turn tokens) in untrusted query/answer/claims/evidence fields, with a test asserting no transport call; JUDGE_LIMITATIONS discloses the remaining unverified tokenizer/endpoint behavior. The LLM answer generator shares the single-JSON untrusted boundary; LLM_GENERATION_PROMPT now explicitly bars payload overrides of instructions/schema/role/tools, and the same recursive control-token guard applies to question/evidence payload before transport (a test asserts no transport call). Its limitations retain unknown tokenizer encodings/endpoint behavior.",
   "src/copilot_rag_benchmark/llm_judge.py; src/copilot_rag_benchmark/llm_answer_generation.py; docs/benchmark/EVALUATION_METHODOLOGY.md", "M", (8, 7, 8, 9, 7, 6, 8), deps=("RAG-EVAL-008",))
 A("security", "Chat-template control-token neutralization", "missing", "missing", "Could", 9,
   "Strings such as ChatML/Llama control tokens are not stripped or rejected; add documented endpoint requirements or versioned sanitization tests.",
@@ -2404,7 +2404,7 @@ write(
 | Phase | Scope | Key deliverables | Acceptance / evidence | Status |
 |---|---|---|---|---|
 | 0 | Baseline & audit | Commit, environment/source manifest, test/coverage/E2E/perf baseline, defect catalog | Reproducible commit; artifacts saved; baseline numbers recorded | Complete |
-| 1 | Metrics & statistics | Metric v2.0, ITT/eligibility, three-outcome gate, sign-flip/d_z/Holm, tests/docs | 614 Python tests incl. worked hardening/statistical tests and 250 randomized metric-oracle cases; formulas documented | Complete for found defects; external library differential/power open |
+| 1 | Metrics & statistics | Metric v2.0, ITT/eligibility, three-outcome gate, sign-flip/d_z/Holm, tests/docs | 615 Python tests incl. worked hardening/statistical tests and 250 randomized metric-oracle cases; formulas documented | Complete for found defects; external library differential/power open |
 | 2 | Runner/store reliability | Lease/heartbeat, atomic finalization, orphan cancel, checkpoint error recovery, v2 schema migration | Race/fault-injection tests pass; migration tests pass | Complete for tested paths |
 | 3 | Provenance/data integrity | Manifest digest freeze, sidecars, empty ACL, typed errors, concurrent saves | Roundtrip/concurrency/rewrite rejection tests pass | Complete for offline interchange; representative data open |
 | 4 | Privacy/provider safety | Content-protection gate, workspace upload opt-in, loopback key omission, recursive/free-form redaction, provider-bound credentials, path containment | Security/policy tests; content withheld before model call; redaction and credential tests | Largely complete; total transport cancellation and Work IQ schema/probing gaps open |
@@ -2460,7 +2460,7 @@ score_dims = [
     ("Runner reliability and lifecycle", 8.3, 0.10, "Leases, atomic finalization, orphan recovery, checkpoint error handling tested; in-flight HTTP cancellation and load soak missing."),
     ("Provider correctness and honesty", 6.9, 0.10, "Fixture contracts/ranking/filter/content protection hardened; Graph pagination now declared unsupported; provider-bound credential env and HTTP-date Retry-After. Live Microsoft evidence limited, Copilot 403, Work IQ schema drift/cursor pagination unimplemented."),
     ("Security and privacy posture", 7.9, 0.10, "Loopback auth, upload gate, consent, contentProtection, recursive/free-form redaction (schemes/camelCase/quoted), provider-bound credentials, URL/CSV hardening; no fresh advisory scan/SBOM, encryption, or plugin sandbox."),
-    ("Test and verification quality", 8.4, 0.10, "614 Python tests including 250 randomized oracle cases, 109 UI tests across 17 files, 4 E2E flows, coverage 86% over 8,158 statements, ruff/typecheck/build; matrix breadth, mutation/fuzz and mobile axe missing."),
+    ("Test and verification quality", 8.4, 0.10, "615 Python tests including 250 randomized oracle cases, 109 UI tests across 17 files, 4 E2E flows, coverage 86% over 8,159 statements, ruff/typecheck/build; matrix breadth, mutation/fuzz and mobile axe missing."),
     ("UX and accessibility", 7.5, 0.08, "Trust-critical labeling/denominators/withholding/nav fixes and Lab stale-file-read race guard; long model-job progress/cancel, stale-refetch consistency closed with invalidate/reject tests and fail-closed WorkspaceGate exception; full WCAG audit open."),
     ("Performance and scalability", 6.9, 0.06, "Small deterministic probe shows no material regression; large corpus/concurrency/DB/API/frontend load unmeasured."),
     ("Architecture and maintainability", 8.0, 0.04, "Clear shared engine; unused reset helper removed; persisted RunConfig.metrics compatibility question, transport design and plugin trust boundary remain; Tauri scaffold unverified."),
@@ -2489,8 +2489,8 @@ Measurements on this working tree (macOS arm64, local machine) unless marked bas
 
 | Check | Result | Evidence / boundary |
 |---|---|---|
-| Python test suite | **614 passed** (baseline 289), 42 warnings from Typer deprecations, ~19.2 s with coverage | `uv run pytest`; includes statistical validity, content policy, hardening regressions and 250 randomized independent metric-oracle cases |
-| Python coverage | **86%** statements (`8158 stmts, 926 miss, 2920 branch, 425 partial`), baseline 83% | `uv run pytest --cov=copilot_rag_benchmark --cov-report=term-missing:skip-covered`; not all modules/branches exercised |
+| Python test suite | **615 passed** (baseline 289), 42 warnings from Typer deprecations, ~19.2 s with coverage | `uv run pytest`; includes statistical validity, content policy, hardening regressions and 250 randomized independent metric-oracle cases |
+| Python coverage | **86%** statements (`8159 stmts, 926 miss, 2920 branch, 425 partial`), baseline 83% | `uv run pytest --cov=copilot_rag_benchmark --cov-report=term-missing:skip-covered`; not all modules/branches exercised |
 | Python lint | **passed** | `uv run ruff check src tests --no-cache` |
 | UI component tests | **17 files / 109 tests passed** (baseline 16 files / 81) | `pnpm --dir apps/app test` |
 | UI typecheck | **passed** | `pnpm --dir apps/app typecheck` (`tsc --noEmit`) |

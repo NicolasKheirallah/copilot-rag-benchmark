@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Security — LLM answer generator shares strengthened boundary and control-token guard (2026-12-19)
+
+- Generation prompt explicitly bars payload overrides; question/evidence uses recursive control-token guard; test asserts no transport. RAG-SEC-018 remains Partial. Python615; coverage8159. See Phase4.155.
+
 ### Changed — external-index reproducibility limitation labelled in Overview readiness (2026-12-19)
 
 - Provider readiness caveat states configuration reproducibility only; index state/freshness/service version/trimming cannot be frozen; UI test asserts. RAG-STORE-012 Verified label scope. UI109; bundle160.29 gate gzip. See Phase4.154.
