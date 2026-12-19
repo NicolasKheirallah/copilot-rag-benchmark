@@ -463,3 +463,17 @@ def test_capped_recall_normalizes_by_attainable_ceiling_and_is_undefined_for_no_
     assert capped_recall_at_k(["a"], set(), 1) is None
     with pytest.raises(ValueError):
         capped_recall_at_k(["a"], {"a"}, 0)
+
+
+
+def test_failed_query_evaluation_requires_both_code_and_message_attributes() -> None:
+    class CodeOnlyError(Exception):
+        code = "CODE_ONLY"
+
+    result = failed_query_evaluation(
+        query_id="q", provider_id="p", error=CodeOnlyError("partial error shape"),
+        judgments=[], k=5,
+    )
+    assert result.error is not None
+    assert result.error.code == "UNEXPECTED_ERROR"
+    assert result.error.error_class == "CodeOnlyError"

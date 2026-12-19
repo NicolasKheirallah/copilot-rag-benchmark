@@ -6328,20 +6328,20 @@
       "current_label": "Partial",
       "moscow": "Should",
       "phase": 9,
-      "change": "Added deterministic mutation-style fuzz campaign scripts/fuzz_output_parsers.py for parse_judge_response and parse_generated_answer: 2000 shared malformed/random/near-valid inputs at seed20261219 produced judge3 accepted/1997 typed rejections and generator18 accepted/1982 typed rejections,0 unexpected exceptions in0.022s. JSON evidence and a 200-case subprocess regression fail on raw parser exceptions. This is not coverage-guided fuzzing and no mutation score exists; broader parser/API/auth/native campaigns and mutation testing remain open, so partial.",
-      "evidence": "scripts/fuzz_output_parsers.py; docs/audit/FUZZ_CAMPAIGN_2026-12-19.md; docs/audit/FUZZ_CAMPAIGN_2026-12-19.json; tests/test_fuzz_contracts.py",
+      "change": "Added deterministic parser fuzz campaign scripts/fuzz_output_parsers.py (2000 shared malformed/near-valid inputs: judge 3 accepted/1997 typed rejections, generator 18 accepted/1982 typed rejections, 0 unexpected exceptions; 200-case subprocess regression). Added scripts/mutation_probe.py: AST operator-mutation campaign over metrics.py (48 candidate arithmetic/comparison/boolean mutants), stratified sample of 16 mutants compiled in temp package copies and run against focused metric tests. Initial run found one survivor (`and`→`or` in failed_query_evaluation error-shape condition); added a code-only-error regression to tests/test_metrics.py; rerun killed 16/16 (mutation score 1.0, 0 timeouts). JSON evidence docs/audit/MUTATION_PROBE_2026-12-19.json and helper test cover deterministic mutant generation/application. Scope remains bounded focused metric tests, not whole-project mutation testing or coverage-guided fuzzing (the fuzz campaign is mutation-style input generation, not feedback-driven coverage fuzzing), so partial.",
+      "evidence": "scripts/mutation_probe.py; docs/audit/MUTATION_PROBE_2026-12-19.json; scripts/fuzz_output_parsers.py; docs/audit/FUZZ_CAMPAIGN_2026-12-19.md; docs/audit/FUZZ_CAMPAIGN_2026-12-19.json; tests/test_mutation_probe.py; tests/test_metrics.py; tests/test_fuzz_contracts.py",
       "effort": "L",
       "effort_days": "8–20 days",
       "scores": {
-        "scientific": 7,
-        "user": 5,
+        "scientific": 8,
+        "user": 6,
         "reliability": 8,
         "feasibility": 9,
         "strategic": 6,
         "productivity": 7,
-        "efficiency": 7
+        "efficiency": 8
       },
-      "weighted": 69.5,
+      "weighted": 74.5,
       "deps": [
         "RAG-ARCH-012"
       ],

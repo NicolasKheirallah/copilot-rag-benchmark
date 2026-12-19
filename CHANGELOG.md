@@ -4,6 +4,15 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — bounded AST mutation probe over retrieval metrics with survivor-guided regression (2026-12-19)
+
+- Added `scripts/mutation_probe.py`: generates deterministic arithmetic/comparison/boolean operator mutants from `metrics.py` (48 candidates), selects a rule-stratified sample of 16, compiles each in a temporary package copy and runs focused metric tests. Initial run killed 15 and exposed one real test gap (`and`→`or` in `failed_query_evaluation` error-shape check); added a code-only-error regression to `tests/test_metrics.py`, after which rerun killed 16/16 (score 1.0, zero timeouts). Evidence: `docs/audit/MUTATION_PROBE_2026-12-19.json`; helper test covers deterministic mutant generation/application.
+- RAG-ARCH-013 remains partial: bounded metric mutation testing now exists alongside parser fuzz contracts, but whole-project mutation testing and coverage-guided/feedback-driven fuzzing remain absent. Full verification: 744 Python tests passed, 87.90% exact coverage (976 miss, 3,604 branch, 489 partial), Ruff clean; weighted self-assessment 8.20/10 vs ≥9.4 target — not met.
+
+### Docs — Phase 4.209 integrated verification: snapshot/review/plugin/workflow hardening and Node SBOM scope (2026-12-19)
+
+- Cross-run index snapshot gate, review POST idempotency and after validation, plugin source pinning, evaluation workflow, required-fact lexical coverage; Node SBOM inventory-only wording. Python742/88% (87.88)/9840.
+
 ### Added — optional human-authored required-fact lexical coverage for answers (2026-12-19)
 
 - Added optional Query.required_facts (trimmed, duplicate/blank/unreadable/max-length validated, max 100) and deterministic `required_fact_coverage`: share of supplied facts whose normalized contiguous token sequence appears in answer text; undefined without facts, abstained answers score 0 when facts exist. Diagnostics include required_facts_total/matched; API/CLI/summary/workflow propagate automatically.
