@@ -1789,6 +1789,14 @@ Updated generator-owned UX_AUDIT rows and LLM_ANSWER_GENERATION manual doc: UX-1
 
 **Scope:** documentation truth correction only.
 
+## Phase 4.205 progress — judge ensemble identities expose recorded evidence_order for perturbation comparisons (2026-12-19)
+
+Added evidence_order to each judge_identities entry in summarize_judge_ensemble, populated from the persisted evaluation top-level provenance when present (ranked/reversed or None for legacy docs). Extended existing ensemble test to assert identities preserve ranked then reversed. Updated JUDGE_ENSEMBLE doc and RAG-EVAL-013 evidence wording. Fresh coverage: 673 tests, 8,613 statements, miss885, branch3100, partial423.
+
+**Evidence for Phase 4.205:** Python673 passed, 87% over8,613 statements (miss885, branch3100, partial423); ruff; docs verifiers; full31 gates reverified. UI116/18; E2E8; entry bundle unchanged530.47 raw/160.34 gate (Vite160.64). Docs/changelog updated.
+
+**Scope:** ensemble identity provenance display/test/docs only.
+
 ## Frontend bundle splitting and G15 — 2026-12-19
 
 The production UI previously shipped one JS entry chunk of 1,181.78 kB raw (328.24 kB Vite gzip). All twelve page routes are now loaded through `React.lazy` named-export adapters in `App.tsx`; a Suspense boundary around `AppShell`'s `Outlet` keeps the sidebar/command chrome mounted and shows the existing accessible `LoadingBlock` while a route chunk loads. Shared chart and UI dependencies remain in shared chunks (the `charts` chunk is 416.30 kB raw) and are loaded only by routes that import them; the first route's full network cost is not the entry alone.

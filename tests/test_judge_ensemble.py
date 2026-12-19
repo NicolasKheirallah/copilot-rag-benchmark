@@ -62,9 +62,12 @@ def test_ensemble_reports_metric_and_claim_disagreement_without_consensus_score(
         ],
     )
     first["results"][0]["repeats"][0]["claims"].append({"claim_id": "ignored-without-verdict"})
+    first["evidence_order"] = "ranked"
+    second["evidence_order"] = "reversed"
     summary = summarize_judge_ensemble([first, second])
     assert summary["schema"] == "copilot-rag-benchmark-judge-ensemble-v1"
     assert summary["evaluation_count"] == 2 and summary["distinct_judge_models"] == 2
+    assert [item["evidence_order"] for item in summary["judge_identities"]] == ["ranked", "reversed"]
     by_query = {item["query_id"]: item for item in summary["queries"]}
     assert by_query["q1"]["metrics"]["faithfulness"]["spread"] == 0.25
     assert by_query["q1"]["metrics"]["faithfulness"]["disagreement"] is True

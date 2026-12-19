@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — judge-ensemble identities expose evidence_order provenance (2026-12-19)
+
+- Ranked/reversed perturbation comparisons are self-describing via identities; test/docs updated. See Phase4.205.
+
 ### Docs — correct stale UX-13 progress/cancel and UX-14 responsive-a11y audit claims (2026-12-19)
 
 - UX audit and LLM generation docs now describe elapsed/client stop-waiting/beforeunload and tablet/mobile axe; open manual limits stay. See Phase4.204.

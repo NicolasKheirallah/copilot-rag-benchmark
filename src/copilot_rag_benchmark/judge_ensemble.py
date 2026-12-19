@@ -76,6 +76,7 @@ def summarize_judge_ensemble(evaluations: Sequence[Mapping[str, Any]]) -> dict[s
                 "evaluator_version": evaluator.get("version"),
                 "prompt_version": evaluator.get("prompt_version"),
                 "judge_model": judge.get("model"),
+                "evidence_order": evaluation.get("evidence_order"),
             }
         )
         for result in evaluation.get("results") or []:
