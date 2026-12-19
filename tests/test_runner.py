@@ -1160,3 +1160,42 @@ def test_run_config_removes_dead_metrics_knob_but_reads_legacy_payloads(config_f
     restored = RunConfig.model_validate(legacy)
     assert restored == config
     assert "metrics" not in restored.model_dump(mode="json")
+
+
+def test_build_providers_closes_earlier_providers_when_later_construction_fails(
+    workspace: Workspace, bundle: DatasetBundle, config_factory, monkeypatch
+) -> None:
+    from types import SimpleNamespace
+
+    config = config_factory(keys=("local-bm25", "local-hybrid"))
+    first_id = config.providers[0].id
+    closed: list[str] = []
+    calls: list[str] = []
+
+    def fake_create(provider_config, **_kwargs):
+        calls.append(provider_config.id)
+        if len(calls) == 2:
+            raise ConfigError("second provider construction failed")
+        return SimpleNamespace(close=lambda: closed.append(provider_config.id))
+
+    monkeypatch.setattr("copilot_rag_benchmark.runner.create_provider", fake_create)
+    with pytest.raises(ConfigError, match="second provider construction failed"):
+        build_providers(config, workspace=workspace, bundle=bundle)
+    assert calls == [provider.id for provider in config.providers]
+    assert closed == [first_id]
+
+
+def test_preflight_closes_only_providers_it_constructed(
+    workspace: Workspace, bundle: DatasetBundle, config_factory, monkeypatch
+) -> None:
+    config = config_factory(keys=("local-bm25",))
+    closed: list[str] = []
+    monkeypatch.setattr(LocalRetrievalProvider, "close", lambda self: closed.append(self.config.id))
+    preflight_config(config, workspace=workspace, bundle=bundle)
+    assert closed == [config.providers[0].id]
+    closed.clear()
+    providers = build_providers(config, workspace=workspace, bundle=bundle)
+    preflight_config(config, workspace=workspace, bundle=bundle, providers=providers)
+    assert closed == []
+    for provider in providers.values():
+        provider.close()

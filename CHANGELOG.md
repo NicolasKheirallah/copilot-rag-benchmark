@@ -4,6 +4,8 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Fixed — provider lifecycle cleanup for partial construction and preflight ownership (2026-12-19)
+
 ### Fixed — scorecard header reflects generated 8.48 weighted assessment (2026-12-19)
 
 ### Fixed — HTTP report export renders once through a bounded temporary file (2026-12-19)

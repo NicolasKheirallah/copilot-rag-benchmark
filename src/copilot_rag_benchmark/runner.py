@@ -74,13 +74,19 @@ def build_providers(
     transport: Any | None = None,
 ) -> dict[str, Provider]:
     providers: dict[str, Provider] = {}
-    for provider_config in config.providers:
-        providers[provider_config.id] = create_provider(
-            provider_config,
-            workspace=workspace,
-            bundle=bundle,
-            transport=transport,
-        )
+    try:
+        for provider_config in config.providers:
+            providers[provider_config.id] = create_provider(
+                provider_config,
+                workspace=workspace,
+                bundle=bundle,
+                transport=transport,
+            )
+    except BaseException:
+        for provider in providers.values():
+            with contextlib.suppress(Exception):
+                provider.close()
+        raise
     return providers
 
 
@@ -134,47 +140,53 @@ def preflight_config(
                     f"Prebuilt provider '{provider_config.id}' does not match its run configuration."
                 )
         resolved_providers = dict(providers)
-    provider_caps = [provider.capabilities for provider in resolved_providers.values()]
-    filter_errors = collect_filter_errors(
-        list(resolved_providers.values()), bundle, query_ids=selected_ids
-    )
-    comparability = evaluate_comparability(
-        config=config,
-        bundle=bundle,
-        capabilities=provider_caps,
-        filter_errors=filter_errors,
-        query_ids=selected_ids,
-    )
-    expected_calls = len(query_ids) * len(resolved_providers)
-    limit_blockers = [
-        check["detail"]
-        for check in comparability["blockers"]
-        if check["id"] == "result_limit"
-    ]
-    filter_blockers = [
-        check["detail"]
-        for check in comparability["blockers"]
-        if check["id"] == "filter_support"
-    ]
-    return {
-        "comparability": comparability,
-        "filter_errors": filter_errors,
-        "expected_calls": expected_calls,
-        "query_count": len(query_ids),
-        "provider_count": len(resolved_providers),
-        "can_run": not limit_blockers and not filter_blockers,
-        "blocking_reasons": limit_blockers + filter_blockers,
-        "providers": [
-            {
-                "id": provider.config.id,
-                "provider": provider.config.provider,
-                "name": provider.config.name,
-                "execution_mode": provider.config.execution_mode,
-                "capabilities": provider.capabilities.model_dump(mode="json"),
-            }
-            for provider in resolved_providers.values()
-        ],
-    }
+    try:
+        provider_caps = [provider.capabilities for provider in resolved_providers.values()]
+        filter_errors = collect_filter_errors(
+            list(resolved_providers.values()), bundle, query_ids=selected_ids
+        )
+        comparability = evaluate_comparability(
+            config=config,
+            bundle=bundle,
+            capabilities=provider_caps,
+            filter_errors=filter_errors,
+            query_ids=selected_ids,
+        )
+        expected_calls = len(query_ids) * len(resolved_providers)
+        limit_blockers = [
+            check["detail"]
+            for check in comparability["blockers"]
+            if check["id"] == "result_limit"
+        ]
+        filter_blockers = [
+            check["detail"]
+            for check in comparability["blockers"]
+            if check["id"] == "filter_support"
+        ]
+        return {
+            "comparability": comparability,
+            "filter_errors": filter_errors,
+            "expected_calls": expected_calls,
+            "query_count": len(query_ids),
+            "provider_count": len(resolved_providers),
+            "can_run": not limit_blockers and not filter_blockers,
+            "blocking_reasons": limit_blockers + filter_blockers,
+            "providers": [
+                {
+                    "id": provider.config.id,
+                    "provider": provider.config.provider,
+                    "name": provider.config.name,
+                    "execution_mode": provider.config.execution_mode,
+                    "capabilities": provider.capabilities.model_dump(mode="json"),
+                }
+                for provider in resolved_providers.values()
+            ],
+        }
+    finally:
+        if providers is None:
+            for provider in resolved_providers.values():
+                with contextlib.suppress(Exception):
+                    provider.close()
 
 
 def create_run(
