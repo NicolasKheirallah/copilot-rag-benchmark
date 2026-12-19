@@ -615,3 +615,27 @@ def test_strict_gate_refuses_decision_with_one_bootstrap_draw(tmp_path: Path) ->
     assert gate["required_bootstrap_samples"] == 100
     # A strict no-evidence refusal is distinct from a measured regression.
     assert gated["ok"] is False
+
+
+def test_boolean_flags_work_when_deprecation_warnings_are_errors(tmp_path: Path) -> None:
+    import subprocess
+    import sys
+
+    script = '''
+import json, tempfile
+from typer.testing import CliRunner
+from copilot_rag_benchmark.cli import app
+runner = CliRunner()
+version = runner.invoke(app, ["--version"])
+assert version.exit_code == 0 and version.output.startswith("copilot-rag-benchmark ")
+workspace = tempfile.mkdtemp()
+demo = runner.invoke(app, ["-w", workspace, "init", "--demo", "--json"])
+assert demo.exit_code == 0 and json.loads(demo.output)["demo_created"] is True
+no_demo = runner.invoke(app, ["-w", workspace, "init", "--no-demo", "--json"])
+assert no_demo.exit_code == 0 and json.loads(no_demo.output)["ok"] is True
+'''
+    completed = subprocess.run(
+        [sys.executable, "-W", "error::DeprecationWarning", "-c", script],
+        capture_output=True, text=True, timeout=30,
+    )
+    assert completed.returncode == 0, completed.stderr[-2000:]

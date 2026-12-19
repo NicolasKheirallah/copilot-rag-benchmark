@@ -4,9 +4,9 @@ Local-first, reproducible retrieval evaluation for Microsoft 365 Copilot Retriev
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-> Status: alpha. The working surface is a Python engine, a CLI, an authenticated loopback API and a Fluent 2 browser application. The latest local verification passed 795 Python tests and 31 gate checks on macOS arm64. A limited tenant smoke reached Microsoft Graph Search and the Work IQ service; it did not establish broad live validation, and Copilot Retrieval returned HTTP 403 because the tenant lacks the required licence. See [docs/LIVE_VALIDATION.md](docs/LIVE_VALIDATION.md).
+> Status: alpha. The working surface is a Python engine, a CLI, an authenticated loopback API and a Fluent 2 browser application. The local Python suite passes on macOS arm64. A limited tenant smoke reached Microsoft Graph Search and the Work IQ service; it did not establish broad live validation, and Copilot Retrieval returned HTTP 403 because the tenant lacks the required licence. See [docs/LIVE_VALIDATION.md](docs/LIVE_VALIDATION.md).
 
-The current weighted quality assessment is **8.48/10**. The internal target of 9.4 and the stated objective of 9.2 are both unmet. [docs/QUALITY_SCORECARD.md](docs/QUALITY_SCORECARD.md) lists the evidence gaps behind that score, including representative enterprise data, human judge calibration, live tenant coverage, signed packaging and a manual accessibility audit.
+The project has known gaps: representative enterprise data, human judge calibration, live tenant coverage, signed packaging and a manual accessibility audit are not yet available. Treat this as an alpha evaluation workbench.
 
 ## Contents
 
@@ -127,7 +127,7 @@ Built-in adapters cover local baselines, Microsoft retrieval surfaces and REST o
 |---|---|---|
 | Local reference baselines | BM25, hashed-vector, hybrid RRF and hybrid plus lexical rerank run over the frozen local bundle | Deterministic tests cover the scoring paths; the hashed-vector baseline is lexical feature hashing, not a semantic model |
 | Microsoft 365 Copilot Retrieval | `POST /v1.0/copilot/retrieval`; allowlisted KQL filter translation; selected score-derived ordering; documented K/query limits | Fixture tests pass. Live requests returned HTTP 403 because the tenant did not have the required licence; not live-verified |
-| Microsoft Graph Search | `POST /v1.0/search/query` for `driveItem` and `listItem`; provider order is preserved and no numeric score is invented | Limited live smoke: four unfiltered queries and one canonical title-filter query returned through the adapter. Broad filters, paging, ACLs, throttling and quality remain unverified live |
+| Microsoft Graph Search | `POST /v1.0/search/query` for `driveItem` and `listItem`; provider order is preserved and no numeric score is invented | Limited live smoke: four unfiltered queries returned through the adapter (three nonempty, one zero-hit) and one canonical title filter returned hits; later matrix also accepted a file_extension filter. Broad filters, paging, ACLs, throttling and quality remain unverified live |
 | Work IQ `retrieve` | MCP transport with strict validation of structured content, grounding passages, citations, sensitivity metadata and `stoppedReason` | Delegated permission and schema reachability were checked; the service rejected retrieval because the tenant has no Work IQ billing policy. Not live-verified |
 | Azure AI Search REST | Configurable index/query field mapping, API key from an environment variable, explicit capabilities and score semantics | Fixture and injected-transport tests; no live index verified |
 | Custom REST JSON | Declarative HTTPS JSON or OpenAI-compatible request/response mapping, public-endpoint checks, credential from an environment variable | Fixture and injected-transport tests; no live service verified |
@@ -138,7 +138,7 @@ Built-in adapters cover local baselines, Microsoft retrieval surfaces and REST o
 
 Every provider and fixture path declares its capabilities before use. If a query contains filters the selected provider cannot express, preflight blocks the run. Fixture runs have no live-performance claim and their rankings are withheld. Raw provider scores are never compared across providers.
 
-Run `uv run copilot-rag-benchmark providers list` for the current keys, configuration fields and credential requirements. Source limits, licensing notes and cost unknowns are in [API_CAPABILITIES.md](API_CAPABILITIES.md) and [docs/research/API_LIMITATIONS.md](docs/research/API_LIMITATIONS.md).
+Run `uv run copilot-rag-benchmark providers list` for the current keys, configuration fields and credential requirements. Source limits, licensing notes and cost unknowns are in [API_CAPABILITIES.md](API_CAPABILITIES.md).
 
 ### Custom adapters and plugins
 
@@ -245,7 +245,7 @@ The security model is local and explicitly bounded:
 - `backup-encrypt` and `restore-decrypt` create or restore an authenticated chunked AES-256-GCM archive for a stopped workspace. This optional backup path is not in-place encryption. Live SQLite data and raw responses remain plaintext unless the host disk provides encryption.
 - `snapshot-sign` and `snapshot-verify` add optional shared-key HMAC evidence to declared snapshot metadata. This is not a public-key signature or a trusted release identity.
 
-Read [SECURITY.md](SECURITY.md) and [docs/engineering/SECURITY_REVIEW.md](docs/engineering/SECURITY_REVIEW.md) for the threat model and remaining operational risks.
+Read [SECURITY.md](SECURITY.md) for the threat model and remaining operational risks.
 
 ## Runs, reports and reproducibility
 
@@ -266,15 +266,15 @@ src/copilot_rag_benchmark/   Python engine, CLI, providers, API, reporting
   providers/                 local, Microsoft, REST and vector-store adapters
 apps/app/                    React, Fluent UI React v9, Vite, Vitest, Playwright
 apps/desktop/                Tauri 2 shell scaffold and development launcher
-docs/research/               source notes and feasibility research
 docs/adr/                    architecture decision records
+docs/api/                    API guide and OpenAPI document
 docs/screenshots/            captured product views
 scripts/                     verification entry points and generators
 tests/                       Python tests and deterministic fixtures
 examples/                    example configurations and fixtures
 ```
 
-The engine modules cover datasets, validation, metrics, statistics, runner and store, analysis, reporting, judge evaluation, evaluation workflow, plugin loading, OAuth transports and the local API. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the boundary details and [docs/FEATURES.md](docs/FEATURES.md) for the feature inventory.
+The engine modules cover datasets, validation, metrics, statistics, runner and store, analysis, reporting, judge evaluation, evaluation workflow, plugin loading, OAuth transports and the local API. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the boundary details and [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for the contributor workflow.
 
 ## Verification and development
 
@@ -284,8 +284,6 @@ Run the main checks from the repository root:
 uv run pytest -q
 uv run ruff check . --no-cache
 node scripts/verify-cli-demo.mjs
-node scripts/verify-project-docs.mjs
-node scripts/verify-scorecard.mjs
 node scripts/verify-desktop.mjs
 
 pnpm --dir apps/app test
@@ -294,29 +292,17 @@ pnpm --dir apps/app build
 pnpm --dir apps/app exec playwright test
 ```
 
-The measured snapshot on macOS arm64 used Python 3.11.15, Node 22.23.2 and pnpm 12.29.0:
+The latest local Python run passed the full suite on macOS arm64. The commands above cover a clean-workspace CLI workflow, desktop compilation and UI unit, typecheck, production build and browser checks. CI adds Python 3.11 and 3.13 on Ubuntu, Windows and macOS, a Linux UI job with Chromium Playwright, a desktop job across all three operating systems and an online dependency-advisory audit.
 
-| Check | Result |
-|---|---|
-| Python tests | 795 passed, including 250 randomized metric-oracle cases and cancellation, deadline, adaptive-throttling, parser-fuzz, snapshot, ledger, HMAC, plugin and workflow regressions |
-| Python coverage | 88% combined statement/branch coverage over 11,245 statements; enforced 87.5% floor passed |
-| Python lint | Ruff clean |
-| UI unit tests | 18 files, 116 tests passed |
-| UI typecheck and production build | Passed |
-| Browser E2E and axe smoke | 8 tests passed: 4 desktop flows plus 4 responsive tablet/mobile tests. Manual screen-reader audit remains open |
-| CLI workflow | Passed on a clean temporary workspace: init, validate, local benchmark, resume refusal, paired compare, four reports and dataset export |
-| Desktop scaffold | Offline Rustfmt, clippy with warnings denied, `cargo check`, one Rust loopback URL test, six launcher tests, debug build and release build passed. The release binary is about 3.2 MB |
-| Documentation | Project docs and scorecard verification passed |
+No hosted CI run has been observed for this snapshot. Treat Windows and Linux runtime support as provisional until a hosted run is linked.
 
-The CI workflow declares Linux and Windows jobs and was validated statically. No hosted run has been observed, and local evidence here is macOS arm64 only. Treat Windows and Linux runtime support as provisional until CI artifacts exist.
-
-The program registry has 221 items. Its entries document an optional advanced synthetic profile, index-snapshot identity checks, SQLite migrations for reviews and judge overrides, an optional encrypted stopped-workspace backup, provider-plugin subprocess isolation, and a Tauri scaffold whose offline debug and release builds succeed. Tests and caveats for those entries are recorded in [docs/QUALITY_SCORECARD.md](docs/QUALITY_SCORECARD.md) and [GATES.md](GATES.md).
+Additional implemented features include an optional advanced synthetic profile, index-snapshot identity checks, SQLite migrations for reviews and judge overrides, an optional encrypted stopped-workspace backup, provider-plugin subprocess isolation, and a Tauri scaffold whose offline debug and release builds succeed.
 
 Optional extras: `uv sync --extra embeddings` for Sentence Transformers, `--extra mcp` for Work IQ's transport SDK, and `--extra keyring` for OS credential storage. The Sentence Transformers path has not been exercised with real model weights.
 
 ## What is not claimed
 
-- **Broad live Microsoft 365 validation.** In one tenant, delegated PKCE sign-in worked. Graph Search returned hits for four unfiltered queries and accepted one canonical title filter. Work IQ delegated permission and MCP schema reachability were checked, but the tenant lacks a billing policy for retrieval. Copilot Retrieval returned HTTP 403 for missing licence entitlement. No live benchmark, provider ranking or quality result was produced.
+- **Broad live Microsoft 365 validation.** In one tenant, delegated PKCE sign-in worked. Graph Search returned hits for three of four unfiltered queries (one zero-hit) and accepted canonical title/file_extension filters. Work IQ delegated permission and MCP schema reachability were checked, but the tenant lacks a billing policy for retrieval. Copilot Retrieval returned HTTP 403 for missing licence entitlement. No live benchmark, provider ranking or quality result was produced.
 - **Windows or Linux test parity.** CI jobs are defined but not observed. All local test evidence here comes from macOS arm64.
 - **A calibrated semantic judge.** LLM judge outputs are uncalibrated single-judge estimates. The calibration worksheet and agreement scorer exist but no human labels were collected. There is no validated grounded-answer score or complete semantic completeness metric.
 - **Semantic local embeddings by default.** The hashed-vector baseline uses lexical feature hashing. The optional Sentence Transformers backend has only fake-runtime tests and no verified model weights.
@@ -324,25 +310,24 @@ Optional extras: `uv sync --extra embeddings` for Sentence Transformers, `--extr
 - **Production assurance.** There is no SLA, compliance certification, independent security audit or fresh online dependency advisory run.
 - **Ground truth from synthetic data.** Synthetic results exercise the system. They do not show real organization or vendor performance.
 
-Read the rest of [docs/QUALITY_SCORECARD.md](docs/QUALITY_SCORECARD.md) for the measured evidence behind each gap.
-
 ## Documentation
 
-- [docs/QUALITY_SCORECARD.md](docs/QUALITY_SCORECARD.md): weighted assessment, counts, phase evidence and gaps
-- [EVALUATION_METHODOLOGY.md](EVALUATION_METHODOLOGY.md): metric and statistical definitions
+- [EVALUATION_METHODOLOGY.md](EVALUATION_METHODOLOGY.md): metric, statistical and review definitions
 - [API_CAPABILITIES.md](API_CAPABILITIES.md): provider limits, sources and licensing notes
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): modules, boundaries and data flow
-- [docs/FEATURES.md](docs/FEATURES.md): feature inventory and status
-- [docs/ROADMAP.md](docs/ROADMAP.md): delivered work and next priorities
+- [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md): contributor workflow
 - [docs/LIVE_VALIDATION.md](docs/LIVE_VALIDATION.md): sanitized tenant smoke record
 - [docs/PROVIDER_PLUGINS.md](docs/PROVIDER_PLUGINS.md): plugin contract and isolation boundary
 - [docs/REGRESSION_GATING.md](docs/REGRESSION_GATING.md): compare gate semantics
-- [EVALUATION_METHODOLOGY.md](EVALUATION_METHODOLOGY.md): human-review and evaluation contracts
-- [docs/engineering/SECURITY_REVIEW.md](docs/engineering/SECURITY_REVIEW.md): privacy and security boundaries
+- [docs/SCHEMA_COMPATIBILITY.md](docs/SCHEMA_COMPATIBILITY.md): workspace schema policy
+- [docs/LLM_ANSWER_GENERATION.md](docs/LLM_ANSWER_GENERATION.md): optional model-backed generation
+- [docs/CI_AUTOMATION.md](docs/CI_AUTOMATION.md): reusable regression workflow
+- [docs/api/README.md](docs/api/README.md): local HTTP API guide
+- [docs/screenshots/README.md](docs/screenshots/README.md): screenshot index
 - [CONTRIBUTING.md](CONTRIBUTING.md): development workflow and review expectations
 
 ## License and status
 
 Original code and documentation are [MIT](LICENSE). Microsoft API names, behavior and documentation remain subject to Microsoft's terms. Third-party dependencies keep their own licenses. This project is not affiliated with or endorsed by Microsoft. Product naming is provisional and should receive trademark review before distribution.
 
-Contributions are welcome under [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md). For known gaps, see [docs/ROADMAP.md](docs/ROADMAP.md) and [docs/QUALITY_SCORECARD.md](docs/QUALITY_SCORECARD.md).
+Contributions are welcome under [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md).

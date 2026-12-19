@@ -1442,6 +1442,7 @@ describe("StoredJudgeEstimates human annotation interface", () => {
     expect(await screen.findByText(/Human annotation appended. Original judge estimates remain unchanged/)).toBeInTheDocument();
   });
   it("isolates annotation drafts by query and keeps B's draft when A's delayed save finishes", async () => {
+    vi.mocked(api.createJudgeOverride).mockClear();
     const detail = makeJudgeDetail();
     const evaluationId = detail.id;
     vi.mocked(api.judgeEvaluations).mockResolvedValue({
