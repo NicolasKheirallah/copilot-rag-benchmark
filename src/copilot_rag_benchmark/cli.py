@@ -67,6 +67,7 @@ from .reporting import (
     SUPPORTED_REPORT_FORMATS,
     attach_evaluation_supplement,
     iter_csv_report,
+    iter_html_report,
     iter_json_report,
     iter_markdown_report,
     render_report,
@@ -1254,6 +1255,7 @@ def report_command(
                 judge_evaluations=store.list_judge_evaluations(run_id),
             )
         stream_factory = {
+            "html": iter_html_report,
             "json": iter_json_report,
             "md": iter_markdown_report,
             "markdown": iter_markdown_report,

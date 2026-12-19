@@ -68,6 +68,7 @@ from .reporting import (
     SUPPORTED_REPORT_FORMATS,
     attach_evaluation_supplement,
     iter_csv_report,
+    iter_html_report,
     iter_json_report,
     iter_markdown_report,
     render_report,
@@ -1394,14 +1395,15 @@ class LocalAPIHandler(BaseHTTPRequestHandler):
                 answer_evaluations=store.list_answer_evaluations(run_id),
                 judge_evaluations=store.list_judge_evaluations(run_id),
             )
-        if format_name in {"json", "md", "markdown", "csv"}:
+        if format_name in {"html", "json", "md", "markdown", "csv"}:
             extension = "md" if format_name in {"md", "markdown"} else format_name
             content_type = {
+                "html": "text/html; charset=utf-8",
                 "json": "application/json; charset=utf-8",
                 "md": "text/markdown; charset=utf-8",
                 "csv": "text/csv; charset=utf-8",
             }[extension]
-            factory = {"json": iter_json_report, "md": iter_markdown_report, "csv": iter_csv_report}[extension]
+            factory = {"html": iter_html_report, "json": iter_json_report, "md": iter_markdown_report, "csv": iter_csv_report}[extension]
             content_length = sum(len(part.encode("utf-8")) for part in factory(detail))
             if content_length > MAX_REPORT_BYTES:
                 raise Abort(

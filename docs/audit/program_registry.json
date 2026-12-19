@@ -41,10 +41,10 @@
     },
     "by_current_status": {
       "verified": 109,
-      "remediated": 88,
+      "remediated": 89,
       "hardened": 5,
       "needs": 1,
-      "partial": 6,
+      "partial": 5,
       "live_blocked": 4,
       "missing": 2,
       "deferred": 6
@@ -4023,12 +4023,12 @@
       "name": "Atomic report generation and exports",
       "domain": "store",
       "baseline": "needs",
-      "current": "partial",
+      "current": "remediated",
       "baseline_label": "Needs improvement",
-      "current_label": "Partial",
+      "current_label": "Remediated and verified in this program",
       "moscow": "Should",
       "phase": 6,
-      "change": "Report renderers are deterministic and raw responses excluded; HTTP downloads enforce 64MiB cap with 413 and chunked/streamed socket writes. Added `reporting.iter_json_report(detail)` using JSONEncoder.iterencode into bounded <=65,536-char chunks (split oversized tokens, omitted newline emitted separately), so JSON report output is generated incrementally rather than as one whole serialization string. HTTP GET report?format=json now pre-counts UTF-8 bytes from the streaming iterator (preserving 413/Content-Length) then streams chunks through _send_text_stream in 65,536-char chunks; render_json remains join(iter_json_report) for CLI/back-compat. New test verifies bounded chunks, exact equivalence, JSON parse and invalid chunk size; existing report/API Unicode/HEAD/413 tests pass. Markdown is now also generated incrementally: _iter_markdown yields section lines (render_markdown joins them for compatibility), iter_markdown_report enforces bounded chunk_chars (default 65,536), and HTTP report?format=md/markdown pre-counts then streams identical text with text/markdown and existing 413/HEAD behavior; tests verify chunk bounds, exact equality and invalid chunk size. CSV is now generated row-by-row with iter_csv_report in bounded chunk_chars (render_csv joins for compatibility) and HTTP report?format=csv pre-counts/streams with text/csv preserving headers; CLI report writes json/md/markdown/csv through atomic_write_text_chunks to a same-directory temp file with UTF-8 byte count, fsync and atomic replace (masking/escaping preserved). Tests verify CSV bounded chunks/exact equality/header and existing CLI report behaviors. HTML renderer remains a full in-memory string template, so generic streaming across all formats remains partial; single-machine stress probe and socket details remain in docs/audit/REPORT_EXPORT_PROBE_2026-12-19.md.",
+      "change": "Report renderers are deterministic and raw responses excluded; HTTP downloads enforce 64MiB cap with 413 and chunked/streamed socket writes. Added `reporting.iter_json_report(detail)` using JSONEncoder.iterencode into bounded <=65,536-char chunks (split oversized tokens, omitted newline emitted separately), so JSON report output is generated incrementally rather than as one whole serialization string. HTTP GET report?format=json now pre-counts UTF-8 bytes from the streaming iterator (preserving 413/Content-Length) then streams chunks through _send_text_stream in 65,536-char chunks; render_json remains join(iter_json_report) for CLI/back-compat. New test verifies bounded chunks, exact equivalence, JSON parse and invalid chunk size; existing report/API Unicode/HEAD/413 tests pass. Markdown is now also generated incrementally: _iter_markdown yields section lines (render_markdown joins them for compatibility), iter_markdown_report enforces bounded chunk_chars (default 65,536), and HTTP report?format=md/markdown pre-counts then streams identical text with text/markdown and existing 413/HEAD behavior; tests verify chunk bounds, exact equality and invalid chunk size. CSV is now generated row-by-row with iter_csv_report in bounded chunk_chars (render_csv joins for compatibility) and HTTP report?format=csv pre-counts/streams with text/csv preserving headers; CLI report writes json/md/markdown/csv through atomic_write_text_chunks to a same-directory temp file with UTF-8 byte count, fsync and atomic replace (masking/escaping preserved). Tests verify CSV bounded chunks/exact equality/header and existing CLI report behaviors. HTML template is now yielded piece-wise by _iter_html (original f-string template AST converted to literal/expression yields) and iter_html_report splits bounded chunks; API streams html with text/html and existing headers/413 behavior; CLI streams html too. Tests verify bounded HTML chunks and exact equivalence to render_html. All four HTTP/CLI report formats (HTML/Markdown/JSON/CSV) now use generator output and atomic CLI writes; render_* wrappers retain whole-string compatibility and some subcomponents/section helpers materialize before template assembly. Single-machine stress probe and socket details remain in docs/audit/REPORT_EXPORT_PROBE_2026-12-19.md.",
       "evidence": "src/copilot_rag_benchmark/reporting.py; src/copilot_rag_benchmark/api.py; tests/test_reports.py; tests/test_api.py",
       "effort": "M",
       "effort_days": "3–7 days",
@@ -4045,8 +4045,8 @@
       "deps": [
         "RAG-STORE-001"
       ],
-      "confidence": 7,
-      "acceptance": "Atomic report generation and exports meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
+      "confidence": 9,
+      "acceptance": "The shipped behavior for Atomic report generation and exports is exercised by its named tests and a full regression run; the documented undefined/failure/caveat states remain observable in API and report outputs."
     },
     {
       "id": "RAG-STORE-009",

@@ -763,7 +763,7 @@ def _html_threshold_sensitivity(detail: dict[str, Any]) -> str:
     )
 
 
-def render_html(detail: dict[str, Any]) -> str:
+def _iter_html(detail: dict[str, Any]) -> Iterator[str]:
     run = detail["run"]
     config = run["config"]
     dataset = detail["dataset"]
@@ -983,149 +983,108 @@ def render_html(detail: dict[str, Any]) -> str:
     supplementary_evaluations = _html_supplementary(detail)
     threshold_sensitivity = _html_threshold_sensitivity(detail)
 
-    return f"""<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Benchmark report · {e(run['name'])}</title>
-<style>
-:root {{ color-scheme: light dark; --bg: #f5f5f5; --surface: #ffffff; --text: #242424; --muted: #5c5c5c; --border: #d1d1d1; --accent: #0f6cbd; --accent-soft: #ebf3fc; --warn: #8a4b00; --warn-soft: #fff4ce; --danger: #a4262c; --danger-soft: #fde7e9; --ok: #0e6f3e; --ok-soft: #dff6dd; }}
-@media (prefers-color-scheme: dark) {{ :root {{ --bg: #1b1a19; --surface: #252423; --text: #f5f5f5; --muted: #c8c6c4; --border: #484644; --accent: #479ef5; --accent-soft: #082338; --warn: #ffcf8f; --warn-soft: #4b3a00; --danger: #ff99a4; --danger-soft: #442726; --ok: #9fe6b2; --ok-soft: #123b24; }} }}
-* {{ box-sizing: border-box; }}
-body {{ margin: 0; background: var(--bg); color: var(--text); font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif; line-height: 1.5; }}
-a {{ color: var(--accent); }}
-.skip {{ position: absolute; left: -999px; top: 8px; background: var(--accent); color: #fff; padding: 8px 12px; z-index: 2; }}
-.skip:focus {{ left: 12px; }}
-.page {{ max-width: 1180px; margin: 0 auto; padding: 28px 20px 64px; }}
-header.top {{ border-bottom: 1px solid var(--border); padding-bottom: 22px; margin-bottom: 24px; }}
-.eyebrow {{ color: var(--accent); font-weight: 600; font-size: .84rem; letter-spacing: .02em; }}
-h1 {{ font-size: clamp(1.75rem, 3vw, 2.4rem); line-height: 1.15; margin: 6px 0 12px; }}
-h2 {{ font-size: 1.4rem; margin: 34px 0 12px; }}
-h3 {{ font-size: 1.1rem; margin: 22px 0 8px; }}
-p {{ max-width: 92ch; }}
-.meta {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px 22px; margin: 16px 0 0; }}
-.meta div {{ font-size: .9rem; overflow-wrap: anywhere; }}
-.meta dt {{ color: var(--muted); font-size: .78rem; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }}
-.meta dd {{ margin: 2px 0 0; }}
-.banner {{ padding: 11px 14px; border-radius: 6px; margin: 10px 0; border-left: 4px solid; font-size: .93rem; }}
-.banner.warn {{ background: var(--warn-soft); border-color: var(--warn); }}
-.banner.danger {{ background: var(--danger-soft); border-color: var(--danger); }}
-.banner strong {{ margin-right: .25em; }}
-.table-wrap {{ overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); margin: 12px 0 20px; }}
-table {{ width: 100%; border-collapse: collapse; font-size: .9rem; }}
-caption {{ text-align: left; padding: 12px 14px; color: var(--muted); font-size: .84rem; border-bottom: 1px solid var(--border); }}
-th, td {{ padding: 10px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--border); }}
-thead th {{ background: var(--accent-soft); font-weight: 600; white-space: normal; }}
-tbody th {{ font-weight: 600; }}
-tr:last-child th, tr:last-child td {{ border-bottom: 0; }}
-td.num, th.num {{ text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }}
-small {{ display: block; color: var(--muted); font-weight: 400; font-size: .76rem; margin-top: 2px; }}
-code {{ font-family: "Cascadia Mono", Consolas, monospace; font-size: .86em; overflow-wrap: anywhere; }}
-.chart {{ width: 100%; height: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }}
-.chart .track {{ fill: var(--border); opacity: .35; }}
-.chart .bar {{ fill: var(--accent); }}
-.chart .axis {{ stroke: var(--border); stroke-width: 1; }}
-.chart .label {{ fill: var(--text); font-size: 12px; font-family: "Segoe UI", system-ui, sans-serif; }}
-.chart .value {{ fill: var(--text); font-size: 12px; font-weight: 600; font-family: "Segoe UI", system-ui, sans-serif; }}
-figure {{ margin: 14px 0; }}
-figcaption {{ color: var(--muted); font-size: .84rem; padding-top: 6px; }}
-.status {{ display: inline-block; border-radius: 999px; padding: 2px 9px; font-size: .78rem; font-weight: 600; white-space: nowrap; }}
-.status.pass {{ background: var(--ok-soft); color: var(--ok); }}
-.status.warning {{ background: var(--warn-soft); color: var(--warn); }}
-.status.blocker {{ background: var(--danger-soft); color: var(--danger); }}
-td.warn {{ color: var(--danger); }}
-.query-text {{ display: block; font-weight: 400; margin-top: 4px; max-width: 56ch; overflow-wrap: anywhere; }}
-details {{ background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; margin: 8px 0; }}
-summary {{ cursor: pointer; font-weight: 600; }}
-details pre {{ overflow-x: auto; font-size: .82rem; padding: 12px; border-radius: 6px; background: var(--bg); }}
-dl {{ display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; }} dt {{ font-weight: 600; }} dd {{ margin: 0; overflow-wrap: anywhere; }}
-.muted {{ color: var(--muted); font-size: .88rem; }}
-li {{ margin-bottom: 6px; max-width: 100ch; }}
-footer {{ border-top: 1px solid var(--border); margin-top: 36px; padding-top: 16px; color: var(--muted); font-size: .84rem; }}
-@media print {{ body {{ background: #fff; color: #000; }} .table-wrap, .chart, details {{ break-inside: avoid; }} a {{ color: inherit; }} }}
-@media (prefers-reduced-motion: reduce) {{ * {{ scroll-behavior: auto !important; transition: none !important; }} }}
-</style>
-</head>
-<body>
-<a class="skip" href="#main">Skip to report content</a>
-<div class="page">
-<header class="top">
-  <div class="eyebrow">Copilot RAG Benchmark · local benchmark report</div>
-  <h1>{e(run['name'])}</h1>
-  <dl class="meta">
-    <div><dt>Run ID</dt><dd><code>{e(run['id'])}</code></dd></div>
-    <div><dt>Status</dt><dd>{e(run['status'])}</dd></div>
-    <div><dt>Created (UTC)</dt><dd>{e(run['created_at'])}</dd></div>
-    <div><dt>Dataset</dt><dd>{e(manifest['id'])}@{e(manifest['version'])}</dd></div>
-    <div><dt>Top-K</dt><dd>{k}</dd></div>
-    <div><dt>Comparability</dt><dd>{e(comparability['status'])}</dd></div>
-    <div><dt>Report generator</dt><dd>Copilot RAG Benchmark {e(__version__)}</dd></div>
-  </dl>
-</header>
-<main id="main">
-{banner}
-<section aria-labelledby="summary-heading">
-  <h2 id="summary-heading">Executive summary</h2>
-  <p>{e(str(comparability.get('summary', '')))}</p>
-  <p>{e(str(detail.get('comparison_summary', 'This report describes one frozen benchmark run and does not assert a cross-run regression result.')))}</p>
-</section>
-<section aria-labelledby="metrics-heading">
-  <h2 id="metrics-heading">Retrieval metrics</h2>
-  {charts}
-  {metrics_table}
-  <p class="muted">Unit is 0–1 unless stated otherwise. Higher is better for precision, recall, hit rate, MRR, MAP, nDCG, and coverage; lower is better for duplicate and missing-source rates. Unjudged documents are non-relevant. Intervals are percentile bootstrap intervals over queries and cover sampling variability only.</p>
-</section>
-<section aria-labelledby="performance-heading">
-  <h2 id="performance-heading">Reliability, latency, and cost</h2>
-  {performance_table}
-  {failure_table}
-  {cost_table}
-</section>
-<section aria-labelledby="comparability-heading">
-  <h2 id="comparability-heading">Comparability checks</h2>
-  {checks_table}
-</section>
-<section aria-labelledby="queries-heading">
-  <h2 id="queries-heading">Query-level results</h2>
-  {query_table}
-</section>
-{threshold_sensitivity}
-{supplementary_evaluations}
-<section aria-labelledby="repro-heading">
-  <h2 id="repro-heading">Dataset and reproducibility</h2>
-  <dl class="meta">
-    <div><dt>Dataset</dt><dd>{e(manifest['name'])}</dd></div>
-    <div><dt>Dataset content SHA-256</dt><dd><code>{e(config['dataset_sha256'])}</code></dd></div>
-    <div><dt>Corpus</dt><dd>{stats['documents']} documents · {stats['corpus_words']} words</dd></div>
-    <div><dt>Queries / judgments</dt><dd>{stats['queries']} / {stats['judgments']} ({stats['positive_judgments']} positive)</dd></div>
-    <div><dt>Languages (queries)</dt><dd>{e(json.dumps(stats['query_languages'], ensure_ascii=False))}</dd></div>
-    <div><dt>Categories</dt><dd>{e(json.dumps(stats['categories'], ensure_ascii=False))}</dd></div>
-    <div><dt>Seed / bootstrap samples</dt><dd>{config['seed']} / {config['bootstrap_samples']}</dd></div>
-    <div><dt>Synthetic dataset</dt><dd>{'yes' if manifest.get('synthetic') else 'no'}</dd></div>
-    <div><dt>Application / Python</dt><dd>{e(str(run['environment'].get('app_version')))} / {e(str(run['environment'].get('python_version')))}</dd></div>
-    <div><dt>Platform</dt><dd>{e(str(run['environment'].get('platform')))}</dd></div>
-    <div><dt>Git commit</dt><dd>{e(str(run['environment'].get('git_commit') or 'not recorded'))}</dd></div>
-  </dl>
-  <h3>Provider configurations (non-secret)</h3>
-  {provider_details}
-</section>
-<section aria-labelledby="method-heading">
-  <h2 id="method-heading">Methodology and definitions</h2>
-  <dl>{definitions}</dl>
-  <p>Ranking metrics are macro-averaged over completed queries with a defined value. Errors are isolated per query and excluded from metric means; valid n and error rates are reported. A mapped duplicate hit stays in its own ranking slot with zero gain; the first occurrence keeps its slot and gain, and later hits are not promoted. Duplicate rate still counts repeats. Unjudged documents are non-relevant. Exact per-query values and comparison code are in the JSON export and source repository.</p>
-</section>
-<section aria-labelledby="limits-heading">
-  <h2 id="limits-heading">Limitations</h2>
-  <ul>{limitation_items}</ul>
-</section>
-</main>
-<footer>Generated locally by Copilot RAG Benchmark {e(__version__)}. No scripts, remote assets, or tracking are included in this report.</footer>
-</div>
-</body>
-</html>
-"""
+    yield '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>Benchmark report · '
+    yield f"{e(run['name'])}"
+    yield '</title>\n<style>\n:root { color-scheme: light dark; --bg: #f5f5f5; --surface: #ffffff; --text: #242424; --muted: #5c5c5c; --border: #d1d1d1; --accent: #0f6cbd; --accent-soft: #ebf3fc; --warn: #8a4b00; --warn-soft: #fff4ce; --danger: #a4262c; --danger-soft: #fde7e9; --ok: #0e6f3e; --ok-soft: #dff6dd; }\n@media (prefers-color-scheme: dark) { :root { --bg: #1b1a19; --surface: #252423; --text: #f5f5f5; --muted: #c8c6c4; --border: #484644; --accent: #479ef5; --accent-soft: #082338; --warn: #ffcf8f; --warn-soft: #4b3a00; --danger: #ff99a4; --danger-soft: #442726; --ok: #9fe6b2; --ok-soft: #123b24; } }\n* { box-sizing: border-box; }\nbody { margin: 0; background: var(--bg); color: var(--text); font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif; line-height: 1.5; }\na { color: var(--accent); }\n.skip { position: absolute; left: -999px; top: 8px; background: var(--accent); color: #fff; padding: 8px 12px; z-index: 2; }\n.skip:focus { left: 12px; }\n.page { max-width: 1180px; margin: 0 auto; padding: 28px 20px 64px; }\nheader.top { border-bottom: 1px solid var(--border); padding-bottom: 22px; margin-bottom: 24px; }\n.eyebrow { color: var(--accent); font-weight: 600; font-size: .84rem; letter-spacing: .02em; }\nh1 { font-size: clamp(1.75rem, 3vw, 2.4rem); line-height: 1.15; margin: 6px 0 12px; }\nh2 { font-size: 1.4rem; margin: 34px 0 12px; }\nh3 { font-size: 1.1rem; margin: 22px 0 8px; }\np { max-width: 92ch; }\n.meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px 22px; margin: 16px 0 0; }\n.meta div { font-size: .9rem; overflow-wrap: anywhere; }\n.meta dt { color: var(--muted); font-size: .78rem; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }\n.meta dd { margin: 2px 0 0; }\n.banner { padding: 11px 14px; border-radius: 6px; margin: 10px 0; border-left: 4px solid; font-size: .93rem; }\n.banner.warn { background: var(--warn-soft); border-color: var(--warn); }\n.banner.danger { background: var(--danger-soft); border-color: var(--danger); }\n.banner strong { margin-right: .25em; }\n.table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); margin: 12px 0 20px; }\ntable { width: 100%; border-collapse: collapse; font-size: .9rem; }\ncaption { text-align: left; padding: 12px 14px; color: var(--muted); font-size: .84rem; border-bottom: 1px solid var(--border); }\nth, td { padding: 10px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--border); }\nthead th { background: var(--accent-soft); font-weight: 600; white-space: normal; }\ntbody th { font-weight: 600; }\ntr:last-child th, tr:last-child td { border-bottom: 0; }\ntd.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }\nsmall { display: block; color: var(--muted); font-weight: 400; font-size: .76rem; margin-top: 2px; }\ncode { font-family: "Cascadia Mono", Consolas, monospace; font-size: .86em; overflow-wrap: anywhere; }\n.chart { width: 100%; height: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }\n.chart .track { fill: var(--border); opacity: .35; }\n.chart .bar { fill: var(--accent); }\n.chart .axis { stroke: var(--border); stroke-width: 1; }\n.chart .label { fill: var(--text); font-size: 12px; font-family: "Segoe UI", system-ui, sans-serif; }\n.chart .value { fill: var(--text); font-size: 12px; font-weight: 600; font-family: "Segoe UI", system-ui, sans-serif; }\nfigure { margin: 14px 0; }\nfigcaption { color: var(--muted); font-size: .84rem; padding-top: 6px; }\n.status { display: inline-block; border-radius: 999px; padding: 2px 9px; font-size: .78rem; font-weight: 600; white-space: nowrap; }\n.status.pass { background: var(--ok-soft); color: var(--ok); }\n.status.warning { background: var(--warn-soft); color: var(--warn); }\n.status.blocker { background: var(--danger-soft); color: var(--danger); }\ntd.warn { color: var(--danger); }\n.query-text { display: block; font-weight: 400; margin-top: 4px; max-width: 56ch; overflow-wrap: anywhere; }\ndetails { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; margin: 8px 0; }\nsummary { cursor: pointer; font-weight: 600; }\ndetails pre { overflow-x: auto; font-size: .82rem; padding: 12px; border-radius: 6px; background: var(--bg); }\ndl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; } dt { font-weight: 600; } dd { margin: 0; overflow-wrap: anywhere; }\n.muted { color: var(--muted); font-size: .88rem; }\nli { margin-bottom: 6px; max-width: 100ch; }\nfooter { border-top: 1px solid var(--border); margin-top: 36px; padding-top: 16px; color: var(--muted); font-size: .84rem; }\n@media print { body { background: #fff; color: #000; } .table-wrap, .chart, details { break-inside: avoid; } a { color: inherit; } }\n@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }\n</style>\n</head>\n<body>\n<a class="skip" href="#main">Skip to report content</a>\n<div class="page">\n<header class="top">\n  <div class="eyebrow">Copilot RAG Benchmark · local benchmark report</div>\n  <h1>'
+    yield f"{e(run['name'])}"
+    yield '</h1>\n  <dl class="meta">\n    <div><dt>Run ID</dt><dd><code>'
+    yield f"{e(run['id'])}"
+    yield '</code></dd></div>\n    <div><dt>Status</dt><dd>'
+    yield f"{e(run['status'])}"
+    yield '</dd></div>\n    <div><dt>Created (UTC)</dt><dd>'
+    yield f"{e(run['created_at'])}"
+    yield '</dd></div>\n    <div><dt>Dataset</dt><dd>'
+    yield f"{e(manifest['id'])}"
+    yield '@'
+    yield f"{e(manifest['version'])}"
+    yield '</dd></div>\n    <div><dt>Top-K</dt><dd>'
+    yield f'{k}'
+    yield '</dd></div>\n    <div><dt>Comparability</dt><dd>'
+    yield f"{e(comparability['status'])}"
+    yield '</dd></div>\n    <div><dt>Report generator</dt><dd>Copilot RAG Benchmark '
+    yield f'{e(__version__)}'
+    yield '</dd></div>\n  </dl>\n</header>\n<main id="main">\n'
+    yield f'{banner}'
+    yield '\n<section aria-labelledby="summary-heading">\n  <h2 id="summary-heading">Executive summary</h2>\n  <p>'
+    yield f"{e(str(comparability.get('summary', '')))}"
+    yield '</p>\n  <p>'
+    yield f"{e(str(detail.get('comparison_summary', 'This report describes one frozen benchmark run and does not assert a cross-run regression result.')))}"
+    yield '</p>\n</section>\n<section aria-labelledby="metrics-heading">\n  <h2 id="metrics-heading">Retrieval metrics</h2>\n  '
+    yield f'{charts}'
+    yield '\n  '
+    yield f'{metrics_table}'
+    yield '\n  <p class="muted">Unit is 0–1 unless stated otherwise. Higher is better for precision, recall, hit rate, MRR, MAP, nDCG, and coverage; lower is better for duplicate and missing-source rates. Unjudged documents are non-relevant. Intervals are percentile bootstrap intervals over queries and cover sampling variability only.</p>\n</section>\n<section aria-labelledby="performance-heading">\n  <h2 id="performance-heading">Reliability, latency, and cost</h2>\n  '
+    yield f'{performance_table}'
+    yield '\n  '
+    yield f'{failure_table}'
+    yield '\n  '
+    yield f'{cost_table}'
+    yield '\n</section>\n<section aria-labelledby="comparability-heading">\n  <h2 id="comparability-heading">Comparability checks</h2>\n  '
+    yield f'{checks_table}'
+    yield '\n</section>\n<section aria-labelledby="queries-heading">\n  <h2 id="queries-heading">Query-level results</h2>\n  '
+    yield f'{query_table}'
+    yield '\n</section>\n'
+    yield f'{threshold_sensitivity}'
+    yield '\n'
+    yield f'{supplementary_evaluations}'
+    yield '\n<section aria-labelledby="repro-heading">\n  <h2 id="repro-heading">Dataset and reproducibility</h2>\n  <dl class="meta">\n    <div><dt>Dataset</dt><dd>'
+    yield f"{e(manifest['name'])}"
+    yield '</dd></div>\n    <div><dt>Dataset content SHA-256</dt><dd><code>'
+    yield f"{e(config['dataset_sha256'])}"
+    yield '</code></dd></div>\n    <div><dt>Corpus</dt><dd>'
+    yield f"{stats['documents']}"
+    yield ' documents · '
+    yield f"{stats['corpus_words']}"
+    yield ' words</dd></div>\n    <div><dt>Queries / judgments</dt><dd>'
+    yield f"{stats['queries']}"
+    yield ' / '
+    yield f"{stats['judgments']}"
+    yield ' ('
+    yield f"{stats['positive_judgments']}"
+    yield ' positive)</dd></div>\n    <div><dt>Languages (queries)</dt><dd>'
+    yield f"{e(json.dumps(stats['query_languages'], ensure_ascii=False))}"
+    yield '</dd></div>\n    <div><dt>Categories</dt><dd>'
+    yield f"{e(json.dumps(stats['categories'], ensure_ascii=False))}"
+    yield '</dd></div>\n    <div><dt>Seed / bootstrap samples</dt><dd>'
+    yield f"{config['seed']}"
+    yield ' / '
+    yield f"{config['bootstrap_samples']}"
+    yield '</dd></div>\n    <div><dt>Synthetic dataset</dt><dd>'
+    yield f"{('yes' if manifest.get('synthetic') else 'no')}"
+    yield '</dd></div>\n    <div><dt>Application / Python</dt><dd>'
+    yield f"{e(str(run['environment'].get('app_version')))}"
+    yield ' / '
+    yield f"{e(str(run['environment'].get('python_version')))}"
+    yield '</dd></div>\n    <div><dt>Platform</dt><dd>'
+    yield f"{e(str(run['environment'].get('platform')))}"
+    yield '</dd></div>\n    <div><dt>Git commit</dt><dd>'
+    yield f"{e(str(run['environment'].get('git_commit') or 'not recorded'))}"
+    yield '</dd></div>\n  </dl>\n  <h3>Provider configurations (non-secret)</h3>\n  '
+    yield f'{provider_details}'
+    yield '\n</section>\n<section aria-labelledby="method-heading">\n  <h2 id="method-heading">Methodology and definitions</h2>\n  <dl>'
+    yield f'{definitions}'
+    yield '</dl>\n  <p>Ranking metrics are macro-averaged over completed queries with a defined value. Errors are isolated per query and excluded from metric means; valid n and error rates are reported. A mapped duplicate hit stays in its own ranking slot with zero gain; the first occurrence keeps its slot and gain, and later hits are not promoted. Duplicate rate still counts repeats. Unjudged documents are non-relevant. Exact per-query values and comparison code are in the JSON export and source repository.</p>\n</section>\n<section aria-labelledby="limits-heading">\n  <h2 id="limits-heading">Limitations</h2>\n  <ul>'
+    yield f'{limitation_items}'
+    yield '</ul>\n</section>\n</main>\n<footer>Generated locally by Copilot RAG Benchmark '
+    yield f'{e(__version__)}'
+    yield '. No scripts, remote assets, or tracking are included in this report.</footer>\n</div>\n</body>\n</html>\n'
 
+
+
+def render_html(detail: dict[str, Any]) -> str:
+    return "".join(iter_html_report(detail))
+
+
+def iter_html_report(detail: dict[str, Any], *, chunk_chars: int = 65_536) -> Iterator[str]:
+    """Yield bounded HTML chunks as template pieces are evaluated."""
+    if chunk_chars < 1:
+        raise ValueError("chunk_chars must be at least 1")
+    for piece in _iter_html(detail):
+        while len(piece) > chunk_chars:
+            yield piece[:chunk_chars]
+            piece = piece[chunk_chars:]
+        if piece:
+            yield piece
 
 def _csv_safe_cell(value: Any) -> Any:
     if not isinstance(value, str):

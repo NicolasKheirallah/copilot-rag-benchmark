@@ -22,9 +22,11 @@ from copilot_rag_benchmark.providers import default_provider_config
 from copilot_rag_benchmark.reporting import (
     attach_evaluation_supplement,
     iter_csv_report,
+    iter_html_report,
     iter_json_report,
     iter_markdown_report,
     render_csv,
+    render_html,
     render_json,
     render_markdown,
     render_report,
@@ -654,3 +656,19 @@ def test_iter_csv_report_streams_rows_with_exact_rendering(workspace: Workspace,
     assert chunks[0].startswith("run_id,query_id,query_category,")
     with pytest.raises(ValueError, match="chunk_chars"):
         list(iter_csv_report(detail, chunk_chars=0))
+
+
+
+def test_iter_html_report_streams_bounded_chunks_with_exact_template(workspace: Workspace, run_local) -> None:
+    run_id = run_local(name="streamed html report", bootstrap_samples=5)["run_id"]
+    detail = _completed_detail(workspace, run_id)
+    rendered = render_html(detail)
+    assert rendered.startswith("<!doctype html>")
+    assert rendered.rstrip().endswith("</html>")
+    assert "".join(iter_html_report(detail)) == rendered
+    chunks = list(iter_html_report(detail, chunk_chars=256))
+    assert len(chunks) > 5 and all(len(chunk) <= 256 for chunk in chunks)
+    assert "".join(chunks) == rendered
+    assert chunks[0].startswith("<!doctype html>")
+    with pytest.raises(ValueError, match="chunk_chars"):
+        list(iter_html_report(detail, chunk_chars=0))
