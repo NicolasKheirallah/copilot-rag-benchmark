@@ -4,6 +4,11 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — optional offline digest pinning for sentence-transformers embeddings (2026-12-19)
+
+- Extended SentenceTransformerEmbedder with optional `embedding_model_path` + `embedding_model_sha256`: deterministic SHA-256 over sorted relative paths and file contents (excluding `model_digest.sha256`, rejecting symlinks), fail-closed mismatch/config errors, local path loaded with `local_files_only=true` to prevent network model download, and retriever settings forwarding. Fake module test covers digest/offline kwarg/encode/tamper/config validation. Registry RAG-PROVIDER-020 remains partial: actual sentence-transformers weights/runtime/cold-start/quality are still unverified locally; code/digest path is now covered.
+- Full verification: 763 Python tests passed, 88.16% exact coverage over 10,126 statements (972 miss, 3,722 branch, 508 partial), Ruff clean; weighted self-assessment 8.40/10 vs ≥9.4 target — not met.
+
 ### Added — streaming JSON report rendering over authenticated HTTP downloads (2026-12-19)
 
 - Added `reporting.iter_json_report` using `JSONEncoder.iterencode` with bounded <=65,536-char chunks; oversized encoder tokens are split, newline emitted separately and `render_json` is now `join(iter_json_report)`. HTTP report?format=json pre-counts UTF-8 bytes from the iterator (retaining 413/Content-Length semantics/HEAD) then streams chunks via `_send_text_stream` without materializing the full JSON string; Markdown/HTML/CLI remain whole-string. Tests verify chunk bounds, exact output equality, JSON parsing and invalid chunk size; existing report/API tests pass. Registry RAG-STORE-008 remains partial because Markdown/HTML/CLI rendering is not yet streaming.

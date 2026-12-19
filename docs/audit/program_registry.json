@@ -2413,20 +2413,20 @@
       "current_label": "Partial",
       "moscow": "Could",
       "phase": 6,
-      "change": "Code path exists behind an optional dependency; weights, digest pinning, cold-start cost and embedding quality are not verified locally.",
-      "evidence": "src/copilot_rag_benchmark/providers/local_rag.py; pyproject.toml embeddings extra",
+      "change": "Added optional offline weight pinning to SentenceTransformerEmbedder: embedding_model_path points to a local directory and embedding_model_sha256 pins a deterministic tree digest (relative-path+content SHA-256, excluding model_digest.sha256, rejecting symlinks); mismatched digest fails closed EMBEDDING_DIGEST_MISMATCH, sha without path rejected, local path passed with local_files_only=true so no network model download. Retriever forwards settings. Fake sentence_transformers unit test verifies hashing, offline kwarg, encode, tamper detection and config errors. Real weights, actual sentence-transformers runtime/cold-start cost and embedding quality remain unverified locally because the optional model/dependency is not installed; partial.",
+      "evidence": "src/copilot_rag_benchmark/providers/local_rag.py; tests/test_local_embeddings.py; pyproject.toml embeddings extra; docs/PROVIDER_PLUGINS.md",
       "effort": "M",
       "effort_days": "3–7 days",
       "scores": {
-        "scientific": 7,
+        "scientific": 8,
         "user": 7,
-        "reliability": 7,
+        "reliability": 8,
         "feasibility": 8,
-        "strategic": 6,
-        "productivity": 6,
-        "efficiency": 7
+        "strategic": 7,
+        "productivity": 7,
+        "efficiency": 8
       },
-      "weighted": 69.5,
+      "weighted": 76.0,
       "deps": [
         "RAG-PROVIDER-017"
       ],

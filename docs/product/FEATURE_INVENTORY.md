@@ -133,11 +133,11 @@ The seed audit brief requires at least 150 non-fabricated items. This registry c
 | RAG-PROVIDER-024 | Workspace-contained fixture paths | Broken | Remediated and verified in this program | Must | 2 | S | 77.0 |
 | RAG-PROVIDER-011 | Graph live smoke and throttling/ACL validation | Implemented; live verification blocked | Live verification blocked | Must | 4 | L | 76.0 |
 | RAG-PROVIDER-015 | Work IQ live tool-schema drift and preview validation | Missing | Verified | Should | 4 | M | 76.0 |
+| RAG-PROVIDER-020 | Optional sentence-transformers embedding backend | Partial | Partial | Could | 6 | M | 76.0 |
 | RAG-PROVIDER-006 | Copilot equal-score deterministic tie break | Broken | Remediated and verified in this program | Should | 2 | S | 75.5 |
 | RAG-PROVIDER-010 | Graph pagination capability honesty | Needs improvement | Remediated and verified in this program | Should | 4 | S | 75.5 |
 | RAG-PROVIDER-008 | Copilot live entitlement smoke | Implemented; live verification blocked | Live verification blocked | Must | 4 | M | 74.5 |
 | RAG-PROVIDER-026 | HTTP-date and long Retry-After handling | Needs improvement | Hardened and verified in this program | Should | 5 | M | 74.5 |
-| RAG-PROVIDER-020 | Optional sentence-transformers embedding backend | Partial | Partial | Could | 6 | M | 69.5 |
 | RAG-PROVIDER-030 | External vector-store adapters (Qdrant, Weaviate, OpenSearch, Elasticsearch, Chroma, pgvector) | Missing | Missing | Could | 8 | XL | 66.0 |
 | RAG-PROVIDER-022 | Provider plugin isolation/sandbox | Missing | Partial | Could | 9 | XL | 60.5 |
 | RAG-PROVIDER-032 | Unsupported application-only Work IQ access | Missing | Won't have for now | Won't | 9 | S | 52.0 |
@@ -2132,11 +2132,11 @@ Each record includes every evaluation field requested by the program: stable ID,
 - **Product domain:** Provider adapters (`providers`)
 - **Baseline → current status:** Partial → Partial
 - **MoSCoW / phase:** Could · Phase 6
-- **Description:** Optional sentence-transformers embedding backend. Code path exists behind an optional dependency; weights, digest pinning, cold-start cost and embedding quality are not verified locally.
+- **Description:** Optional sentence-transformers embedding backend. Added optional offline weight pinning to SentenceTransformerEmbedder: embedding_model_path points to a local directory and embedding_model_sha256 pins a deterministic tree digest (relative-path+content SHA-256, excluding model_digest.sha256, rejecting symlinks); mismatched digest fails closed EMBEDDING_DIGEST_MISMATCH, sha without path rejected, local path passed with local_files_only=true so no network model download. Retriever forwards settings. Fake sentence_transformers unit test verifies hashing, offline kwarg, encode, tamper detection and config errors. Real weights, actual sentence-transformers runtime/cold-start cost and embedding quality remain unverified locally because the optional model/dependency is not installed; partial.
 - **User problem:** Heterogeneous retrieval services differ in result units, ranking guarantees, filters, permissions and response metadata.
-- **Current implementation status:** Partial. Code path exists behind an optional dependency; weights, digest pinning, cold-start cost and embedding quality are not verified locally.
-- **Repository evidence:** `src/copilot_rag_benchmark/providers/local_rag.py; pyproject.toml embeddings extra`
-- **Proposed improvement / technical approach:** Code path exists behind an optional dependency; weights, digest pinning, cold-start cost and embedding quality are not verified locally. Typed provider contract, declared capabilities, fail-closed normalization, fixture compatibility tests and honest live-verification labels.
+- **Current implementation status:** Partial. Added optional offline weight pinning to SentenceTransformerEmbedder: embedding_model_path points to a local directory and embedding_model_sha256 pins a deterministic tree digest (relative-path+content SHA-256, excluding model_digest.sha256, rejecting symlinks); mismatched digest fails closed EMBEDDING_DIGEST_MISMATCH, sha without path rejected, local path passed with local_files_only=true so no network model download. Retriever forwards settings. Fake sentence_transformers unit test verifies hashing, offline kwarg, encode, tamper detection and config errors. Real weights, actual sentence-transformers runtime/cold-start cost and embedding quality remain unverified locally because the optional model/dependency is not installed; partial.
+- **Repository evidence:** `src/copilot_rag_benchmark/providers/local_rag.py; tests/test_local_embeddings.py; pyproject.toml embeddings extra; docs/PROVIDER_PLUGINS.md`
+- **Proposed improvement / technical approach:** Added optional offline weight pinning to SentenceTransformerEmbedder: embedding_model_path points to a local directory and embedding_model_sha256 pins a deterministic tree digest (relative-path+content SHA-256, excluding model_digest.sha256, rejecting symlinks); mismatched digest fails closed EMBEDDING_DIGEST_MISMATCH, sha without path rejected, local path passed with local_files_only=true so no network model download. Retriever forwards settings. Fake sentence_transformers unit test verifies hashing, offline kwarg, encode, tamper detection and config errors. Real weights, actual sentence-transformers runtime/cold-start cost and embedding quality remain unverified locally because the optional model/dependency is not installed; partial. Typed provider contract, declared capabilities, fail-closed normalization, fixture compatibility tests and honest live-verification labels.
 - **Mathematical / scientific considerations:** Only rank-bearing policies permit MRR/MAP/nDCG; provider score magnitudes are never compared numerically across providers.
 - **Provider dependencies:** Typed provider contract, declared capabilities, fail-closed normalization, fixture compatibility tests and honest live-verification labels.; provider-specific constraints are tracked in the linked provider capabilities review.
 - **Data requirements:** Sanitized provider fixtures/live responses, document resolver context, delegated identity metadata and API contract snapshots.
@@ -2144,11 +2144,11 @@ Each record includes every evaluation field requested by the program: stable ID,
 - **UI/UX requirements:** Expose execution mode, ranking policy, credential readiness, limits and comparability warnings beside provider selection.
 - **Dependencies:** RAG-PROVIDER-017
 - **Acceptance criteria:** Optional sentence-transformers embedding backend meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide.
-- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `src/copilot_rag_benchmark/providers/local_rag.py; pyproject.toml embeddings extra`.
+- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `src/copilot_rag_benchmark/providers/local_rag.py; tests/test_local_embeddings.py; pyproject.toml embeddings extra; docs/PROVIDER_PLUGINS.md`.
 - **Complexity:** M (3–7 days planning range).
-- **Value / feasibility / confidence:** scientific=7, user=7, reliability=7, feasibility=8, strategic=6, productivity=6, efficiency=7; implementation confidence 7/10.
-- **Priority rationale:** Weighted priority 69.5/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
-- **Supporting references:** Repository evidence `src/copilot_rag_benchmark/providers/local_rag.py; pyproject.toml embeddings extra`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
+- **Value / feasibility / confidence:** scientific=8, user=7, reliability=8, feasibility=8, strategic=7, productivity=7, efficiency=8; implementation confidence 7/10.
+- **Priority rationale:** Weighted priority 76.0/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
+- **Supporting references:** Repository evidence `src/copilot_rag_benchmark/providers/local_rag.py; tests/test_local_embeddings.py; pyproject.toml embeddings extra; docs/PROVIDER_PLUGINS.md`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
 
 ### RAG-PROVIDER-021 — Trusted external provider plugin contract
 

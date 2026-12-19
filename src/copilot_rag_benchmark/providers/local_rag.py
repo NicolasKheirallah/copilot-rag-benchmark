@@ -15,6 +15,7 @@ import unicodedata
 from collections import Counter
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Protocol
 
 from ..errors import ConfigError, ProviderError
@@ -97,7 +98,51 @@ class HashingEmbedder:
 class SentenceTransformerEmbedder:
     """Optional real embedding model adapter; imported lazily."""
 
-    def __init__(self, model_name: str) -> None:
+    def __init__(
+        self,
+        model_name: str,
+        *,
+        model_path: str | None = None,
+        expected_sha256: str | None = None,
+    ) -> None:
+        if expected_sha256 is not None and model_path is None:
+            raise ProviderError(
+                "embedding_model_sha256 requires embedding_model_path for local offline weight pinning.",
+                code="EMBEDDING_CONFIG_INVALID",
+            )
+        target = model_name
+        self.model_digest: str | None = None
+        local_only = False
+        if model_path is not None:
+            directory = Path(model_path).expanduser().resolve()
+            if not directory.is_dir():
+                raise ProviderError(
+                    f"Local embedding_model_path is not a directory: {directory}",
+                    code="EMBEDDING_MODEL_UNAVAILABLE",
+                )
+            digest = hashlib.sha256()
+            for file_path in sorted(directory.rglob("*")):
+                if file_path.is_dir():
+                    continue
+                if file_path.is_symlink():
+                    raise ProviderError(
+                        "Local embedding model directory must not contain symlinks.",
+                        code="EMBEDDING_MODEL_INVALID",
+                    )
+                relative = file_path.relative_to(directory).as_posix()
+                if relative == "model_digest.sha256":
+                    continue
+                digest.update(relative.encode("utf-8") + b"\0")
+                digest.update(hashlib.sha256(file_path.read_bytes()).digest())
+            actual = digest.hexdigest()
+            self.model_digest = actual
+            if expected_sha256 is not None and expected_sha256 != actual:
+                raise ProviderError(
+                    f"Local embedding model digest mismatch: expected {expected_sha256}, observed {actual}.",
+                    code="EMBEDDING_DIGEST_MISMATCH",
+                )
+            target = str(directory)
+            local_only = True
         try:
             from sentence_transformers import SentenceTransformer  # type: ignore[import-not-found]
         except ImportError as exc:  # pragma: no cover - optional dependency
@@ -108,7 +153,7 @@ class SentenceTransformerEmbedder:
             ) from exc
         self.model_id = f"sentence-transformers:{model_name}"
         try:
-            self._model = SentenceTransformer(model_name)
+            self._model = SentenceTransformer(target, local_files_only=local_only)
         except Exception as exc:  # pragma: no cover - model download/load failure
             raise ProviderError(
                 f"Could not load the configured local embedding model '{model_name}': {type(exc).__name__}",
@@ -183,7 +228,9 @@ class LocalRetrievalProvider(Provider):
                 self.embedder = HashingEmbedder(int(settings.get("embedding_dimensions", 512)))
             elif model == "sentence-transformers":
                 self.embedder = SentenceTransformerEmbedder(
-                    str(settings.get("embedding_model_name", "sentence-transformers/all-MiniLM-L6-v2"))
+                    str(settings.get("embedding_model_name", "sentence-transformers/all-MiniLM-L6-v2")),
+                    model_path=settings.get("embedding_model_path"),
+                    expected_sha256=settings.get("embedding_model_sha256"),
                 )
             else:
                 raise ConfigError(
