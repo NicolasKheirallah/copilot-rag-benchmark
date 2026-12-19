@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Fixed — HTTP report export renders once through a bounded temporary file (2026-12-19)
+
+- Replaced two-pass content-length calculation with one render to SpooledTemporaryFile; exact UTF-8 Content-Length and chunked body, size guard before headers. Python790 /11218. See Phase4.213.
+
 ### Fixed — execute_run now explicitly closes providers in a finally block (2026-12-19)
 
 - Added Provider.close() no-op hook; execute_run closes all constructed providers (worker cleanup) on success/pause/cancel/exception. See Phase4.212.

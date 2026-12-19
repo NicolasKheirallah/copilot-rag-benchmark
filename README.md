@@ -34,7 +34,7 @@ It is deliberately local-first:
 | Local API/UI server | Bearer-protected loopback API, Host/Origin checks, CSP, path traversal protection, static SPA serving |
 | Fluent 2 UI | React 18 + Fluent UI React v9, twelve routes, command palette, Query Inspector, compare view, reports, settings |
 | Reports | Self-contained script-free HTML, Markdown, JSON, CSV; escaping and CSV formula mitigation |
-| Tests | 789 Python tests (including 250 randomized metric-oracle cases plus socket cancellation/deadline, adaptive-throttling, parser-fuzz, advanced-synthetic, snapshot-metadata, licence-bundle/SBOM consistency, HMAC manifest signing/verification, Azure AI Search/custom REST fixture/mapping/SSRF/auth, human-review/judge-override ledger/API/migration, judge-ensemble API and evaluation-workflow regressions), 118 Vitest tests across 18 files, 8 Playwright tests (4 desktop flows + 4 responsive tablet/mobile) with accessibility smoke checks including responsive color-contrast; 88% Python statement/branch coverage |
+| Tests | 790 Python tests (including 250 randomized metric-oracle cases plus socket cancellation/deadline, adaptive-throttling, parser-fuzz, advanced-synthetic, snapshot-metadata, licence-bundle/SBOM consistency, HMAC manifest signing/verification, Azure AI Search/custom REST fixture/mapping/SSRF/auth, human-review/judge-override ledger/API/migration, judge-ensemble API and evaluation-workflow regressions), 118 Vitest tests across 18 files, 8 Playwright tests (4 desktop flows + 4 responsive tablet/mobile) with accessibility smoke checks including responsive color-contrast; 88% Python statement/branch coverage |
 
 ### Deliberately not claimed
 
@@ -232,7 +232,7 @@ Measured verification on 2026-12-18, updated for the **post-remediation snapshot
 
 | Check | Command | Result |
 |---|---|---|
-| Python suites | `uv run pytest -q` | 789 passed (289 baseline); 88% statement/branch coverage (83% baseline) |
+| Python suites | `uv run pytest -q` | 790 passed (289 baseline); 88% statement/branch coverage (83% baseline) |
 | Python static lint | `uv run ruff check . --no-cache` | All checks passed; zero findings (gate G12; CI runs `ruff check`) |
 | UI unit/component | `pnpm --dir apps/app test` | 116 passed across 18 files (81 baseline) |
 | UI typecheck / production build | `pnpm --dir apps/app typecheck`; `pnpm --dir apps/app build` | both passed |

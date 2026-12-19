@@ -1997,3 +1997,24 @@ def test_llm_request_cancel_endpoint_cooperatively_cancels_active_generation(api
     status, missing, _ = api["client"].json("POST", "/api/llm-requests/request-missing-01/cancel", body={})
     assert status == 404 and missing["error"]["code"] == "NOT_FOUND"
     assert api["server"].llm_requests.active_ids() == []
+
+
+def test_report_export_renders_once_into_bounded_file(api, completed_run: str, monkeypatch) -> None:
+    from copilot_rag_benchmark import api as api_module
+
+    client: APIClient = api["client"]
+    original = api_module.iter_json_report
+    calls: list[int] = []
+
+    def counted(detail, *args, **kwargs):
+        calls.append(1)
+        return original(detail, *args, **kwargs)
+
+    monkeypatch.setattr(api_module, "iter_json_report", counted)
+    status, headers, body = client.request(
+        "GET", f"/api/runs/{completed_run}/report?format=json"
+    )
+    assert status == 200
+    assert calls == [1]
+    assert int(headers["content-length"]) == len(body)
+    assert json.loads(body)["format"] == "copilot-rag-benchmark-report-json-v1"

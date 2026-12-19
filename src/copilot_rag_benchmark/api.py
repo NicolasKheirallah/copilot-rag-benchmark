@@ -16,6 +16,7 @@ import mimetypes
 import os
 import secrets
 import sys
+import tempfile
 import threading
 import traceback
 import webbrowser
@@ -1404,21 +1405,37 @@ class LocalAPIHandler(BaseHTTPRequestHandler):
                 "csv": "text/csv; charset=utf-8",
             }[extension]
             factory = {"html": iter_html_report, "json": iter_json_report, "md": iter_markdown_report, "csv": iter_csv_report}[extension]
-            content_length = sum(len(part.encode("utf-8")) for part in factory(detail))
-            if content_length > MAX_REPORT_BYTES:
-                raise Abort(
-                    413,
-                    "REPORT_TOO_LARGE",
-                    f"Rendered report is {content_length} bytes, above the HTTP download limit of {MAX_REPORT_BYTES} bytes. "
-                    "Use the CLI report command to write the export directly to disk.",
+            # Render once into a bounded temporary file: this gives an exact
+            # Content-Length without building the report twice or holding the
+            # whole export plus its encoded copy in memory.
+            with tempfile.SpooledTemporaryFile(max_size=MAX_REPORT_BYTES, mode="w+b") as export_file:
+                content_length = 0
+                for part in factory(detail):
+                    encoded = part.encode("utf-8")
+                    content_length += len(encoded)
+                    if content_length > MAX_REPORT_BYTES:
+                        raise Abort(
+                            413,
+                            "REPORT_TOO_LARGE",
+                            f"Rendered report is {content_length} bytes, above the HTTP download limit of {MAX_REPORT_BYTES} bytes. "
+                            "Use the CLI report command to write the export directly to disk.",
+                        )
+                    export_file.write(encoded)
+                export_file.seek(0)
+                self._send_response_headers(
+                    200,
+                    content_type,
+                    content_length,
+                    headers={"Content-Disposition": f'inline; filename="{run_id}-report.{extension}"'},
+                    cache_control="no-store",
                 )
-            self._send_text_stream(
-                200,
-                factory(detail),
-                content_length,
-                content_type,
-                headers={"Content-Disposition": f'inline; filename="{run_id}-report.{extension}"'},
-            )
+                if self.command != "HEAD":
+                    with contextlib.suppress(BrokenPipeError, ConnectionResetError):
+                        while True:
+                            chunk = export_file.read(65_536)
+                            if not chunk:
+                                break
+                            self.wfile.write(chunk)
             return
         content = render_report(detail, format_name)
         content_length = _utf8_length(content)
