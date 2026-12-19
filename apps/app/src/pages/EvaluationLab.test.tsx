@@ -983,11 +983,17 @@ describe("EvaluationLabPage", () => {
     await waitFor(() => expect(api.generateLlmAnswers).toHaveBeenCalledTimes(1));
     expect(capturedSignal).toBeDefined();
     expect(capturedSignal?.aborted).toBe(false);
+    const pendingUnload = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(pendingUnload);
+    expect(pendingUnload.defaultPrevented).toBe(true);
     await user.click(screen.getByRole("button", { name: "Stop waiting for LLM request" }));
     expect(capturedSignal?.aborted).toBe(true);
     expect(await screen.findByText("Stopped waiting for the LLM request")).toBeInTheDocument();
     expect(screen.getByText(/server may still process the request/)).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole("button", { name: "Stop waiting for LLM request" })).not.toBeInTheDocument());
+    const settledUnload = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(settledUnload);
+    expect(settledUnload.defaultPrevented).toBe(false);
     expect(api.generateLlmAnswers).toHaveBeenCalledTimes(1);
   });
 

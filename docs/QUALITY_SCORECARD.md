@@ -1773,6 +1773,14 @@ Appended dated COMPETITIVE_ANALYSIS spot-check for Ragas metrics list, DeepEval 
 
 **Scope:** dated sourced competitive spot-check and RAG-ARCH-017 partial; no whole-program competitive refresh or integration implementation.
 
+## Phase 4.203 progress — beforeunload warning for pending long LLM requests (2026-12-19)
+
+Added window beforeunload listener while llmGenerationMutation/judgeCreationMutation is pending; handler calls preventDefault/sets returnValue. Extended LLM cancel test to assert beforeunload defaultPrevented while pending and not prevented after abort cleanup. This is browser reload/close navigation safety only; internal SPA navigation is still not blocked, and server work may continue. RAG-UX-013 remains partial. Counts unchanged.
+
+**Evidence for Phase 4.203:** UI116/18 tests passed; typecheck; Python673/87% over8,613 statements (miss884, branch3100, partial424); docs verifiers; full31 gates reverified. E2E8; entry bundle unchanged530.47 raw/160.34 gate (Vite160.64). Docs/changelog updated.
+
+**Scope:** beforeunload warning + test and docs; no SPA blocker/server cancellation.
+
 ## Frontend bundle splitting and G15 — 2026-12-19
 
 The production UI previously shipped one JS entry chunk of 1,181.78 kB raw (328.24 kB Vite gzip). All twelve page routes are now loaded through `React.lazy` named-export adapters in `App.tsx`; a Suspense boundary around `AppShell`'s `Outlet` keeps the sidebar/command chrome mounted and shows the existing accessible `LoadingBlock` while a route chunk loads. Shared chart and UI dependencies remain in shared chunks (the `charts` chunk is 416.30 kB raw) and are loaded only by routes that import them; the first route's full network cost is not the entry alone.

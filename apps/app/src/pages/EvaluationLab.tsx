@@ -802,6 +802,16 @@ export function EvaluationLabPage() {
     (llmGenerationMutation.isError && isAbortError(llmGenerationMutation.error)) ||
     (judgeCreationMutation.isError && isAbortError(judgeCreationMutation.error));
 
+  useEffect(() => {
+    if (!longLlmRequestPending) return;
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [longLlmRequestPending]);
+
   function cancelLongLlmRequest(): void {
     llmAbortController.current?.abort();
     judgeAbortController.current?.abort();

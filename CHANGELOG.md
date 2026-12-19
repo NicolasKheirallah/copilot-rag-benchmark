@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — beforeunload warning during pending long LLM requests (2026-12-19)
+
+- preventDefault while pending, cleanup after abort; SPA navigation/server cancellation still open. See Phase4.203.
+
 ### Docs — dated official-docs competitive spot-check for five sources; RAG-ARCH-017 partial (2026-12-19)
 
 - Ragas, DeepEval, Phoenix, LangSmith, Foundry visible facts + limits; no parity claim. See Phase4.202.
