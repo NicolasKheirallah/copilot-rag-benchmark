@@ -13,7 +13,7 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 | Total registry items | 221 |
 | By MoSCoW | Must: 94, Should: 90, Could: 31, Won't: 6 |
 | By baseline status | Broken: 42, Implemented; live verification blocked: 2, Missing: 56, Needs improvement: 35, Partial: 9, Verified: 77 |
-| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 37, Needs improvement: 17, Partial: 13, Remediated and verified in this program: 57, Verified: 82 |
+| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 37, Needs improvement: 17, Partial: 12, Remediated and verified in this program: 57, Verified: 83 |
 | By domain | Retrieval metrics: 24, Statistical analysis: 16, Generation, grounding and judging: 22, Provider adapters: 32, Datasets and provenance: 20, Benchmark execution: 16, Persistence and reproducibility: 13, Security and privacy: 23, CLI, API and automation: 12, Product experience: 24, Architecture, performance and engineering: 19 |
 
 The seed audit brief requires at least 150 non-fabricated items. This registry contains **221** distinct, evidence-linked entries, plus the separate defect ledger in [REMEDIATION_TRACKER.md](../planning/REMEDIATION_TRACKER.md). Entries are generated from one source to keep status, dependencies, acceptance and scores consistent.
@@ -245,7 +245,7 @@ The seed audit brief requires at least 150 non-fabricated items. This registry c
 | RAG-CLI-007 | Loopback HTTP API resource routes | Verified | Verified | Should | 2 | L | 86.5 |
 | RAG-CLI-006 | JSON, CSV, Markdown and HTML report export | Verified | Verified | Should | 4 | L | 82.5 |
 | RAG-CLI-002 | Structured JSON errors and stable exit codes | Verified | Verified | Must | 2 | M | 81.5 |
-| RAG-CLI-011 | Idempotent API run creation and retry | Missing | Partial | Should | 8 | M | 73.5 |
+| RAG-CLI-011 | Idempotent API run creation and retry | Missing | Verified | Should | 8 | M | 73.5 |
 | RAG-CLI-003 | Config-file type validation and unknown-key rejection | Needs improvement | Verified | Should | 8 | M | 72.5 |
 | RAG-CLI-012 | Reusable GitHub Action and scheduled regression workflow | Missing | Missing | Could | 9 | M | 71.0 |
 | RAG-CLI-008 | GitHub Actions workflow definition | Partial | Partial | Should | 9 | S | 66.5 |
@@ -4269,25 +4269,25 @@ Each record includes every evaluation field requested by the program: stable ID,
 ### RAG-CLI-011 — Idempotent API run creation and retry
 
 - **Product domain:** CLI, API and automation (`cli`)
-- **Baseline → current status:** Missing → Partial
+- **Baseline → current status:** Missing → Verified
 - **MoSCoW / phase:** Should · Phase 8
-- **Description:** Idempotent API run creation and retry. The loopback API now accepts optional durable Idempotency-Key replay/conflict semantics for benchmark and retry-failed POST. The first-party UI/client does not yet generate/send the header or surface Idempotency-Replayed automatically, so automatic client retry support remains open.
+- **Description:** Idempotent API run creation and retry. The first-party API client now automatically sends an Idempotency-Key on startBenchmark and retryFailed, keyed by endpoint + serialized payload. It reuses the key after network failures and IDEMPOTENCY_IN_PROGRESS, clears it after success (so deliberate resubmission gets a fresh key) and after deterministic 4xx errors. The durable atomic server registry handles replay/conflict; replay is a transparent response replay without a dedicated UI toast.
 - **User problem:** Headless users and CI need the same engine semantics, machine-readable errors and fail-closed gates as the desktop workflow.
-- **Current implementation status:** Partial. The loopback API now accepts optional durable Idempotency-Key replay/conflict semantics for benchmark and retry-failed POST. The first-party UI/client does not yet generate/send the header or surface Idempotency-Replayed automatically, so automatic client retry support remains open.
-- **Repository evidence:** `src/copilot_rag_benchmark/api.py; apps/app/src/api/client.ts`
-- **Proposed improvement / technical approach:** The loopback API now accepts optional durable Idempotency-Key replay/conflict semantics for benchmark and retry-failed POST. The first-party UI/client does not yet generate/send the header or surface Idempotency-Replayed automatically, so automatic client retry support remains open. Thin Typer and loopback API adapters over shared engine functions, structured outputs and explicit exit codes.
+- **Current implementation status:** Verified. The first-party API client now automatically sends an Idempotency-Key on startBenchmark and retryFailed, keyed by endpoint + serialized payload. It reuses the key after network failures and IDEMPOTENCY_IN_PROGRESS, clears it after success (so deliberate resubmission gets a fresh key) and after deterministic 4xx errors. The durable atomic server registry handles replay/conflict; replay is a transparent response replay without a dedicated UI toast.
+- **Repository evidence:** `apps/app/src/api/client.ts; apps/app/src/api/client.test.ts; src/copilot_rag_benchmark/api.py`
+- **Proposed improvement / technical approach:** The first-party API client now automatically sends an Idempotency-Key on startBenchmark and retryFailed, keyed by endpoint + serialized payload. It reuses the key after network failures and IDEMPOTENCY_IN_PROGRESS, clears it after success (so deliberate resubmission gets a fresh key) and after deterministic 4xx errors. The durable atomic server registry handles replay/conflict; replay is a transparent response replay without a dedicated UI toast. Thin Typer and loopback API adapters over shared engine functions, structured outputs and explicit exit codes.
 - **Mathematical / scientific considerations:** CI gates reuse the same paired regression decision; no separate metric implementation exists in CLI, API or browser.
 - **Provider dependencies:** Thin Typer and loopback API adapters over shared engine functions, structured outputs and explicit exit codes.; provider-specific constraints are tracked in the linked provider capabilities review.
 - **Data requirements:** Command/config input, JSON responses, report artifacts, exit status and gate decisions.
 - **Security implications:** Local-first by default; no secret values enter reports. Outbound model calls require workspace opt-in for non-loopback endpoints, per-request consent and content-protection screening. Imported content and provider responses are untrusted.
 - **UI/UX requirements:** Keep CLI help, API errors and browser gate labels consistent with the engine decisions.
 - **Dependencies:** RAG-CLI-007
-- **Acceptance criteria:** Idempotent API run creation and retry meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide.
-- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `src/copilot_rag_benchmark/api.py; apps/app/src/api/client.ts`.
+- **Acceptance criteria:** The shipped behavior for Idempotent API run creation and retry is exercised by its named tests and a full regression run; the documented undefined/failure/caveat states remain observable in API and report outputs.
+- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `apps/app/src/api/client.ts; apps/app/src/api/client.test.ts; src/copilot_rag_benchmark/api.py`.
 - **Complexity:** M (3–7 days planning range).
-- **Value / feasibility / confidence:** scientific=6, user=7, reliability=8, feasibility=10, strategic=6, productivity=7, efficiency=9; implementation confidence 7/10.
+- **Value / feasibility / confidence:** scientific=6, user=7, reliability=8, feasibility=10, strategic=6, productivity=7, efficiency=9; implementation confidence 9/10.
 - **Priority rationale:** Weighted priority 73.5/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
-- **Supporting references:** Repository evidence `src/copilot_rag_benchmark/api.py; apps/app/src/api/client.ts`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
+- **Supporting references:** Repository evidence `apps/app/src/api/client.ts; apps/app/src/api/client.test.ts; src/copilot_rag_benchmark/api.py`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
 
 ### RAG-CLI-012 — Reusable GitHub Action and scheduled regression workflow
 

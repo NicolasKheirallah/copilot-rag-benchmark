@@ -752,9 +752,9 @@ A("cli", "Observed Linux and Windows test evidence", "missing", "missing", "Shou
 A("cli", "JUnit and SARIF machine-readable gate output", "missing", "missing", "Could", 8,
   "JSON and CSV exist; CI systems consuming JUnit test or SARIF annotation formats need dedicated formatters from the same gate data.",
   "src/copilot_rag_benchmark/reporting.py", "S", (4, 6, 6, 10, 4, 7, 9), deps=("RAG-CLI-005",))
-A("cli", "Idempotent API run creation and retry", "missing", "partial", "Should", 8,
-  "The loopback API now accepts optional durable Idempotency-Key replay/conflict semantics for benchmark and retry-failed POST. The first-party UI/client does not yet generate/send the header or surface Idempotency-Replayed automatically, so automatic client retry support remains open.",
-  "src/copilot_rag_benchmark/api.py; apps/app/src/api/client.ts", "M", (6, 7, 8, 10, 6, 7, 9), deps=("RAG-CLI-007",))
+A("cli", "Idempotent API run creation and retry", "missing", "verified", "Should", 8,
+  "The first-party API client now automatically sends an Idempotency-Key on startBenchmark and retryFailed, keyed by endpoint + serialized payload. It reuses the key after network failures and IDEMPOTENCY_IN_PROGRESS, clears it after success (so deliberate resubmission gets a fresh key) and after deterministic 4xx errors. The durable atomic server registry handles replay/conflict; replay is a transparent response replay without a dedicated UI toast.",
+  "apps/app/src/api/client.ts; apps/app/src/api/client.test.ts; src/copilot_rag_benchmark/api.py", "M", (6, 7, 8, 10, 6, 7, 9), deps=("RAG-CLI-007",))
 A("cli", "Reusable GitHub Action and scheduled regression workflow", "missing", "missing", "Could", 9,
   "No packaged action, baseline artifact convention or scheduled benchmark template exists beyond sample workflow snippets.",
   ".github/workflows/ci.yml; docs/REGRESSION_GATING.md", "M", (6, 7, 7, 9, 7, 7, 8), deps=("RAG-STATS-010", "RAG-CLI-004"))
@@ -2459,7 +2459,7 @@ score_dims = [
     ("Runner reliability and lifecycle", 8.3, 0.10, "Leases, atomic finalization, orphan recovery, checkpoint error handling tested; in-flight HTTP cancellation and load soak missing."),
     ("Provider correctness and honesty", 6.9, 0.10, "Fixture contracts/ranking/filter/content protection hardened; Graph pagination now declared unsupported; provider-bound credential env and HTTP-date Retry-After. Live Microsoft evidence limited, Copilot 403, Work IQ schema drift/cursor pagination unimplemented."),
     ("Security and privacy posture", 7.9, 0.10, "Loopback auth, upload gate, consent, contentProtection, recursive/free-form redaction (schemes/camelCase/quoted), provider-bound credentials, URL/CSV hardening; no fresh advisory scan/SBOM, encryption, or plugin sandbox."),
-    ("Test and verification quality", 8.4, 0.10, "598 Python tests including 250 randomized oracle cases, 84 UI tests across 17 files, 4 E2E flows, coverage 86% over 7,871 statements, ruff/typecheck/build; matrix breadth, mutation/fuzz and mobile axe missing."),
+    ("Test and verification quality", 8.4, 0.10, "598 Python tests including 250 randomized oracle cases, 86 UI tests across 17 files, 4 E2E flows, coverage 86% over 7,871 statements, ruff/typecheck/build; matrix breadth, mutation/fuzz and mobile axe missing."),
     ("UX and accessibility", 7.5, 0.08, "Trust-critical labeling/denominators/withholding/nav fixes and Lab stale-file-read race guard; long model-job progress/cancel, stale-refetch consistency and full WCAG audit open."),
     ("Performance and scalability", 6.9, 0.06, "Small deterministic probe shows no material regression; large corpus/concurrency/DB/API/frontend load unmeasured."),
     ("Architecture and maintainability", 8.0, 0.04, "Clear shared engine; unused reset helper removed; persisted RunConfig.metrics compatibility question, transport design and plugin trust boundary remain; Tauri scaffold unverified."),
@@ -2491,7 +2491,7 @@ Measurements on this working tree (macOS arm64, local machine) unless marked bas
 | Python test suite | **598 passed** (baseline 289), 42 warnings from Typer deprecations, ~19.2 s with coverage | `uv run pytest`; includes statistical validity, content policy, hardening regressions and 250 randomized independent metric-oracle cases |
 | Python coverage | **86%** statements (`7871 stmts, 907 miss, 2778 branch, 409 partial`), baseline 83% | `uv run pytest --cov=copilot_rag_benchmark --cov-report=term-missing:skip-covered`; not all modules/branches exercised |
 | Python lint | **passed** | `uv run ruff check src tests --no-cache` |
-| UI component tests | **17 files / 84 tests passed** (baseline 16 files / 81) | `pnpm --dir apps/app test` |
+| UI component tests | **17 files / 86 tests passed** (baseline 16 files / 81) | `pnpm --dir apps/app test` |
 | UI typecheck | **passed** | `pnpm --dir apps/app typecheck` (`tsc --noEmit`) |
 | UI production build | **passed** | `pnpm --dir apps/app build`; production Vite bundle (baseline 20 chunks) |
 | Browser E2E + axe smoke | **4/4 passed** | `node scripts/verify-e2e.mjs`; updated 12 comparability checks; axe only desktop 1440×1000 |

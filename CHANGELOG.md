@@ -4,6 +4,11 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — automatic client Idempotency-Key reuse for benchmark and retry submissions (2026-12-19)
+
+- apiPost accepts optional Idempotency-Key. startBenchmark and retryFailed now use apiPostWithIdempotency to reuse a generated key after network failure/IDEMPOTENCY_IN_PROGRESS and clear after success or deterministic4xx. Two client tests; RAG-CLI-011 Verified. No dedicated replay toast.
+- UI86 across17 files; Python598; bundle529.60 kB raw /160.18 kB gate gzip (Vite160.47). Phase4.94.
+
 ### Changed — ownership tokens and TTL recovery for stale idempotency claims (2026-12-19)
 
 - Pending claims carry an ownership token; after 15m an expired claim can be reclaimed with a new token. Old owner cannot complete/release reclaimed claim. RAG-RUNNER-014 Verified; CLI/client automatic idempotency key remains Partial. Tests cover takeover and retired token.

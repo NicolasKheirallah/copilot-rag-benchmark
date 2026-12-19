@@ -163,12 +163,18 @@ export async function apiGet<T>(path: string, signal?: AbortSignal): Promise<T> 
   return (await response.json()) as T;
 }
 
-export async function apiPost<T>(path: string, body: unknown, signal?: AbortSignal): Promise<T> {
-  const headers = {
+export async function apiPost<T>(
+  path: string,
+  body: unknown,
+  signal?: AbortSignal,
+  idempotencyKey?: string,
+): Promise<T> {
+  const headers: Record<string, string> = {
     Accept: "application/json",
     "Content-Type": "application/json",
     ...authHeaders(),
   };
+  if (idempotencyKey) headers["Idempotency-Key"] = idempotencyKey;
   let response: Response;
   try {
     response = await fetch(`/api${path}`, {
@@ -184,6 +190,49 @@ export async function apiPost<T>(path: string, body: unknown, signal?: AbortSign
   }
   if (!response.ok) throw await parseError(response);
   return (await response.json()) as T;
+}
+
+const pendingIdempotencyKeys = new Map<string, string>();
+let idempotencyKeySequence = 0;
+
+function makeIdempotencyKey(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return `ui-${crypto.randomUUID()}`;
+  }
+  idempotencyKeySequence += 1;
+  return `ui-${Date.now().toString(36)}-${idempotencyKeySequence}`;
+}
+
+export function clearPendingIdempotencyKeys(): void {
+  pendingIdempotencyKeys.clear();
+}
+
+/**
+ * Reuse one Idempotency-Key for retries of the same exact submission. A
+ * network failure may happen after the server created the run, so retrying
+ * must not use a fresh key. A confirmed success clears the key so an
+ * intentional new submission of the same payload creates a new run.
+ */
+async function apiPostWithIdempotency<T>(path: string, body: unknown, signal?: AbortSignal): Promise<T> {
+  const fingerprint = `${path}\n${JSON.stringify(body)}`;
+  let key = pendingIdempotencyKeys.get(fingerprint);
+  if (!key) {
+    key = makeIdempotencyKey();
+    pendingIdempotencyKeys.set(fingerprint, key);
+  }
+  try {
+    const result = await apiPost<T>(path, body, signal, key);
+    pendingIdempotencyKeys.delete(fingerprint);
+    return result;
+  } catch (error) {
+    // Keep the key after a network failure (the server may have committed the
+    // run) and after an in-progress claim. Deterministic 4xx validation
+    // failures did not create a replayable row, so release the cached key.
+    if (error instanceof ApiError && error.status > 0 && error.code !== "IDEMPOTENCY_IN_PROGRESS") {
+      pendingIdempotencyKeys.delete(fingerprint);
+    }
+    throw error;
+  }
 }
 
 export const api = {
@@ -260,7 +309,7 @@ export const api = {
   preflight: (payload: BenchmarkPayload, signal?: AbortSignal) =>
     apiPost<PreflightResponse>("/benchmarks/preflight", payload, signal),
   startBenchmark: (payload: BenchmarkPayload, signal?: AbortSignal) =>
-    apiPost<{ ok: boolean; run_id: string; job_id: string; status: string; run_status: string }>(
+    apiPostWithIdempotency<{ ok: boolean; run_id: string; job_id: string; status: string; run_status: string }>(
       "/benchmarks",
       payload,
       signal,
@@ -271,7 +320,7 @@ export const api = {
       {},
     ),
   retryFailed: (runId: string) =>
-    apiPost<{
+    apiPostWithIdempotency<{
       ok: boolean;
       run_id: string;
       source_run_id: string;

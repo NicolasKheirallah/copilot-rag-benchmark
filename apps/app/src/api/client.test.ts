@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   api,
   ApiError,
+  clearPendingIdempotencyKeys,
   clearSessionToken,
   hasSessionToken,
   initSessionToken,
@@ -110,5 +111,77 @@ describe("local session token handling", () => {
     await expect(api.reportText("run_1", "html")).rejects.toMatchObject({ status: 401 });
     expect(onAuthFailure).toHaveBeenCalledTimes(1);
     expect(sessionStorage.getItem(TOKEN_KEY)).toBeNull();
+  });
+});
+
+
+describe("automatic idempotency keys for retry-safe submissions", () => {
+  beforeEach(() => {
+    clearPendingIdempotencyKeys();
+    setSessionToken("retry-token");
+    vi.restoreAllMocks();
+  });
+
+  afterEach(() => {
+    clearPendingIdempotencyKeys();
+    clearSessionToken();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it("reuses the benchmark key after a network failure and clears it after success", async () => {
+    const payload = {
+      dataset_id: "synthetic-enterprise",
+      dataset_version: "1.0.0",
+      name: "Retry-safe benchmark",
+      k: 5,
+      concurrency: 2,
+      bootstrap_samples: 50,
+      providers: [{ provider: "local-bm25" }],
+    };
+    const success = { ok: true, run_id: "run_1", job_id: "job_1", status: "queued", run_status: "pending" };
+    const fetchMock = vi
+      .fn()
+      .mockRejectedValueOnce(new TypeError("network reset"))
+      .mockResolvedValueOnce(jsonResponse(202, success))
+      .mockResolvedValueOnce(jsonResponse(202, success));
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(api.startBenchmark(payload)).rejects.toMatchObject({ code: "ENGINE_UNREACHABLE" });
+    await api.startBenchmark(payload);
+    await api.startBenchmark(payload);
+    const header = (call: number) =>
+      (fetchMock.mock.calls[call][1] as RequestInit).headers as Record<string, string>;
+    expect(header(0)["Idempotency-Key"]).toMatch(/^ui-/);
+    expect(header(1)["Idempotency-Key"]).toBe(header(0)["Idempotency-Key"]);
+    expect(header(2)["Idempotency-Key"]).not.toBe(header(0)["Idempotency-Key"]);
+  });
+
+  it("reuses retryFailed's key after IDEMPOTENCY_IN_PROGRESS and clears it after success", async () => {
+    const success = {
+      ok: true,
+      run_id: "run_2",
+      source_run_id: "run_1",
+      job_id: "job_2",
+      status: "queued",
+      run_status: "pending",
+      query_ids: ["q1"],
+      query_count: 1,
+      provider_calls: 1,
+    };
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        jsonResponse(409, { ok: false, error: { code: "IDEMPOTENCY_IN_PROGRESS", message: "retry soon" } }),
+      )
+      .mockResolvedValueOnce(jsonResponse(202, success))
+      .mockResolvedValueOnce(jsonResponse(202, success));
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(api.retryFailed("run_1")).rejects.toMatchObject({ code: "IDEMPOTENCY_IN_PROGRESS" });
+    await api.retryFailed("run_1");
+    await api.retryFailed("run_1");
+    const header = (call: number) =>
+      (fetchMock.mock.calls[call][1] as RequestInit).headers as Record<string, string>;
+    expect(header(1)["Idempotency-Key"]).toBe(header(0)["Idempotency-Key"]);
+    expect(header(2)["Idempotency-Key"]).not.toBe(header(0)["Idempotency-Key"]);
   });
 });
