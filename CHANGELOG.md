@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — synthetic datasets auto-populate structured datasheet metadata (2026-12-19)
+
+- metadata.datasheet now truthful template/no-real-data/annotation/limitations/licence for generated datasets; test. Imported datasets still optional; RAG-DATASET-019 Partial. Python614; coverage8158. See Phase4.148.
+
 ### Added — optional strict structured dataset datasheet metadata contract (2026-12-19)
 
 - metadata.datasheet DatasetDatasheet requires collection/consent/annotation_protocol/limitations, optional reconciled license; manifest.datasheet accessor; tests. RAG-DATASET-019 remains Partial (optional, no UI). Python613; coverage8158. See Phase4.147.

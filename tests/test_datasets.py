@@ -327,3 +327,13 @@ def test_optional_datasheet_contract_validates_sections_and_license_and_keeps_le
         DatasetManifest(id="bad-section", version="1.0.0", name="Bad", metadata={"datasheet": {"collection": "only collection"}})
     with pytest.raises(ValueError):
         DatasetManifest(id="bad-extra", version="1.0.0", name="Bad", metadata={"datasheet": {**values, "unknown": True}})
+
+
+def test_synthetic_dataset_manifest_includes_structured_datasheet() -> None:
+    manifest = generate_synthetic_dataset(seed=20260717).manifest
+    datasheet = manifest.datasheet
+    assert datasheet is not None
+    assert datasheet.license == manifest.license == "MIT"
+    assert "no external or user data collected" in datasheet.collection
+    assert "human annotation" in datasheet.annotation_protocol
+    assert datasheet.limitations and "Synthetic benchmark" in datasheet.limitations[0]
