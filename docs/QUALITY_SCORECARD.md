@@ -1619,6 +1619,12 @@ LLM judge records repeat statuses, valid/failed counts, raw modal claim-verdict 
 
 **Evidence for Phase 4.182:** docs verifiers and full31 gates reverified. Counts unchanged: Python651, coverage87% over8,330 statements (miss876, branch2998, partial418); UI113/17. Entry bundle unchanged530.47 raw/160.34 gate (Vite160.64). Status correction only.
 
+## Phase 4.183 progress — RAG-STORE-009 corrected from missing to partial after integrity audit and runbook (2026-12-19)
+
+The earlier RAG-ARCH-014 work already added read-only workspace integrity command/report, tests for clean/restored demo dataset/corrupt DB and a stopped-workspace backup/restore runbook with encryption/RPO limits. No built-in atomic backup/restore or online snapshot command exists, so RAG-STORE-009 is Partial rather than missing. No code change.
+
+**Evidence for Phase 4.183:** docs verifiers and full31 gates reverified. Counts unchanged: Python651, coverage87% over8,330 statements (miss876, branch2998, partial418); UI113/17. Entry bundle unchanged530.47 raw/160.34 gate (Vite160.64). Status correction only.
+
 ## Frontend bundle splitting and G15 — 2026-12-19
 
 The production UI previously shipped one JS entry chunk of 1,181.78 kB raw (328.24 kB Vite gzip). All twelve page routes are now loaded through `React.lazy` named-export adapters in `App.tsx`; a Suspense boundary around `AppShell`'s `Outlet` keeps the sidebar/command chrome mounted and shows the existing accessible `LoadingBlock` while a route chunk loads. Shared chart and UI dependencies remain in shared chunks (the `charts` chunk is 416.30 kB raw) and are loaded only by routes that import them; the first route's full network cost is not the entry alone.

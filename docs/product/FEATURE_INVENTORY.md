@@ -13,7 +13,7 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 | Total registry items | 221 |
 | By MoSCoW | Must: 94, Should: 90, Could: 31, Won't: 6 |
 | By baseline status | Broken: 42, Implemented; live verification blocked: 2, Missing: 56, Needs improvement: 35, Partial: 9, Verified: 77 |
-| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 24, Needs improvement: 7, Partial: 12, Remediated and verified in this program: 57, Verified: 106 |
+| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 23, Needs improvement: 7, Partial: 13, Remediated and verified in this program: 57, Verified: 106 |
 | By domain | Retrieval metrics: 24, Statistical analysis: 16, Generation, grounding and judging: 22, Provider adapters: 32, Datasets and provenance: 20, Benchmark execution: 16, Persistence and reproducibility: 13, Security and privacy: 23, CLI, API and automation: 12, Product experience: 24, Architecture, performance and engineering: 19 |
 
 The seed audit brief requires at least 150 non-fabricated items. This registry contains **221** distinct, evidence-linked entries, plus the separate defect ledger in [REMEDIATION_TRACKER.md](../planning/REMEDIATION_TRACKER.md). Entries are generated from one source to keep status, dependencies, acceptance and scores consistent.
@@ -204,7 +204,7 @@ The seed audit brief requires at least 150 non-fabricated items. This registry c
 | RAG-STORE-012 | External-provider reproducibility limitation labels | Needs improvement | Verified | Should | 4 | M | 75.0 |
 | RAG-STORE-013 | Experiment lineage and cross-run manifest export | Missing | Missing | Could | 8 | L | 74.5 |
 | RAG-STORE-008 | Atomic report generation and exports | Needs improvement | Partial | Should | 6 | M | 74.0 |
-| RAG-STORE-009 | Backup and restore workflow | Missing | Missing | Could | 9 | M | 69.5 |
+| RAG-STORE-009 | Backup and restore workflow | Missing | Partial | Could | 9 | M | 69.5 |
 | RAG-STORE-010 | SQLite contention and sustained-load qualification | Missing | Missing | Should | 6 | L | 67.0 |
 
 ### Security and privacy (23)
@@ -3395,13 +3395,13 @@ Each record includes every evaluation field requested by the program: stable ID,
 ### RAG-STORE-009 — Backup and restore workflow
 
 - **Product domain:** Persistence and reproducibility (`store`)
-- **Baseline → current status:** Missing → Missing
+- **Baseline → current status:** Missing → Partial
 - **MoSCoW / phase:** Could · Phase 9
-- **Description:** Backup and restore workflow. No built-in workspace backup/restore command or integrity verification procedure beyond copying files while idle.
+- **Description:** Backup and restore workflow. Added top-level read-only integrity command/Workspace.integrity_report (schema, PRAGMA integrity_check, foreign_key_check, table count; exit3 on failure) with tests for clean workspace, restored directory copy retaining demo dataset and corrupted DB. DATA_INTEGRITY now documents a stopped-workspace full-directory backup/restore runbook (stop writers, copy entire workspace, verify source+backup, move damaged aside, restore/verify/list), schema v3 guidance and encryption/RPO limits. No built-in atomic backup/restore command or online snapshot exists, so partial.
 - **User problem:** Stored evidence must survive crashes, schema evolution and concurrent writers without rewriting historical provenance or result meaning.
-- **Current implementation status:** Missing. No built-in workspace backup/restore command or integrity verification procedure beyond copying files while idle.
-- **Repository evidence:** `src/copilot_rag_benchmark/cli.py; src/copilot_rag_benchmark/store.py`
-- **Proposed improvement / technical approach:** No built-in workspace backup/restore command or integrity verification procedure beyond copying files while idle. SQLite WAL with versioned schema, explicit migrations, atomic writes/file locks and frozen environment/dataset/metric manifests.
+- **Current implementation status:** Partial. Added top-level read-only integrity command/Workspace.integrity_report (schema, PRAGMA integrity_check, foreign_key_check, table count; exit3 on failure) with tests for clean workspace, restored directory copy retaining demo dataset and corrupted DB. DATA_INTEGRITY now documents a stopped-workspace full-directory backup/restore runbook (stop writers, copy entire workspace, verify source+backup, move damaged aside, restore/verify/list), schema v3 guidance and encryption/RPO limits. No built-in atomic backup/restore command or online snapshot exists, so partial.
+- **Repository evidence:** `src/copilot_rag_benchmark/workspace.py:integrity_report; src/copilot_rag_benchmark/cli.py:integrity; tests/test_cli.py; docs/engineering/DATA_INTEGRITY.md`
+- **Proposed improvement / technical approach:** Added top-level read-only integrity command/Workspace.integrity_report (schema, PRAGMA integrity_check, foreign_key_check, table count; exit3 on failure) with tests for clean workspace, restored directory copy retaining demo dataset and corrupted DB. DATA_INTEGRITY now documents a stopped-workspace full-directory backup/restore runbook (stop writers, copy entire workspace, verify source+backup, move damaged aside, restore/verify/list), schema v3 guidance and encryption/RPO limits. No built-in atomic backup/restore command or online snapshot exists, so partial. SQLite WAL with versioned schema, explicit migrations, atomic writes/file locks and frozen environment/dataset/metric manifests.
 - **Mathematical / scientific considerations:** Reproducibility is scoped by deterministic local execution, configuration reproducibility or best-effort external state; external indexes cannot be frozen.
 - **Provider dependencies:** SQLite WAL with versioned schema, explicit migrations, atomic writes/file locks and frozen environment/dataset/metric manifests.; provider-specific constraints are tracked in the linked provider capabilities review.
 - **Data requirements:** SQLite checkpoint DB, dataset versions, run manifest, environment snapshot, raw/parsed responses and report exports.
@@ -3409,11 +3409,11 @@ Each record includes every evaluation field requested by the program: stable ID,
 - **UI/UX requirements:** Show snapshot identity, metric version, failures, exclusions and reproducibility limits in the run/report UI.
 - **Dependencies:** RAG-STORE-001
 - **Acceptance criteria:** Backup and restore workflow meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide.
-- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `src/copilot_rag_benchmark/cli.py; src/copilot_rag_benchmark/store.py`.
+- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `src/copilot_rag_benchmark/workspace.py:integrity_report; src/copilot_rag_benchmark/cli.py:integrity; tests/test_cli.py; docs/engineering/DATA_INTEGRITY.md`.
 - **Complexity:** M (3–7 days planning range).
-- **Value / feasibility / confidence:** scientific=6, user=7, reliability=8, feasibility=9, strategic=5, productivity=6, efficiency=8; implementation confidence 5/10.
+- **Value / feasibility / confidence:** scientific=6, user=7, reliability=8, feasibility=9, strategic=5, productivity=6, efficiency=8; implementation confidence 7/10.
 - **Priority rationale:** Weighted priority 69.5/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
-- **Supporting references:** Repository evidence `src/copilot_rag_benchmark/cli.py; src/copilot_rag_benchmark/store.py`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
+- **Supporting references:** Repository evidence `src/copilot_rag_benchmark/workspace.py:integrity_report; src/copilot_rag_benchmark/cli.py:integrity; tests/test_cli.py; docs/engineering/DATA_INTEGRITY.md`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
 
 ### RAG-STORE-010 — SQLite contention and sustained-load qualification
 

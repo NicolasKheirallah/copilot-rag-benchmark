@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Docs — RAG-STORE-009 corrected to Partial after integrity audit and runbook (2026-12-19)
+
+- Read-only integrity command/tests and stopped-workspace rollback runbook exist; built-in atomic snapshot/restore still open. missing→partial. See Phase4.183.
+
 ### Docs — RAG-EVAL-015 corrected to Partial for repeat agreement diagnostics (2026-12-19)
 
 - Repeat outcomes and modal/Fleiss agreement exist but no calibrated confidence/human uncertainty. missing→partial. See Phase4.182.

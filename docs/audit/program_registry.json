@@ -44,8 +44,8 @@
       "remediated": 57,
       "hardened": 5,
       "needs": 7,
-      "partial": 12,
-      "missing": 24,
+      "partial": 13,
+      "missing": 23,
       "live_blocked": 4,
       "deferred": 6
     },
@@ -4051,13 +4051,13 @@
       "name": "Backup and restore workflow",
       "domain": "store",
       "baseline": "missing",
-      "current": "missing",
+      "current": "partial",
       "baseline_label": "Missing",
-      "current_label": "Missing",
+      "current_label": "Partial",
       "moscow": "Could",
       "phase": 9,
-      "change": "No built-in workspace backup/restore command or integrity verification procedure beyond copying files while idle.",
-      "evidence": "src/copilot_rag_benchmark/cli.py; src/copilot_rag_benchmark/store.py",
+      "change": "Added top-level read-only integrity command/Workspace.integrity_report (schema, PRAGMA integrity_check, foreign_key_check, table count; exit3 on failure) with tests for clean workspace, restored directory copy retaining demo dataset and corrupted DB. DATA_INTEGRITY now documents a stopped-workspace full-directory backup/restore runbook (stop writers, copy entire workspace, verify source+backup, move damaged aside, restore/verify/list), schema v3 guidance and encryption/RPO limits. No built-in atomic backup/restore command or online snapshot exists, so partial.",
+      "evidence": "src/copilot_rag_benchmark/workspace.py:integrity_report; src/copilot_rag_benchmark/cli.py:integrity; tests/test_cli.py; docs/engineering/DATA_INTEGRITY.md",
       "effort": "M",
       "effort_days": "3–7 days",
       "scores": {
@@ -4073,7 +4073,7 @@
       "deps": [
         "RAG-STORE-001"
       ],
-      "confidence": 5,
+      "confidence": 7,
       "acceptance": "Backup and restore workflow meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
     },
     {
