@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Changed — threshold-sensitivity Run Dashboard panel loads lazily when opened (2026-12-19)
+
+- useQuery enabled only after details onToggle opens; test confirms no call while closed and request+caveat after click. UI106; Vite160.57. See Phase4.127.
+
 ### Verified — RAG-METRIC-014 threshold sensitivity documented across API, reports and UI (2026-12-19)
 
 - EVALUATION_METHODOLOGY explains helper + run endpoint, JSON/MD/HTML/RunDashboard surfaces, completed-only caveat, configured-threshold primary and CSV exclusion; RAG-METRIC-014 Verified. No code changed. See Phase4.126.

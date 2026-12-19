@@ -30,7 +30,7 @@ All commands below were run from the repository root while building this snapsho
 | Python coverage | `uv run pytest -q --cov=copilot_rag_benchmark --cov-report=term-missing:skip-covered` | **86%** combined statement/branch coverage over 8,041 statements (fresh program baseline 83%; legacy phase evidence reported 86% on older counts). Not a target or guarantee; optional extras/live paths lower coverage. |
 | UI unit/component | `pnpm --dir apps/app test` | **17 files / 106 tests passed** (baseline: 81 tests passed). Covers format/safe URL helpers, ComparabilityPanel, client session/401 flow, SessionGate, Builder defaults/privacy race, Query Inspector, Reports, Compare (including the engine-backed regression-gate form), Run Dashboard/URL sync, trend series, deep links, guarded answer-file reads, and the Evaluation Lab workflows. |
 | UI typecheck | `pnpm --dir apps/app typecheck` | Success. |
-| UI production build | `pnpm --dir apps/app build` | Success; route-level lazy loading: entry 530.29 kB raw / 160.27 kB zlib-gzip (Vite reports 160.56 kB), eleven lazy page chunks, 17 JS chunks total after the dataset JSON import UI; the shared charts chunk (417.5 kB) is not in the entry. One CSS asset ~47.3 kB (~8.0 kB gzip). |
+| UI production build | `pnpm --dir apps/app build` | Success; route-level lazy loading: entry 530.29 kB raw / 160.27 kB zlib-gzip (Vite reports 160.57 kB), eleven lazy page chunks, 17 JS chunks total after the dataset JSON import UI; the shared charts chunk (417.5 kB) is not in the entry. One CSS asset ~47.3 kB (~8.0 kB gzip). |
 | Limited live tenant smoke (not a CI gate) | Authenticated one-off harness in the signed-in Avarante tenant; sanitized record in [LIVE_VALIDATION.md](LIVE_VALIDATION.md) | Delegated PKCE sign-in succeeded. Graph Search: all 4 calls returned through the adapter; 3 queries returned 3 hits each (provider-reported totals 49, 158, 107), one returned 0; scores null. Copilot Retrieval: HTTP 403 `Authorization Failed - User does not have valid license`. Work IQ: not enabled (no service principal), no call. No tenant text, raw payload or token recorded in the repo. |
 | Browser E2E | `pnpm --dir apps/app exec playwright test` | **4 passed** in Chromium on the post-remediation snapshot (baseline: 3 passed). Builder → run → Query Inspector → compare → reports → Evaluation Lab answer import/persisted result → extractive baseline generate → download → review generated quotes → evaluate → stored producer identity → LLM generation → consent-gated judge creation; pre-run navigation/command palette; token deep-link strip; first-run onboarding; dataset generation/import/export flow. |
 | Accessibility smoke inside E2E | axe-core 4.14 via `page.addScriptTag`, 13 rule families | **Zero violations** for Overview, Run dashboard, Compare, Reports, and the Evaluation Lab result at the tested states. Not a full WCAG audit; see limitations. |
@@ -1176,6 +1176,14 @@ Updated EVALUATION_METHODOLOGY.md in the generator to describe the helper, run-l
 **Evidence for Phase 4.126:** docs verifiers plus full31 gates reverified. Counts unchanged: Python604, coverage86% over8,041 statements (miss921, branch2862, partial420); UI106/17. Entry bundle unchanged530.29 kB raw /160.27 kB gate gzip (Vite reports160.56).
 
 **Scope:** methodology documentation and RAG-METRIC-014 registry status closure.
+
+## Phase 4.127 progress — Run Dashboard threshold-sensitivity query loads only when the disclosure is opened (2026-12-19)
+
+ThresholdSensitivityPanel now tracks the HTML details onToggle state and enables the useQuery only after the user opens the disclosure, avoiding an expensive threshold recomputation on every Run Dashboard visit. The component test asserts api.runThresholdSensitivity is not called while closed, clicks the summary, then asserts the caveat/table plus API call. UI count stays106; Vite-rounded gzip now160.57 (gate zlib-gzip unchanged160.27). RAG-METRIC-014 remains Verified.
+
+**Evidence for Phase 4.127:** Vitest 17 files/106 passed; typecheck; build; bundle budget; docs verifiers; full31 gates reverified. Python counts unchanged (604 passing, 86% over8,041 statements, miss921, branch2862, partial420). UI106/17; 4 Playwright. Entry bundle 530.29 kB raw /160.27 kB gate gzip (Vite reports160.57). Docs/changelog updated.
+
+**Scope:** lazy threshold-sensitivity UI query and regression update only.
 
 ## Frontend bundle splitting and G15 — 2026-12-19
 

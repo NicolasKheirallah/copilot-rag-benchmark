@@ -215,6 +215,7 @@ try {
   assert(scorecard.includes("## Phase 4.124 progress — HTML reports include accessible auxiliary threshold sensitivity (2026-12-19)"), "scorecard is missing the threshold-sensitivity HTML report section");
   assert(scorecard.includes("## Phase 4.125 progress — Run Dashboard threshold-sensitivity auxiliary panel (2026-12-19)"), "scorecard is missing the threshold-sensitivity RunDashboard panel section");
   assert(scorecard.includes("## Phase 4.126 progress — RAG-METRIC-014 verified: threshold sensitivity documented and surfaced across API/reports/UI (2026-12-19)"), "scorecard is missing the RAG-METRIC-014 closure section");
+  assert(scorecard.includes("## Phase 4.127 progress — Run Dashboard threshold-sensitivity query loads only when the disclosure is opened (2026-12-19)"), "scorecard is missing the lazy threshold-sensitivity panel section");
   assert(scorecard.includes("the dev launcher starts/stops a source-checkout engine"), "scorecard must distinguish the development launcher from packaged desktop distribution");
   assert(!scorecard.includes("no Python sidecar/runtime, signing, installer, updater, or clean-VM run"), "scorecard must not retain the stale Tauri runtime limitation");
   assert(scorecard.includes("## Limited live tenant smoke — 2026-12-19"), "scorecard is missing the limited live-tenant smoke section");

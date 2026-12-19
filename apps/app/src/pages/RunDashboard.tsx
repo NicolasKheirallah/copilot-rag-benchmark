@@ -916,14 +916,15 @@ function CostsTab({ detail }: { detail: RunDetail }) {
 }
 
 function ThresholdSensitivityPanel({ runId }: { runId: string }) {
+  const [opened, setOpened] = useState(false);
   const sensitivityQuery = useQuery({
     queryKey: ["runThresholdSensitivity", runId],
     queryFn: ({ signal }) => api.runThresholdSensitivity(runId, signal),
-    enabled: Boolean(runId),
+    enabled: Boolean(runId) && opened,
   });
   const data = sensitivityQuery.data;
   return (
-    <details className="panel">
+    <details className="panel" onToggle={(event) => setOpened(event.currentTarget.open)}>
       <summary style={{ cursor: "pointer", fontWeight: 600 }}>Threshold sensitivity (auxiliary)</summary>
       {sensitivityQuery.isLoading && !data ? <LoadingBlock label="Computing threshold sensitivity…" /> : null}
       {sensitivityQuery.isError && !data ? (

@@ -325,8 +325,11 @@ describe("RunDashboard threshold sensitivity", () => {
         },
       ],
     });
+    const user = userEvent.setup();
     renderDashboard("/runs/run_1");
-    expect(await screen.findByText("Threshold sensitivity (auxiliary)")).toBeInTheDocument();
+    const summary = await screen.findByText("Threshold sensitivity (auxiliary)");
+    expect(api.runThresholdSensitivity).not.toHaveBeenCalled();
+    await user.click(summary);
     expect(await screen.findByText(/Recomputed from persisted completed responses/)).toBeInTheDocument();
     expect(screen.getByText("1 (primary)")).toBeInTheDocument();
     expect(screen.getByText(/ndcg@5 .*n=27/)).toBeInTheDocument();
