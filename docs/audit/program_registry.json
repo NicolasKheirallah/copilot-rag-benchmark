@@ -5848,7 +5848,7 @@
       "current_label": "Partial",
       "moscow": "Should",
       "phase": 6,
-      "change": "RunDashboard, both Compare queries, Overview, Runs, both Reports queries, Query Inspector and all Evaluation Lab data queries now keep last loaded data and show a warning with Retry on background refresh failure (Overview also preserves its dataset-empty branch; Reports keeps exports disabled after a failed preview refresh; Query Inspector retains detail only for the same run/query id). A fresh sweep still found fatal isError branches for ResultsRedirect runsQuery and WorkspaceGate statusQuery; WorkspaceGate is a security boundary needing a deliberate stale-status policy rather than blanket retention.",
+      "change": "RunDashboard, both Compare queries, Overview, Runs, ResultsRedirect, both Reports queries, Query Inspector and all Evaluation Lab data queries now keep last loaded data (or redirect to the cached latest run) on background refresh failure; most show a warning with Retry (Overview also preserves its dataset-empty branch; Reports keeps exports disabled after a failed preview refresh; Query Inspector retains detail only for the same run/query id). A fresh sweep leaves one fatal branch: WorkspaceGate statusQuery; it is a security boundary needing a deliberate stale-status policy rather than blanket retention.",
       "evidence": "apps/app/src/pages/RunDashboard.tsx; Compare.tsx; QueryInspector.tsx; Reports.tsx",
       "effort": "M",
       "effort_days": "3–7 days",

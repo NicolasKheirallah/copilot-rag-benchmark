@@ -6,6 +6,7 @@ import { api, formatApiError } from "../api/client";
 import {
   EmptyBlock,
   ErrorBlock,
+  InlineNotice,
   LoadingBlock,
   PageHeader,
 } from "../components/ui";
@@ -31,7 +32,7 @@ export function ResultsRedirect() {
       </>
     );
   }
-  if (runsQuery.isError) {
+  if (runsQuery.isError && !runsQuery.data) {
     return (
       <>
         {header}
@@ -39,6 +40,14 @@ export function ResultsRedirect() {
       </>
     );
   }
+  const runsRefreshNotice = runsQuery.isError && runsQuery.data ? (
+    <InlineNotice intent="warning" title="Results runs refresh interrupted">
+      Showing the last loaded results lookup; a background refresh failed.{" "}
+      <Button size="small" appearance="subtle" onClick={() => void runsQuery.refetch()}>
+        Retry
+      </Button>
+    </InlineNotice>
+  ) : null;
   const latest = runsQuery.data?.runs.find(
     (run) =>
       (run.status === "completed" || run.status === "completed_with_errors") && run.completed_items > 0,
@@ -49,6 +58,7 @@ export function ResultsRedirect() {
   return (
     <>
       {header}
+      {runsRefreshNotice}
       <div className="panel">
         <EmptyBlock
           icon={<DataBarVerticalRegular />}

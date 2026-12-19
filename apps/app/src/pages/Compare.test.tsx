@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../api/client";
 import { makeCompareResponse, makeRunListItem } from "../test/fixtures";
 import { ComparePage, pairableMetricEntries } from "./Compare";
+import { ResultsRedirect } from "./ResultsRedirect";
 
 vi.mock("../api/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../api/client")>();
@@ -181,5 +182,37 @@ describe("Compare", () => {
     expect(await screen.findByText("Regression detected")).toBeInTheDocument();
     expect(screen.getByText(/Paired difference \(right − left\):/)).toHaveTextContent("−0.080");
     expect(screen.getByText(/Regress only when/)).toBeInTheDocument();
+  });
+});
+
+
+describe("ResultsRedirect retained runs", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("keeps its loaded empty-results state and warns when the runs refresh fails", async () => {
+    vi.mocked(api.runs)
+      .mockResolvedValueOnce({ ok: true, runs: [] })
+      .mockRejectedValueOnce(new Error("results redirect runs refresh failed"));
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={["/"]}>
+          <Routes>
+            <Route path="/" element={<ResultsRedirect />} />
+            <Route path="/runs/:runId" element={<div>Latest run dashboard</div>} />
+            <Route path="/benchmarks" element={<div>Benchmarks page</div>} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText("No completed benchmark results yet")).toBeInTheDocument();
+    await act(async () => {
+      await queryClient.invalidateQueries({ queryKey: ["runs"] });
+    });
+    await waitFor(() => expect(api.runs).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText("Results runs refresh interrupted")).toBeInTheDocument();
+    expect(screen.getByText("No completed benchmark results yet")).toBeInTheDocument();
   });
 });

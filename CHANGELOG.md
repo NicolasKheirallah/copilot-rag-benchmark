@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Fixed — ResultsRedirect keeps cached lookup on failed runs refresh (2026-12-19)
+
+- ResultsRedirect runsQuery errors with cached data now redirect to cached latest completed run or show InlineNotice+Retry over retained empty state; no-data errors unchanged. Test invalidates empty list and rejects. UI99; only WorkspaceGate statusQuery remains; RAG-UX-021 Partial. See Phase4.111.
+
 ### Fixed — Compare keeps eligible run choices on failed runs refresh (2026-12-19)
 
 - Compare runsQuery.isError with cached data now shows InlineNotice with Retry over retained selectors/comparison; no-data errors unchanged. Test invalidates/rejects after successful compare. UI98; remaining ResultsRedirect + WorkspaceGate branches documented; RAG-UX-021 Partial. See Phase4.110.
