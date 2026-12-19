@@ -4,6 +4,11 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — declarative custom REST / OpenAI-compatible retrieval adapter (2026-12-19)
+
+- Added built-in `custom-rest` adapter: generic POST/GET or `openai-compatible` POST (`model`/`input`/`top_k`), explicit safe query/top and nested response field mapping, optional env-backed auth header, fixture mode, shared transport timeout/body/cancellation and 429 Retry-After handling, typed malformed-payload/id failures and fail-closed filters/pagination. Live endpoints require plain HTTPS and reject credentials/fragments, local/internal hostnames and private/loopback/link-local/reserved resolutions; egress controls still advised against DNS rebinding. No live external service was exercised.
+- Added 15 adapter tests; built-in provider count is now 9. Registry: RAG-PROVIDER-028 advanced to remediated. Full verification: 728 Python passed, 88% over 9,494 statements (961 miss, 3,454 branch, 477 partial), Ruff clean; weighted self-assessment 8.12/10 vs ≥9.4 target — not met.
+
 ### Added — built-in Azure AI Search REST adapter with SSRF/auth/normalization tests (2026-12-19)
 
 - Added `azure-ai-search` built-in key (`providers/azure_search.py`) with configured endpoint/index/API version/query type and safe field/API-key-env mapping. Live requests POST only to plain HTTPS `*.search.windows.net` origins, send `api-key` from a named env var without logging/storing it, share timeout/cancellation/body caps and Retry-After error mapping, preserve returned order and optional finite scores, and fail closed on metadata filters or malformed payloads. Semantic top caps at 50; simple/full at 1000; pricing unknown; fixtures validate payload shape only; no live Azure service was verified.

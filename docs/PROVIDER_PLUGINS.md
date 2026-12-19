@@ -63,3 +63,15 @@ Not provided: a plugin installation or management UI, browser-level plugin flow,
 The adapter sends `POST /indexes/{index_name}/docs/search?api-version=...` with `{search, top, queryType, count:false}` and an `api-key` header. It accepts only a plain HTTPS `*.search.windows.net` origin, rejects credentials, paths, queries and fragments, and uses the shared timeout/body-cap/cancellation transport. Returned `value` order is preserved; `@search.score` is retained only when finite and marked provider-defined (never cross-provider comparable). Missing/non-string mapped IDs or non-array `value` values fail typed. HTTP error classes and `Retry-After` use the shared mapping.
 
 It does **not** implement metadata-filter mapping or pagination: a query carrying canonical filters fails closed with `UNSUPPORTED_FILTERS`. Semantic top is capped at 50 and simple/full top at 1000. `fixture` mode reads recorded `{"responses": {query_id: raw_provider_object}}` and requires no key or network. Tests use an injected transport only; no live Azure service, index configuration, auth policy, cost or retrieval quality has been verified. Pricing is deliberately left unknown.
+
+## Built-in custom REST / OpenAI-compatible adapter (not a plugin)
+
+`custom-rest` covers declarative JSON retrieval services without loading Python. Configure `endpoint`, `request_preset` (`generic` or `openai-compatible`), `method` (`POST` default; `GET` for generic only) and mapping:
+
+- generic POST body uses `query_field`/`top_field` (defaults `query`/`top_k`); generic GET uses URL-encoded `query_param`/`top_param` (`q`/`top_k`);
+- `openai-compatible` POST sends `{"model": settings.model, "input": query.text, "top_k": limit}`;
+- `items_path` is a dot-separated path to the result array (`results` default); `id_field`, `title_field`, `text_field`, `url_field`, `score_field` map each item (blank optional fields allowed except required `id_field`).
+
+Supply an optional credential through the environment variable named `auth_env` (default `COPILOT_RAG_REST_API_KEY`) in `auth_header` (`Authorization`) with `auth_scheme` (`Bearer`; empty sends raw). Empty `auth_env` disables auth. Credentials are never stored in settings or returned. Live endpoints require plain `https://` with no userinfo/fragment; localhost/internal hostnames and loopback/private/link-local/reserved literal addresses are rejected, and hostname resolution must yield public addresses only. DNS can change after validation, so egress controls are still recommended. Fixture mode may omit endpoint/auth and only validates mapping.
+
+Returned order is preserved; optional finite score values are provider-defined and not cross-provider comparable. Malformed mapped items/ids fail typed; HTTP/Retry-After, response cap, timeout and cancellation use the shared transport. Metadata filters and pagination are not mapped and fail closed. No live custom service was exercised; tests use fixtures and injected transports. For trusted in-process Python retrieval or non-JSON protocols, use the plugin contract above.
