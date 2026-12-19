@@ -231,6 +231,7 @@ export function ComparePage() {
   const [equivalenceMargin, setEquivalenceMargin] = useState("");
   const [appliedEquivalenceMargin, setAppliedEquivalenceMargin] = useState<number | null>(null);
   const [equivalenceError, setEquivalenceError] = useState("");
+  const [clusterBootstrap, setClusterBootstrap] = useState(false);
 
   const runsQuery = useQuery({
     queryKey: ["runs"],
@@ -359,6 +360,7 @@ export function ComparePage() {
       appliedGate?.maxDrop ?? null,
       powerSimulation,
       appliedEquivalenceMargin,
+      clusterBootstrap,
     ],
     queryFn: ({ signal }) =>
       api.compare(
@@ -372,6 +374,7 @@ export function ComparePage() {
           ...(appliedEquivalenceMargin !== null
             ? { equivalenceMargin: appliedEquivalenceMargin }
             : {}),
+          ...(clusterBootstrap ? { clusterBy: "category" as const } : {}),
         },
         signal,
       ),
@@ -1050,6 +1053,47 @@ export function ComparePage() {
                                 {equivalence.p_value == null ? "not estimated" : formatMetric(equivalence.p_value)}; CI{" "}
                                 [{formatMetric(equivalence.ci_low ?? null)}, {formatMetric(equivalence.ci_high ?? null)}];
                                 n={equivalence.n ?? item.n}.
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      </div>
+                    ) : null}
+                  </details>
+                  <details style={{ marginTop: 12 }}>
+                    <summary className="small">Category-clustered bootstrap</summary>
+                    <p className="small muted" style={{ margin: "8px 0" }}>
+                      Optional uncertainty check: resamples whole query categories with replacement and retains every
+                      paired query in a sampled category. It reflects within-category dependence; it is descriptive, not
+                      a significance test and does not fix an unjustified cluster label.
+                    </p>
+                    <Switch
+                      checked={clusterBootstrap}
+                      onChange={(_, input) => setClusterBootstrap(input.checked)}
+                      label="Cluster bootstrap by query category"
+                    />
+                    {clusterBootstrap ? (
+                      <div style={{ marginTop: 10 }}>
+                        <ul className="small" style={{ margin: 0, paddingLeft: 20 }}>
+                          {metricEntries.map(([key, item]) => {
+                            const clustered = item.cluster_bootstrap;
+                            if (!clustered) {
+                              return <li key={key}>{humanizeKey(key)}: no cluster summary returned.</li>;
+                            }
+                            if (!clustered.available) {
+                              return (
+                                <li key={key}>
+                                  {humanizeKey(key)}: unavailable
+                                  {clustered.small_sample_warning ? ` — ${clustered.small_sample_warning}` : "."}
+                                </li>
+                              );
+                            }
+                            return (
+                              <li key={key}>
+                                {humanizeKey(key)}: {clustered.clusters} clusters; cluster CI [
+                                {formatMetric(clustered.ci_low ?? null)}, {formatMetric(clustered.ci_high ?? null)}]; n=
+                                {clustered.n}; max cluster n={clustered.max_cluster_size}; singleton clusters=
+                                {clustered.singleton_clusters}.
                               </li>
                             );
                           })}

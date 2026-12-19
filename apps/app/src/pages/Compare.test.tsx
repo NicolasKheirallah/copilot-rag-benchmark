@@ -341,3 +341,50 @@ describe("Compare equivalence margin", () => {
     expect(screen.getByText(/TOST p= 0.001/)).toBeInTheDocument();
   });
 });
+
+
+describe("Compare category-clustered bootstrap", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("requests category clusters only when opted in and shows cluster CI diagnostics", async () => {
+    vi.mocked(api.runs).mockResolvedValue({ ok: true, runs: [makeRunListItem()] });
+    const baseline = makeCompareResponse();
+    const clustered = makeCompareResponse();
+    clustered.cluster_by = "category";
+    clustered.metrics["ndcg@5"].cluster_bootstrap = {
+      available: true,
+      n: 27,
+      clusters: 9,
+      ci_low: -0.01,
+      ci_high: 0.08,
+      max_cluster_size: 5,
+      singleton_clusters: 2,
+      small_sample_warning: null,
+    };
+    vi.mocked(api.compare).mockImplementation(async (params) => (params.clusterBy ? clustered : baseline));
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter
+          initialEntries={[
+            "/compare?leftRun=run_1&leftProvider=local-bm25&rightRun=run_1&rightProvider=local-hybrid",
+          ]}
+        >
+          <Routes>
+            <Route path="/compare" element={<ComparePage />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    await screen.findByRole("heading", { name: "Metric differences" });
+    expect(screen.queryByText(/clusters; cluster CI/)).not.toBeInTheDocument();
+    expect(api.compare).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("switch", { name: "Cluster bootstrap by query category" }));
+    await waitFor(() => expect(api.compare).toHaveBeenCalledTimes(2));
+    expect(vi.mocked(api.compare).mock.calls.at(-1)?.[0]).toMatchObject({ clusterBy: "category" });
+    expect(await screen.findByText(/9 clusters; cluster CI/)).toBeInTheDocument();
+    expect(screen.getByText(/max cluster n=5/)).toBeInTheDocument();
+  });
+});

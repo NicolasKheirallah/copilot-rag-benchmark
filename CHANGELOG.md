@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — Compare category-clustered bootstrap switch and diagnostics (2026-12-19)
+
+- UI types/client clusterBy param, disclosure Switch requests category clusters and renders clusters/CI/n/max/singletons; UI test. RAG-STATS-014 Verified. UI112; bundle530.47/160.34. See Phase4.169.
+
 ### Added — Compare CLI --cluster-by category with validation (2026-12-19)
 
 - category-only cluster bootstrap option forwarded to compare_runs; JSON per-metric cluster_bootstrap. Existing CLI test asserts available summary and invalid label. UI still open; RAG-STATS-014 Partial. Totals branch2976. See Phase4.168.

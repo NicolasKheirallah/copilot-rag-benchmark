@@ -696,6 +696,23 @@ export interface TostEquivalence {
   assumptions?: string;
 }
 
+export interface ClusterBootstrapSummary {
+  available: boolean;
+  n?: number;
+  clusters?: number;
+  left_mean?: number | null;
+  right_mean?: number | null;
+  difference?: number | null;
+  ci_low?: number | null;
+  ci_high?: number | null;
+  probability_improved?: number | null;
+  max_cluster_size?: number;
+  singleton_clusters?: number;
+  ci_method?: string;
+  assumptions?: string;
+  small_sample_warning?: string | null;
+}
+
 export interface PairedMetricResult {
   left_mean: number | null;
   right_mean: number | null;
@@ -720,6 +737,7 @@ export interface PairedMetricResult {
   power_guidance?: PowerGuidance;
   power_simulation?: PowerSimulation;
   equivalence?: TostEquivalence;
+  cluster_bootstrap?: ClusterBootstrapSummary;
   small_sample_warning?: string | null;
   probability_improved_definition?: string;
   multiple_comparison_correction?: string;
@@ -779,6 +797,7 @@ export interface CompareResponse {
   query_metrics: Record<"left" | "right", Record<string, Record<string, { status: string; metrics: Record<string, number | null>; relevant_count: number; retrieved_count: number; error: any | null }>>>;
   query_meta: Record<string, { text: string; category: string; language: string; difficulty: string }>;
   samples: number;
+  cluster_by?: "category";
   limitations: string[];
   comparison_summary: string;
   regression_gate?: RegressionGateDecision;

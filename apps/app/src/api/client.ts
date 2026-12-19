@@ -326,6 +326,7 @@ export const api = {
       maxDrop?: number;
       powerSimulation?: boolean;
       equivalenceMargin?: number;
+      clusterBy?: "category";
     },
     signal?: AbortSignal,
   ) => {
@@ -341,6 +342,7 @@ export const api = {
     if (params.equivalenceMargin !== undefined) {
       query.set("equivalence_margin", String(params.equivalenceMargin));
     }
+    if (params.clusterBy) query.set("cluster_by", params.clusterBy);
     return apiGet<CompareResponse>(`/compare?${query.toString()}`, signal);
   },
   preflight: (payload: BenchmarkPayload, signal?: AbortSignal) =>
