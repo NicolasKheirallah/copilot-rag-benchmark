@@ -614,3 +614,43 @@ def test_subprocess_proxy_timeout_terminates_worker_and_rejects_reuse() -> None:
     with pytest.raises(ProviderError, match="not running") as reused:
         proxy._request({"action": "query"}, timeout=0.01)
     assert reused.value.code == "PLUGIN_WORKER_EXITED"
+
+
+def test_subprocess_timeout_closes_worker_pipes() -> None:
+    import queue
+    from collections import deque
+
+    from copilot_rag_benchmark.errors import ProviderError
+    from copilot_rag_benchmark.providers.plugin_subprocess import SubprocessPluginProvider
+
+    closed: list[str] = []
+
+    class Stream:
+        def __init__(self, name: str) -> None:
+            self.name = name
+
+        def close(self) -> None:
+            closed.append(self.name)
+
+    class Process:
+        killed = False
+        stdin = Stream("stdin")
+        stdout = Stream("stdout")
+        stderr = Stream("stderr")
+
+        def poll(self) -> int | None:
+            return 1 if self.killed else None
+
+        def kill(self) -> None:
+            self.killed = True
+
+        def wait(self, timeout: float | None = None) -> int:
+            return 1
+
+    proxy = object.__new__(SubprocessPluginProvider)
+    proxy._lines = queue.Queue()
+    proxy._stderr = deque()
+    proxy._process = Process()
+    with pytest.raises(ProviderError, match="timed out"):
+        proxy._read_json(timeout=0.01)
+    assert closed == ["stdin", "stdout", "stderr"]

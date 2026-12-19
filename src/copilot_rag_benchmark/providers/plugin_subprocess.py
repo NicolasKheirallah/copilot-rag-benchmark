@@ -84,14 +84,24 @@ class SubprocessPluginProvider(Provider):
         for line in stderr:
             collected.append(line.rstrip()[:500])
 
+    @staticmethod
+    def _close_process_streams(process: Any) -> None:
+        for name in ("stdin", "stdout", "stderr"):
+            stream = getattr(process, name, None)
+            if stream is not None:
+                with contextlib.suppress(Exception):
+                    stream.close()
+
     def _terminate_after_timeout(self) -> None:
         process = getattr(self, "_process", None)
-        if process is None or process.poll() is not None:
+        if process is None:
             return
-        with contextlib.suppress(OSError):
-            process.kill()
-        with contextlib.suppress(subprocess.TimeoutExpired, OSError):
-            process.wait(timeout=2.0)
+        if process.poll() is None:
+            with contextlib.suppress(OSError):
+                process.kill()
+            with contextlib.suppress(subprocess.TimeoutExpired, OSError):
+                process.wait(timeout=2.0)
+        self._close_process_streams(process)
 
     def _read_json(self, *, timeout: float) -> dict[str, Any]:
         try:
@@ -152,25 +162,24 @@ class SubprocessPluginProvider(Provider):
 
     def close(self) -> None:
         process = getattr(self, "_process", None)
-        if process is None or process.poll() is not None:
+        if process is None:
             return
-        try:
-            if process.stdin is not None:
-                process.stdin.write(json.dumps({"action": "close"}) + "\n")
-                process.stdin.flush()
-        except (BrokenPipeError, OSError):
-            pass
-        try:
-            process.wait(timeout=1.0)
-        except subprocess.TimeoutExpired:
-            process.terminate()
+        if process.poll() is None:
             try:
-                process.wait(timeout=2.0)
+                if process.stdin is not None:
+                    process.stdin.write(json.dumps({"action": "close"}) + "\n")
+                    process.stdin.flush()
+            except (BrokenPipeError, OSError):
+                pass
+            try:
+                process.wait(timeout=1.0)
             except subprocess.TimeoutExpired:
-                process.kill()
-        for stream in (process.stdin, process.stdout, process.stderr):
-            with contextlib.suppress(Exception):
-                stream.close()
+                process.terminate()
+                try:
+                    process.wait(timeout=2.0)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+        self._close_process_streams(process)
 
     def __del__(self) -> None:
         with contextlib.suppress(Exception):

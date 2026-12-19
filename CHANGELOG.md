@@ -4,6 +4,8 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Fixed — timeout-terminated plugin workers now close all pipe handles (2026-12-19)
+
 ### Fixed — architecture extension guidance reflects optional plugin isolation boundary (2026-12-19)
 
 ### Verified — Tauri scaffold offline release-profile build succeeds (2026-12-19)
