@@ -288,7 +288,7 @@ def _assert_no_model_control_tokens(value: Any, *, path: str = "payload") -> Non
     elif isinstance(value, dict):
         for key, child in value.items():
             _assert_no_model_control_tokens(child, path=f"{path}.{key}")
-    elif isinstance(value, list):
+    elif isinstance(value, (list, tuple)):
         for index, child in enumerate(value):
             _assert_no_model_control_tokens(child, path=f"{path}[{index}]")
 

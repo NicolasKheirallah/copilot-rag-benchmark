@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Security — control-token guard traverses tuples; RAG-SEC-018 scoped Verified (2026-12-19)
+
+- Four nested-shape tests found tuple recursion gap; guard now walks tuples. RAG-SEC-018 Verified for prompt/control boundary; tokenizer-specific hardening remains RAG-EVAL-020. Python646. See Phase4.175.
+
 ### Added — local unsigned build provenance snapshot and validation (2026-12-19)
 
 - generator + JSON/MD with 9 input and 21 output SHA-256 hashes, toolchain, revision e877ffc and explicit non-attestation limits. RAG-ARCH-015 Partial. Python642. See Phase4.174.

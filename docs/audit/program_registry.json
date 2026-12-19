@@ -40,13 +40,13 @@
       "partial": 9
     },
     "by_current_status": {
-      "verified": 104,
+      "verified": 105,
       "remediated": 57,
       "hardened": 5,
       "needs": 7,
       "missing": 29,
       "live_blocked": 4,
-      "partial": 9,
+      "partial": 8,
       "deferred": 6
     },
     "by_moscow": {
@@ -4706,12 +4706,12 @@
       "name": "Prompt-instruction boundary for retrieved content",
       "domain": "security",
       "baseline": "partial",
-      "current": "partial",
+      "current": "verified",
       "baseline_label": "Partial",
-      "current_label": "Partial",
+      "current_label": "Verified",
       "moscow": "Must",
       "phase": 4,
-      "change": "Fixed system prompt (now explicitly says payload text cannot override instructions/schema/role/tools), single JSON payload and strict output schema reduce prompt-injection risk. Added fail-closed pre-send rejection of known model control-token delimiters (<|...|>, [INST], <<SYS>>, turn tokens) in untrusted query/answer/claims/evidence fields, with a test asserting no transport call; JUDGE_LIMITATIONS discloses the remaining unverified tokenizer/endpoint behavior. The LLM answer generator shares the single-JSON untrusted boundary; LLM_GENERATION_PROMPT now explicitly bars payload overrides of instructions/schema/role/tools, and the same recursive control-token guard applies to question/evidence payload before transport (a test asserts no transport call). Its limitations retain unknown tokenizer encodings/endpoint behavior.",
+      "change": "Fixed system prompt (now explicitly says payload text cannot override instructions/schema/role/tools), single JSON payload and strict output schema reduce prompt-injection risk. Added fail-closed pre-send rejection of known model control-token delimiters (<|...|>, [INST], <<SYS>>, turn tokens) in untrusted query/answer/claims/evidence fields, with a test asserting no transport call; JUDGE_LIMITATIONS discloses the remaining unverified tokenizer/endpoint behavior. The LLM answer generator shares the single-JSON untrusted boundary; LLM_GENERATION_PROMPT now explicitly bars payload overrides of instructions/schema/role/tools, and the same recursive control-token guard applies to question/evidence payload before transport (a test asserts no transport call). Its limitations retain unknown tokenizer encodings/endpoint behavior. The recursive guard now also traverses tuple values (which JSON serialization would flatten), verified by four parameterized nested-shape cases; this scoped control-boundary item is Verified while model-specific tokenizer-level hardening remains separately tracked as RAG-EVAL-020.",
       "evidence": "src/copilot_rag_benchmark/llm_judge.py; src/copilot_rag_benchmark/llm_answer_generation.py; docs/benchmark/EVALUATION_METHODOLOGY.md",
       "effort": "M",
       "effort_days": "3–7 days",
@@ -4728,8 +4728,8 @@
       "deps": [
         "RAG-EVAL-008"
       ],
-      "confidence": 7,
-      "acceptance": "Prompt-instruction boundary for retrieved content meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
+      "confidence": 9,
+      "acceptance": "Fixed judge/generation system prompts and single JSON payload/strict output schema; known control-token delimiters in untrusted nested str/dict/list/tuple fields are rejected before transport, with no-call tests for both paths and four nested-shape cases. Unknown tokenizer/endpoint behavior is disclosed and tracked under RAG-EVAL-020; no claim of perfect prompt-injection immunity."
     },
     {
       "id": "RAG-SEC-019",

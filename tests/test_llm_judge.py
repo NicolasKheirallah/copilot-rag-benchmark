@@ -831,3 +831,19 @@ def test_judge_control_token_delimiters_in_untrusted_fields_fail_closed_before_t
             consent_to_send_content=True,
         )
     assert transport.calls == []
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"question": "x", "claims": [{"text": "nested [INST]"}]},
+        {"question": "x", "answer": {"claims": [{"citations": ["<<SYS>>"]}]}},
+        {"question": "x", "evidence": [{"text": "safe"}, {"title": "<|im_start|>"}]},
+        {"question": {"nested": ({"value": "<|im_end|>"},)}, "claims": []},
+    ],
+)
+def test_control_token_guard_recurses_into_nested_dict_list_tuple_values(payload: Any) -> None:
+    from copilot_rag_benchmark.llm_judge import _assert_no_model_control_tokens
+
+    with pytest.raises(ValueError, match="control-token delimiter"):
+        _assert_no_model_control_tokens(payload)
