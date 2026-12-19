@@ -410,8 +410,8 @@ A("providers", "Typed provider contract and factory", "verified", "verified", "M
   "Provider ABC validates request/filters and canonical identity; factory builds configured provider with declared capabilities.",
   "src/copilot_rag_benchmark/providers/base.py; src/copilot_rag_benchmark/providers/registry.py", "M", (9, 8, 9, 10, 8, 8, 9), deps=())
 A("providers", "Capability declarations and honest discovery", "needs", "needs", "Must", 4,
-  "Capabilities are explicit, but static policy/limit fields can diverge from per-response behavior; observed-policy checks were added for runs yet provider metadata should be generated from tested contracts.",
-  "src/copilot_rag_benchmark/providers/registry.py; src/copilot_rag_benchmark/analysis.py:observed_ranking_check", "M", (9, 8, 9, 9, 7, 7, 8), deps=("RAG-PROVIDER-001",))
+  "Capabilities are explicit, but static policy/limit fields can diverge from per-response behavior; observed-policy checks were added for runs. Added public provider_capabilities(config) and an observed_capability_contract run-comparability check: for completed persisted responses it validates source_unit against result_unit, declared ranking_policy (ranked may degrade to unranked; unranked cannot emit rank policy), relevance_scores=false produces no numeric hit scores, and hit count stays within max_top_k. Violations produce a blocking warning with concrete details; direct tests cover pass and deliberate violations. Provider metadata is still hand-declared rather than generated from tested contracts, so the gap remains open.",
+  "src/copilot_rag_benchmark/providers/registry.py; src/copilot_rag_benchmark/analysis.py:_observed_capability_contract_check; tests/test_comparability.py", "M", (9, 8, 9, 9, 7, 7, 8), deps=("RAG-PROVIDER-001",))
 A("providers", "Microsoft live-verification evidence boundary", "needs", "live_blocked", "Must", 4,
   "Live smoke is limited to delegated sign-in and Graph hits; Copilot returns HTTP 403 licence denial and Work IQ is not enabled. No broad live claims are allowed.",
   "docs/LIVE_VALIDATION.md; README.md; docs/research/API_CAPABILITIES.md", "L", (9, 8, 9, 7, 9, 7, 7), deps=())
@@ -2404,7 +2404,7 @@ write(
 | Phase | Scope | Key deliverables | Acceptance / evidence | Status |
 |---|---|---|---|---|
 | 0 | Baseline & audit | Commit, environment/source manifest, test/coverage/E2E/perf baseline, defect catalog | Reproducible commit; artifacts saved; baseline numbers recorded | Complete |
-| 1 | Metrics & statistics | Metric v2.0, ITT/eligibility, three-outcome gate, sign-flip/d_z/Holm, tests/docs | 608 Python tests incl. worked hardening/statistical tests and 250 randomized metric-oracle cases; formulas documented | Complete for found defects; external library differential/power open |
+| 1 | Metrics & statistics | Metric v2.0, ITT/eligibility, three-outcome gate, sign-flip/d_z/Holm, tests/docs | 609 Python tests incl. worked hardening/statistical tests and 250 randomized metric-oracle cases; formulas documented | Complete for found defects; external library differential/power open |
 | 2 | Runner/store reliability | Lease/heartbeat, atomic finalization, orphan cancel, checkpoint error recovery, v2 schema migration | Race/fault-injection tests pass; migration tests pass | Complete for tested paths |
 | 3 | Provenance/data integrity | Manifest digest freeze, sidecars, empty ACL, typed errors, concurrent saves | Roundtrip/concurrency/rewrite rejection tests pass | Complete for offline interchange; representative data open |
 | 4 | Privacy/provider safety | Content-protection gate, workspace upload opt-in, loopback key omission, recursive/free-form redaction, provider-bound credentials, path containment | Security/policy tests; content withheld before model call; redaction and credential tests | Largely complete; total transport cancellation and Work IQ schema/probing gaps open |
@@ -2460,7 +2460,7 @@ score_dims = [
     ("Runner reliability and lifecycle", 8.3, 0.10, "Leases, atomic finalization, orphan recovery, checkpoint error handling tested; in-flight HTTP cancellation and load soak missing."),
     ("Provider correctness and honesty", 6.9, 0.10, "Fixture contracts/ranking/filter/content protection hardened; Graph pagination now declared unsupported; provider-bound credential env and HTTP-date Retry-After. Live Microsoft evidence limited, Copilot 403, Work IQ schema drift/cursor pagination unimplemented."),
     ("Security and privacy posture", 7.9, 0.10, "Loopback auth, upload gate, consent, contentProtection, recursive/free-form redaction (schemes/camelCase/quoted), provider-bound credentials, URL/CSV hardening; no fresh advisory scan/SBOM, encryption, or plugin sandbox."),
-    ("Test and verification quality", 8.4, 0.10, "608 Python tests including 250 randomized oracle cases, 108 UI tests across 17 files, 4 E2E flows, coverage 86% over 8,082 statements, ruff/typecheck/build; matrix breadth, mutation/fuzz and mobile axe missing."),
+    ("Test and verification quality", 8.4, 0.10, "609 Python tests including 250 randomized oracle cases, 108 UI tests across 17 files, 4 E2E flows, coverage 86% over 8,119 statements, ruff/typecheck/build; matrix breadth, mutation/fuzz and mobile axe missing."),
     ("UX and accessibility", 7.5, 0.08, "Trust-critical labeling/denominators/withholding/nav fixes and Lab stale-file-read race guard; long model-job progress/cancel, stale-refetch consistency closed with invalidate/reject tests and fail-closed WorkspaceGate exception; full WCAG audit open."),
     ("Performance and scalability", 6.9, 0.06, "Small deterministic probe shows no material regression; large corpus/concurrency/DB/API/frontend load unmeasured."),
     ("Architecture and maintainability", 8.0, 0.04, "Clear shared engine; unused reset helper removed; persisted RunConfig.metrics compatibility question, transport design and plugin trust boundary remain; Tauri scaffold unverified."),
@@ -2489,8 +2489,8 @@ Measurements on this working tree (macOS arm64, local machine) unless marked bas
 
 | Check | Result | Evidence / boundary |
 |---|---|---|
-| Python test suite | **608 passed** (baseline 289), 42 warnings from Typer deprecations, ~19.2 s with coverage | `uv run pytest`; includes statistical validity, content policy, hardening regressions and 250 randomized independent metric-oracle cases |
-| Python coverage | **86%** statements (`8082 stmts, 922 miss, 2880 branch, 421 partial`), baseline 83% | `uv run pytest --cov=copilot_rag_benchmark --cov-report=term-missing:skip-covered`; not all modules/branches exercised |
+| Python test suite | **609 passed** (baseline 289), 42 warnings from Typer deprecations, ~19.2 s with coverage | `uv run pytest`; includes statistical validity, content policy, hardening regressions and 250 randomized independent metric-oracle cases |
+| Python coverage | **86%** statements (`8119 stmts, 926 miss, 2902 branch, 425 partial`), baseline 83% | `uv run pytest --cov=copilot_rag_benchmark --cov-report=term-missing:skip-covered`; not all modules/branches exercised |
 | Python lint | **passed** | `uv run ruff check src tests --no-cache` |
 | UI component tests | **17 files / 108 tests passed** (baseline 16 files / 81) | `pnpm --dir apps/app test` |
 | UI typecheck | **passed** | `pnpm --dir apps/app typecheck` (`tsc --noEmit`) |

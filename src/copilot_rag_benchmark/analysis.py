@@ -11,6 +11,7 @@ from .errors import ConfigError, NotFoundError, RunStateError
 from .metrics import LOWER_IS_BETTER_METRIC_BASES, METRIC_DEFINITIONS, threshold_sensitivity_evaluations
 from .models import BenchmarkRunRecord
 from .providers import create_provider
+from .providers.registry import provider_capabilities
 from .runner import preflight_config
 from .statistics import (
     failure_penalized_metric_series,
@@ -94,6 +95,71 @@ def _observed_ranking_check(record: BenchmarkRunRecord, items: list[dict[str, An
     }
 
 
+def _observed_capability_contract_check(record: BenchmarkRunRecord, items: list[dict[str, Any]] | None) -> dict[str, Any] | None:
+    """Compare persisted responses with declared provider capabilities.
+
+    Declared ranked policies may degrade to ``unranked`` when a response lacks
+    the evidence needed to rank. An ``unranked`` declaration cannot emit a
+    ranked policy, and source unit, numeric-score and max-top-K declarations
+    are hard contracts for completed responses.
+    """
+    if not items:
+        return None
+    providers = {provider.id: provider for provider in record.config.providers}
+    violations: list[str] = []
+    observed = 0
+    for item in items:
+        provider_id = item["provider_id"]
+        if provider_id not in providers or item["status"] != "completed":
+            continue
+        response = item.get("response")
+        if response is None:
+            continue
+        observed += 1
+        capabilities = provider_capabilities(providers[provider_id])
+        if response.source_unit != capabilities.result_unit:
+            violations.append(
+                f"{provider_id}: response source_unit={response.source_unit!r}, "
+                f"declared {capabilities.result_unit!r}"
+            )
+        allowed_policies = (
+            {"unranked"}
+            if capabilities.ranking_policy == "unranked"
+            else {capabilities.ranking_policy, "unranked"}
+        )
+        if response.ranking_policy not in allowed_policies:
+            violations.append(
+                f"{provider_id}: response ranking_policy={response.ranking_policy!r}, "
+                f"declared {capabilities.ranking_policy!r}"
+            )
+        if not capabilities.relevance_scores and any(hit.score is not None for hit in response.hits):
+            violations.append(f"{provider_id}: declared relevance_scores=false but returned numeric hit scores")
+        if capabilities.max_top_k is not None and len(response.hits) > capabilities.max_top_k:
+            violations.append(
+                f"{provider_id}: returned {len(response.hits)} hits beyond declared max_top_k={capabilities.max_top_k}"
+            )
+    if observed == 0:
+        return None
+    unique = sorted(set(violations))
+    return {
+        "id": "observed_capability_contract",
+        "title": "Persisted responses respect declared provider capabilities",
+        "passed": not unique,
+        "severity": "pass" if not unique else "warning",
+        "impact": "blocks_ranking",
+        "detail": (
+            f"Observed {observed} completed responses against declared capability contracts (source unit, "
+            "ranking policy, numeric-score and max-top-K semantics). "
+            + ("All observed responses respect the declared contract." if not unique else "; ".join(unique[:20]))
+        ),
+        "remediation": (
+            None
+            if not unique
+            else "Correct the adapter response or its declared capabilities, then rerun before treating the comparison as ranked."
+        ),
+    }
+
+
 def _run_comparability(
     record: BenchmarkRunRecord,
     workspace: Workspace,
@@ -131,6 +197,9 @@ def _run_comparability(
         observed = _observed_ranking_check(record, items)
         if observed is not None:
             extra_checks.append(observed)
+        observed_contract = _observed_capability_contract_check(record, items)
+        if observed_contract is not None:
+            extra_checks.append(observed_contract)
         if extra_checks:
             report = {**report, "checks": [*report["checks"], *extra_checks]}
             failed = [check for check in report["checks"] if not check["passed"]]

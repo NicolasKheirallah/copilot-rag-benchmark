@@ -411,3 +411,40 @@ def test_preflight_filter_and_access_checks_use_only_selected_queries(
     access = _checks(with_scoped["comparability"])["access_context"]
     assert access["passed"] is False
     assert with_scoped["comparability"]["rankings_allowed"] is False
+
+
+def test_observed_capability_contract_check_passes_and_reports_concrete_violations() -> None:
+    from types import SimpleNamespace
+
+    from copilot_rag_benchmark.analysis import _observed_capability_contract_check
+    from copilot_rag_benchmark.models import RetrievalResponse, RetrievedHit
+    from copilot_rag_benchmark.providers import default_provider_config
+
+    config = default_provider_config("local-bm25")
+    record = SimpleNamespace(config=SimpleNamespace(providers=[config]))
+    good = RetrievalResponse(
+        provider_id=config.id,
+        query_id="q1",
+        source_unit="document",
+        ranking_policy="provider_order",
+        hits=[RetrievedHit(rank=1, document_id="d1", score=0.5)],
+    )
+    passed = _observed_capability_contract_check(
+        record, [{"provider_id": config.id, "status": "completed", "response": good}]
+    )
+    assert passed is not None and passed["passed"] is True
+    assert "All observed responses respect" in passed["detail"]
+    bad = RetrievalResponse(
+        provider_id=config.id,
+        query_id="q1",
+        source_unit="passage",
+        ranking_policy="score_desc_derived",
+        hits=[RetrievedHit(rank=1, document_id="d1", score=0.5)],
+    )
+    failed = _observed_capability_contract_check(
+        record, [{"provider_id": config.id, "status": "completed", "response": bad}]
+    )
+    assert failed is not None and failed["passed"] is False
+    assert "source_unit='passage'" in failed["detail"]
+    assert "ranking_policy='score_desc_derived'" in failed["detail"]
+    assert _observed_capability_contract_check(record, None) is None

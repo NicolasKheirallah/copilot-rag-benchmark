@@ -1874,8 +1874,8 @@
       "current_label": "Needs improvement",
       "moscow": "Must",
       "phase": 4,
-      "change": "Capabilities are explicit, but static policy/limit fields can diverge from per-response behavior; observed-policy checks were added for runs yet provider metadata should be generated from tested contracts.",
-      "evidence": "src/copilot_rag_benchmark/providers/registry.py; src/copilot_rag_benchmark/analysis.py:observed_ranking_check",
+      "change": "Capabilities are explicit, but static policy/limit fields can diverge from per-response behavior; observed-policy checks were added for runs. Added public provider_capabilities(config) and an observed_capability_contract run-comparability check: for completed persisted responses it validates source_unit against result_unit, declared ranking_policy (ranked may degrade to unranked; unranked cannot emit rank policy), relevance_scores=false produces no numeric hit scores, and hit count stays within max_top_k. Violations produce a blocking warning with concrete details; direct tests cover pass and deliberate violations. Provider metadata is still hand-declared rather than generated from tested contracts, so the gap remains open.",
+      "evidence": "src/copilot_rag_benchmark/providers/registry.py; src/copilot_rag_benchmark/analysis.py:_observed_capability_contract_check; tests/test_comparability.py",
       "effort": "M",
       "effort_days": "3–7 days",
       "scores": {

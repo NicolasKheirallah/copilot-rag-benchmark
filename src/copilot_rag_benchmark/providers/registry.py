@@ -269,6 +269,14 @@ def _capabilities(key: str, *, provider_id: str, execution_mode: str) -> Provide
     raise ConfigError(f"Unknown provider key: {key}")
 
 
+def provider_capabilities(config: ProviderConfig) -> ProviderCapabilities:
+    """Return the declared capabilities for an existing provider config."""
+    _ensure_provider_plugins_loaded()
+    if config.provider not in _DEFINITIONS:
+        raise ConfigError(f"Unknown provider: {config.provider}")
+    return _capabilities(config.provider, provider_id=config.id, execution_mode=config.execution_mode)
+
+
 def default_provider_config(key: str, *, config_id: str | None = None, name: str | None = None) -> ProviderConfig:
     _ensure_provider_plugins_loaded()
     if key not in _DEFINITIONS:

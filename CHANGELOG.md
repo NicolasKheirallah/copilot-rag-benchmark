@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — observed provider capability-contract check (2026-12-19)
+
+- provider_capabilities(config) plus run-comparability check validates source unit, allowed ranking policy, no numeric scores when unsupported, and max-top-K against completed responses; violations block ranking. Direct test and full suite pass. RAG-PROVIDER-002 still Needs improvement (metadata static). Python609; coverage8119. See Phase4.136.
+
 ### Changed — explicit cross-query micro-coverage labelling and swapped-retrieval regressions (2026-12-19)
 
 - Run Dashboard clarifies coverage is set-union micro, not per-query recall, and can remain high with swapped documents. New Python and UI tests; RAG-METRIC-010 Verified. Python608; UI108; gate gzip160.30. See Phase4.135.
