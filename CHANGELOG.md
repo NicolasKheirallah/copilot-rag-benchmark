@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — Compare CLI --cluster-by category with validation (2026-12-19)
+
+- category-only cluster bootstrap option forwarded to compare_runs; JSON per-metric cluster_bootstrap. Existing CLI test asserts available summary and invalid label. UI still open; RAG-STATS-014 Partial. Totals branch2976. See Phase4.168.
+
 ### Added — Compare API opt-in cluster_by=category bootstrap (2026-12-19)
 
 - compare_runs cluster_by category maps query categories to cluster labels; per-metric cluster_bootstrap with default unchanged; unsupported labels400. Not UI/CLI wired. RAG-STATS-014 Partial. Python622; coverage8295. See Phase4.167.

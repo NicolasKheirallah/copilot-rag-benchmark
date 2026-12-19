@@ -262,6 +262,19 @@ def test_full_run_show_compare_report_and_control_commands(tmp_path: Path) -> No
         "--equivalence-margin", "0", "--json", expect=2,
     )
     assert invalid_margin["ok"] is False
+    assert "cluster_bootstrap" not in comparison["metrics"]["ndcg@5"]
+    clustered = invoke_json(
+        "-w", str(ws), "compare", run_id, "local-bm25", run_id, "local-hybrid",
+        "--metric", "ndcg@5", "--gate-metric", "ndcg@5", "--cluster-by", "category", "--json",
+    )
+    assert clustered["cluster_by"] == "category"
+    assert clustered["metrics"]["ndcg@5"]["cluster_bootstrap"]["available"] is True
+    assert clustered["metrics"]["ndcg@5"]["cluster_bootstrap"]["clusters"] > 1
+    invalid_cluster = invoke_json(
+        "-w", str(ws), "compare", run_id, "local-bm25", run_id, "local-hybrid",
+        "--cluster-by", "document", "--json", expect=2,
+    )
+    assert invalid_cluster["ok"] is False
     assert comparison["regression_gate"]["metric"] == "ndcg@5"
     assert comparison["regression_gate"]["decision"] in {
         "no_regression_detected",

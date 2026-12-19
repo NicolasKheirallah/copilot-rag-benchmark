@@ -977,6 +977,11 @@ def compare_command(
         "--equivalence-margin",
         help="Pre-registered positive equivalence margin in metric units; adds per-metric paired TOST results.",
     ),
+    cluster_by: str | None = typer.Option(
+        None,
+        "--cluster-by",
+        help="Opt-in cluster bootstrap label source; currently only 'category' (dataset query category).",
+    ),
     json_output: bool = typer.Option(False, "--json", is_flag=True, help="Emit machine-readable JSON."),
 ) -> None:
     """Paired provider comparison on the same frozen dataset; exits 5 on gated regression."""
@@ -986,6 +991,8 @@ def compare_command(
             not math.isfinite(equivalence_margin) or equivalence_margin <= 0
         ):
             raise ConfigError("--equivalence-margin must be a positive finite number in metric units.")
+        if cluster_by is not None and cluster_by != "category":
+            raise ConfigError("--cluster-by currently supports only 'category' (dataset query category).")
         workspace = _open_workspace(ctx)
         with RunStore(workspace) as store:
             comparison = compare_runs(
@@ -997,6 +1004,7 @@ def compare_command(
                 right_provider_id=right_provider,
                 power_simulation=power_simulation,
                 equivalence_margin=equivalence_margin,
+                cluster_by=cluster_by,
             )
         regression = regression_gate(comparison, gate_metric, max_drop)
         comparison["regression_gate"] = regression
