@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Verified — RAG-PROVIDER-002 capability declarations and contract metadata closure (2026-12-19)
+
+- Verified explicit capabilities, versioned contract metadata and observed capability checks; scope excludes universal live/tokenizer verification. No code change. See Phase4.138.
+
 ### Added — versioned capability-contract metadata in provider definitions (2026-12-19)
 
 - capability_contract block documents runtime_validation and the four runtime_validated_fields for every provider; registry tests assert. RAG-PROVIDER-002 still Needs improvement (manual metadata). Coverage8120. See Phase4.137.

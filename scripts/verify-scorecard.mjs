@@ -226,6 +226,7 @@ try {
   assert(scorecard.includes("## Phase 4.135 progress — RAG-METRIC-010 verified: cross-query set-union micro coverage labelling and swapped-retrieval regression (2026-12-19)"), "scorecard is missing the RAG-METRIC-010 closure section");
   assert(scorecard.includes("## Phase 4.136 progress — observed provider capability-contract check in run comparability (2026-12-19)"), "scorecard is missing the observed provider capability contract section");
   assert(scorecard.includes("## Phase 4.137 progress — versioned capability-contract metadata in provider definitions (2026-12-19)"), "scorecard is missing the capability-contract metadata section");
+  assert(scorecard.includes("## Phase 4.138 progress — RAG-PROVIDER-002 verified: capability declarations, versioned contract metadata and observed response checks (2026-12-19)"), "scorecard is missing the RAG-PROVIDER-002 closure section");
   assert(scorecard.includes("the dev launcher starts/stops a source-checkout engine"), "scorecard must distinguish the development launcher from packaged desktop distribution");
   assert(!scorecard.includes("no Python sidecar/runtime, signing, installer, updater, or clean-VM run"), "scorecard must not retain the stale Tauri runtime limitation");
   assert(scorecard.includes("## Limited live tenant smoke — 2026-12-19"), "scorecard is missing the limited live-tenant smoke section");

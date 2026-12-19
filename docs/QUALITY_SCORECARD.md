@@ -1265,6 +1265,14 @@ Added RUNTIME_VALIDATED_CAPABILITY_FIELDS and capability_contract to every provi
 
 **Scope:** provider definition contract metadata, shared field list and registry test assertions.
 
+## Phase 4.138 progress — RAG-PROVIDER-002 verified: capability declarations, versioned contract metadata and observed response checks (2026-12-19)
+
+Registry RAG-PROVIDER-002 is now Verified with scoped acceptance: provider capabilities are explicit; provider_definitions emits versioned capability_contract schema with the shared runtime-validated field list; and observed_capability_contract checks source_unit, allowed ranking policy, numeric-score and max_top_k semantics against completed responses with concrete blocking warnings. Direct pass/violation tests and the no-false-positive full suite cover the runtime contract. Fields beyond those four remain explicit documented declarations, not asserted universal live verification.
+
+**Evidence for Phase 4.138:** docs verifiers and full31 gates reverified. Counts unchanged: Python609, coverage86% over8,120 statements (miss926, branch2902, partial425); UI108/17. Entry bundle unchanged530.34 kB raw /160.30 kB gate gzip (Vite reports160.59).
+
+**Scope:** RAG-PROVIDER-002 registry status/acceptance closure.
+
 ## Frontend bundle splitting and G15 — 2026-12-19
 
 The production UI previously shipped one JS entry chunk of 1,181.78 kB raw (328.24 kB Vite gzip). All twelve page routes are now loaded through `React.lazy` named-export adapters in `App.tsx`; a Suspense boundary around `AppShell`'s `Outlet` keeps the sidebar/command chrome mounted and shows the existing accessible `LoadingBlock` while a route chunk loads. Shared chart and UI dependencies remain in shared chunks (the `charts` chunk is 416.30 kB raw) and are loaded only by routes that import them; the first route's full network cost is not the entry alone.
