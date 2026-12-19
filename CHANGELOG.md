@@ -4,6 +4,11 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — bounded multi-cycle SQLite contention soak evidence (2026-12-19)
+
+- Added `scripts/sqlite_soak_probe.py`, repeating complete contention probes in independent temporary workspaces and checking writer/reader counts, integrity, WAL, payload/item roundtrips, worker errors and live threads each cycle; preserves machine-specific per-cycle latency summaries. Max workload 7-cycle run: 19.058s, 5,600/5,600 completed writer runs, 4,238 reader snapshots, zero failures/alive threads/errors, writer p95 69.0–104.1ms and reader p95 75.6–101.9ms per cycle (docs/audit/SQLITE_SOAK_2026-12-19.json). Added wrapper aggregation/failure tests.
+- Registry: RAG-STORE-010 advanced to remediated within bounded same-host sustained-contention scope; production SLA, cross-host/network-filesystem, power-loss and crash-recovery qualification are not claimed. Full verification: 752 Python tests passed, 87.94% exact coverage over 9,904 statements (975 miss, 3,634 branch, 498 partial), Ruff clean; weighted self-assessment 8.26/10 vs ≥9.4 target — not met.
+
 ### Added — controlled judge evidence-order, claim-position and prompt-variant perturbations (2026-12-19)
 
 - Added `JudgeModelConfig.prompt_variant` (`standard` default / `strict` conservative system instructions, same output schema and parser). `_judge_messages` records exact prompt SHA-256 and reversed claim arrays when requested; persisted judge provenance records `evaluator.prompt.prompt_variant` and `answer_order` (default `original`); judge ensemble identities expose both variant/digest and `distinct_prompt_variants`.
