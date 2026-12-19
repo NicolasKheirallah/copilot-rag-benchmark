@@ -27,7 +27,7 @@ jobs:
       - name: Python lint
         run: uv run ruff check .
       - name: Python tests
-        run: uv run pytest -q
+        run: uv run pytest -q --cov=copilot_rag_benchmark --cov-report=term --cov-fail-under=87.5
       - name: Python package build
         run: uv build
 

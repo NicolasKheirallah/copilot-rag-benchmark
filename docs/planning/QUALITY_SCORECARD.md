@@ -8,7 +8,7 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 
 ## Executive assessment
 
-**Weighted quality score: 8.12 / 10. Target: ≥9.4. Gap: 1.28.** The product is a credible local-first Microsoft retrieval audit foundation with materially improved scientific and reliability integrity. It is **not yet** a fully validated enterprise evaluation platform because representative data, judge calibration, licensed live provider evidence, transport/load qualification and release packaging remain incomplete. No score is inflated to reach the target.
+**Weighted quality score: 8.14 / 10. Target: ≥9.4. Gap: 1.26.** The product is a credible local-first Microsoft retrieval audit foundation with materially improved scientific and reliability integrity. It is **not yet** a fully validated enterprise evaluation platform because representative data, judge calibration, licensed live provider evidence, transport/load qualification and release packaging remain incomplete. No score is inflated to reach the target.
 
 ## Weighted dimensions
 
@@ -20,10 +20,10 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 | Runner reliability and lifecycle | 8.7 | 0.10 | 0.87 | Leases, atomic finalization, orphan recovery, checkpoint error handling, context-propagated cooperative HTTP cancellation, absolute socket watchdogs and per-provider adaptive concurrency verified with fault/socket tests; extended soak/backup evidence remain. |
 | Provider correctness and honesty | 7.7 | 0.10 | 0.77 | Fixture contracts/ranking/filter/content protection hardened; Graph pagination honestly declared unsupported; provider-bound credential env, HTTP-date Retry-After, total socket deadline, cooperative cancellation, declared index-snapshot comparisons and Azure AI Search/custom REST adapter fixture, mapping, auth and SSRF tests. Live external service evidence remains limited or unverified; Copilot 403, Work IQ schema drift/cursor pagination unimplemented. |
 | Security and privacy posture | 8.2 | 0.10 | 0.82 | Loopback auth, upload gate, consent, contentProtection, recursive/free-form redaction, provider-bound credentials, URL/CSV hardening, Python/Node CycloneDX SBOMs, collected 306-package/317-file licence bundle with explicit 8 unresolved Node texts, and optional HMAC-SHA256 manifest authentication with constant-time verification; no fresh advisory scan, encryption at rest, or plugin sandbox. |
-| Test and verification quality | 8.7 | 0.10 | 0.87 | 728 Python tests including 250 randomized oracle cases, socket cancellation/deadline, adaptive-throttling, schema-migration, review-ledger, parser-fuzz, advanced-synthetic, snapshot-metadata, SBOM/licence-bundle consistency, manifest-signing roundtrip and Azure/custom REST adapter fixture, mapping, auth and SSRF regressions, 116 UI tests across 18 files, 8 E2E tests, coverage 88% over 9,494 statements, ruff/typecheck/build; broader mutation/fuzzing and manual accessibility evidence remain. |
+| Test and verification quality | 8.8 | 0.10 | 0.88 | 728 Python tests with enforced 87.5% exact coverage floor (measured about 87.6%, displayed 88%) in the local Python verifier and CI command; includes 250 randomized oracle cases, cancellation/deadlines, adaptive throttling, review-ledger, parser-fuzz, synthetic challenges, snapshot/SBOM/HMAC and Azure/custom REST adapter regressions, plus 116 UI tests, 8 E2E tests, offline Cargo build/test and ruff/typecheck/build; broader mutation/fuzzing and manual accessibility evidence remain. |
 | UX and accessibility | 7.5 | 0.08 | 0.60 | Trust-critical labeling/denominators/withholding/nav fixes and Lab stale-file-read race guard; long model-job progress/cancel, stale-refetch consistency closed with invalidate/reject tests and fail-closed WorkspaceGate exception; full WCAG audit open. |
 | Performance and scalability | 6.9 | 0.06 | 0.41 | Small deterministic probe shows no material regression; large corpus/concurrency/DB/API/frontend load unmeasured. |
-| Architecture and maintainability | 8.2 | 0.04 | 0.33 | Clear shared engine with schema-v4 additive migration, modular append-only review ledger, shared CLI/API services and deterministic SBOM/licence-bundle generators; plugin trust boundary, signed packaging and Tauri verification remain. |
+| Architecture and maintainability | 8.4 | 0.04 | 0.34 | Clear shared engine with schema-v4 additive migration, append-only review ledger, shared CLI/API services, deterministic SBOM/licence generators, verified offline Tauri scaffold/dev launcher and enforced coverage threshold; plugin containment, signed packaging and clean-machine release verification remain. |
 | Documentation and traceability | 8.5 | 0.05 | 0.43 | 221-item registry, 33 generated required documents and hashed licence-bundle/SBOM manifests align with evidence; live/representative validation gaps remain disclosed. |
 
 ## Measured verification evidence
@@ -61,7 +61,7 @@ Measurements on this working tree (macOS arm64, local machine) unless marked bas
 
 ## Target path to 9.4
 
-Closing the 1.28-point gap is not a documentation task. The dominant missing evidence is scientific validity of generation/grounding and representative data, plus live provider verification and release hardening. Required order: (1) representative consented dataset and human annotation; (2) judge calibration and validated semantic metrics; (3) licensed live provider pilots; (4) transport cancellation/load/idempotency; (5) SBOM/advisory/cross-OS CI; (6) packaging only if distribution claims are made.
+Closing the 1.26-point gap is not a documentation task. The dominant missing evidence is scientific validity of generation/grounding and representative data, plus live provider verification and release hardening. Required order: (1) representative consented dataset and human annotation; (2) judge calibration and validated semantic metrics; (3) licensed live provider pilots; (4) transport cancellation/load/idempotency; (5) SBOM/advisory/cross-OS CI; (6) packaging only if distribution claims are made.
 
 ## Residual limitations
 

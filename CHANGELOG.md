@@ -4,6 +4,12 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Verified — offline Tauri scaffold build/tests and enforced Python coverage floor (2026-12-19)
+
+- Offline Cargo cache was available in this environment: `cargo check --offline`, `cargo test --offline` (loopback HTTP-only URL validation test passed), `cargo build --offline` in `apps/desktop/src-tauri`, and `node scripts/verify-desktop.mjs` (launcher loopback validation, env-only handoff and cleanup tests) all passed. RAG-ARCH-004 advanced to remediated for the local scaffold/development launcher only; bundled runtime, installer/signing/notarization, updater and clean-VM evidence remain open under RAG-ARCH-005.
+- Added coverage enforcement to `scripts/run-python-tests.mjs` and the CI Python test command: `--cov=copilot_rag_benchmark --cov-report=term --cov-fail-under=87.5`. Local runner passed with exact total coverage 87.63% (displayed 88%, 728 tests). Hosted CI execution was not independently observed. RAG-ARCH-012 advanced to remediated.
+- Registry/docs refreshed: within-scorecard dimensions updated (verified 109, remediated 71, hardened 5; weighted 8.14/10 vs ≥9.4 target — not met).
+
 ### Added — declarative custom REST / OpenAI-compatible retrieval adapter (2026-12-19)
 
 - Added built-in `custom-rest` adapter: generic POST/GET or `openai-compatible` POST (`model`/`input`/`top_k`), explicit safe query/top and nested response field mapping, optional env-backed auth header, fixture mode, shared transport timeout/body/cancellation and 429 Retry-After handling, typed malformed-payload/id failures and fail-closed filters/pagination. Live endpoints require plain HTTPS and reject credentials/fragments, local/internal hostnames and private/loopback/link-local/reserved resolutions; egress controls still advised against DNS rebinding. No live external service was exercised.

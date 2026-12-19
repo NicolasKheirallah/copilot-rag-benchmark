@@ -41,10 +41,10 @@
     },
     "by_current_status": {
       "verified": 109,
-      "remediated": 69,
+      "remediated": 71,
       "hardened": 5,
-      "needs": 3,
-      "partial": 16,
+      "needs": 2,
+      "partial": 15,
       "live_blocked": 4,
       "missing": 9,
       "deferred": 6
@@ -6053,30 +6053,30 @@
       "name": "Tauri 2 desktop scaffold and launcher",
       "domain": "architecture",
       "baseline": "partial",
-      "current": "partial",
+      "current": "remediated",
       "baseline_label": "Partial",
-      "current_label": "Partial",
+      "current_label": "Remediated and verified in this program",
       "moscow": "Could",
       "phase": 8,
-      "change": "Rust/Auth scaffold and Python launcher tests exist; offline Rust build was blocked in this baseline by missing cached crates and no installers are shipped.",
-      "evidence": "apps/desktop/; scripts/desktop_launcher.py; tests/test_desktop_launcher.py",
+      "change": "Verified on 2026-12-19 with available offline Cargo cache: `cargo check --offline`, `cargo test --offline` (loopback HTTP-only URL validation test passed) and `cargo build --offline` in apps/desktop/src-tauri all exited 0; `node scripts/verify-desktop.mjs` passed, including desktop launcher loopback validation, env-only token handoff and cleanup tests. The scaffold/development launcher is local source-run only with no bundled Python runtime, installer, signing/notarization, updater or clean-VM evidence; release packaging remains separately open in RAG-ARCH-005.",
+      "evidence": "apps/desktop/; scripts/desktop_launcher.py; tests/test_desktop_launcher.py; scripts/verify-desktop.mjs",
       "effort": "L",
       "effort_days": "8–20 days",
       "scores": {
-        "scientific": 4,
-        "user": 6,
-        "reliability": 7,
-        "feasibility": 7,
+        "scientific": 7,
+        "user": 7,
+        "reliability": 8,
+        "feasibility": 9,
         "strategic": 7,
-        "productivity": 6,
-        "efficiency": 7
+        "productivity": 7,
+        "efficiency": 8
       },
-      "weighted": 59.5,
+      "weighted": 75.0,
       "deps": [
         "RAG-ARCH-002"
       ],
-      "confidence": 7,
-      "acceptance": "Tauri 2 desktop scaffold and launcher meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
+      "confidence": 9,
+      "acceptance": "The shipped behavior for Tauri 2 desktop scaffold and launcher is exercised by its named tests and a full regression run; the documented undefined/failure/caveat states remain observable in API and report outputs."
     },
     {
       "id": "RAG-ARCH-005",
@@ -6293,30 +6293,30 @@
       "name": "Raise and sustain automated test coverage",
       "domain": "architecture",
       "baseline": "needs",
-      "current": "needs",
+      "current": "remediated",
       "baseline_label": "Needs improvement",
-      "current_label": "Needs improvement",
+      "current_label": "Remediated and verified in this program",
       "moscow": "Should",
       "phase": 6,
-      "change": "Measured Python coverage is 88% statement/branch after hardening, randomized metric-oracle tests, socket cancellation/deadline tests, adaptive-throttling tests, dataset diagnostics, utility branch tests, auth contracts, HTTP transport boundary tests and parser fuzz contracts; continue with broader mutation/fuzz campaigns and manual accessibility evidence.",
-      "evidence": "tests/; docs/planning/QUALITY_SCORECARD.md",
+      "change": "Coverage raised from 83% baseline to 88% statement/branch with regression suites for statistical/metric correctness, cancellation/deadlines, adaptive throttling, dataset diagnostics/review lineage, synthetic challenge scenarios, snapshot/SBOM/licence artifacts, HMAC signing and provider adapters. Enforcement added to both `scripts/run-python-tests.mjs` and the CI Python test step: pytest runs with `--cov=copilot_rag_benchmark --cov-report=term --cov-fail-under=87.5`, so coverage below 87.5% fails local verification/CI (measured about 87.6% displays as 88%; hosted CI execution not independently observed here). 728 Python + 116 UI tests pass; mutation/coverage-guided fuzzing and manual accessibility evidence remain separate open items.",
+      "evidence": "scripts/run-python-tests.mjs; .github/workflows/ci.yml; tests/; docs/planning/QUALITY_SCORECARD.md",
       "effort": "L",
       "effort_days": "8–20 days",
       "scores": {
-        "scientific": 7,
-        "user": 6,
-        "reliability": 8,
+        "scientific": 8,
+        "user": 8,
+        "reliability": 9,
         "feasibility": 9,
-        "strategic": 6,
+        "strategic": 8,
         "productivity": 8,
         "efficiency": 8
       },
-      "weighted": 73.0,
+      "weighted": 83.0,
       "deps": [
         "RAG-ARCH-002"
       ],
-      "confidence": 7,
-      "acceptance": "Raise and sustain automated test coverage meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
+      "confidence": 9,
+      "acceptance": "The shipped behavior for Raise and sustain automated test coverage is exercised by its named tests and a full regression run; the documented undefined/failure/caveat states remain observable in API and report outputs."
     },
     {
       "id": "RAG-ARCH-013",

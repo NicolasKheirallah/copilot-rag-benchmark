@@ -13,7 +13,7 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 | Total registry items | 221 |
 | By MoSCoW | Must: 94, Should: 90, Could: 31, Won't: 6 |
 | By baseline status | Broken: 42, Implemented; live verification blocked: 2, Missing: 56, Needs improvement: 35, Partial: 9, Verified: 77 |
-| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 9, Needs improvement: 3, Partial: 16, Remediated and verified in this program: 69, Verified: 109 |
+| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 9, Needs improvement: 2, Partial: 15, Remediated and verified in this program: 71, Verified: 109 |
 | By domain | Retrieval metrics: 24, Statistical analysis: 16, Generation, grounding and judging: 22, Provider adapters: 32, Datasets and provenance: 20, Benchmark execution: 16, Persistence and reproducibility: 13, Security and privacy: 23, CLI, API and automation: 12, Product experience: 24, Architecture, performance and engineering: 19 |
 
 The seed audit brief requires at least 150 non-fabricated items. This registry contains **221** distinct, evidence-linked entries, plus the separate defect ledger in [REMEDIATION_TRACKER.md](../planning/REMEDIATION_TRACKER.md). Entries are generated from one source to keep status, dependencies, acceptance and scores consistent.
@@ -285,11 +285,12 @@ The seed audit brief requires at least 150 non-fabricated items. This registry c
 
 | ID | Feature / improvement | Baseline | Current | MoSCoW | Phase | Effort | Score |
 |---|---|---|---|---|---|---|---|
+| RAG-ARCH-012 | Raise and sustain automated test coverage | Needs improvement | Remediated and verified in this program | Should | 6 | L | 83.0 |
 | RAG-ARCH-001 | Layered Python engine: metrics, statistics, comparability, runner, store, reporting | Verified | Verified | Must | 0 | M | 82.5 |
 | RAG-ARCH-011 | 150+ item traceable opportunity/defect/technical-debt registry | Missing | Hardened and verified in this program | Must | 0 | M | 82.0 |
 | RAG-ARCH-002 | Typed Pydantic data contracts with explicit schema versions | Verified | Verified | Should | 1 | M | 76.0 |
+| RAG-ARCH-004 | Tauri 2 desktop scaffold and launcher | Partial | Remediated and verified in this program | Could | 8 | L | 75.0 |
 | RAG-ARCH-015 | Third-party notices and build provenance | Missing | Remediated and verified in this program | Should | 9 | M | 75.0 |
-| RAG-ARCH-012 | Raise and sustain automated test coverage | Needs improvement | Needs improvement | Should | 6 | L | 73.0 |
 | RAG-ARCH-010 | Current-truth documentation and generated audit traceability | Needs improvement | Hardened and verified in this program | Must | 0 | M | 72.5 |
 | RAG-ARCH-013 | Mutation testing and coverage-guided fuzzing | Missing | Partial | Should | 9 | L | 69.5 |
 | RAG-ARCH-006 | Reproducible local performance probe | Verified | Verified | Should | 6 | M | 68.5 |
@@ -300,7 +301,6 @@ The seed audit brief requires at least 150 non-fabricated items. This registry c
 | RAG-ARCH-009 | Remove or integrate reset_failed_items helper | Needs improvement | Remediated and verified in this program | Should | 8 | S | 63.5 |
 | RAG-ARCH-008 | Remove dead RunConfig.metrics knob | Needs improvement | Verified | Should | 8 | S | 62.5 |
 | RAG-ARCH-017 | Competitive research refresh and integration map | Needs improvement | Partial | Could | 8 | M | 61.5 |
-| RAG-ARCH-004 | Tauri 2 desktop scaffold and launcher | Partial | Partial | Could | 8 | L | 59.5 |
 | RAG-ARCH-005 | Signed installers, bundled sidecar and clean-machine verification | Missing | Missing | Could | 9 | XL | 57.5 |
 | RAG-ARCH-018 | Multi-tenant cloud SaaS backend and account system | Missing | Won't have for now | Won't | 9 | XL | 45.5 |
 | RAG-ARCH-019 | General-purpose agent orchestration platform | Missing | Won't have for now | Won't | 9 | XL | 41.0 |
@@ -4936,25 +4936,25 @@ Each record includes every evaluation field requested by the program: stable ID,
 ### RAG-ARCH-004 — Tauri 2 desktop scaffold and launcher
 
 - **Product domain:** Architecture, performance and engineering (`architecture`)
-- **Baseline → current status:** Partial → Partial
+- **Baseline → current status:** Partial → Remediated and verified in this program
 - **MoSCoW / phase:** Could · Phase 8
-- **Description:** Tauri 2 desktop scaffold and launcher. Rust/Auth scaffold and Python launcher tests exist; offline Rust build was blocked in this baseline by missing cached crates and no installers are shipped.
+- **Description:** Tauri 2 desktop scaffold and launcher. Verified on 2026-12-19 with available offline Cargo cache: `cargo check --offline`, `cargo test --offline` (loopback HTTP-only URL validation test passed) and `cargo build --offline` in apps/desktop/src-tauri all exited 0; `node scripts/verify-desktop.mjs` passed, including desktop launcher loopback validation, env-only token handoff and cleanup tests. The scaffold/development launcher is local source-run only with no bundled Python runtime, installer, signing/notarization, updater or clean-VM evidence; release packaging remains separately open in RAG-ARCH-005.
 - **User problem:** The platform needs maintainable boundaries, measurable performance and current documentation without unnecessary infrastructure.
-- **Current implementation status:** Partial. Rust/Auth scaffold and Python launcher tests exist; offline Rust build was blocked in this baseline by missing cached crates and no installers are shipped.
-- **Repository evidence:** `apps/desktop/; scripts/desktop_launcher.py; tests/test_desktop_launcher.py`
-- **Proposed improvement / technical approach:** Rust/Auth scaffold and Python launcher tests exist; offline Rust build was blocked in this baseline by missing cached crates and no installers are shipped. Incremental module boundaries, shared engine, deterministic probes, explicit debt tracking and evidence-backed release gates.
+- **Current implementation status:** Remediated and verified in this program. Verified on 2026-12-19 with available offline Cargo cache: `cargo check --offline`, `cargo test --offline` (loopback HTTP-only URL validation test passed) and `cargo build --offline` in apps/desktop/src-tauri all exited 0; `node scripts/verify-desktop.mjs` passed, including desktop launcher loopback validation, env-only token handoff and cleanup tests. The scaffold/development launcher is local source-run only with no bundled Python runtime, installer, signing/notarization, updater or clean-VM evidence; release packaging remains separately open in RAG-ARCH-005.
+- **Repository evidence:** `apps/desktop/; scripts/desktop_launcher.py; tests/test_desktop_launcher.py; scripts/verify-desktop.mjs`
+- **Proposed improvement / technical approach:** Verified on 2026-12-19 with available offline Cargo cache: `cargo check --offline`, `cargo test --offline` (loopback HTTP-only URL validation test passed) and `cargo build --offline` in apps/desktop/src-tauri all exited 0; `node scripts/verify-desktop.mjs` passed, including desktop launcher loopback validation, env-only token handoff and cleanup tests. The scaffold/development launcher is local source-run only with no bundled Python runtime, installer, signing/notarization, updater or clean-VM evidence; release packaging remains separately open in RAG-ARCH-005. Incremental module boundaries, shared engine, deterministic probes, explicit debt tracking and evidence-backed release gates.
 - **Mathematical / scientific considerations:** Performance changes are reported only through repeated measured runs; complexity claims are labelled asymptotic or measured.
 - **Provider dependencies:** Incremental module boundaries, shared engine, deterministic probes, explicit debt tracking and evidence-backed release gates.; provider-specific constraints are tracked in the linked provider capabilities review.
 - **Data requirements:** Source modules, tests, locks, CI workflows, probe results and documentation evidence.
 - **Security implications:** Local-first by default; no secret values enter reports. Outbound model calls require workspace opt-in for non-loopback endpoints, per-request consent and content-protection screening. Imported content and provider responses are untrusted.
 - **UI/UX requirements:** Documentation and diagnostics should reflect actual shipped behavior and limitations.
 - **Dependencies:** RAG-ARCH-002
-- **Acceptance criteria:** Tauri 2 desktop scaffold and launcher meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide.
-- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `apps/desktop/; scripts/desktop_launcher.py; tests/test_desktop_launcher.py`.
+- **Acceptance criteria:** The shipped behavior for Tauri 2 desktop scaffold and launcher is exercised by its named tests and a full regression run; the documented undefined/failure/caveat states remain observable in API and report outputs.
+- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `apps/desktop/; scripts/desktop_launcher.py; tests/test_desktop_launcher.py; scripts/verify-desktop.mjs`.
 - **Complexity:** L (8–20 days planning range).
-- **Value / feasibility / confidence:** scientific=4, user=6, reliability=7, feasibility=7, strategic=7, productivity=6, efficiency=7; implementation confidence 7/10.
-- **Priority rationale:** Weighted priority 59.5/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
-- **Supporting references:** Repository evidence `apps/desktop/; scripts/desktop_launcher.py; tests/test_desktop_launcher.py`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
+- **Value / feasibility / confidence:** scientific=7, user=7, reliability=8, feasibility=9, strategic=7, productivity=7, efficiency=8; implementation confidence 9/10.
+- **Priority rationale:** Weighted priority 75.0/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
+- **Supporting references:** Repository evidence `apps/desktop/; scripts/desktop_launcher.py; tests/test_desktop_launcher.py; scripts/verify-desktop.mjs`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
 
 ### RAG-ARCH-005 — Signed installers, bundled sidecar and clean-machine verification
 
@@ -5120,25 +5120,25 @@ Each record includes every evaluation field requested by the program: stable ID,
 ### RAG-ARCH-012 — Raise and sustain automated test coverage
 
 - **Product domain:** Architecture, performance and engineering (`architecture`)
-- **Baseline → current status:** Needs improvement → Needs improvement
+- **Baseline → current status:** Needs improvement → Remediated and verified in this program
 - **MoSCoW / phase:** Should · Phase 6
-- **Description:** Raise and sustain automated test coverage. Measured Python coverage is 88% statement/branch after hardening, randomized metric-oracle tests, socket cancellation/deadline tests, adaptive-throttling tests, dataset diagnostics, utility branch tests, auth contracts, HTTP transport boundary tests and parser fuzz contracts; continue with broader mutation/fuzz campaigns and manual accessibility evidence.
+- **Description:** Raise and sustain automated test coverage. Coverage raised from 83% baseline to 88% statement/branch with regression suites for statistical/metric correctness, cancellation/deadlines, adaptive throttling, dataset diagnostics/review lineage, synthetic challenge scenarios, snapshot/SBOM/licence artifacts, HMAC signing and provider adapters. Enforcement added to both `scripts/run-python-tests.mjs` and the CI Python test step: pytest runs with `--cov=copilot_rag_benchmark --cov-report=term --cov-fail-under=87.5`, so coverage below 87.5% fails local verification/CI (measured about 87.6% displays as 88%; hosted CI execution not independently observed here). 728 Python + 116 UI tests pass; mutation/coverage-guided fuzzing and manual accessibility evidence remain separate open items.
 - **User problem:** The platform needs maintainable boundaries, measurable performance and current documentation without unnecessary infrastructure.
-- **Current implementation status:** Needs improvement. Measured Python coverage is 88% statement/branch after hardening, randomized metric-oracle tests, socket cancellation/deadline tests, adaptive-throttling tests, dataset diagnostics, utility branch tests, auth contracts, HTTP transport boundary tests and parser fuzz contracts; continue with broader mutation/fuzz campaigns and manual accessibility evidence.
-- **Repository evidence:** `tests/; docs/planning/QUALITY_SCORECARD.md`
-- **Proposed improvement / technical approach:** Measured Python coverage is 88% statement/branch after hardening, randomized metric-oracle tests, socket cancellation/deadline tests, adaptive-throttling tests, dataset diagnostics, utility branch tests, auth contracts, HTTP transport boundary tests and parser fuzz contracts; continue with broader mutation/fuzz campaigns and manual accessibility evidence. Incremental module boundaries, shared engine, deterministic probes, explicit debt tracking and evidence-backed release gates.
+- **Current implementation status:** Remediated and verified in this program. Coverage raised from 83% baseline to 88% statement/branch with regression suites for statistical/metric correctness, cancellation/deadlines, adaptive throttling, dataset diagnostics/review lineage, synthetic challenge scenarios, snapshot/SBOM/licence artifacts, HMAC signing and provider adapters. Enforcement added to both `scripts/run-python-tests.mjs` and the CI Python test step: pytest runs with `--cov=copilot_rag_benchmark --cov-report=term --cov-fail-under=87.5`, so coverage below 87.5% fails local verification/CI (measured about 87.6% displays as 88%; hosted CI execution not independently observed here). 728 Python + 116 UI tests pass; mutation/coverage-guided fuzzing and manual accessibility evidence remain separate open items.
+- **Repository evidence:** `scripts/run-python-tests.mjs; .github/workflows/ci.yml; tests/; docs/planning/QUALITY_SCORECARD.md`
+- **Proposed improvement / technical approach:** Coverage raised from 83% baseline to 88% statement/branch with regression suites for statistical/metric correctness, cancellation/deadlines, adaptive throttling, dataset diagnostics/review lineage, synthetic challenge scenarios, snapshot/SBOM/licence artifacts, HMAC signing and provider adapters. Enforcement added to both `scripts/run-python-tests.mjs` and the CI Python test step: pytest runs with `--cov=copilot_rag_benchmark --cov-report=term --cov-fail-under=87.5`, so coverage below 87.5% fails local verification/CI (measured about 87.6% displays as 88%; hosted CI execution not independently observed here). 728 Python + 116 UI tests pass; mutation/coverage-guided fuzzing and manual accessibility evidence remain separate open items. Incremental module boundaries, shared engine, deterministic probes, explicit debt tracking and evidence-backed release gates.
 - **Mathematical / scientific considerations:** Performance changes are reported only through repeated measured runs; complexity claims are labelled asymptotic or measured.
 - **Provider dependencies:** Incremental module boundaries, shared engine, deterministic probes, explicit debt tracking and evidence-backed release gates.; provider-specific constraints are tracked in the linked provider capabilities review.
 - **Data requirements:** Source modules, tests, locks, CI workflows, probe results and documentation evidence.
 - **Security implications:** Local-first by default; no secret values enter reports. Outbound model calls require workspace opt-in for non-loopback endpoints, per-request consent and content-protection screening. Imported content and provider responses are untrusted.
 - **UI/UX requirements:** Documentation and diagnostics should reflect actual shipped behavior and limitations.
 - **Dependencies:** RAG-ARCH-002
-- **Acceptance criteria:** Raise and sustain automated test coverage meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide.
-- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `tests/; docs/planning/QUALITY_SCORECARD.md`.
+- **Acceptance criteria:** The shipped behavior for Raise and sustain automated test coverage is exercised by its named tests and a full regression run; the documented undefined/failure/caveat states remain observable in API and report outputs.
+- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `scripts/run-python-tests.mjs; .github/workflows/ci.yml; tests/; docs/planning/QUALITY_SCORECARD.md`.
 - **Complexity:** L (8–20 days planning range).
-- **Value / feasibility / confidence:** scientific=7, user=6, reliability=8, feasibility=9, strategic=6, productivity=8, efficiency=8; implementation confidence 7/10.
-- **Priority rationale:** Weighted priority 73.0/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
-- **Supporting references:** Repository evidence `tests/; docs/planning/QUALITY_SCORECARD.md`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
+- **Value / feasibility / confidence:** scientific=8, user=8, reliability=9, feasibility=9, strategic=8, productivity=8, efficiency=8; implementation confidence 9/10.
+- **Priority rationale:** Weighted priority 83.0/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
+- **Supporting references:** Repository evidence `scripts/run-python-tests.mjs; .github/workflows/ci.yml; tests/; docs/planning/QUALITY_SCORECARD.md`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
 
 ### RAG-ARCH-013 — Mutation testing and coverage-guided fuzzing
 
