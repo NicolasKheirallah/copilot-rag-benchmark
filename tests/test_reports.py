@@ -584,3 +584,7 @@ def test_markdown_report_shows_auxiliary_threshold_sensitivity_only_when_request
     assert "| 1 (primary) | local-bm25 | 27 |" in markdown
     assert "completed-responses-only auxiliary recomputation" in markdown
     assert "failed calls are excluded" in markdown
+    html_report = render_report(detail, "html")
+    assert "Threshold sensitivity (auxiliary)" in html_report
+    assert "completed-responses-only auxiliary recomputation" in html_report
+    assert "Completed responses only; auxiliary analysis, not primary ITT metrics or a ranking." in html_report

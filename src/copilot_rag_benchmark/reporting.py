@@ -697,6 +697,37 @@ def _html_chart_svg(detail: dict[str, Any], metric_key: str) -> str:
     return "\n".join(parts)
 
 
+def _html_threshold_sensitivity(detail: dict[str, Any]) -> str:
+    sensitivity = detail.get("threshold_sensitivity")
+    if not isinstance(sensitivity, dict) or not sensitivity.get("thresholds"):
+        return ""
+    e = html.escape
+    rows = []
+    for row in sensitivity["thresholds"]:
+        label = f"{row['threshold']}{' (primary)' if row.get('is_primary_threshold') else ''}"
+        for provider_row in row.get("providers", []):
+            means = "; ".join(
+                f"{e(_metric_label(key))} {e(_format_metric(value.get('mean')))} (n={e(str(value.get('n')))})"
+                for key, value in sorted(provider_row.get("metrics", {}).items())
+            )
+            rows.append(
+                f"<tr><th>{e(label)}</th><td><code>{e(str(provider_row.get('provider_id', '')))}</code></td>"
+                f"<td>{int(provider_row.get('queries_completed', 0))}</td><td>{means or 'none'}</td></tr>"
+            )
+    return (
+        '<section aria-labelledby="threshold-sensitivity-heading">'
+        '<h2 id="threshold-sensitivity-heading">Threshold sensitivity (auxiliary)</h2>'
+        f'<p class="muted">{e(str(sensitivity.get("caveat", "")))}</p>'
+        f'<p class="muted">Method: {e(str(sensitivity.get("method", "")))}. '
+        f'Primary configured threshold: {e(str(sensitivity.get("primary_relevance_threshold")))}; '
+        f'k: {e(str(sensitivity.get("k")))}.</p>'
+        '<div class="table-wrap"><table><caption>Completed responses only; auxiliary analysis, not primary ITT metrics or a ranking.</caption>'
+        '<thead><tr><th scope="col">Threshold</th><th scope="col">Provider</th>'
+        '<th scope="col" class="num">Completed n</th><th scope="col">Metric means (completed responses only)</th></tr></thead>'
+        f"<tbody>{''.join(rows)}</tbody></table></div></section>"
+    )
+
+
 def render_html(detail: dict[str, Any]) -> str:
     run = detail["run"]
     config = run["config"]
@@ -911,6 +942,7 @@ def render_html(detail: dict[str, Any]) -> str:
         )
 
     supplementary_evaluations = _html_supplementary(detail)
+    threshold_sensitivity = _html_threshold_sensitivity(detail)
 
     return f"""<!doctype html>
 <html lang="en">
@@ -1019,6 +1051,7 @@ footer {{ border-top: 1px solid var(--border); margin-top: 36px; padding-top: 16
   <h2 id="queries-heading">Query-level results</h2>
   {query_table}
 </section>
+{threshold_sensitivity}
 {supplementary_evaluations}
 <section aria-labelledby="repro-heading">
   <h2 id="repro-heading">Dataset and reproducibility</h2>

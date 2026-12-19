@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — accessible HTML threshold-sensitivity report section (2026-12-19)
+
+- render_html emits caveated "Threshold sensitivity (auxiliary)" table when detail field present; test asserts heading/method/caption. CSV/UI remain unwired; 604 Python, coverage8041. RAG-METRIC-014 Needs improvement. See Phase4.124.
+
 ### Added — Markdown reports render threshold-sensitivity auxiliary table (2026-12-19)
 
 - render_markdown emits caveated table with method, primary threshold/k, per-provider completed n and metric means when opt-in detail present; report test asserts presence/absence. Live Python count corrected to604. Coverage8028. RAG-METRIC-014 still Needs improvement (HTML/CSV/UI). See Phase4.123.
