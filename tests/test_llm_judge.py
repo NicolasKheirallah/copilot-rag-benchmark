@@ -693,6 +693,13 @@ def test_answers_judge_cli_requires_consent_and_succeeds_with_injected_transport
     assert json.loads(out.read_text(encoding="utf-8"))["kind"] == "llm_judge_evaluation"
     with RunStore(workspace) as store:
         assert len(store.list_judge_evaluations(run_id)) == 2
+    calls_before_reversed = len(transport.calls)
+    reversed_success = runner.invoke(
+        app, [*success_base, "--allow-content-upload", "--reverse-evidence-order"]
+    )
+    assert reversed_success.exit_code == 0, reversed_success.output
+    assert json.loads(reversed_success.stdout)["evidence_order"] == "reversed"
+    assert len(transport.calls) == calls_before_reversed + 27
 
 
 def test_parse_judge_response_rejects_duplicate_claim_and_unknown_evidence() -> None:
@@ -847,3 +854,38 @@ def test_control_token_guard_recurses_into_nested_dict_list_tuple_values(payload
 
     with pytest.raises(ValueError, match="control-token delimiter"):
         _assert_no_model_control_tokens(payload)
+
+
+def test_judge_answers_for_run_reverses_evidence_order_and_records_provenance(
+    workspace: Workspace, bundle, config_factory, run_local
+) -> None:
+    run_id = run_local(config=config_factory(keys=("local-bm25",), k=5, bootstrap_samples=10))["run_id"]
+    document = _answer_doc_for_bundle(bundle)
+    config = _config(endpoint="http://127.0.0.1:11434/v1/chat/completions", repeats=1)
+    ranked_transport = DynamicJudgeTransport()
+    reversed_transport = DynamicJudgeTransport()
+    ranked = judge_answers_for_run(
+        store=RunStore(workspace), workspace=workspace, run_id=run_id, provider_id="local-bm25",
+        answer_document=document, config=config, transport=ranked_transport,
+        consent_to_send_content=True,
+    )
+    with pytest.raises(ConfigError, match="evidence_order"):
+        judge_answers_for_run(
+            store=RunStore(workspace), workspace=workspace, run_id=run_id, provider_id="local-bm25",
+            answer_document=document, config=config, transport=DynamicJudgeTransport(),
+            consent_to_send_content=True, evidence_order="shuffled",  # type: ignore[arg-type]
+        )
+    reversed_result = judge_answers_for_run(
+        store=RunStore(workspace), workspace=workspace, run_id=run_id, provider_id="local-bm25",
+        answer_document=document, config=config, transport=reversed_transport,
+        consent_to_send_content=True, evidence_order="reversed",
+    )
+    assert ranked["evidence_order"] == "ranked" and reversed_result["evidence_order"] == "reversed"
+
+    def evidence_texts(call: dict[str, Any]) -> list[str]:
+        payload = json.loads(call["json_body"]["messages"][1]["content"])
+        return [item["text"] for item in payload["evidence"]]
+
+    ranked_texts = next(texts for call in ranked_transport.calls if (texts := evidence_texts(call)))
+    reversed_texts = next(texts for call in reversed_transport.calls if (texts := evidence_texts(call)))
+    assert reversed_texts == list(reversed(ranked_texts))

@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — opt-in reversed evidence-order perturbation for judge evaluations (2026-12-19)
+
+- evidence_order provenance + validated judge_answers_for_run option; CLI --reverse-evidence-order; reversal request tests. RAG-EVAL-014 partial. Python672. See Phase4.200.
+
 ### Tests — judge-creation cancel-waiting path now covered by pending UI test (2026-12-19)
 
 - AbortSignal, neutral stopped notice, server caveat, no duplicate call. UI116/18. See Phase4.199.

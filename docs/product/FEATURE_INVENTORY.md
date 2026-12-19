@@ -13,7 +13,7 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 | Total registry items | 221 |
 | By MoSCoW | Must: 94, Should: 90, Could: 31, Won't: 6 |
 | By baseline status | Broken: 42, Implemented; live verification blocked: 2, Missing: 56, Needs improvement: 35, Partial: 9, Verified: 77 |
-| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 15, Needs improvement: 7, Partial: 18, Remediated and verified in this program: 57, Verified: 109 |
+| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 14, Needs improvement: 7, Partial: 19, Remediated and verified in this program: 57, Verified: 109 |
 | By domain | Retrieval metrics: 24, Statistical analysis: 16, Generation, grounding and judging: 22, Provider adapters: 32, Datasets and provenance: 20, Benchmark execution: 16, Persistence and reproducibility: 13, Security and privacy: 23, CLI, API and automation: 12, Product experience: 24, Architecture, performance and engineering: 19 |
 
 The seed audit brief requires at least 150 non-fabricated items. This registry contains **221** distinct, evidence-linked entries, plus the separate defect ledger in [REMEDIATION_TRACKER.md](../planning/REMEDIATION_TRACKER.md). Entries are generated from one source to keep status, dependencies, acceptance and scores consistent.
@@ -100,7 +100,7 @@ The seed audit brief requires at least 150 non-fabricated items. This registry c
 | RAG-EVAL-012 | Answer completeness metric | Missing | Partial | Should | 5 | L | 77.0 |
 | RAG-EVAL-006 | Deterministic extractive answer baseline | Verified | Verified | Could | 4 | M | 75.5 |
 | RAG-EVAL-013 | Multi-judge ensemble and disagreement inspection | Missing | Partial | Could | 7 | L | 73.0 |
-| RAG-EVAL-014 | Position, order and prompt-sensitivity experiments | Missing | Missing | Could | 7 | M | 72.0 |
+| RAG-EVAL-014 | Position, order and prompt-sensitivity experiments | Missing | Partial | Could | 7 | L | 73.0 |
 | RAG-EVAL-017 | Human adjudication and annotation interface | Missing | Missing | Could | 7 | L | 70.0 |
 | RAG-EVAL-015 | Judge confidence and uncertainty | Missing | Partial | Could | 7 | M | 69.5 |
 | RAG-EVAL-021 | Human override with audit history | Missing | Missing | Could | 7 | M | 67.0 |
@@ -1486,25 +1486,25 @@ Each record includes every evaluation field requested by the program: stable ID,
 ### RAG-EVAL-014 — Position, order and prompt-sensitivity experiments
 
 - **Product domain:** Generation, grounding and judging (`eval`)
-- **Baseline → current status:** Missing → Missing
+- **Baseline → current status:** Missing → Partial
 - **MoSCoW / phase:** Could · Phase 7
-- **Description:** Position, order and prompt-sensitivity experiments. No bias probes for evidence order, judge prompt variants or reversed answer pairs; add controlled fixtures and report sensitivity rather than a universal confidence.
+- **Description:** Position, order and prompt-sensitivity experiments. Added controlled evidence-order perturbation: judge_answers_for_run accepts evidence_order=ranked|reversed, reverses copied top-K hits for every query only when requested, validates invalid values, and records top-level evidence_order (default ranked). CLI answers judge adds --reverse-evidence-order opt-in. Tests compare recorded request evidence-text sequence with ranked (true reversal), provenance and CLI flag. Can inspect both via judge-ensemble. Prompt/rubric variants, reversed answer pairs, aggregate sensitivity analysis and live study remain absent, so partial.
 - **User problem:** Retrieval quality must not be conflated with generated-answer correctness, grounding, citation support or judge reliability.
-- **Current implementation status:** Missing. No bias probes for evidence order, judge prompt variants or reversed answer pairs; add controlled fixtures and report sensitivity rather than a universal confidence.
-- **Repository evidence:** `docs/research/EVALUATION_METHODOLOGY.md; src/copilot_rag_benchmark/llm_judge.py`
-- **Proposed improvement / technical approach:** No bias probes for evidence order, judge prompt variants or reversed answer pairs; add controlled fixtures and report sensitivity rather than a universal confidence. Separate answer-artifact contracts, deterministic citation/lexical checks, explicit-consent model calls and labelled uncalibrated judge records.
+- **Current implementation status:** Partial. Added controlled evidence-order perturbation: judge_answers_for_run accepts evidence_order=ranked|reversed, reverses copied top-K hits for every query only when requested, validates invalid values, and records top-level evidence_order (default ranked). CLI answers judge adds --reverse-evidence-order opt-in. Tests compare recorded request evidence-text sequence with ranked (true reversal), provenance and CLI flag. Can inspect both via judge-ensemble. Prompt/rubric variants, reversed answer pairs, aggregate sensitivity analysis and live study remain absent, so partial.
+- **Repository evidence:** `src/copilot_rag_benchmark/llm_judge.py:judge_answers_for_run; src/copilot_rag_benchmark/cli.py:answers_judge_command; tests/test_llm_judge.py; docs/benchmark/JUDGE_SENSITIVITY.md`
+- **Proposed improvement / technical approach:** Added controlled evidence-order perturbation: judge_answers_for_run accepts evidence_order=ranked|reversed, reverses copied top-K hits for every query only when requested, validates invalid values, and records top-level evidence_order (default ranked). CLI answers judge adds --reverse-evidence-order opt-in. Tests compare recorded request evidence-text sequence with ranked (true reversal), provenance and CLI flag. Can inspect both via judge-ensemble. Prompt/rubric variants, reversed answer pairs, aggregate sensitivity analysis and live study remain absent, so partial. Separate answer-artifact contracts, deterministic citation/lexical checks, explicit-consent model calls and labelled uncalibrated judge records.
 - **Mathematical / scientific considerations:** Deterministic evidence/citation accounting is distinct from model-generated ordinal verdicts; repeated-judge agreement is repeatability, not human calibration.
 - **Provider dependencies:** Separate answer-artifact contracts, deterministic citation/lexical checks, explicit-consent model calls and labelled uncalibrated judge records.; provider-specific constraints are tracked in the linked provider capabilities review.
 - **Data requirements:** Recorded top-K evidence, answer artifacts with claims/citations, human reference answers, calibration ratings and judge metadata.
 - **Security implications:** Local-first by default; no secret values enter reports. Outbound model calls require workspace opt-in for non-loopback endpoints, per-request consent and content-protection screening. Imported content and provider responses are untrusted.
 - **UI/UX requirements:** Label deterministic checks, LLM estimates and uncalibrated status separately; require explicit disclosure before outbound model calls.
-- **Dependencies:** RAG-EVAL-008
+- **Dependencies:** RAG-EVAL-008, RAG-EVAL-010
 - **Acceptance criteria:** Position, order and prompt-sensitivity experiments meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide.
-- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `docs/research/EVALUATION_METHODOLOGY.md; src/copilot_rag_benchmark/llm_judge.py`.
-- **Complexity:** M (3–7 days planning range).
-- **Value / feasibility / confidence:** scientific=8, user=6, reliability=7, feasibility=9, strategic=6, productivity=6, efficiency=8; implementation confidence 5/10.
-- **Priority rationale:** Weighted priority 72.0/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
-- **Supporting references:** Repository evidence `docs/research/EVALUATION_METHODOLOGY.md; src/copilot_rag_benchmark/llm_judge.py`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
+- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `src/copilot_rag_benchmark/llm_judge.py:judge_answers_for_run; src/copilot_rag_benchmark/cli.py:answers_judge_command; tests/test_llm_judge.py; docs/benchmark/JUDGE_SENSITIVITY.md`.
+- **Complexity:** L (8–20 days planning range).
+- **Value / feasibility / confidence:** scientific=8, user=7, reliability=7, feasibility=8, strategic=7, productivity=6, efficiency=7; implementation confidence 7/10.
+- **Priority rationale:** Weighted priority 73.0/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
+- **Supporting references:** Repository evidence `src/copilot_rag_benchmark/llm_judge.py:judge_answers_for_run; src/copilot_rag_benchmark/cli.py:answers_judge_command; tests/test_llm_judge.py; docs/benchmark/JUDGE_SENSITIVITY.md`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
 
 ### RAG-EVAL-015 — Judge confidence and uncertainty
 

@@ -1769,6 +1769,11 @@ def answers_judge_command(
         is_flag=True,
         help="EXPLICIT CONSENT: allow the question, answer, claims and evidence text to be sent to the judge endpoint.",
     ),
+    reverse_evidence_order: bool = typer.Option(
+        False,
+        "--reverse-evidence-order",
+        help="Perturbation: judge the same top-K evidence in reversed order and record evidence_order=reversed.",
+    ),
     output: Path | None = typer.Option(
         None, "--output", "-o", help="Write the judge evaluation JSON to this file."
     ),
@@ -1823,6 +1828,7 @@ def answers_judge_command(
                 config=config,
                 consent_to_send_content=allow_content_upload,
                 api_key=api_key,
+                evidence_order="reversed" if reverse_evidence_order else "ranked",
             )
             saved = store.save_judge_evaluation(run_id=run_id, provider_id=provider, result=evaluated)
             result = saved["result"]

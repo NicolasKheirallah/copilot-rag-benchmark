@@ -44,9 +44,9 @@
       "remediated": 57,
       "hardened": 5,
       "needs": 7,
-      "partial": 18,
-      "missing": 15,
+      "partial": 19,
       "live_blocked": 4,
+      "missing": 14,
       "deferred": 6
     },
     "by_moscow": {
@@ -1571,29 +1571,30 @@
       "name": "Position, order and prompt-sensitivity experiments",
       "domain": "eval",
       "baseline": "missing",
-      "current": "missing",
+      "current": "partial",
       "baseline_label": "Missing",
-      "current_label": "Missing",
+      "current_label": "Partial",
       "moscow": "Could",
       "phase": 7,
-      "change": "No bias probes for evidence order, judge prompt variants or reversed answer pairs; add controlled fixtures and report sensitivity rather than a universal confidence.",
-      "evidence": "docs/research/EVALUATION_METHODOLOGY.md; src/copilot_rag_benchmark/llm_judge.py",
-      "effort": "M",
-      "effort_days": "3–7 days",
+      "change": "Added controlled evidence-order perturbation: judge_answers_for_run accepts evidence_order=ranked|reversed, reverses copied top-K hits for every query only when requested, validates invalid values, and records top-level evidence_order (default ranked). CLI answers judge adds --reverse-evidence-order opt-in. Tests compare recorded request evidence-text sequence with ranked (true reversal), provenance and CLI flag. Can inspect both via judge-ensemble. Prompt/rubric variants, reversed answer pairs, aggregate sensitivity analysis and live study remain absent, so partial.",
+      "evidence": "src/copilot_rag_benchmark/llm_judge.py:judge_answers_for_run; src/copilot_rag_benchmark/cli.py:answers_judge_command; tests/test_llm_judge.py; docs/benchmark/JUDGE_SENSITIVITY.md",
+      "effort": "L",
+      "effort_days": "8–20 days",
       "scores": {
         "scientific": 8,
-        "user": 6,
+        "user": 7,
         "reliability": 7,
-        "feasibility": 9,
-        "strategic": 6,
+        "feasibility": 8,
+        "strategic": 7,
         "productivity": 6,
-        "efficiency": 8
+        "efficiency": 7
       },
-      "weighted": 72.0,
+      "weighted": 73.0,
       "deps": [
-        "RAG-EVAL-008"
+        "RAG-EVAL-008",
+        "RAG-EVAL-010"
       ],
-      "confidence": 5,
+      "confidence": 7,
       "acceptance": "Position, order and prompt-sensitivity experiments meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
     },
     {

@@ -26,7 +26,7 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 
 `RAG-METRIC-013 → RAG-RUNNER-004 → RAG-DATASET-013 → RAG-PROVIDER-003 → RAG-EVAL-010 → RAG-STATS-013 → RAG-ARCH-005`
 
-## Explicit dependency edges (201)
+## Explicit dependency edges (202)
 
 Only declared prerequisites are shown. Domain co-membership is not a dependency.
 
@@ -75,6 +75,7 @@ graph LR
     n_RAG_EVAL_013["RAG-EVAL-013"] --> n_RAG_EVAL_008["RAG-EVAL-008"]
     n_RAG_EVAL_013["RAG-EVAL-013"] --> n_RAG_EVAL_010["RAG-EVAL-010"]
     n_RAG_EVAL_014["RAG-EVAL-014"] --> n_RAG_EVAL_008["RAG-EVAL-008"]
+    n_RAG_EVAL_014["RAG-EVAL-014"] --> n_RAG_EVAL_010["RAG-EVAL-010"]
     n_RAG_EVAL_015["RAG-EVAL-015"] --> n_RAG_EVAL_010["RAG-EVAL-010"]
     n_RAG_EVAL_015["RAG-EVAL-015"] --> n_RAG_EVAL_013["RAG-EVAL-013"]
     n_RAG_EVAL_016["RAG-EVAL-016"] --> n_RAG_SEC_009["RAG-SEC-009"]

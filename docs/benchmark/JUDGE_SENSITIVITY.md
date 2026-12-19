@@ -1,0 +1,5 @@
+# Judge evidence-order perturbation (experimental)
+
+`copilot-rag-benchmark ... answers judge ... --reverse-evidence-order` is a controlled perturbation: the same recorded top-K hits for each query are supplied to the same judge model/prompt in reversed ranked order. Normal runs remain `evidence_order: "ranked"` (the default); the option records `"evidence_order": "reversed"` at the top level of the persisted judge evaluation. Evidence IDs are assigned from the order actually sent, so `judge-ensemble` can compare metrics and claim-verdict disagreement between the ranked and reversed evaluations.
+
+Scope: this is one evidence-order perturbation only. It is not proof of unbiased judging, and no universal confidence is claimed. Prompt variants, rubric variants, reversed answer-pair probes, multi-query aggregate sensitivity experiments and a live sensitivity study are still absent (RAG-EVAL-014 remains Partial). Use explicit content-upload consent as with the ordinary judge; default request semantics are unchanged.

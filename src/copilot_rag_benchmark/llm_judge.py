@@ -736,6 +736,7 @@ def judge_answers_for_run(
     transport: HttpTransport | None = None,
     api_key: str | None = None,
     bootstrap_samples: int | None = None,
+    evidence_order: Literal["ranked", "reversed"] = "ranked",
 ) -> dict[str, Any]:
     """Judge one imported answer document against a stored run/provider's recorded context."""
 
@@ -747,6 +748,8 @@ def judge_answers_for_run(
             "Explicit consent is required before answer content can be sent to a judge endpoint. "
             "Pass consent_to_send_content=True or --allow-content-upload."
         )
+    if evidence_order not in {"ranked", "reversed"}:
+        raise ConfigError("evidence_order must be 'ranked' or 'reversed'.")
     if not api_key and not is_loopback_endpoint(config.endpoint):
         raise ConfigError(
             "An API key is required for a non-loopback judge endpoint. Set the configured API-key "
@@ -800,11 +803,14 @@ def judge_answers_for_run(
     results: list[dict[str, Any]] = []
     for query_id in evaluable_ids:
         response = item_by_query[query_id]["response"]
+        ordered_hits = list(response.hits[: record.config.k])
+        if evidence_order == "reversed":
+            ordered_hits = list(reversed(ordered_hits))
         results.append(
             judge_answer_artifact(
                 artifact_by_id[query_id],
                 query=query_by_id[query_id],
-                hits=list(response.hits[: record.config.k]),
+                hits=ordered_hits,
                 config=config,
                 transport=active_transport,
                 api_key=api_key,
@@ -840,6 +846,7 @@ def judge_answers_for_run(
                 ),
             },
         },
+        "evidence_order": evidence_order,
         "judge": {
             **config.model_dump(mode="json"),
             "api_key_used": bool(api_key and not is_loopback_endpoint(config.endpoint)),
