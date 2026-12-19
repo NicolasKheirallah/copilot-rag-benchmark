@@ -12,7 +12,7 @@ Conventions (also recorded in docs/research/EVALUATION_METHODOLOGY.md):
 * AP@K divides by min(number of relevant documents, K).
 * nDCG@K uses exponential gain (2**grade - 1), discount 1/log2(rank + 1), and
   an ideal ranking built from all judged grade>0 documents for the query.
-* Rank-sensitive metrics (MRR, MAP, nDCG) are undefined for responses whose
+* Rank-sensitive metrics (MRR, MAP, nDCG, R-Precision@K) are undefined for responses whose
   provider-declared ranking policy is ``unranked``. Set metrics (Precision,
   Recall, Hit Rate) and coverage remain defined over the returned top-K set.
 * Document coverage is micro: the union of relevant documents retrieved across
@@ -37,6 +37,7 @@ RETRIEVAL_METRIC_NAMES = (
     "mrr",
     "map",
     "ndcg",
+    "r_precision",
     "coverage",
     "duplicate_rate",
     "missing_source_rate",
@@ -49,13 +50,14 @@ METRIC_DEFINITIONS: dict[str, str] = {
     "mrr": "1 / rank of the first judged relevant document in the top K, or 0 when none is retrieved; undefined for unranked responses.",
     "map": "Mean average precision: sum of precision@i at relevant ranks, divided by min(R, K); undefined for unranked responses.",
     "ndcg": "Exponential-gain nDCG@K: DCG = sum((2**grade - 1) / log2(rank + 1)); unjudged gains are 0; undefined for unranked responses.",
+    "r_precision": "Capped R-Precision@K: precision among the top min(R, K) ranked slots, where R is the number of judged relevant documents; undefined for R=0 or unranked responses.",
     "coverage": "Micro document coverage: unique judged relevant documents retrieved / unique judged relevant documents across completed queries.",
     "duplicate_rate": "Duplicate mapped hits divided by all returned hits, per query; undefined when no hits were returned.",
     "missing_source_rate": "Hits with neither a resolved corpus document nor a source URL, divided by all returned hits; undefined when no hits were returned.",
 }
 
 LOWER_IS_BETTER_METRIC_BASES = frozenset({"duplicate_rate", "missing_source_rate"})
-RANK_SENSITIVE_METRIC_BASES = frozenset({"mrr", "map", "ndcg"})
+RANK_SENSITIVE_METRIC_BASES = frozenset({"mrr", "map", "ndcg", "r_precision"})
 
 
 def dedupe_retrieved_ids(retrieved_ids: Iterable[str | None], k: int) -> list[str | None]:
@@ -113,6 +115,21 @@ def recall_at_k(retrieved_ids: list[str | None], relevant_ids: set[str], k: int)
     if not relevant_ids:
         return None
     return sum(1 for doc_id in retrieved_ids[:k] if doc_id in relevant_ids) / len(relevant_ids)
+
+
+def r_precision_at_k(
+    retrieved_ids: list[str | None], relevant_ids: set[str], k: int, *, ranked: bool = True
+) -> float | None:
+    """Capped R-Precision@K: precision among the top min(R, K) ranked slots.
+
+    R is the number of judged relevant documents. Undefined for no relevant
+    documents, or when the provider response is unranked.
+    """
+    _validate_k(k)
+    if not ranked or not relevant_ids:
+        return None
+    cutoff = min(len(relevant_ids), k)
+    return precision_at_k(retrieved_ids, relevant_ids, cutoff)
 
 
 def hit_rate_at_k(retrieved_ids: list[str | None], relevant_ids: set[str], k: int) -> float | None:
@@ -240,6 +257,9 @@ def evaluate_retrieval(
         ),
         f"ndcg@{k}": (
             ndcg_at_k(ranking_slots, grades_by_id, k) if rank_sensitive_allowed else None
+        ),
+        f"r_precision@{k}": r_precision_at_k(
+            ranking_slots, relevant_set, k, ranked=rank_sensitive_allowed
         ),
         f"duplicate_rate@{k}": (duplicate_count / retrieved_count) if retrieved_count else None,
         f"missing_source_rate@{k}": (missing_source_count / retrieved_count) if retrieved_count else None,

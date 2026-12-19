@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — capped R-Precision@K metric integrated and rank-gated (2026-12-19)
+
+- r_precision@k = precision among top min(R,K) ranked slots; undefined R=0/unranked; definitions/summary/report/failure eligibility + tests. RAG-METRIC-015 Verified. Python619; coverage8221. See Phase4.163.
+
 ### Changed — HTTP reports stream UTF-8 chunks without a full bytes copy (2026-12-19)
 
 - _utf8_chunks/_utf8_length and _send_text; 64Ki-char slices, encoded-length guard, chunk writes; Unicode test. RAG-STORE-008 Partial (renderer still whole string). Python618; coverage8214. See Phase4.162.

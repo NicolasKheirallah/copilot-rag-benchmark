@@ -15,6 +15,7 @@ from copilot_rag_benchmark.metrics import (
     micro_coverage,
     ndcg_at_k,
     precision_at_k,
+    r_precision_at_k,
     ranking_slot_ids,
     recall_at_k,
     reciprocal_rank_at_k,
@@ -443,3 +444,12 @@ def test_micro_coverage_can_be_perfect_when_relevant_documents_are_swapped_betwe
     ]
     assert all(recall_at_k(item.retrieved_ids, item.relevant_ids, 1) == 0.0 for item in evaluations)
     assert micro_coverage(evaluations) == 1.0
+
+
+def test_r_precision_caps_cutoff_at_relevant_count_and_k_and_respects_rank_gating() -> None:
+    assert r_precision_at_k(["a", "b", "c"], {"a", "c"}, 3) == pytest.approx(0.5)
+    assert r_precision_at_k(["a", "b", "c"], {"a", "b", "c", "d", "e"}, 3) == pytest.approx(1.0)
+    assert r_precision_at_k(["a", "b"], set(), 2) is None
+    assert r_precision_at_k(["a", "b"], {"a"}, 2, ranked=False) is None
+    with pytest.raises(ValueError):
+        r_precision_at_k(["a"], {"a"}, 0)

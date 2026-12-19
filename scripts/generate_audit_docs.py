@@ -262,9 +262,9 @@ A("metrics", "Rank-sensitive metrics withheld for unranked responses", "broken",
 A("metrics", "Relevance-threshold consistency across metrics", "needs", "verified", "Should", 3,
   "Binary set metrics use grade>=threshold while nDCG uses all positive grades. metrics.threshold_sensitivity_evaluations validates sorted integer thresholds >=1 and the authenticated GET /api/runs/<id>/threshold-sensitivity?thresholds=1,2 returns completed-only auxiliary per-provider recomputation with CIs, the primary-threshold flag, explicit ITT caveat and invalid-value 400s. Report paths opt in: JSON includes the field, Markdown renders a caveated table, HTML includes an accessible 'Threshold sensitivity (auxiliary)' section, and the Run Dashboard panel calls the endpoint with caveat/method/primary threshold/table. Primary run-detail polling remains unchanged; CSV stays per-query-only by design. Failed calls are excluded and primary rankings remain configured-threshold only.",
   "src/copilot_rag_benchmark/metrics.py; analysis.py; api.py; reporting.py; tests/test_metrics.py; tests/test_api.py; tests/test_reports.py; apps/app/src/pages/RunDashboard.tsx; EVALUATION_METHODOLOGY.md", "M", (8, 7, 8, 9, 7, 6, 8), deps=(), acceptance="Tests cover threshold validation and stable nDCG, API auth/primary flag/invalid inputs, JSON/Markdown/HTML reports and Run Dashboard panel. Primary metrics remain configured-threshold; sensitivity is explicitly completed-only and not a ranking.")
-A("metrics", "R-Precision", "missing", "missing", "Could", 8,
-  "Not implemented; relevant for rank evaluation only when provider order is a true relevance ranking. Build as an optional metric with explicit policy gating and worked examples.",
-  "grep R_PRECISION in src returns no implementation", "S", (7, 6, 7, 10, 4, 6, 9), deps=("RAG-METRIC-013",))
+A("metrics", "R-Precision", "missing", "verified", "Could", 8,
+  "Implemented capped R-Precision@K: precision among the top min(R,K) ranked slots, where R is the count of judged relevant documents. It is undefined for R=0 or unranked responses, is included as r_precision@k in QueryEvaluation, and flows through metric definitions, summary ordering, failure-penalized eligibility and report ordering. Focused tests cover capped cutoffs, R=0, unranked and invalid K; the full suite passes with it integrated.",
+  "src/copilot_rag_benchmark/metrics.py:r_precision_at_k; statistics.py; reporting.py; tests/test_metrics.py", "S", (7, 6, 7, 10, 4, 6, 9), deps=("RAG-METRIC-013",), acceptance="Tests assert capped R-Precision@K (top min(R,K) ranked slots), undefined for R=0 and unranked responses, and invalid K; it is in METRIC_DEFINITIONS/summary/report metric ordering and failure eligibility."),
 A("metrics", "Capped recall / recall ceiling diagnostics", "missing", "missing", "Could", 8,
   "No capped-recall diagnostic distinct from Recall@K; add only if target corpora require ceiling-aware comparisons and document the denominator.",
   "src/copilot_rag_benchmark/metrics.py", "S", (6, 5, 6, 10, 4, 5, 9), deps=("RAG-METRIC-002",))
@@ -1594,6 +1594,7 @@ Retrieval asks whether the right enterprise evidence was found and ordered. Gene
 - **ACL/permissions:** local corpus ACLs without query `access_context` block comparability; service-side trimming with a signed-in identity cannot be assumed equal to dataset context. Provider-truthful scope is mandatory.
 - **Result units:** document vs passage must match; passage-level evaluation needs passage judgments, not document qrels alone.
 - **Ordering:** provider array order is not assumed relevance order unless declared; Work IQ is unranked; Copilot score-derived only when all returned hits have scores and ties are broken deterministically.
+- **R-Precision@K:** precision among the top `min(R, K)` ranked slots, where `R` is the count of judged relevant documents. It is rank-gated and undefined for `R=0` or unranked responses; it is not Recall@K and adds no credit beyond that capped cutoff.
 
 ## LLM-as-judge protocol
 
@@ -2404,7 +2405,7 @@ write(
 | Phase | Scope | Key deliverables | Acceptance / evidence | Status |
 |---|---|---|---|---|
 | 0 | Baseline & audit | Commit, environment/source manifest, test/coverage/E2E/perf baseline, defect catalog | Reproducible commit; artifacts saved; baseline numbers recorded | Complete |
-| 1 | Metrics & statistics | Metric v2.0, ITT/eligibility, three-outcome gate, sign-flip/d_z/Holm, tests/docs | 618 Python tests incl. worked hardening/statistical tests and 250 randomized metric-oracle cases; formulas documented | Complete for found defects; external library differential/power open |
+| 1 | Metrics & statistics | Metric v2.0, ITT/eligibility, three-outcome gate, sign-flip/d_z/Holm, tests/docs | 619 Python tests incl. worked hardening/statistical tests and 250 randomized metric-oracle cases; formulas documented | Complete for found defects; external library differential/power open |
 | 2 | Runner/store reliability | Lease/heartbeat, atomic finalization, orphan cancel, checkpoint error recovery, v2 schema migration | Race/fault-injection tests pass; migration tests pass | Complete for tested paths |
 | 3 | Provenance/data integrity | Manifest digest freeze, sidecars, empty ACL, typed errors, concurrent saves | Roundtrip/concurrency/rewrite rejection tests pass | Complete for offline interchange; representative data open |
 | 4 | Privacy/provider safety | Content-protection gate, workspace upload opt-in, loopback key omission, recursive/free-form redaction, provider-bound credentials, path containment | Security/policy tests; content withheld before model call; redaction and credential tests | Largely complete; total transport cancellation and Work IQ schema/probing gaps open |
@@ -2460,7 +2461,7 @@ score_dims = [
     ("Runner reliability and lifecycle", 8.3, 0.10, "Leases, atomic finalization, orphan recovery, checkpoint error handling tested; in-flight HTTP cancellation and load soak missing."),
     ("Provider correctness and honesty", 6.9, 0.10, "Fixture contracts/ranking/filter/content protection hardened; Graph pagination now declared unsupported; provider-bound credential env and HTTP-date Retry-After. Live Microsoft evidence limited, Copilot 403, Work IQ schema drift/cursor pagination unimplemented."),
     ("Security and privacy posture", 7.9, 0.10, "Loopback auth, upload gate, consent, contentProtection, recursive/free-form redaction (schemes/camelCase/quoted), provider-bound credentials, URL/CSV hardening; no fresh advisory scan/SBOM, encryption, or plugin sandbox."),
-    ("Test and verification quality", 8.4, 0.10, "618 Python tests including 250 randomized oracle cases, 110 UI tests across 17 files, 4 E2E flows, coverage 86% over 8,214 statements, ruff/typecheck/build; matrix breadth, mutation/fuzz and mobile axe missing."),
+    ("Test and verification quality", 8.4, 0.10, "619 Python tests including 250 randomized oracle cases, 110 UI tests across 17 files, 4 E2E flows, coverage 86% over 8,221 statements, ruff/typecheck/build; matrix breadth, mutation/fuzz and mobile axe missing."),
     ("UX and accessibility", 7.5, 0.08, "Trust-critical labeling/denominators/withholding/nav fixes and Lab stale-file-read race guard; long model-job progress/cancel, stale-refetch consistency closed with invalidate/reject tests and fail-closed WorkspaceGate exception; full WCAG audit open."),
     ("Performance and scalability", 6.9, 0.06, "Small deterministic probe shows no material regression; large corpus/concurrency/DB/API/frontend load unmeasured."),
     ("Architecture and maintainability", 8.0, 0.04, "Clear shared engine; unused reset helper removed; persisted RunConfig.metrics compatibility question, transport design and plugin trust boundary remain; Tauri scaffold unverified."),
@@ -2489,8 +2490,8 @@ Measurements on this working tree (macOS arm64, local machine) unless marked bas
 
 | Check | Result | Evidence / boundary |
 |---|---|---|
-| Python test suite | **618 passed** (baseline 289), 42 warnings from Typer deprecations, ~19.2 s with coverage | `uv run pytest`; includes statistical validity, content policy, hardening regressions and 250 randomized independent metric-oracle cases |
-| Python coverage | **86%** statements (`8214 stmts, 927 miss, 2944 branch, 427 partial`), baseline 83% | `uv run pytest --cov=copilot_rag_benchmark --cov-report=term-missing:skip-covered`; not all modules/branches exercised |
+| Python test suite | **619 passed** (baseline 289), 42 warnings from Typer deprecations, ~19.2 s with coverage | `uv run pytest`; includes statistical validity, content policy, hardening regressions and 250 randomized independent metric-oracle cases |
+| Python coverage | **86%** statements (`8221 stmts, 927 miss, 2946 branch, 427 partial`), baseline 83% | `uv run pytest --cov=copilot_rag_benchmark --cov-report=term-missing:skip-covered`; not all modules/branches exercised |
 | Python lint | **passed** | `uv run ruff check src tests --no-cache` |
 | UI component tests | **17 files / 110 tests passed** (baseline 16 files / 81) | `pnpm --dir apps/app test` |
 | UI typecheck | **passed** | `pnpm --dir apps/app typecheck` (`tsc --noEmit`) |

@@ -13,7 +13,7 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 | Total registry items | 221 |
 | By MoSCoW | Must: 94, Should: 90, Could: 31, Won't: 6 |
 | By baseline status | Broken: 42, Implemented; live verification blocked: 2, Missing: 56, Needs improvement: 35, Partial: 9, Verified: 77 |
-| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 34, Needs improvement: 7, Partial: 8, Remediated and verified in this program: 57, Verified: 100 |
+| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 33, Needs improvement: 7, Partial: 8, Remediated and verified in this program: 57, Verified: 101 |
 | By domain | Retrieval metrics: 24, Statistical analysis: 16, Generation, grounding and judging: 22, Provider adapters: 32, Datasets and provenance: 20, Benchmark execution: 16, Persistence and reproducibility: 13, Security and privacy: 23, CLI, API and automation: 12, Product experience: 24, Architecture, performance and engineering: 19 |
 
 The seed audit brief requires at least 150 non-fabricated items. This registry contains **221** distinct, evidence-linked entries, plus the separate defect ledger in [REMEDIATION_TRACKER.md](../planning/REMEDIATION_TRACKER.md). Entries are generated from one source to keep status, dependencies, acceptance and scores consistent.
@@ -53,7 +53,7 @@ The seed audit brief requires at least 150 non-fabricated items. This registry c
 | RAG-METRIC-009 | Micro document coverage | Needs improvement | Verified | Should | 3 | M | 74.0 |
 | RAG-METRIC-010 | Query-conditioned vs micro coverage labelling | Needs improvement | Verified | Should | 3 | S | 72.5 |
 | RAG-METRIC-022 | Large-result-set bounds and K-domain tests | Needs improvement | Verified | Should | 6 | S | 72.5 |
-| RAG-METRIC-015 | R-Precision | Missing | Missing | Could | 8 | S | 69.5 |
+| RAG-METRIC-015 | R-Precision | Missing | Verified | Could | 8 | S | 69.5 |
 | RAG-METRIC-024 | Fabricate relevance scores for unscored provider hits | Missing | Won't have for now | Won't | 9 | S | 66.5 |
 | RAG-METRIC-016 | Capped recall / recall ceiling diagnostics | Missing | Missing | Could | 8 | S | 62.5 |
 | RAG-METRIC-023 | Composite composite leaderboard across layers | Missing | Won't have for now | Won't | 9 | S | 59.5 |
@@ -635,25 +635,25 @@ Each record includes every evaluation field requested by the program: stable ID,
 ### RAG-METRIC-015 — R-Precision
 
 - **Product domain:** Retrieval metrics (`metrics`)
-- **Baseline → current status:** Missing → Missing
+- **Baseline → current status:** Missing → Verified
 - **MoSCoW / phase:** Could · Phase 8
-- **Description:** R-Precision. Not implemented; relevant for rank evaluation only when provider order is a true relevance ranking. Build as an optional metric with explicit policy gating and worked examples.
+- **Description:** R-Precision. Implemented capped R-Precision@K: precision among the top min(R,K) ranked slots, where R is the count of judged relevant documents. It is undefined for R=0 or unranked responses, is included as r_precision@k in QueryEvaluation, and flows through metric definitions, summary ordering, failure-penalized eligibility and report ordering. Focused tests cover capped cutoffs, R=0, unranked and invalid K; the full suite passes with it integrated.
 - **User problem:** Evaluators need per-query retrieval scores whose denominators, cutoffs, duplicates and undefined states are unambiguous.
-- **Current implementation status:** Missing. Not implemented; relevant for rank evaluation only when provider order is a true relevance ranking. Build as an optional metric with explicit policy gating and worked examples.
-- **Repository evidence:** `grep R_PRECISION in src returns no implementation`
-- **Proposed improvement / technical approach:** Not implemented; relevant for rank evaluation only when provider order is a true relevance ranking. Build as an optional metric with explicit policy gating and worked examples. Pure functions over frozen qrels and returned rank slots; compare every rule with hand-computed and randomized independent reference calculations.
+- **Current implementation status:** Verified. Implemented capped R-Precision@K: precision among the top min(R,K) ranked slots, where R is the count of judged relevant documents. It is undefined for R=0 or unranked responses, is included as r_precision@k in QueryEvaluation, and flows through metric definitions, summary ordering, failure-penalized eligibility and report ordering. Focused tests cover capped cutoffs, R=0, unranked and invalid K; the full suite passes with it integrated.
+- **Repository evidence:** `src/copilot_rag_benchmark/metrics.py:r_precision_at_k; statistics.py; reporting.py; tests/test_metrics.py`
+- **Proposed improvement / technical approach:** Implemented capped R-Precision@K: precision among the top min(R,K) ranked slots, where R is the count of judged relevant documents. It is undefined for R=0 or unranked responses, is included as r_precision@k in QueryEvaluation, and flows through metric definitions, summary ordering, failure-penalized eligibility and report ordering. Focused tests cover capped cutoffs, R=0, unranked and invalid K; the full suite passes with it integrated. Pure functions over frozen qrels and returned rank slots; compare every rule with hand-computed and randomized independent reference calculations.
 - **Mathematical / scientific considerations:** Thresholded binary relevance for set metrics; exponential-gain graded nDCG from all positive grades; undefined values stay null. Duplicate/unmapped slots carry zero gain.
 - **Provider dependencies:** Pure functions over frozen qrels and returned rank slots; provider-specific constraints are tracked in the linked provider capabilities review.
 - **Data requirements:** Query-document relevance judgments, top-K response identities and provider-declared ranking policy.
 - **Security implications:** Local-first by default; no secret values enter reports. Outbound model calls require workspace opt-in for non-loopback endpoints, per-request consent and content-protection screening. Imported content and provider responses are untrusted.
 - **UI/UX requirements:** Show metric definition, valid n, missing count, CI and explicit unavailable states on run/compare surfaces.
 - **Dependencies:** RAG-METRIC-013
-- **Acceptance criteria:** R-Precision meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide.
-- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `grep R_PRECISION in src returns no implementation`.
+- **Acceptance criteria:** Tests assert capped R-Precision@K (top min(R,K) ranked slots), undefined for R=0 and unranked responses, and invalid K; it is in METRIC_DEFINITIONS/summary/report metric ordering and failure eligibility.
+- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `src/copilot_rag_benchmark/metrics.py:r_precision_at_k; statistics.py; reporting.py; tests/test_metrics.py`.
 - **Complexity:** S (0.5–2 days planning range).
-- **Value / feasibility / confidence:** scientific=7, user=6, reliability=7, feasibility=10, strategic=4, productivity=6, efficiency=9; implementation confidence 5/10.
+- **Value / feasibility / confidence:** scientific=7, user=6, reliability=7, feasibility=10, strategic=4, productivity=6, efficiency=9; implementation confidence 9/10.
 - **Priority rationale:** Weighted priority 69.5/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
-- **Supporting references:** Repository evidence `grep R_PRECISION in src returns no implementation`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
+- **Supporting references:** Repository evidence `src/copilot_rag_benchmark/metrics.py:r_precision_at_k; statistics.py; reporting.py; tests/test_metrics.py`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
 
 ### RAG-METRIC-016 — Capped recall / recall ceiling diagnostics
 

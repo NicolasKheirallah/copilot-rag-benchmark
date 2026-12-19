@@ -653,6 +653,7 @@ def _ordered_metric_keys(providers: list[dict[str, Any]]) -> list[str]:
         "mrr",
         "map",
         "ndcg",
+        "r_precision",
         "duplicate_rate",
         "missing_source_rate",
         "coverage",

@@ -40,6 +40,7 @@ Retrieval asks whether the right enterprise evidence was found and ordered. Gene
 - **ACL/permissions:** local corpus ACLs without query `access_context` block comparability; service-side trimming with a signed-in identity cannot be assumed equal to dataset context. Provider-truthful scope is mandatory.
 - **Result units:** document vs passage must match; passage-level evaluation needs passage judgments, not document qrels alone.
 - **Ordering:** provider array order is not assumed relevance order unless declared; Work IQ is unranked; Copilot score-derived only when all returned hits have scores and ties are broken deterministically.
+- **R-Precision@K:** precision among the top `min(R, K)` ranked slots, where `R` is the count of judged relevant documents. It is rank-gated and undefined for `R=0` or unranked responses; it is not Recall@K and adds no credit beyond that capped cutoff.
 
 ## LLM-as-judge protocol
 
