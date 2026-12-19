@@ -4,6 +4,11 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — incremental bounded rendering for large corpus and query tables (2026-12-19)
+
+- Dataset corpus and RunDashboard query explorer now render at most 100 rows initially from filtered results, show rendered/total counts, and offer explicit "Show 100 more" controls instead of mounting every row; dataset search resets the window to 100, query filters reset their window. DatasetDetail test covers 250 documents: initial 100/250, load to 200 and 250, control removal at exhaustion, search reset to 10/10 then reset to 100/250. All 117 Vitest tests, TypeScript typecheck and production Vite build pass. Registry RAG-UX-023 advanced to remediated for bounded incremental rendering; fixed window size is not profiling-derived virtualization or a performance SLA.
+- Full verification: 757 Python tests pass (87.93% exact coverage over 9,975 statements); 117 UI tests across 18 files pass; UI typecheck/build pass; Ruff clean; weighted self-assessment 8.33/10 vs ≥9.4 target — not met.
+
 ### Added — seeded bootstrap uncertainty for uncalibrated judge metrics and agreement (2026-12-19)
 
 - Extended `summarize_judge_evaluations` with deterministic seeded 95% percentile bootstrap CIs for agreement means (claim-verdict agreement, answer-relevance ordinal agreement and Fleiss kappa when defined), resampling evaluated answers rather than correlated repeats. Single/empty samples leave bounds null. Metrics retain existing query-level CIs. Added explicit uncalibrated uncertainty metadata: method, samples, 95% level, `calibrated_confidence_or_probability=false`, `human_calibration_performed=false`, `small_sample_warning` under five answers and a note that intervals describe sampling variability, not truth probability/inter-human agreement. Tests verify determinism, interval bounds and undefined single-answer behavior; methodology doc explains scope. Registry RAG-EVAL-015 advanced to remediated for empirical uncalibrated uncertainty; human-calibrated confidence remains RAG-EVAL-010 external.

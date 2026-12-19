@@ -241,6 +241,10 @@ function QueryExplorer({
   const [category, setCategory] = useState("all");
   const [failedOnly, setFailedOnly] = useState(false);
   const [sort, setSort] = useState<QuerySort>("dataset");
+  const [queryRenderLimit, setQueryRenderLimit] = useState(100);
+  useEffect(() => {
+    setQueryRenderLimit(100);
+  }, [search, category, failedOnly]);
   const categories = useMemo(
     () => [...new Set(detail.query_results.map((row) => row.category))].sort(),
     [detail.query_results],
@@ -321,7 +325,7 @@ function QueryExplorer({
           </select>
         </div>
         <span className="table-count">
-          Showing {rows.length} of {detail.query_results.length} queries
+          Showing {Math.min(rows.length, queryRenderLimit)} of {detail.query_results.length} queries
         </span>
       </div>
       {rows.length === 0 ? (
@@ -347,7 +351,7 @@ function QueryExplorer({
               </tr>
             </thead>
             <tbody>
-              {rows.map((row) => (
+              {rows.slice(0, queryRenderLimit).map((row) => (
                 <tr key={row.query_id}>
                   <td>
                     <Button
@@ -412,6 +416,16 @@ function QueryExplorer({
               ))}
             </tbody>
           </table>
+          {rows.length > queryRenderLimit ? (
+            <div className="row" style={{ padding: "10px 12px", alignItems: "center" }}>
+              <Button appearance="secondary" onClick={() => setQueryRenderLimit((limit) => limit + 100)}>
+                Show 100 more queries
+              </Button>
+              <span className="small muted">
+                {rows.length - queryRenderLimit} remaining; rows render in 100-query windows.
+              </span>
+            </div>
+          ) : null}
         </div>
       )}
       <p className="small muted" style={{ marginTop: 10, marginBottom: 0 }}>

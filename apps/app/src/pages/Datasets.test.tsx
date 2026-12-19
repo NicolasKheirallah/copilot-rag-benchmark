@@ -528,3 +528,52 @@ describe("DatasetDetailPage datasheet status", () => {
     expect(await screen.findByText(/datasheet present/)).toBeInTheDocument();
   });
 });
+
+
+describe("DatasetDetailPage incremental corpus rendering", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("renders at most 100 documents, loads more on request, and resets the window when search changes", async () => {
+    const detail = datasetDetailForTest();
+    detail.documents = Array.from({ length: 250 }, (_, index) => ({
+      id: `doc-${String(index + 1).padStart(3, "0")}`,
+      title: `Document ${index + 1}`,
+      text: `Synthetic document body ${index + 1}`,
+      language: "en",
+      uri: null,
+      metadata: {},
+      identifiers: {},
+      allowed_principals: null,
+    }));
+    vi.mocked(api.dataset).mockResolvedValue(detail);
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={["/datasets/synthetic-enterprise?version=1.0.0"]}>
+          <Routes>
+            <Route path="/datasets/:datasetId" element={<DatasetDetailPage />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    const user = userEvent.setup();
+    expect(await screen.findByText("Showing 100 of 250 matching documents")).toBeInTheDocument();
+    expect(screen.getByText("Document 1")).toBeInTheDocument();
+    expect(screen.queryByText("Document 150")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Show 100 more documents" }));
+    expect(screen.getByText("Showing 200 of 250 matching documents")).toBeInTheDocument();
+    expect(screen.getByText("Document 150")).toBeInTheDocument();
+    expect(screen.queryByText("Document 251")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Show 100 more documents" }));
+    expect(screen.getByText("Showing 250 of 250 matching documents")).toBeInTheDocument();
+    expect(screen.getByText("Document 250")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Show 100 more documents" })).not.toBeInTheDocument();
+    const search = screen.getByRole("textbox", { name: "Search corpus documents" });
+    await user.type(search, "doc-24");
+    expect(await screen.findByText("Showing 10 of 10 matching documents")).toBeInTheDocument();
+    await user.clear(search);
+    expect(await screen.findByText("Showing 100 of 250 matching documents")).toBeInTheDocument();
+  });
+});

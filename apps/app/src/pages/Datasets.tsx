@@ -607,6 +607,7 @@ export function DatasetDetailPage() {
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [selectedQueryId, setSelectedQueryId] = useState<string | null>(null);
   const [docSearch, setDocSearch] = useState("");
+  const [docRenderLimit, setDocRenderLimit] = useState(100);
   const [judgmentSearch, setJudgmentSearch] = useState("");
   const [missingPositiveOnly, setMissingPositiveOnly] = useState(false);
   const [datasetDownloading, setDatasetDownloading] = useState(false);
@@ -1035,22 +1036,25 @@ export function DatasetDetailPage() {
                 <div className="table-toolbar-group">
                   <Input
                     value={docSearch}
-                    onChange={(_, data) => setDocSearch(data.value)}
+                    onChange={(_, data) => {
+                      setDocSearch(data.value);
+                      setDocRenderLimit(100);
+                    }}
                     placeholder="Search document title, text, or id…"
                     aria-label="Search corpus documents"
                     contentBefore={<SearchRegular />}
                   />
                 </div>
                 <span className="table-count">
-                  Showing {Math.min(filteredDocs.length, 100)} of {filteredDocs.length} matching documents
+                  Showing {Math.min(filteredDocs.length, docRenderLimit)} of {filteredDocs.length} matching documents
                 </span>
               </div>
               {filteredDocs.length === 0 ? (
                 <EmptyBlock title="No document matches that search">Try a different title, phrase, or document id.</EmptyBlock>
               ) : (
                 <>
-                  <div className="doc-list">
-                    {filteredDocs.slice(0, 100).map((document) => (
+                  <div className="doc-list" id="corpus-document-list">
+                    {filteredDocs.slice(0, docRenderLimit).map((document) => (
                       <details className="doc-row" key={document.id}>
                         <summary>
                           <span className="doc-row-title">{document.title || document.id}</span>
@@ -1084,11 +1088,19 @@ export function DatasetDetailPage() {
                       </details>
                     ))}
                   </div>
-                  {filteredDocs.length > 100 ? (
-                    <p className="small muted" style={{ marginTop: 10, marginBottom: 0 }}>
-                      100 documents shown. Narrow the search to inspect more; the full corpus remains available to the
-                      local engine and exports.
-                    </p>
+                  {filteredDocs.length > docRenderLimit ? (
+                    <div className="row" style={{ marginTop: 10, alignItems: "center" }}>
+                      <Button
+                        appearance="secondary"
+                        aria-controls="corpus-document-list"
+                        onClick={() => setDocRenderLimit((limit) => limit + 100)}
+                      >
+                        Show 100 more documents
+                      </Button>
+                      <span className="small muted">
+                        {filteredDocs.length - docRenderLimit} remaining; documents render in 100-row increments.
+                      </span>
+                    </div>
                   ) : null}
                 </>
               )}

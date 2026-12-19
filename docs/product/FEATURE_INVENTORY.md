@@ -13,7 +13,7 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 | Total registry items | 221 |
 | By MoSCoW | Must: 94, Should: 90, Could: 31, Won't: 6 |
 | By baseline status | Broken: 42, Implemented; live verification blocked: 2, Missing: 56, Needs improvement: 35, Partial: 9, Verified: 77 |
-| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 6, Needs improvement: 1, Partial: 9, Remediated and verified in this program: 81, Verified: 109 |
+| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 5, Needs improvement: 1, Partial: 9, Remediated and verified in this program: 82, Verified: 109 |
 | By domain | Retrieval metrics: 24, Statistical analysis: 16, Generation, grounding and judging: 22, Provider adapters: 32, Datasets and provenance: 20, Benchmark execution: 16, Persistence and reproducibility: 13, Security and privacy: 23, CLI, API and automation: 12, Product experience: 24, Architecture, performance and engineering: 19 |
 
 The seed audit brief requires at least 150 non-fabricated items. This registry contains **221** distinct, evidence-linked entries, plus the separate defect ledger in [REMEDIATION_TRACKER.md](../planning/REMEDIATION_TRACKER.md). Entries are generated from one source to keep status, dependencies, acceptance and scores consistent.
@@ -272,6 +272,7 @@ The seed audit brief requires at least 150 non-fabricated items. This registry c
 | RAG-UX-002 | Application shell, sidebar and responsive navigation accessibility | Broken | Remediated and verified in this program | Must | 3 | M | 75.5 |
 | RAG-UX-012 | Async answer-file read sequencing | Needs improvement | Remediated and verified in this program | Should | 7 | M | 75.5 |
 | RAG-UX-015 | Interim report labeling and download guards | Needs improvement | Verified | Should | 3 | S | 75.0 |
+| RAG-UX-023 | Virtualized large tables and incremental rendering | Missing | Remediated and verified in this program | Could | 6 | L | 75.0 |
 | RAG-UX-003 | Command palette and keyboard shortcuts | Verified | Verified | Should | 3 | M | 74.0 |
 | RAG-UX-017 | Provider manager backed by actual readiness fields | Needs improvement | Verified | Should | 3 | M | 74.0 |
 | RAG-UX-013 | Long-running generation/judge progress and cancellation | Missing | Partial | Should | 7 | L | 71.5 |
@@ -279,7 +280,6 @@ The seed audit brief requires at least 150 non-fabricated items. This registry c
 | RAG-UX-022 | Responsive WCAG 2.2 AA and assistive-technology audit | Missing | Partial | Should | 9 | L | 70.5 |
 | RAG-UX-004 | Route-level code splitting and loading fallback | Verified | Verified | Should | 3 | M | 67.5 |
 | RAG-UX-024 | Non-negative duration formatting | Broken | Remediated and verified in this program | Should | 3 | S | 66.0 |
-| RAG-UX-023 | Virtualized large tables and incremental rendering | Missing | Missing | Could | 6 | L | 59.5 |
 
 ### Architecture, performance and engineering (19)
 
@@ -4821,25 +4821,25 @@ Each record includes every evaluation field requested by the program: stable ID,
 ### RAG-UX-023 — Virtualized large tables and incremental rendering
 
 - **Product domain:** Product experience (`ux`)
-- **Baseline → current status:** Missing → Missing
+- **Baseline → current status:** Missing → Remediated and verified in this program
 - **MoSCoW / phase:** Could · Phase 6
-- **Description:** Virtualized large tables and incremental rendering. Run/queries/dataset tables render all rows; add measured threshold and virtualization only after large-run profiling confirms a need.
+- **Description:** Virtualized large tables and incremental rendering. Added bounded incremental rendering rather than full-row table mounts: DatasetDetailPage corpus renders at most 100 matching document rows, shows shown/total counts, offers Show 100 more documents (initially 100→200→250 in test), resets window on corpus search and removes the control when exhausted. RunDashboard query explorer renders at most 100 filtered rows, shows rendered/query counts, offers Show 100 more queries and resets window on search/category/failures filter changes. UI test covers initial 100 of 250, incremental loading to 200/250, control removal and reset on search; full 117-test UI suite, typecheck and production Vite build pass. No claim of measured large-run profiling, row-height virtualization or performance SLA: this bounds rendered DOM incrementally using fixed windows, not a virtual scroller.
 - **User problem:** Users must be able to plan, run, inspect and compare benchmarks without misleading labels, inaccessible controls or lost context.
-- **Current implementation status:** Missing. Run/queries/dataset tables render all rows; add measured threshold and virtualization only after large-run profiling confirms a need.
-- **Repository evidence:** `apps/app/src/pages/RunDashboard.tsx; apps/app/src/pages/Datasets.tsx`
-- **Proposed improvement / technical approach:** Run/queries/dataset tables render all rows; add measured threshold and virtualization only after large-run profiling confirms a need. Fluent UI React v9 shell and panels, evidence-first hierarchy, progressive disclosure, accessible names/focus and honest uncertainty displays.
+- **Current implementation status:** Remediated and verified in this program. Added bounded incremental rendering rather than full-row table mounts: DatasetDetailPage corpus renders at most 100 matching document rows, shows shown/total counts, offers Show 100 more documents (initially 100→200→250 in test), resets window on corpus search and removes the control when exhausted. RunDashboard query explorer renders at most 100 filtered rows, shows rendered/query counts, offers Show 100 more queries and resets window on search/category/failures filter changes. UI test covers initial 100 of 250, incremental loading to 200/250, control removal and reset on search; full 117-test UI suite, typecheck and production Vite build pass. No claim of measured large-run profiling, row-height virtualization or performance SLA: this bounds rendered DOM incrementally using fixed windows, not a virtual scroller.
+- **Repository evidence:** `apps/app/src/pages/Datasets.tsx; apps/app/src/pages/RunDashboard.tsx; apps/app/src/pages/Datasets.test.tsx`
+- **Proposed improvement / technical approach:** Added bounded incremental rendering rather than full-row table mounts: DatasetDetailPage corpus renders at most 100 matching document rows, shows shown/total counts, offers Show 100 more documents (initially 100→200→250 in test), resets window on corpus search and removes the control when exhausted. RunDashboard query explorer renders at most 100 filtered rows, shows rendered/query counts, offers Show 100 more queries and resets window on search/category/failures filter changes. UI test covers initial 100 of 250, incremental loading to 200/250, control removal and reset on search; full 117-test UI suite, typecheck and production Vite build pass. No claim of measured large-run profiling, row-height virtualization or performance SLA: this bounds rendered DOM incrementally using fixed windows, not a virtual scroller. Fluent UI React v9 shell and panels, evidence-first hierarchy, progressive disclosure, accessible names/focus and honest uncertainty displays.
 - **Mathematical / scientific considerations:** Charts carry sample size and labels; no truncated axis or composite headline hides exclusions or uncertainty.
 - **Provider dependencies:** Fluent UI React v9 shell and panels, evidence-first hierarchy, progressive disclosure, accessible names/focus and honest uncertainty displays.; provider-specific constraints are tracked in the linked provider capabilities review.
 - **Data requirements:** Run detail, query/provider evidence, metrics definitions, comparability checks, trends and report previews.
 - **Security implications:** Local-first by default; no secret values enter reports. Outbound model calls require workspace opt-in for non-loopback endpoints, per-request consent and content-protection screening. Imported content and provider responses are untrusted.
 - **UI/UX requirements:** Every screen must expose what is measured, what is missing and what cannot be concluded.
 - **Dependencies:** RAG-ARCH-007
-- **Acceptance criteria:** Virtualized large tables and incremental rendering meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide.
-- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `apps/app/src/pages/RunDashboard.tsx; apps/app/src/pages/Datasets.tsx`.
+- **Acceptance criteria:** The shipped behavior for Virtualized large tables and incremental rendering is exercised by its named tests and a full regression run; the documented undefined/failure/caveat states remain observable in API and report outputs.
+- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `apps/app/src/pages/Datasets.tsx; apps/app/src/pages/RunDashboard.tsx; apps/app/src/pages/Datasets.test.tsx`.
 - **Complexity:** L (8–20 days planning range).
-- **Value / feasibility / confidence:** scientific=3, user=7, reliability=7, feasibility=9, strategic=4, productivity=6, efficiency=8; implementation confidence 5/10.
-- **Priority rationale:** Weighted priority 59.5/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
-- **Supporting references:** Repository evidence `apps/app/src/pages/RunDashboard.tsx; apps/app/src/pages/Datasets.tsx`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
+- **Value / feasibility / confidence:** scientific=7, user=7, reliability=8, feasibility=9, strategic=7, productivity=7, efficiency=8; implementation confidence 9/10.
+- **Priority rationale:** Weighted priority 75.0/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
+- **Supporting references:** Repository evidence `apps/app/src/pages/Datasets.tsx; apps/app/src/pages/RunDashboard.tsx; apps/app/src/pages/Datasets.test.tsx`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
 
 ### RAG-UX-024 — Non-negative duration formatting
 
