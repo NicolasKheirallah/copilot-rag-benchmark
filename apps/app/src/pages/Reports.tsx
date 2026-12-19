@@ -124,7 +124,7 @@ export function ReportsPage() {
       </>
     );
   }
-  if (runsQuery.isError) {
+  if (!runsQuery.data) {
     return (
       <>
         {header}
@@ -132,10 +132,19 @@ export function ReportsPage() {
       </>
     );
   }
+  const runsRefreshNotice = runsQuery.isError ? (
+    <InlineNotice intent="warning" title="Live runs refresh interrupted">
+      Showing the last loaded report-ready runs; a background refresh failed.{" "}
+      <Button size="small" appearance="subtle" onClick={() => void runsQuery.refetch()}>
+        Retry
+      </Button>
+    </InlineNotice>
+  ) : null;
   if (runs.length === 0) {
     return (
       <>
         {header}
+        {runsRefreshNotice}
         <div className="panel">
           <EmptyBlock
             icon={<DocumentRegular />}
@@ -157,6 +166,7 @@ export function ReportsPage() {
   return (
     <>
       {header}
+      {runsRefreshNotice}
       <div className="report-layout">
         <aside className="panel" aria-label="Report options">
           <SectionHeader title="Choose evidence" note="One frozen run snapshot per report" />

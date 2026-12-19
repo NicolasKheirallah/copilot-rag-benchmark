@@ -182,3 +182,35 @@ describe("Reports failed refresh safety", () => {
     expect(screen.getByRole("button", { name: "Refresh report" })).toBeEnabled();
   });
 });
+
+
+describe("Reports runs-list retained data", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("keeps the last loaded report-ready run list and warns when its background refresh fails", async () => {
+    const run = makeRunListItem({ id: "run_1", name: "Retained reports run", status: "completed", completed_items: 54 });
+    vi.mocked(api.runs)
+      .mockResolvedValueOnce({ ok: true, runs: [run] })
+      .mockRejectedValueOnce(new Error("runs refresh failed"));
+    vi.mocked(api.reportText).mockResolvedValue("<html><body>report</body></html>");
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={["/reports"]}>
+          <Routes>
+            <Route path="/reports" element={<ReportsPage />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByRole("option", { name: /Retained reports run/ })).toBeInTheDocument();
+    await act(async () => {
+      await queryClient.invalidateQueries({ queryKey: ["runs"] });
+    });
+    await waitFor(() => expect(api.runs).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText("Live runs refresh interrupted")).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: /Retained reports run/ })).toBeInTheDocument();
+  });
+});

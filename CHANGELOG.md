@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Fixed — Reports retains report-ready runs through background refresh failure (2026-12-19)
+
+- Reports runsQuery.isError with cached data now shows an InlineNotice with Retry over retained list/populated layout; no-data ErrorBlock unchanged. Test covers success→invalidate→reject; UI90; RAG-UX-021 remains Partial. See Phase4.102.
+
 ### Fixed — Runs keeps the loaded list during background refresh errors (2026-12-19)
 
 - runsQuery.isError with cached data now shows an InlineNotice with Retry over retained Runs content rather than ErrorBlock; no-data errors unchanged. Test covers success→invalidate→reject; UI89; RAG-UX-021 remains Partial. See Phase4.101.
