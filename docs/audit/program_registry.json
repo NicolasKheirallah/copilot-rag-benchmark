@@ -4026,7 +4026,7 @@
       "current_label": "Partial",
       "moscow": "Should",
       "phase": 6,
-      "change": "Report renderers are deterministic and raw responses excluded. HTTP report downloads now enforce MAX_REPORT_BYTES=64 MiB on rendered bytes and return structured 413 REPORT_TOO_LARGE before sending headers; the regression checks the guard and normal Content-Length match. Large-export streaming and load-test evidence remain open.",
+      "change": "Report renderers are deterministic and raw responses excluded. HTTP report downloads now enforce MAX_REPORT_BYTES=64 MiB on rendered bytes and return structured 413 REPORT_TOO_LARGE before sending headers; the regression checks the guard and normal Content-Length match. A local isolated 2026-12-19 stress probe (540 duplicated synthetic query ids x2 local providers =1,080 items, bootstrap10) rendered JSON17.84MiB in0.252s, Markdown0.11MiB in0.281s and HTML0.19MiB in2ms, all below the64MiB HTTP cap; peak process RSS250.8MiB. Durable measurements: docs/audit/REPORT_EXPORT_PROBE_2026-12-19.md. This is a single-machine engineering probe only; report rendering remains whole-string/in-memory and large-export streaming is still open.",
       "evidence": "src/copilot_rag_benchmark/reporting.py; src/copilot_rag_benchmark/api.py; tests/test_reports.py; tests/test_api.py",
       "effort": "M",
       "effort_days": "3–7 days",

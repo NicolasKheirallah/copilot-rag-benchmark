@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Verified — local large-report export load probe (2026-12-19)
+
+- 540 query ids x2 local providers: JSON17.84MiB/0.252s, MD0.11MiB/0.281s, HTML0.19MiB/0.002s, peak RSS250.8MiB; record added. Streaming still open, RAG-STORE-008 Partial. See Phase4.151.
+
 ### Verified — RAG-DATASET-019 structured datasheet metadata closure (2026-12-19)
 
 - Strict optional datasheet contract, synthetic auto-population and stats/UI presence status verified; legacy/external absence disclosed. No code change. See Phase4.150.

@@ -1369,6 +1369,14 @@ Registry RAG-DATASET-019 is now Verified with scoped acceptance. The optional st
 
 **Scope:** RAG-DATASET-019 registry status/acceptance closure.
 
+## Phase 4.151 progress — local large-report export stress probe (2026-12-19)
+
+Ran an isolated temporary-workspace probe with540 duplicated synthetic query ids (20×27) and2 local providers:1,080 completed items,52 docs,k5,bootstrap10,concurrency4. Benchmark0.85s; detail build0.41s; JSON17.84MiB/0.252s; Markdown0.11MiB/0.281s; HTML0.19MiB/0.002s; whole-process peak RSS250.8MiB. Recorded methodology/results/limitations in docs/audit/REPORT_EXPORT_PROBE_2026-12-19.md. JSON remained below64MiB HTTP cap; rendering still whole-string/in-memory; no streaming implemented. RAG-STORE-008 remains Partial.
+
+**Evidence for Phase 4.151:** probe JSON completed with1,080 items and measured files; docs verifiers; full31 gates reverified. Counts unchanged: Python614, coverage86% over8,158 statements (miss926, branch2920, partial425); UI109/17. Entry bundle unchanged530.34 kB raw /160.30 kB gate gzip (Vite reports160.59).
+
+**Scope:** reproducible measurement record only; no application code or capacity SLA claim.
+
 ## Frontend bundle splitting and G15 — 2026-12-19
 
 The production UI previously shipped one JS entry chunk of 1,181.78 kB raw (328.24 kB Vite gzip). All twelve page routes are now loaded through `React.lazy` named-export adapters in `App.tsx`; a Suspense boundary around `AppShell`'s `Outlet` keeps the sidebar/command chrome mounted and shows the existing accessible `LoadingBlock` while a route chunk loads. Shared chart and UI dependencies remain in shared chunks (the `charts` chunk is 416.30 kB raw) and are loaded only by routes that import them; the first route's full network cost is not the entry alone.
