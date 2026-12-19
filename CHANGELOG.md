@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Fixed — Reports keeps cached preview after failed manual refresh (2026-12-19)
+
+- Report reportQuery errors with cached data now show a warning with Retry over the retained preview; Download/Open remain disabled and no-data errors use ErrorBlock. Extended existing failed-refresh test to assert cached srcdoc remains. UI90; RAG-UX-021 remains Partial. See Phase4.103.
+
 ### Fixed — Reports retains report-ready runs through background refresh failure (2026-12-19)
 
 - Reports runsQuery.isError with cached data now shows an InlineNotice with Retry over retained list/populated layout; no-data ErrorBlock unchanged. Test covers success→invalidate→reject; UI90; RAG-UX-021 remains Partial. See Phase4.102.

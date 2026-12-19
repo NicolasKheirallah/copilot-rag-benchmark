@@ -191,6 +191,7 @@ try {
   assert(scorecard.includes("## Phase 4.100 progress — Overview retains loaded dashboard on background refetch failure (2026-12-19)"), "scorecard is missing the Overview retained-data refetch section");
   assert(scorecard.includes("## Phase 4.101 progress — Runs retains loaded run list during background refetch errors (2026-12-19)"), "scorecard is missing the Runs retained-data refetch section");
   assert(scorecard.includes("## Phase 4.102 progress — Reports keeps its report-ready runs list through background refresh failure (2026-12-19)"), "scorecard is missing the Reports retained runs-list section");
+  assert(scorecard.includes("## Phase 4.103 progress — Reports keeps the cached report preview after a failed manual refresh (2026-12-19)"), "scorecard is missing the Reports report-preview retention section");
   assert(scorecard.includes("the dev launcher starts/stops a source-checkout engine"), "scorecard must distinguish the development launcher from packaged desktop distribution");
   assert(!scorecard.includes("no Python sidecar/runtime, signing, installer, updater, or clean-VM run"), "scorecard must not retain the stale Tauri runtime limitation");
   assert(scorecard.includes("## Limited live tenant smoke — 2026-12-19"), "scorecard is missing the limited live-tenant smoke section");

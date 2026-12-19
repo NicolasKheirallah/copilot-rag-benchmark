@@ -319,9 +319,20 @@ export function ReportsPage() {
                 </Button>
               </div>
             </div>
+            {reportQuery.isError && reportQuery.data ? (
+              <InlineNotice intent="warning" title="Report refresh interrupted">
+                Showing the last loaded report preview; downloads remain disabled until a refresh succeeds.{" "}
+                <Button size="small" appearance="subtle" onClick={() => void reportQuery.refetch()}>
+                  Retry
+                </Button>
+                <span className="small" style={{ display: "block", marginTop: 4 }}>
+                  {formatApiError(reportQuery.error)}
+                </span>
+              </InlineNotice>
+            ) : null}
             {reportQuery.isLoading ? (
               <LoadingBlock label={`Generating ${selectedFormat.label} report locally…`} />
-            ) : reportQuery.isError ? (
+            ) : reportQuery.isError && !reportQuery.data ? (
               <ErrorBlock
                 message={formatApiError(reportQuery.error)}
                 onRetry={() => void reportQuery.refetch()}

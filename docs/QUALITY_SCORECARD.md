@@ -983,6 +983,14 @@ Reports runsQuery was still treating any background refetch error as fatal even 
 
 **Scope:** Reports runs-list refetch-error handling only; one new UI test.
 
+## Phase 4.103 progress — Reports keeps the cached report preview after a failed manual refresh (2026-12-19)
+
+Reports reportQuery error handling previously replaced the loaded preview with ErrorBlock on failed refresh. Now when data exists and isError is true it shows an InlineNotice ("Report refresh interrupted") including the error message and Retry, while the last loaded HTML/text preview stays visible. Download and Open stay disabled after any isError so stale/uncertain output cannot be exported; the no-data error remains ErrorBlock and loading remains LoadingBlock. Extended the existing failed-refresh test to assert the iframe srcdoc still has the cached report. RAG-UX-021 remains Partial with Query Inspector and Evaluation Lab still to fix.
+
+**Evidence for Phase 4.103:** Vitest 17 files/90 passed; typecheck; build; bundle budget; docs verifiers; full31 gates reverified. Python counts unchanged (600 passing, 86% over7,880 statements, miss907, branch2784, partial409). UI90/17; 4 Playwright. Entry bundle unchanged529.60 kB raw /160.18 kB gate gzip (Vite160.47). Docs/changelog updated.
+
+**Scope:** Reports report-preview error rendering only; export actions remain disabled.
+
 ## Frontend bundle splitting and G15 — 2026-12-19
 
 The production UI previously shipped one JS entry chunk of 1,181.78 kB raw (328.24 kB Vite gzip). All twelve page routes are now loaded through `React.lazy` named-export adapters in `App.tsx`; a Suspense boundary around `AppShell`'s `Outlet` keeps the sidebar/command chrome mounted and shows the existing accessible `LoadingBlock` while a route chunk loads. Shared chart and UI dependencies remain in shared chunks (the `charts` chunk is 416.30 kB raw) and are loaded only by routes that import them; the first route's full network cost is not the entry alone.

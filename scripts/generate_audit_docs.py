@@ -821,7 +821,7 @@ A("ux", "Truthful provenance and privacy copy", "broken", "remediated", "Should"
   "User-supplied datasets are no longer labelled 'real'; Settings/SessionGate/Lab copy describes workspace opt-in, per-request consent and loopback behavior accurately.",
   "apps/app/src/pages/Settings.tsx; SessionGate.tsx; BenchmarkBuilder.tsx; Datasets.tsx; Runs.tsx; Compare.tsx", "M", (7, 8, 8, 10, 6, 6, 9), deps=("RAG-SEC-009",))
 A("ux", "Retain loaded evidence across transient refetch errors", "needs", "partial", "Should", 6,
-  "RunDashboard, Compare, Overview, Runs and the Reports runs-list query now keep last loaded data and show a warning with Retry on background refresh failure (Overview also preserves its dataset-empty branch); Query Inspector, Reports report-preview query and Evaluation Lab still replace or hide cached evidence in several error branches.",
+  "RunDashboard, Compare, Overview, Runs, the Reports runs-list and the Reports report-preview query now keep last loaded data and show a warning with Retry on background refresh failure (Overview also preserves its dataset-empty branch; Reports keeps exports disabled after a failed preview refresh). Query Inspector and Evaluation Lab still replace or hide cached evidence in some error branches.",
   "apps/app/src/pages/RunDashboard.tsx; Compare.tsx; QueryInspector.tsx; Reports.tsx", "M", (5, 8, 8, 10, 5, 6, 9), deps=("RAG-UX-006",))
 A("ux", "Responsive WCAG 2.2 AA and assistive-technology audit", "missing", "missing", "Should", 9,
   "Axe smoke runs only at desktop width; add tablet/mobile projects, keyboard-only/reading-order checks, color-contrast rules and manual screen-reader review.",

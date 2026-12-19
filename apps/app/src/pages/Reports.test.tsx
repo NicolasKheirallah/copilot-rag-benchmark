@@ -177,6 +177,9 @@ describe("Reports failed refresh safety", () => {
     await userEvent.setup().click(screen.getByRole("button", { name: "Refresh report" }));
     await waitFor(() => expect(api.reportText).toHaveBeenCalledTimes(2));
     await screen.findByText("report fetch exploded");
+    const retainedPreview = screen.getByTitle(/HTML benchmark report/);
+    expect(retainedPreview).toBeInTheDocument();
+    expect(retainedPreview.getAttribute("srcdoc")).toContain("REPORT STILL CACHED");
     expect(screen.getByRole("button", { name: /Download HTML/ })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Open in tab" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Refresh report" })).toBeEnabled();
