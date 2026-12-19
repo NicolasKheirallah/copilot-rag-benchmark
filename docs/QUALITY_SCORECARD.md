@@ -1055,6 +1055,14 @@ ResultsRedirect previously replaced the loaded results page with ErrorBlock when
 
 **Scope:** ResultsRedirect runsQuery handling only; one new UI test in existing Compare.test file.
 
+## Phase 4.112 progress — RAG-UX-021 verified: evidence-bearing views retain loaded data; WorkspaceGate deliberately fails closed (2026-12-19)
+
+Closed the remaining stale-data retention backlog across every evidence-bearing view: RunDashboard, both Compare queries, Overview, Runs, ResultsRedirect, both Reports queries, Query Inspector and Evaluation Lab (runs, stored evaluations, stored evaluation detail, run providers, stored judge list/detail). Each has success-path coverage plus an invalidate-then-reject regression; cached data remains with warning+Retry (ResultsRedirect uses cached latest or warning on empty state; Reports exports stay disabled after failed preview; Query Inspector retains same-query detail only). No-data errors still use ErrorBlock. A sweep found one intentional exception: WorkspaceGate statusQuery remains fail-closed because it guards first-run initialization, and the exception is now documented in UX_AUDIT.md and DESIGN_IMPROVEMENTS.md. RAG-UX-021 current status is Verified (registry counts verified 85, partial 11; weighted quality remains7.87). UX-10 is Fixed.
+
+**Evidence for Phase 4.112:** Vitest 17 files/99 passed; typecheck; build; bundle budget; docs verifiers; full31 gates reverified. Python counts unchanged (600 passing, 86% over7,880 statements, miss907, branch2784, partial409). UI99/17; 4 Playwright. Entry bundle 529.60 kB raw /160.18 kB gate gzip (Vite reports160.47). Docs/changelog updated; no production code changed this phase (closure/documentation from prior verified fixes).
+
+**Scope:** registry/docs closure for RAG-UX-021 and UX-10 only.
+
 ## Frontend bundle splitting and G15 — 2026-12-19
 
 The production UI previously shipped one JS entry chunk of 1,181.78 kB raw (328.24 kB Vite gzip). All twelve page routes are now loaded through `React.lazy` named-export adapters in `App.tsx`; a Suspense boundary around `AppShell`'s `Outlet` keeps the sidebar/command chrome mounted and shows the existing accessible `LoadingBlock` while a route chunk loads. Shared chart and UI dependencies remain in shared chunks (the `charts` chunk is 416.30 kB raw) and are loaded only by routes that import them; the first route's full network cost is not the entry alone.

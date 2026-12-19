@@ -200,6 +200,7 @@ try {
   assert(scorecard.includes("## Phase 4.109 progress — Evaluation Lab retains loaded run providers on failed run-detail refresh (2026-12-19)"), "scorecard is missing the Evaluation Lab retained run-provider section");
   assert(scorecard.includes("## Phase 4.110 progress — Compare retains its loaded eligible-run choices through a failed runs refresh (2026-12-19)"), "scorecard is missing the Compare retained runs-query section");
   assert(scorecard.includes("## Phase 4.111 progress — ResultsRedirect retains its loaded results lookup through a failed runs refresh (2026-12-19)"), "scorecard is missing the ResultsRedirect retained runs-query section");
+  assert(scorecard.includes("## Phase 4.112 progress — RAG-UX-021 verified: evidence-bearing views retain loaded data; WorkspaceGate deliberately fails closed (2026-12-19)"), "scorecard is missing the RAG-UX-021 closure section");
   assert(scorecard.includes("the dev launcher starts/stops a source-checkout engine"), "scorecard must distinguish the development launcher from packaged desktop distribution");
   assert(!scorecard.includes("no Python sidecar/runtime, signing, installer, updater, or clean-VM run"), "scorecard must not retain the stale Tauri runtime limitation");
   assert(scorecard.includes("## Limited live tenant smoke — 2026-12-19"), "scorecard is missing the limited live-tenant smoke section");

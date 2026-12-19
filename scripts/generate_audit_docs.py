@@ -820,9 +820,9 @@ A("ux", "Valid n, missing count and failure-penalized denominator display", "bro
 A("ux", "Truthful provenance and privacy copy", "broken", "remediated", "Should", 3,
   "User-supplied datasets are no longer labelled 'real'; Settings/SessionGate/Lab copy describes workspace opt-in, per-request consent and loopback behavior accurately.",
   "apps/app/src/pages/Settings.tsx; SessionGate.tsx; BenchmarkBuilder.tsx; Datasets.tsx; Runs.tsx; Compare.tsx", "M", (7, 8, 8, 10, 6, 6, 9), deps=("RAG-SEC-009",))
-A("ux", "Retain loaded evidence across transient refetch errors", "needs", "partial", "Should", 6,
-  "RunDashboard, both Compare queries, Overview, Runs, ResultsRedirect, both Reports queries, Query Inspector and all Evaluation Lab data queries now keep last loaded data (or redirect to the cached latest run) on background refresh failure; most show a warning with Retry (Overview also preserves its dataset-empty branch; Reports keeps exports disabled after a failed preview refresh; Query Inspector retains detail only for the same run/query id). A fresh sweep leaves one fatal branch: WorkspaceGate statusQuery; it is a security boundary needing a deliberate stale-status policy rather than blanket retention.",
-  "apps/app/src/pages/RunDashboard.tsx; Compare.tsx; QueryInspector.tsx; Reports.tsx", "M", (5, 8, 8, 10, 5, 6, 9), deps=("RAG-UX-006",))
+A("ux", "Retain loaded evidence across transient refetch errors", "needs", "verified", "Should", 6,
+  "All evidence-bearing views retain loaded data on a failed background refresh: RunDashboard, both Compare queries, Overview, Runs, ResultsRedirect, both Reports queries, Query Inspector and Evaluation Lab runs/stored-evaluation/judge queries. Most show a cached-content warning with Retry; ResultsRedirect uses cached latest or a warning on its empty state; Reports keeps exports disabled after failed preview; Query Inspector keeps only same-query detail. Only no-data errors use ErrorBlock. WorkspaceGate deliberately remains fail-closed on statusQuery error because it is a security boundary, not evidence.",
+  "apps/app/src/pages/RunDashboard.tsx; Compare.tsx; Overview.tsx; Runs.tsx; ResultsRedirect.tsx; Reports.tsx; apps/app/src/components/QueryInspector.tsx; apps/app/src/pages/EvaluationLab.tsx; docs/design/UX_AUDIT.md", "M", (5, 8, 8, 10, 5, 6, 9), deps=("RAG-UX-006",), acceptance="The full Vitest suite covers the success path and explicit invalidate-then-reject regressions for every evidence-bearing view; no-data errors stay on ErrorBlock. WorkspaceGate remains intentionally fail-closed on statusQuery error and the exception is documented in docs/design/UX_AUDIT.md.")
 A("ux", "Responsive WCAG 2.2 AA and assistive-technology audit", "missing", "missing", "Should", 9,
   "Axe smoke runs only at desktop width; add tablet/mobile projects, keyboard-only/reading-order checks, color-contrast rules and manual screen-reader review.",
   "apps/app/playwright.config.ts; apps/app/e2e/app.spec.ts", "L", (5, 9, 7, 9, 6, 6, 8), deps=("RAG-UX-002",))
@@ -2205,7 +2205,7 @@ Code-level review of the React/Fluent UI application, API contracts, tests and P
 | UX-07 | Source links accepted unsafe schemes/malformed URLs | Unsafe clickable URL from provider data | **Fixed:** `safeHttpUrl` http/https allowlist, withheld notice, unit tests |
 | UX-08 | Responsive/collapsed navigation lost accessible names; route changes lacked title/focus/announcement | Screen-reader/keyboard navigation confusing | **Fixed:** always-present aria-label, document title, main focus and polite route status |
 | UX-09 | Negative remaining ETA values could render | Looks broken/untrustworthy | **Fixed:** server/UI clamp non-negative duration |
-| UX-10 | Background refetch errors wiped rendered run/compare evidence | Users lose context during transient network/API failure | **Fixed for RunDashboard and Compare:** last data retained with warning; **partial elsewhere** (Inspector/Reports/Overview need same pattern) |
+| UX-10 | Background refetch errors wiped rendered run/compare evidence | Users lose context during transient network/API failure | **Fixed:** evidence-bearing views retain loaded data with warning and Retry (or redirect to cached latest); only no-data errors use ErrorBlock. WorkspaceGate deliberately fails closed on statusQuery error because it guards first-run initialization. Invalidate-then-reject tests cover Overview, Runs, Reports (both queries), Query Inspector, Compare, ResultsRedirect, Evaluation Lab and StoredJudgeEstimates. |
 | UX-11 | Wording said “right/left is better/worse” when rankings were withheld | Reintroduced ranking judgement blocked by comparability | **Fixed:** diagnostic wording “scored higher on this metric; rankings withheld” |
 | UX-12 | Evaluation Lab async file read/import race | Slow older read could replace newer selection | **Fixed:** monotonic generation guard discards stale completions/errors; regression test uses deferred slow read |
 | UX-13 | Long-running Lab generation/judge has no progress/cancel | UI appears frozen; navigation loses sense of activity | **Open:** request cancellation/job state and timeout guidance; registry |
@@ -2305,7 +2305,7 @@ write(
     + """
 ## Completed in this program
 
-Trust-critical copy and meaning fixes (provenance labels, privacy/consent disclosure, judge calibration status), comparability withholding for interim runs, dataset/synthetic trend identity, metric n/missing/ITT display, safe URLs, threshold-aware inspector badges, non-negative ETA, accessible route/sidebar names, and retention of RunDashboard/Compare data on background errors. Automated tests/typecheck cover the changed components (see quality scorecard for measured evidence).
+Trust-critical copy and meaning fixes (provenance labels, privacy/consent disclosure, judge calibration status), comparability withholding for interim runs, dataset/synthetic trend identity, metric n/missing/ITT display, safe URLs, threshold-aware inspector badges, non-negative ETA, accessible route/sidebar names, and stale-data retention across all evidence-bearing views with warning and Retry. WorkspaceGate remains intentionally fail-closed on status errors because it is a security boundary. Automated tests/typecheck cover the changed components (see quality scorecard for measured evidence).
 
 ## High-priority remaining improvements
 
@@ -2313,7 +2313,6 @@ Trust-critical copy and meaning fixes (provenance labels, privacy/consent disclo
 |---|---|---|
 | P1 | Evaluation Lab long-request progress and stop-waiting control | Show elapsed/stage state and let the user abort browser waiting while stating server/remote work may continue |
 | P1 | Progress/cancel for long generation/judge jobs | User sees elapsed stage and can cancel without losing completed artifact; no unhandled update after unmount |
-| P1 | Consistent stale-data retention on background refetch failure | Inspector, Overview, Runs, Reports keep last loaded content and show retry banner; tests |
 | P1 | Interim report labels/download names | Active/nonterminal run exports visibly marked interim in preview, filename and metadata |
 | P1 | Responsive accessibility test matrix | Axe contrast/aria rules at mobile/tablet/desktop; keyboard-only and screen-reader manual checklist |
 | P1 | Provider readiness authority | Provider cards use runnable_now/execution/readiness fields, never infer availability from labels |

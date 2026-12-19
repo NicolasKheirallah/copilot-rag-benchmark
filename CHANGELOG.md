@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Verified — RAG-UX-021 stale-data retention closed with WorkspaceGate fail-closed exception (2026-12-19)
+
+- Marked RAG-UX-021 verified after all evidence-bearing views received retained-data invalidate→reject tests and warnings; documented intentional WorkspaceGate security boundary; UX-10 resolved. Registry verified85/partial11; UI99. See Phase4.112.
+
 ### Fixed — ResultsRedirect keeps cached lookup on failed runs refresh (2026-12-19)
 
 - ResultsRedirect runsQuery errors with cached data now redirect to cached latest completed run or show InlineNotice+Retry over retained empty state; no-data errors unchanged. Test invalidates empty list and rejects. UI99; only WorkspaceGate statusQuery remains; RAG-UX-021 Partial. See Phase4.111.

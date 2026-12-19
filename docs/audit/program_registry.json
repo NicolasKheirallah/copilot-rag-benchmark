@@ -40,13 +40,13 @@
       "partial": 9
     },
     "by_current_status": {
-      "verified": 84,
+      "verified": 85,
       "remediated": 57,
       "needs": 16,
       "missing": 37,
       "hardened": 5,
       "live_blocked": 4,
-      "partial": 12,
+      "partial": 11,
       "deferred": 6
     },
     "by_moscow": {
@@ -5843,13 +5843,13 @@
       "name": "Retain loaded evidence across transient refetch errors",
       "domain": "ux",
       "baseline": "needs",
-      "current": "partial",
+      "current": "verified",
       "baseline_label": "Needs improvement",
-      "current_label": "Partial",
+      "current_label": "Verified",
       "moscow": "Should",
       "phase": 6,
-      "change": "RunDashboard, both Compare queries, Overview, Runs, ResultsRedirect, both Reports queries, Query Inspector and all Evaluation Lab data queries now keep last loaded data (or redirect to the cached latest run) on background refresh failure; most show a warning with Retry (Overview also preserves its dataset-empty branch; Reports keeps exports disabled after a failed preview refresh; Query Inspector retains detail only for the same run/query id). A fresh sweep leaves one fatal branch: WorkspaceGate statusQuery; it is a security boundary needing a deliberate stale-status policy rather than blanket retention.",
-      "evidence": "apps/app/src/pages/RunDashboard.tsx; Compare.tsx; QueryInspector.tsx; Reports.tsx",
+      "change": "All evidence-bearing views retain loaded data on a failed background refresh: RunDashboard, both Compare queries, Overview, Runs, ResultsRedirect, both Reports queries, Query Inspector and Evaluation Lab runs/stored-evaluation/judge queries. Most show a cached-content warning with Retry; ResultsRedirect uses cached latest or a warning on its empty state; Reports keeps exports disabled after failed preview; Query Inspector keeps only same-query detail. Only no-data errors use ErrorBlock. WorkspaceGate deliberately remains fail-closed on statusQuery error because it is a security boundary, not evidence.",
+      "evidence": "apps/app/src/pages/RunDashboard.tsx; Compare.tsx; Overview.tsx; Runs.tsx; ResultsRedirect.tsx; Reports.tsx; apps/app/src/components/QueryInspector.tsx; apps/app/src/pages/EvaluationLab.tsx; docs/design/UX_AUDIT.md",
       "effort": "M",
       "effort_days": "3–7 days",
       "scores": {
@@ -5865,8 +5865,8 @@
       "deps": [
         "RAG-UX-006"
       ],
-      "confidence": 7,
-      "acceptance": "Retain loaded evidence across transient refetch errors meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
+      "confidence": 9,
+      "acceptance": "The full Vitest suite covers the success path and explicit invalidate-then-reject regressions for every evidence-bearing view; no-data errors stay on ErrorBlock. WorkspaceGate remains intentionally fail-closed on statusQuery error and the exception is documented in docs/design/UX_AUDIT.md."
     },
     {
       "id": "RAG-UX-022",
