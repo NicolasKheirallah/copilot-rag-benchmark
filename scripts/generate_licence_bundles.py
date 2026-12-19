@@ -125,11 +125,11 @@ def _python_texts(root: Path, inventory: dict[str, Any]) -> tuple[list[dict[str,
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", default="THIRD_PARTY_LICENSES.txt")
-    parser.add_argument("--manifest", default="docs/audit/licenses/LICENSE_BUNDLE_2026-12-19.json")
+    parser.add_argument("--manifest", default="docs/compliance/licenses/LICENSE_BUNDLE_2026-12-19.json")
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
-    node_inventory = json.loads((root / "docs/audit/licenses/node-licenses.json").read_text())
-    python_inventory = json.loads((root / "docs/audit/licenses/python-runtime.json").read_text())
+    node_inventory = json.loads((root / "docs/compliance/licenses/node-licenses.json").read_text())
+    python_inventory = json.loads((root / "docs/compliance/licenses/python-runtime.json").read_text())
     entries, missing = _node_texts(root, node_inventory)
     py_entries, py_missing = _python_texts(root, python_inventory)
     entries.extend(py_entries)

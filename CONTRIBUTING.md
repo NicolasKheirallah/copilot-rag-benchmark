@@ -41,8 +41,8 @@ CI definitions live in `.github/workflows/ci.yml`; they may not have run on ever
 Read [EVALUATION_METHODOLOGY.md](EVALUATION_METHODOLOGY.md) and `src/copilot_rag_benchmark/metrics.py` first. Metric keys include `@K`. Preserve the distinction between `null` (undefined) and zero. If you change dedup, unjudged handling, failure exclusion, or nDCG, update:
 
 - `metrics.py` docs/definitions and tests with an independently computed example;
-- `docs/research/EVALUATION_METHODOLOGY.md` or a dated addendum and this root summary;
-- report definitions/UI labels and any scorecard evidence.
+- this root methodology summary and any dated addendum;
+- report definitions and UI labels.
 
 Do not add a configuration option that lets unjudged documents count as relevant. That option is intentionally rejected.
 

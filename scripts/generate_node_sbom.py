@@ -17,10 +17,10 @@ from typing import Any
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", default="docs/audit/sboms/node-20.cdx.json")
+    parser.add_argument("--output", default="docs/compliance/sboms/node-20.cdx.json")
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
-    inventory_path = root / "docs/audit/licenses/node-licenses.json"
+    inventory_path = root / "docs/compliance/licenses/node-licenses.json"
     raw_inventory = inventory_path.read_bytes()
     inventory: dict[str, Any] = json.loads(raw_inventory)
     components: list[dict[str, Any]] = []

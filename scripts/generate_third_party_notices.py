@@ -18,9 +18,9 @@ def main() -> int:
     parser.add_argument("--output", default="THIRD_PARTY_NOTICES.md")
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
-    node = json.loads((root / "docs/audit/licenses/node-licenses.json").read_text())
-    python = json.loads((root / "docs/audit/licenses/python-runtime.json").read_text())
-    bundle_manifest_path = root / "docs/audit/licenses/LICENSE_BUNDLE_2026-12-19.json"
+    node = json.loads((root / "docs/compliance/licenses/node-licenses.json").read_text())
+    python = json.loads((root / "docs/compliance/licenses/python-runtime.json").read_text())
+    bundle_manifest_path = root / "docs/compliance/licenses/LICENSE_BUNDLE_2026-12-19.json"
     bundle_manifest = (
         json.loads(bundle_manifest_path.read_text()) if bundle_manifest_path.is_file() else None
     )
@@ -28,7 +28,7 @@ def main() -> int:
         f"- Companion collected licence/notice text bundle: `THIRD_PARTY_LICENSES.txt` "
         f"({bundle_manifest['counts']['entries']} package versions, {bundle_manifest['bundle_bytes']} bytes, "
         f"sha256 `{bundle_manifest['bundle_sha256']}`), with {bundle_manifest['counts']['missing']} "
-        f"explicitly unresolved package versions and metadata in `docs/audit/licenses/LICENSE_BUNDLE_2026-12-19.json`."
+        f"explicitly unresolved package versions and metadata in `docs/compliance/licenses/LICENSE_BUNDLE_2026-12-19.json`."
         if bundle_manifest is not None
         else "- Companion collected licence/notice bundle has not been generated."
     )

@@ -28,7 +28,7 @@ Optional extras: `uv sync --extra embeddings` (Sentence Transformers), `--extra 
 
 - `test_metrics.py` — independently worked metric values, missingness, dedup, unmapped slots, nDCG, bootstrap.
 - `test_datasets.py` — determinism, validation, ACL/qrel consistency, roundtrips, checksums/traversal.
-- `test_import_robustness.py` — malformed JSON/JSONL/BEIR/CSV/Parquet shapes, encodings and missing/non-finite qrel grades raise `DatasetValidationError`; no raw parser exception or silent zero grade; gate G19 also reruns dataset round-trips.
+- `test_import_robustness.py` — malformed JSON/JSONL/BEIR/CSV/Parquet shapes, encodings and missing/non-finite qrel grades raise `DatasetValidationError`; no raw parser exception or silent zero grade.
 - `test_filters.py` — KQL allowlist safety and local filter semantics.
 - `test_providers.py` — registry, resolver, local baselines, error mapping/redaction.
 - `test_microsoft_adapters.py` — fixture normalized shapes, request bodies, typed failures, fixture usage honesty.
@@ -57,7 +57,7 @@ A deferred-request test also verifies run/provider/file controls lock while the 
 - `test_sqlite_schema_version.py` — fresh SQLite store initialization and WAL, empty zero-version initialization, refusal of existing objects without a version stamp, newer/negative version refusal without restamping, current reopening, no config/marker writes from `initialize()` when the schema is newer, and injected-DDL failures that roll back partial objects/version stamps.
 - `test_dataset_schema_version.py` — manifest default version, direct rejection of an unknown version, canonical `DatasetStore.load` wrapping it as `DatasetValidationError`, and the package-level `SCHEMA_VERSION` re-export matching the model constant.
 - `test_extractive_answers.py` — deterministic query-term sentence selection, exact in-context citation ranks, token-boundary clipping, deduplication and abstention, invalid parameters, full/partial run coverage, provenance and CLI `answers generate` → `answers evaluate` workflow.
-- `test_provider_plugins.py` — public external-provider registration/listing, capability and factory rejection, a completed local plugin run, explicit env-module loading through the CLI, working example, API/CLI default-local mode handling and missing-env module structured CLI error; gate G18.
+- `test_provider_plugins.py` — public external-provider registration/listing, capability and factory rejection, a completed local plugin run, explicit env-module loading through the CLI, working example, API/CLI default-local mode handling and missing-env module structured CLI error.
 
 All tests avoid live Microsoft network calls; provider transport is injected or fixture-backed.
 
@@ -68,7 +68,7 @@ uv run pytest -q --cov=copilot_rag_benchmark --cov-report=term-missing:skip-cove
 uv build
 ```
 
-The observed local coverage was 84% statement/branch coverage after the 2026-12-19 extractive-answer integration (not a target guarantee). Optional extras/auth browser flows are not fully exercised. Review `dist/` and `.venv/` are gitignored. Run `uv run ruff check . --no-cache` if you change Python; gate G12 and the CI Python job run the same command.
+The latest local measurement was 88% combined statement/branch coverage (not a target guarantee). Optional extras/auth browser flows are not fully exercised. Review `dist/` and `.venv/` are gitignored. Run `uv run ruff check . --no-cache` if you change Python; the CI Python job runs the same command.
 
 ## UI development
 
@@ -135,19 +135,17 @@ Environment overrides: `COPILOT_E2E_PORT` and `COPILOT_E2E_TOKEN`. Do not commit
 
 The Playwright spec runs four Chromium flows: empty-state/navigation/provider/lab/command-palette plus Settings dark/high-contrast theme switch, reload persistence and axe smoke; builder → run → Query Inspector → compare → reports → imported answer evaluation → extractive baseline generation/download/review/evaluation → LLM generation and consent-gated judge creation against fake loopback endpoints → Reports revisit with the supplementary evaluation section and axe smoke; the isolated uninitialized-workspace onboarding flow; and Datasets generation → detail → canonical JSON download → import a changed id/version → imported detail axe smoke → relevance search/missing-positive filter/empty-state axe smoke after zeroing one imported query’s grades. All include axe-core smoke checks with 13 rule families where applicable. `bypassCSP` does not disable application logic; CSP/headers are asserted in Python API tests. The suite is not a full WCAG conformance audit or a cross-browser matrix.
 
-## Gate scripts and CI
+## Verification scripts and CI
 
-Gate entry points are documented in [scripts/README.md](../scripts/README.md) and [GATES.md](../GATES.md). They print their success marker only after assertions pass. Run a single gate, e.g.:
+Focused smoke and acceptance scripts remain in [scripts/README.md](../scripts/README.md). They print their success marker only after assertions pass. Run one directly, for example:
 
 ```bash
 node scripts/verify-cli-demo.mjs
 node scripts/verify-e2e.mjs
-node scripts/verify-lint.mjs
+node scripts/verify-desktop.mjs
 ```
 
-The repository's GATES ledger was completed with the unlazy gate checker after the scripts existed. `GATES.md` records which commands ran; it is not a substitute for CI.
-
-CI (`.github/workflows/ci.yml`) is split into Python (Ubuntu/Windows/macOS × Python 3.11/3.13 where configured), UI (Ubuntu, Python via uv, Node 22/pnpm, Chromium), a desktop scaffold/launcher job (Ubuntu/Windows/macOS; installs Linux WebKit build prerequisites and runs `verify-desktop.mjs`) and a network-dependent dependency-audit job. It runs direct commands, not the local unlazy ledger. **CI execution on GitHub has not been observed from this build**; only local macOS results are measured evidence. The workflow covers `uv sync --extra dev`, `ruff check`, pytest, pnpm install/test/build, Playwright install/test, `uv build`, `node scripts/verify-desktop.mjs` on three desktop OSes, and `node scripts/audit-dependencies.mjs`. Run that audit locally with `node scripts/audit-dependencies.mjs`: it exports the frozen Python lock, runs pinned `pip-audit` against OSV, and audits both Node graphs. It is not a gate and returns point-in-time results. Run the lint gate locally with `uv run ruff check . --no-cache` or `node scripts/verify-lint.mjs`; the single per-file B008 exception for Typer option declarations is documented in `pyproject.toml`.
+CI (`.github/workflows/ci.yml`) is split into Python (Ubuntu/Windows/macOS × Python 3.11/3.13 where configured), UI (Ubuntu, Python via uv, Node 22/pnpm, Chromium), a desktop scaffold/launcher job (Ubuntu/Windows/macOS; installs Linux WebKit build prerequisites and runs `verify-desktop.mjs`) and a network-dependent dependency-audit job. **CI execution on GitHub has not been observed from this build**; only local macOS results are measured evidence. Linux and Windows jobs are definitions until a hosted run is linked.
 
 ### Human-review calibration worksheet (experimental CLI)
 
@@ -155,11 +153,11 @@ CI (`.github/workflows/ci.yml`) is split into Python (Ubuntu/Windows/macOS × Py
 
 ### Local scale probe (not a gate)
 
-`uv run python scripts/performance_probe.py --copies 100 --trials 3 --warmup 1 --providers local-bm25,local-hybrid --concurrency 4` clones the deterministic synthetic corpus, runs local benchmarks in a temporary workspace and prints median/min/max `run_benchmark` seconds, derived `run_benchmark_pairs_per_second` median/min/max plus process peak RSS. `--concurrency` is 1–32 (default 1), feeds `RunConfig.concurrency`, and appears as `workload.concurrency` in the v2 report. Throughput includes runner, store and reporting overhead. Use `--json` for the complete report. It is an engineering measurement on the current machine only, not a quality claim, CI threshold or performance SLA; see [docs/QUALITY_SCORECARD.md](QUALITY_SCORECARD.md) for results and limitations.
+`uv run python scripts/performance_probe.py --copies 100 --trials 3 --warmup 1 --providers local-bm25,local-hybrid --concurrency 4` clones the deterministic synthetic corpus, runs local benchmarks in a temporary workspace and prints median/min/max `run_benchmark` seconds, derived `run_benchmark_pairs_per_second` median/min/max plus process peak RSS. `--concurrency` is 1–32 (default 1), feeds `RunConfig.concurrency`, and appears as `workload.concurrency` in the v2 report. Throughput includes runner, store and reporting overhead. Use `--json` for the complete report. It is an engineering measurement on the current machine only, not a quality claim, CI threshold or performance SLA; Treat the printed numbers as a machine-local observation, not a target or SLA.
 
 ### Manual live-tenant smoke (not a gate)
 
-The one-off live tenant result is recorded in [LIVE_VALIDATION.md](LIVE_VALIDATION.md); it is deliberately not a CI gate because it needs a tenant, a private app registration and interactive admin consent. If an app registration uses a fixed loopback redirect URI, bind that same port with `auth login --redirect-port <port>` (for example `51379`); `0` remains an ephemeral port. Use `--no-browser` if you need to open the printed authorization URL yourself. Never paste tokens into a file, command line argument, issue or report; `auth login --save` requires the optional keyring extra and otherwise refuses to persist. Live call evidence belongs in a dated sanitized record, not in fixtures or synthetic benchmark claims. See [ROADMAP.md](ROADMAP.md) Phase 2 for the remaining tenant prerequisites.
+The one-off live tenant result is recorded in [LIVE_VALIDATION.md](LIVE_VALIDATION.md); it is deliberately not a CI gate because it needs a tenant, a private app registration and interactive admin consent. If an app registration uses a fixed loopback redirect URI, bind that same port with `auth login --redirect-port <port>` (for example `51379`); `0` remains an ephemeral port. Use `--no-browser` if you need to open the printed authorization URL yourself. Never paste tokens into a file, command line argument, issue or report; `auth login --save` requires the optional keyring extra and otherwise refuses to persist. Live call evidence belongs in a dated sanitized record, not in fixtures or synthetic benchmark claims.
 
 ## Windows/Linux and desktop notes
 
@@ -180,4 +178,4 @@ The one-off live tenant result is recorded in [LIVE_VALIDATION.md](LIVE_VALIDATI
 
 ## Browser onboarding
 
-`tests/test_api.py -k onboarding` covers the authenticated status route, the 409 gate, setup request validation, idempotent initialize and demo/empty workspace creation. `apps/app/src/components/WorkspaceGate.test.tsx` covers the Fluent first-run gate. Gate G25 runs both; `scripts/verify-workspace-onboarding.mjs` is the command. A third Playwright flow in `apps/app/e2e/app.spec.ts` spawns an isolated uninitialized server, opens its authenticated launch URL, runs axe on the setup gate, creates an empty workspace, then loads the demo from the Overview action and checks the resulting stats; the full E2E suite is covered by G5. `tests/test_api.py -k onboarding` also covers demo-dataset gating/validation/idempotence, and `SeedDemoAction.test.tsx` runs in G25. `serve` may be started against an uninitialized path because the UI now provides `POST /api/workspace/initialize` with the same bearer-token protection.
+`tests/test_api.py -k onboarding` covers the authenticated status route, the 409 gate, setup request validation, idempotent initialize and demo/empty workspace creation. `apps/app/src/components/WorkspaceGate.test.tsx` covers the Fluent first-run gate. `scripts/verify-workspace-onboarding.mjs` runs both. A third Playwright flow in `apps/app/e2e/app.spec.ts` spawns an isolated uninitialized server, opens its authenticated launch URL, runs axe on the setup gate, creates an empty workspace, then loads the demo from the Overview action and checks the resulting stats; the full E2E suite is covered by G5. `tests/test_api.py -k onboarding` also covers demo-dataset gating/validation/idempotence, and `SeedDemoAction.test.tsx` runs in G25. `serve` may be started against an uninitialized path because the UI now provides `POST /api/workspace/initialize` with the same bearer-token protection.

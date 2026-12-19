@@ -2,7 +2,7 @@
 
 A regression gate is a **pre-declared, paired decision about one metric**: did the candidate (right) get worse than the baseline (left) by at least a stated tolerance? It is available through the CLI, the authenticated loopback API, and the Compare lab's **Regression gate** panel. It prints a decision, never an adjusted significance claim and never treats non-significance as proof of no regression.
 
-The authoritative rule is `analysis.regression_gate`. The CLI, API and browser call the same engine function; the browser does not recompute the interval or reimplement the rule. Gates use the **intent-to-treat (ITT) failure-penalized paired series** over the same attempted query set: completed defined values contribute normally; an eligible failed call contributes `0.0` for higher-is-better metrics or `1.0` for lower-is-better rates; structurally undefined metrics remain missing. Nonterminal, mismatched or otherwise blocked comparisons are not evaluated. The seeded paired 95% percentile bootstrap CI is the same series shown in Compare. `max_drop` is in the metric's 0–1 units (for example `0.02` means two points). Normative detail: [docs/benchmark/STATISTICAL_METHODS.md](benchmark/STATISTICAL_METHODS.md).
+The authoritative rule is `analysis.regression_gate`. The CLI, API and browser call the same engine function; the browser does not recompute the interval or reimplement the rule. Gates use the **intent-to-treat (ITT) failure-penalized paired series** over the same attempted query set: completed defined values contribute normally; an eligible failed call contributes `0.0` for higher-is-better metrics or `1.0` for lower-is-better rates; structurally undefined metrics remain missing. Nonterminal, mismatched or otherwise blocked comparisons are not evaluated. The seeded paired 95% percentile bootstrap CI is the same series shown in Compare. `max_drop` is in the metric's 0–1 units (for example `0.02` means two points). Normative detail is in [EVALUATION_METHODOLOGY.md](../EVALUATION_METHODOLOGY.md).
 
 ## Decision rules
 
@@ -64,7 +64,7 @@ Store a baseline run id and its workspace artifact from a trusted commit; run th
       --fail-on-regression --require-gate-evidence --json | tee gate.json
 ```
 
-The exit status fails the job on a detected regression or any non-conclusive gate. Upload `gate.json` as a build artifact for audit. Do not choose `--gate-metric` or `--max-drop` after seeing candidate results, and do not compare runs from different dataset snapshots, different K, or fixture/live modes as equivalent. A synthetic local run is a CI mechanism test, not evidence of a provider's production quality. See [EVALUATION_METHODOLOGY.md](../EVALUATION_METHODOLOGY.md), [API_CAPABILITIES.md](../API_CAPABILITIES.md), and [QUALITY_SCORECARD.md](QUALITY_SCORECARD.md) for the wider evidence rules.
+The exit status fails the job on a detected regression or any non-conclusive gate. Upload `gate.json` as a build artifact for audit. Do not choose `--gate-metric` or `--max-drop` after seeing candidate results, and do not compare runs from different dataset snapshots, different K, or fixture/live modes as equivalent. A synthetic local run is a CI mechanism test, not evidence of a provider's production quality. See [EVALUATION_METHODOLOGY.md](../EVALUATION_METHODOLOGY.md), [API_CAPABILITIES.md](../API_CAPABILITIES.md) for the wider evidence rules.
 
 ## Machine-readable CI formats
 

@@ -5,7 +5,7 @@ This file is a consolidated **metadata index** generated from the checked-in Nod
 - Node inventory (2026-12-19): **287 package entries / 292 name-version pairs** across 10 licence expressions; source: `pnpm --dir apps/app licenses list --json`.
 - Python inventory (2026-12-19): **23 installed distributions**; source: `importlib.metadata.distributions()`.
 - Scope limits: Node covers the full installed production+development graph. Python covers the current `.venv` (project/test tools) and not every optional-extra component in the all-groups SBOM.
-- Companion collected licence/notice text bundle: `THIRD_PARTY_LICENSES.txt` (306 package versions, 1057262 bytes, sha256 `db30daf3d6880d2b58219605576e9ad722dff6a43133f385224cff362818489a`), with 8 explicitly unresolved package versions and metadata in `docs/audit/licenses/LICENSE_BUNDLE_2026-12-19.json`.
+- Companion collected licence/notice text bundle: `THIRD_PARTY_LICENSES.txt` (306 package versions, 1057262 bytes, sha256 `db30daf3d6880d2b58219605576e9ad722dff6a43133f385224cff362818489a`), with 8 explicitly unresolved package versions and metadata in `docs/compliance/licenses/LICENSE_BUNDLE_2026-12-19.json`.
 - Limits: the text bundle collects locally installed root/packaged licence and notice files only. Some installed Node packages ship no root licence file (listed as unresolved), compound expressions still require legal review, optional Python extras are outside the current-environment inventory, and neither SBOM is signed or externally integrity-verified. This remains distribution evidence, not legal advice or a complete compliance certification.
 
 ## Node dependency entries

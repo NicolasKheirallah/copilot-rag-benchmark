@@ -1,6 +1,6 @@
 # Microsoft Retrieval API Capabilities and Adapter Status
 
-This is the implementation-facing capability summary for v0.1.0 (2026-12-18). The sourced, detailed review is [docs/research/API_CAPABILITIES.md](docs/research/API_CAPABILITIES.md), with limitations in [docs/research/API_LIMITATIONS.md](docs/research/API_LIMITATIONS.md) and licensing/cost in [docs/research/LICENSING_AND_COST.md](docs/research/LICENSING_AND_COST.md). Where this summary and the point-in-time research differ, follow current Microsoft documentation and record a dated update.
+This is the implementation-facing capability summary for v0.1.0 (2026-12-18). Where this summary and current Microsoft documentation differ, follow current documentation and record a dated update.
 
 > **Documentary review + offline adapter tests, not live tenant validation.** No Microsoft tenant credentials were available for this build. No table below is a live-verified performance, permission, rate-limit, or billing claim. “Fixture-tested” means raw-shaped local payloads exercise normalization/error contracts; it says nothing about vendor retrieval quality.
 

@@ -158,7 +158,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--iterations", type=int, default=400)
     parser.add_argument("--seed", type=int, default=20261219)
-    parser.add_argument("--output", default="docs/audit/GUIDED_FUZZ_CAMPAIGN_2026-12-19.json")
+    parser.add_argument("--output", default="test-artifacts/GUIDED_FUZZ_CAMPAIGN_2026-12-19.json")
     args = parser.parse_args()
     if args.iterations < 1:
         raise SystemExit("--iterations must be positive")

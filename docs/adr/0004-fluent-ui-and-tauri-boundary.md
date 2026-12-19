@@ -26,4 +26,4 @@ The product needs an accessible, information-dense, Windows/Microsoft-365-aligne
 
 ## Evidence
 
-`apps/app`, `src/copilot_rag_benchmark/api.py`, `src/copilot_rag_benchmark/reporting.py`, `apps/app/e2e/app.spec.ts`, `docs/FEATURES.md`, `docs/QUALITY_SCORECARD.md`.
+`apps/app`, `src/copilot_rag_benchmark/api.py`, `src/copilot_rag_benchmark/reporting.py`, `apps/app/e2e/app.spec.ts`.

@@ -1,6 +1,6 @@
 # Provider plugins
 
-Status: implemented external extension contract, verified by gate G18 on 2026-12-19. This is the path for evaluating a custom RAG system without editing the built-in registry.
+Status: implemented external extension contract, verified by tests on 2026-12-19. This is the path for evaluating a custom RAG system without editing the built-in registry.
 
 ## Trust boundary
 

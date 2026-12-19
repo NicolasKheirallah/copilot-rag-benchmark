@@ -51,4 +51,4 @@ Run configuration additionally records `metric_version` (current `2.0`) and `dat
 
 ## Evidence
 
-The guard and policy were added in the 2026-12-19 schema-compatibility review. `tests/test_sqlite_schema_version.py` covers fresh/current/unversioned/future versions; `tests/test_dataset_schema_version.py` covers manifest default, direct rejection and the loader path. Gate G23 runs both suites. See [ARCHITECTURE.md](ARCHITECTURE.md) and [QUALITY_SCORECARD.md](QUALITY_SCORECARD.md).
+The guard and policy were added in the 2026-12-19 schema-compatibility review. `tests/test_sqlite_schema_version.py` covers fresh/current/unversioned/future versions; `tests/test_dataset_schema_version.py` covers manifest default, direct rejection and the loader path. Gate G23 runs both suites. See [ARCHITECTURE.md](ARCHITECTURE.md).

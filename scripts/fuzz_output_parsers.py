@@ -112,7 +112,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cases", type=int, default=2000)
     parser.add_argument("--seed", type=int, default=20261219)
-    parser.add_argument("--output", default="docs/audit/FUZZ_CAMPAIGN_2026-12-19.json")
+    parser.add_argument("--output", default="test-artifacts/FUZZ_CAMPAIGN_2026-12-19.json")
     args = parser.parse_args()
     if args.cases < 1:
         raise SystemExit("--cases must be positive")

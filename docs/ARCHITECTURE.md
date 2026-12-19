@@ -197,7 +197,7 @@ The production bundle uses route-level `React.lazy` imports; an `AppShell`-level
 
 ## Desktop shell (current boundary)
 
-`apps/desktop` contains a Tauri 2 Rust scaffold that opens a webview to a local engine URL supplied at launch. The Tauri process itself does not bundle or launch Python, ship a signed installer, or have a verified packaging pipeline. A separate development-only [desktop_launcher.py](../scripts/desktop_launcher.py) starts the current environment Python engine and the Tauri shell as siblings, validates the printed loopback URL, passes it only through the child environment, and stops the engine on shell exit/failure. It still requires the source checkout/toolchains. The browser app served by the Python engine is the verified desktop-class path today. The scaffold and its verification status are listed in [docs/QUALITY_SCORECARD.md](QUALITY_SCORECARD.md).
+`apps/desktop` contains a Tauri 2 Rust scaffold that opens a webview to a local engine URL supplied at launch. The Tauri process itself does not bundle or launch Python, ship a signed installer, or have a verified packaging pipeline. A separate development-only [desktop_launcher.py](../scripts/desktop_launcher.py) starts the current environment Python engine and the Tauri shell as siblings, validates the printed loopback URL, passes it only through the child environment, and stops the engine on shell exit/failure. It still requires the source checkout/toolchains. The browser app served by the Python engine is the verified desktop-class path today.
 
 ## Extension points and deliberate omissions
 
@@ -208,9 +208,7 @@ The production bundle uses route-level `React.lazy` imports; an `AppShell`-level
 
 ## References
 
-- [docs/research/FEASIBILITY_REPORT.md](research/FEASIBILITY_REPORT.md)
-- [docs/research/EVALUATION_METHODOLOGY.md](research/EVALUATION_METHODOLOGY.md)
-- [docs/research/RETRIEVAL_PROVIDERS.md](research/RETRIEVAL_PROVIDERS.md)
-- [docs/research/API_CAPABILITIES.md](research/API_CAPABILITIES.md)
+- [EVALUATION_METHODOLOGY.md](../EVALUATION_METHODOLOGY.md)
+- [API_CAPABILITIES.md](../API_CAPABILITIES.md)
 - [docs/adr](adr/)
-- [docs/QUALITY_SCORECARD.md](QUALITY_SCORECARD.md)
+- [docs/DEVELOPMENT.md](DEVELOPMENT.md)

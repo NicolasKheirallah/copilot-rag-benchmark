@@ -111,7 +111,7 @@ Minimal Work IQ `retrieve` tool result fixture:
 }
 ```
 
-Exact adapter validation, ordering/score policy, and official documentation links are in [API_CAPABILITIES.md](../API_CAPABILITIES.md) and [docs/research/API_CAPABILITIES.md](../docs/research/API_CAPABILITIES.md). Examples here are illustrative, not a live contract.
+Exact adapter validation, ordering/score policy and official documentation links are in [API_CAPABILITIES.md](../API_CAPABILITIES.md). Examples here are illustrative, not a live contract.
 
 ## Answer-artifact example (experimental deterministic evaluation)
 

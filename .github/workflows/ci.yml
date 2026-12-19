@@ -104,21 +104,5 @@ jobs:
       - name: Audit Python OSV and Node registry advisories
         run: node scripts/audit-dependencies.mjs
 
-  docs:
-    name: Research and project documentation checks
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Research docs verification
-        run: node scripts/verify-docs.mjs
-      - name: Project docs and scorecard verification
-        run: |
-          node scripts/verify-project-docs.mjs
-          node scripts/verify-scorecard.mjs
-
-# Local macOS execution is recorded in docs/QUALITY_SCORECARD.md. GitHub-hosted
-# matrix jobs have not been observed for this build; they are CI definitions,
-# not claimed evidence until a run is linked.
+# GitHub-hosted matrix jobs have not been observed for this build; they are CI
+# definitions, not claimed evidence until a run is linked.

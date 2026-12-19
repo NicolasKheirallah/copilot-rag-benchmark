@@ -61,7 +61,7 @@ Use `--no-open` in automation and avoid pasting launch URLs into screenshots, ti
 
 ## Dependency and supply-chain posture
 
-Python dependencies are pinned in `uv.lock`; Node dependencies in `apps/app/pnpm-lock.yaml`. Keep them updated and review releases for security fixes. Microsoft API behavior and statuses change; the sources/access dates in `docs/research/` are point-in-time. Optional `[embeddings]`, `[mcp]`, and `[keyring]` extras are not exercised by the default gate run unless explicitly installed.
+Python dependencies are pinned in `uv.lock`; Node dependencies in `apps/app/pnpm-lock.yaml`. Keep them updated and review releases for security fixes. Microsoft API behavior and statuses change; the source links cited in API_CAPABILITIES.md are point-in-time. Optional `[embeddings]`, `[mcp]`, and `[keyring]` extras are not exercised by the default gate run unless explicitly installed.
 
 ### Local advisory audit — 2026-12-19
 

@@ -49,7 +49,7 @@ The adapter correctly raised `ProviderAuthError` (`PROVIDER_AUTH_REQUIRED`) and 
 
 1. Confirm the operator/tenant has the required Microsoft 365 Copilot licence or eligible entitlement, then rerun the same single bounded Copilot Retrieval call and record the sanitized outcome.
 2. Enable Work IQ per its administrator documentation, find its service principal, grant delegated `WorkIQAgent.Ask` with admin consent, and test a minimal `retrieve` call.
-3. Only after those prerequisites: run a consented, representative query set through the normal benchmark runner with filters, ACL/access-context cases, recorded request IDs/limits/costs, and real relevance judgments. Keep live evidence separate from synthetic fixtures and never present these six smoke calls as a provider comparison. See [EVALUATION_METHODOLOGY.md](../EVALUATION_METHODOLOGY.md) and [QUALITY_SCORECARD.md](QUALITY_SCORECARD.md).
+3. Only after those prerequisites: run a consented, representative query set through the normal benchmark runner with filters, ACL/access-context cases, recorded request IDs/limits/costs, and real relevance judgments. Keep live evidence separate from synthetic fixtures and never present these six smoke calls as a provider comparison. See [EVALUATION_METHODOLOGY.md](../EVALUATION_METHODOLOGY.md).
 
 ## Follow-up probe — Work IQ permission path and filtered Graph Search (2026-12-19)
 

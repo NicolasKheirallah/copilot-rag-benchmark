@@ -10,8 +10,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def test_third_party_notice_index_covers_all_inventoried_packages_and_states_limits() -> None:
     text = (ROOT / "THIRD_PARTY_NOTICES.md").read_text()
-    node = json.loads((ROOT / "docs/audit/licenses/node-licenses.json").read_text())
-    python = json.loads((ROOT / "docs/audit/licenses/python-runtime.json").read_text())
+    node = json.loads((ROOT / "docs/compliance/licenses/node-licenses.json").read_text())
+    python = json.loads((ROOT / "docs/compliance/licenses/python-runtime.json").read_text())
     assert "not a legal notice bundle" in text
     assert "8 explicitly unresolved package versions" in text
     assert "neither SBOM is signed" in text

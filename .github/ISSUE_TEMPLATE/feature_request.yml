@@ -20,7 +20,7 @@ body:
     id: methodology
     attributes:
       label: Evaluation/methodology impact
-      description: Any change to metrics, comparability, judge identity, privacy, cost, or report claims? Link docs/research/EVALUATION_METHODOLOGY.md where relevant.
+      description: Any change to metrics, comparability, judge identity, privacy, cost, or report claims? Link EVALUATION_METHODOLOGY.md where relevant.
     validations:
       required: true
   - type: textarea

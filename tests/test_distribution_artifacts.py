@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_licence_bundle_manifest_matches_text_and_inventories() -> None:
-    manifest = json.loads((ROOT / "docs/audit/licenses/LICENSE_BUNDLE_2026-12-19.json").read_text())
+    manifest = json.loads((ROOT / "docs/compliance/licenses/LICENSE_BUNDLE_2026-12-19.json").read_text())
     bundle = (ROOT / "THIRD_PARTY_LICENSES.txt").read_bytes()
     notices = (ROOT / "THIRD_PARTY_NOTICES.md").read_text()
     assert manifest["bundle_bytes"] == len(bundle)
@@ -34,7 +34,7 @@ def test_licence_bundle_manifest_matches_text_and_inventories() -> None:
         "@esbuild/darwin-arm64", "@fluentui/react-icons", "embla-carousel",
         "embla-carousel-autoplay", "embla-carousel-fade", "saxes", "stackback", "victory-vendor",
     }
-    node = json.loads((ROOT / "docs/audit/licenses/node-licenses.json").read_text())
+    node = json.loads((ROOT / "docs/compliance/licenses/node-licenses.json").read_text())
     expected_node = {
         (item["name"], version) for item in node["packages"] for version in item["versions"]
     }
@@ -48,8 +48,8 @@ def test_licence_bundle_manifest_matches_text_and_inventories() -> None:
 
 
 def test_node_sbom_covers_every_reported_npm_pair_without_claiming_integrity() -> None:
-    bom = json.loads((ROOT / "docs/audit/sboms/node-20.cdx.json").read_text())
-    inventory = json.loads((ROOT / "docs/audit/licenses/node-licenses.json").read_text())
+    bom = json.loads((ROOT / "docs/compliance/sboms/node-20.cdx.json").read_text())
+    inventory = json.loads((ROOT / "docs/compliance/licenses/node-licenses.json").read_text())
     assert bom["bomFormat"] == "CycloneDX"
     assert bom["specVersion"] == "1.5"
     assert bom["serialNumber"].startswith("urn:uuid:")
@@ -76,7 +76,7 @@ def test_node_sbom_covers_every_reported_npm_pair_without_claiming_integrity() -
     assert "component inventory only" in metadata_props["crab:evidence:dependency-edges"]
     assert "not verified" in metadata_props["crab:evidence:integrity-hashes"]
     inventory_sha = hashlib.sha256(
-        (ROOT / "docs/audit/licenses/node-licenses.json").read_bytes()
+        (ROOT / "docs/compliance/licenses/node-licenses.json").read_bytes()
     ).hexdigest()
     root_props = {
         item["name"]: item["value"]
