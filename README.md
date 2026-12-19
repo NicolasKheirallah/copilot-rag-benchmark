@@ -238,7 +238,7 @@ Measured verification on 2026-12-18, updated for the **post-remediation snapshot
 | UI typecheck / production build | `pnpm --dir apps/app typecheck`; `pnpm --dir apps/app build` | both passed |
 | Browser E2E + axe smoke | `pnpm --dir apps/app exec playwright test` | 8 passed: 4 desktop flows + 4 responsive tablet/mobile tests; responsive axe includes color-contrast; manual screen-reader audit still open |
 | CLI workflow | `node scripts/verify-cli-demo.mjs` | passed |
-| Desktop scaffold compile + Rust unit test | `cargo check --manifest-path apps/desktop/src-tauri/Cargo.toml`; `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml --lib` | Earlier phase reported success; offline re-resolution in the post-remediation snapshot was blocked by missing cached crates. No current build, GUI launch or packaging claim |
+| Desktop scaffold compile + Rust unit test | `node scripts/verify-desktop.mjs`; `cargo check/build --offline --manifest-path apps/desktop/src-tauri/Cargo.toml` | Verified 2026-12-19: fmt, clippy warnings-denied, cargo check/test/build passed; 1 Rust loopback URL test and 6 launcher tests passed; debug binary produced. No GUI launch, signed installer, bundled sidecar or clean-machine claim |
 | Post-remediation performance probe | `uv run python scripts/performance_probe.py --copies 1 --trials 3 --json` | median 0.0600 s vs 0.0615 s baseline on 54 local synthetic pairs; within noise, no speedup claim |
 
 Gate scripts live in [scripts](scripts/README.md) and are tracked in [GATES.md](GATES.md). CI definitions are in [.github/workflows/ci.yml](.github/workflows/ci.yml); local execution on Windows/Linux was not available for this build, so only macOS was observed here.
