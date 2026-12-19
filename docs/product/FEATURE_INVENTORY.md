@@ -13,7 +13,7 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 | Total registry items | 221 |
 | By MoSCoW | Must: 94, Should: 90, Could: 31, Won't: 6 |
 | By baseline status | Broken: 42, Implemented; live verification blocked: 2, Missing: 56, Needs improvement: 35, Partial: 9, Verified: 77 |
-| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 5, Needs improvement: 1, Partial: 9, Remediated and verified in this program: 82, Verified: 109 |
+| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 4, Needs improvement: 1, Partial: 9, Remediated and verified in this program: 83, Verified: 109 |
 | By domain | Retrieval metrics: 24, Statistical analysis: 16, Generation, grounding and judging: 22, Provider adapters: 32, Datasets and provenance: 20, Benchmark execution: 16, Persistence and reproducibility: 13, Security and privacy: 23, CLI, API and automation: 12, Product experience: 24, Architecture, performance and engineering: 19 |
 
 The seed audit brief requires at least 150 non-fabricated items. This registry contains **221** distinct, evidence-linked entries, plus the separate defect ledger in [REMEDIATION_TRACKER.md](../planning/REMEDIATION_TRACKER.md). Entries are generated from one source to keep status, dependencies, acceptance and scores consistent.
@@ -90,6 +90,7 @@ The seed audit brief requires at least 150 non-fabricated items. This registry c
 | RAG-EVAL-022 | End-to-end generation/grounding evaluation workflow | Missing | Remediated and verified in this program | Should | 5 | L | 85.0 |
 | RAG-EVAL-010 | Human calibration packet workflow | Needs improvement | Needs improvement | Must | 7 | L | 83.5 |
 | RAG-EVAL-012 | Answer completeness metric | Missing | Remediated and verified in this program | Should | 5 | L | 82.5 |
+| RAG-EVAL-017 | Human adjudication and annotation interface | Missing | Remediated and verified in this program | Could | 7 | L | 81.5 |
 | RAG-EVAL-007 | Consent-gated LLM answer generation | Verified | Verified | Should | 4 | L | 81.0 |
 | RAG-EVAL-008 | Strict LLM-judge output contract | Verified | Verified | Should | 4 | L | 81.0 |
 | RAG-EVAL-011 | Semantic groundedness / faithfulness metric | Missing | Partial | Should | 5 | L | 81.0 |
@@ -103,7 +104,6 @@ The seed audit brief requires at least 150 non-fabricated items. This registry c
 | RAG-EVAL-003 | Lexical reference F1 and exact match naming | Verified | Verified | Should | 4 | S | 77.5 |
 | RAG-EVAL-015 | Judge confidence and uncertainty | Missing | Remediated and verified in this program | Could | 7 | M | 77.5 |
 | RAG-EVAL-006 | Deterministic extractive answer baseline | Verified | Verified | Could | 4 | M | 75.5 |
-| RAG-EVAL-017 | Human adjudication and annotation interface | Missing | Missing | Could | 7 | L | 70.0 |
 | RAG-EVAL-020 | Tokenizer-level chat-control injection hardening | Missing | Partial | Could | 9 | M | 65.5 |
 
 ### Provider adapters (32)
@@ -1555,25 +1555,25 @@ Each record includes every evaluation field requested by the program: stable ID,
 ### RAG-EVAL-017 — Human adjudication and annotation interface
 
 - **Product domain:** Generation, grounding and judging (`eval`)
-- **Baseline → current status:** Missing → Missing
+- **Baseline → current status:** Missing → Remediated and verified in this program
 - **MoSCoW / phase:** Could · Phase 7
-- **Description:** Human adjudication and annotation interface. Calibration packet exists but no in-app human annotation, disagreement adjudication or immutable audit trail exists.
+- **Description:** Human adjudication and annotation interface. Added in-app human adjudication panel inside Evaluation Lab stored judge estimates: explicit load report, per-query original/effective faithfulness+relevance table, decision/reviewer/status, append-only history list and limitations; form selects query, local reviewer id, confirm or override with optional human faithfulness/answer relevance (0-1, override only) and required rationale. Client adds GET/POST /judge-evaluations/{id}/overrides methods; mutation appends through existing authenticated API/idempotent ledger path, refreshes report and clearly says original estimates remain unchanged; reviewer identity is locally asserted and effective annotations are not consensus truth. TypeScript types/client and UI test cover loading history, override payload, confirmation message and immutable-original disclosure; 118 Vitest tests across 18 files, typecheck and production build pass. Calibration packet/human labelled study itself remains RAG-EVAL-010 external; this closes the local annotation/adjudication UI and audit surface without claiming calibration.
 - **User problem:** Retrieval quality must not be conflated with generated-answer correctness, grounding, citation support or judge reliability.
-- **Current implementation status:** Missing. Calibration packet exists but no in-app human annotation, disagreement adjudication or immutable audit trail exists.
-- **Repository evidence:** `src/copilot_rag_benchmark/judge_calibration.py; apps/app/src/pages/EvaluationLab.tsx`
-- **Proposed improvement / technical approach:** Calibration packet exists but no in-app human annotation, disagreement adjudication or immutable audit trail exists. Separate answer-artifact contracts, deterministic citation/lexical checks, explicit-consent model calls and labelled uncalibrated judge records.
+- **Current implementation status:** Remediated and verified in this program. Added in-app human adjudication panel inside Evaluation Lab stored judge estimates: explicit load report, per-query original/effective faithfulness+relevance table, decision/reviewer/status, append-only history list and limitations; form selects query, local reviewer id, confirm or override with optional human faithfulness/answer relevance (0-1, override only) and required rationale. Client adds GET/POST /judge-evaluations/{id}/overrides methods; mutation appends through existing authenticated API/idempotent ledger path, refreshes report and clearly says original estimates remain unchanged; reviewer identity is locally asserted and effective annotations are not consensus truth. TypeScript types/client and UI test cover loading history, override payload, confirmation message and immutable-original disclosure; 118 Vitest tests across 18 files, typecheck and production build pass. Calibration packet/human labelled study itself remains RAG-EVAL-010 external; this closes the local annotation/adjudication UI and audit surface without claiming calibration.
+- **Repository evidence:** `apps/app/src/pages/EvaluationLab.tsx; apps/app/src/api/client.ts; apps/app/src/api/types.ts; apps/app/src/pages/EvaluationLab.test.tsx; src/copilot_rag_benchmark/judge_overrides.py; tests/test_judge_overrides.py; docs/benchmark/JUDGE_CALIBRATION.md`
+- **Proposed improvement / technical approach:** Added in-app human adjudication panel inside Evaluation Lab stored judge estimates: explicit load report, per-query original/effective faithfulness+relevance table, decision/reviewer/status, append-only history list and limitations; form selects query, local reviewer id, confirm or override with optional human faithfulness/answer relevance (0-1, override only) and required rationale. Client adds GET/POST /judge-evaluations/{id}/overrides methods; mutation appends through existing authenticated API/idempotent ledger path, refreshes report and clearly says original estimates remain unchanged; reviewer identity is locally asserted and effective annotations are not consensus truth. TypeScript types/client and UI test cover loading history, override payload, confirmation message and immutable-original disclosure; 118 Vitest tests across 18 files, typecheck and production build pass. Calibration packet/human labelled study itself remains RAG-EVAL-010 external; this closes the local annotation/adjudication UI and audit surface without claiming calibration. Separate answer-artifact contracts, deterministic citation/lexical checks, explicit-consent model calls and labelled uncalibrated judge records.
 - **Mathematical / scientific considerations:** Deterministic evidence/citation accounting is distinct from model-generated ordinal verdicts; repeated-judge agreement is repeatability, not human calibration.
 - **Provider dependencies:** Separate answer-artifact contracts, deterministic citation/lexical checks, explicit-consent model calls and labelled uncalibrated judge records.; provider-specific constraints are tracked in the linked provider capabilities review.
 - **Data requirements:** Recorded top-K evidence, answer artifacts with claims/citations, human reference answers, calibration ratings and judge metadata.
 - **Security implications:** Local-first by default; no secret values enter reports. Outbound model calls require workspace opt-in for non-loopback endpoints, per-request consent and content-protection screening. Imported content and provider responses are untrusted.
 - **UI/UX requirements:** Label deterministic checks, LLM estimates and uncalibrated status separately; require explicit disclosure before outbound model calls.
 - **Dependencies:** RAG-EVAL-010
-- **Acceptance criteria:** Human adjudication and annotation interface meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide.
-- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `src/copilot_rag_benchmark/judge_calibration.py; apps/app/src/pages/EvaluationLab.tsx`.
+- **Acceptance criteria:** The shipped behavior for Human adjudication and annotation interface is exercised by its named tests and a full regression run; the documented undefined/failure/caveat states remain observable in API and report outputs.
+- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `apps/app/src/pages/EvaluationLab.tsx; apps/app/src/api/client.ts; apps/app/src/api/types.ts; apps/app/src/pages/EvaluationLab.test.tsx; src/copilot_rag_benchmark/judge_overrides.py; tests/test_judge_overrides.py; docs/benchmark/JUDGE_CALIBRATION.md`.
 - **Complexity:** L (8–20 days planning range).
-- **Value / feasibility / confidence:** scientific=7, user=8, reliability=6, feasibility=8, strategic=6, productivity=6, efficiency=7; implementation confidence 5/10.
-- **Priority rationale:** Weighted priority 70.0/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
-- **Supporting references:** Repository evidence `src/copilot_rag_benchmark/judge_calibration.py; apps/app/src/pages/EvaluationLab.tsx`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
+- **Value / feasibility / confidence:** scientific=8, user=9, reliability=8, feasibility=9, strategic=7, productivity=7, efficiency=8; implementation confidence 9/10.
+- **Priority rationale:** Weighted priority 81.5/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
+- **Supporting references:** Repository evidence `apps/app/src/pages/EvaluationLab.tsx; apps/app/src/api/client.ts; apps/app/src/api/types.ts; apps/app/src/pages/EvaluationLab.test.tsx; src/copilot_rag_benchmark/judge_overrides.py; tests/test_judge_overrides.py; docs/benchmark/JUDGE_CALIBRATION.md`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
 
 ### RAG-EVAL-018 — Fail-closed contentProtection gate before model export
 

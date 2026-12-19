@@ -4,6 +4,11 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — in-app human adjudication/annotation interface for stored judge estimates (2026-12-19)
+
+- Evaluation Lab's Stored LLM-judge estimates now include an explicit opt-in Human adjudication and annotation panel backed by GET/POST `/api/judge-evaluations/{id}/overrides`. It loads append-only original/effective per-query metrics, reviewer/decision, history and limitations; form supports query selection, locally asserted reviewer id, confirm or override decision, optional human faithfulness/answer_relevance only on override, required rationale. Append refreshes report and discloses that original judge estimates are unchanged and annotations are not consensus truth. Added client methods/types and UI regression (118 Vitest tests across 18 files; typecheck/build pass). Registry RAG-EVAL-017 advanced to remediated for local annotation UI/audit trail; human calibration data remains RAG-EVAL-010 external.
+- Python verification unchanged this round: 757 tests, 87.93% exact coverage over 9,975 statements; weighted self-assessment 8.34/10 vs ≥9.4 target — not met.
+
 ### Added — incremental bounded rendering for large corpus and query tables (2026-12-19)
 
 - Dataset corpus and RunDashboard query explorer now render at most 100 rows initially from filtered results, show rendered/total counts, and offer explicit "Show 100 more" controls instead of mounting every row; dataset search resets the window to 100, query filters reset their window. DatasetDetail test covers 250 documents: initial 100/250, load to 200 and 250, control removal at exhaustion, search reset to 10/10 then reset to 100/250. All 117 Vitest tests, TypeScript typecheck and production Vite build pass. Registry RAG-UX-023 advanced to remediated for bounded incremental rendering; fixed window size is not profiling-derived virtualization or a performance SLA.

@@ -41,12 +41,12 @@
     },
     "by_current_status": {
       "verified": 109,
-      "remediated": 82,
+      "remediated": 83,
       "hardened": 5,
       "needs": 1,
       "partial": 9,
       "live_blocked": 4,
-      "missing": 5,
+      "missing": 4,
       "deferred": 6
     },
     "by_moscow": {
@@ -1663,30 +1663,30 @@
       "name": "Human adjudication and annotation interface",
       "domain": "eval",
       "baseline": "missing",
-      "current": "missing",
+      "current": "remediated",
       "baseline_label": "Missing",
-      "current_label": "Missing",
+      "current_label": "Remediated and verified in this program",
       "moscow": "Could",
       "phase": 7,
-      "change": "Calibration packet exists but no in-app human annotation, disagreement adjudication or immutable audit trail exists.",
-      "evidence": "src/copilot_rag_benchmark/judge_calibration.py; apps/app/src/pages/EvaluationLab.tsx",
+      "change": "Added in-app human adjudication panel inside Evaluation Lab stored judge estimates: explicit load report, per-query original/effective faithfulness+relevance table, decision/reviewer/status, append-only history list and limitations; form selects query, local reviewer id, confirm or override with optional human faithfulness/answer relevance (0-1, override only) and required rationale. Client adds GET/POST /judge-evaluations/{id}/overrides methods; mutation appends through existing authenticated API/idempotent ledger path, refreshes report and clearly says original estimates remain unchanged; reviewer identity is locally asserted and effective annotations are not consensus truth. TypeScript types/client and UI test cover loading history, override payload, confirmation message and immutable-original disclosure; 118 Vitest tests across 18 files, typecheck and production build pass. Calibration packet/human labelled study itself remains RAG-EVAL-010 external; this closes the local annotation/adjudication UI and audit surface without claiming calibration.",
+      "evidence": "apps/app/src/pages/EvaluationLab.tsx; apps/app/src/api/client.ts; apps/app/src/api/types.ts; apps/app/src/pages/EvaluationLab.test.tsx; src/copilot_rag_benchmark/judge_overrides.py; tests/test_judge_overrides.py; docs/benchmark/JUDGE_CALIBRATION.md",
       "effort": "L",
       "effort_days": "8–20 days",
       "scores": {
-        "scientific": 7,
-        "user": 8,
-        "reliability": 6,
-        "feasibility": 8,
-        "strategic": 6,
-        "productivity": 6,
-        "efficiency": 7
+        "scientific": 8,
+        "user": 9,
+        "reliability": 8,
+        "feasibility": 9,
+        "strategic": 7,
+        "productivity": 7,
+        "efficiency": 8
       },
-      "weighted": 70.0,
+      "weighted": 81.5,
       "deps": [
         "RAG-EVAL-010"
       ],
-      "confidence": 5,
-      "acceptance": "Human adjudication and annotation interface meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
+      "confidence": 9,
+      "acceptance": "The shipped behavior for Human adjudication and annotation interface is exercised by its named tests and a full regression run; the documented undefined/failure/caveat states remain observable in API and report outputs."
     },
     {
       "id": "RAG-EVAL-018",

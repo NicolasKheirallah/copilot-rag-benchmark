@@ -1264,3 +1264,44 @@ export interface ThresholdSensitivityResponse {
   caveat: string;
   thresholds: ThresholdSensitivityThreshold[];
 }
+
+export interface JudgeOverrideRecord {
+  id: string;
+  judge_evaluation_id: string;
+  run_id: string;
+  query_id: string;
+  reviewer: string;
+  decision: "confirm" | "override";
+  faithfulness: number | null;
+  answer_relevance: number | null;
+  rationale: string;
+  created_at: string;
+}
+
+export interface JudgeOverrideReport {
+  ok: boolean;
+  schema: string;
+  judge_evaluation_id: string;
+  run_id: string;
+  queries: {
+    query_id: string;
+    original_metrics: { faithfulness: number | null; answer_relevance: number | null };
+    effective_metrics: { faithfulness: number | null; answer_relevance: number | null };
+    human_decision: "confirm" | "override" | null;
+    human_reviewer: string | null;
+    override_id: string | null;
+    overridden_fields: string[];
+  }[];
+  history: JudgeOverrideRecord[];
+  counts: { history_records: number; queries_confirmed: number; queries_overridden: number };
+  limitations: string[];
+}
+
+export interface JudgeOverrideCreateRequest {
+  query_id: string;
+  reviewer: string;
+  decision: "confirm" | "override";
+  rationale: string;
+  faithfulness?: number;
+  answer_relevance?: number;
+}

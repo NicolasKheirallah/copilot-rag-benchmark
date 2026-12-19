@@ -20,6 +20,8 @@ import type {
   JudgeEvaluationDetail,
   JudgeEvaluationListItem,
   JudgeEvaluationSummary,
+  JudgeOverrideRecord,
+  JudgeOverrideReport,
 } from "../api/types";
 import {
   EmptyBlock,
@@ -1681,6 +1683,214 @@ export function EvaluationLabPage() {
   );
 }
 
+function JudgeAnnotationPanel({ evaluationId, queryIds }: { evaluationId: string; queryIds: string[] }) {
+  const queryClient = useQueryClient();
+  const [loadEnabled, setLoadEnabled] = useState(false);
+  const [queryId, setQueryId] = useState(queryIds[0] ?? "");
+  const [reviewer, setReviewer] = useState("");
+  const [decision, setDecision] = useState<"confirm" | "override">("confirm");
+  const [rationale, setRationale] = useState("");
+  const [faithfulness, setFaithfulness] = useState("");
+  const [answerRelevance, setAnswerRelevance] = useState("");
+  const [message, setMessage] = useState("");
+  const queryKeyString = queryIds.join("|");
+  useEffect(() => {
+    if (!queryIds.includes(queryId)) setQueryId(queryIds[0] ?? "");
+    setLoadEnabled(false);
+    setMessage("");
+  }, [evaluationId, queryId, queryKeyString]);
+  const reportQuery = useQuery({
+    queryKey: ["judgeOverrideReport", evaluationId],
+    queryFn: ({ signal }) => api.judgeOverrideReport(evaluationId, signal),
+    enabled: loadEnabled && Boolean(evaluationId),
+  });
+  const mutation = useMutation({
+    mutationFn: () => {
+      const payload: {
+        query_id: string;
+        reviewer: string;
+        decision: "confirm" | "override";
+        rationale: string;
+        faithfulness?: number;
+        answer_relevance?: number;
+      } = { query_id: queryId, reviewer: reviewer.trim(), decision, rationale: rationale.trim() };
+      if (decision === "override") {
+        if (faithfulness.trim() !== "") payload.faithfulness = Number(faithfulness);
+        if (answerRelevance.trim() !== "") payload.answer_relevance = Number(answerRelevance);
+      }
+      return api.createJudgeOverride(evaluationId, payload);
+    },
+    onSuccess: () => {
+      setMessage("Human annotation appended. Original judge estimates remain unchanged.");
+      setRationale("");
+      setFaithfulness("");
+      setAnswerRelevance("");
+      setLoadEnabled(true);
+      void queryClient.invalidateQueries({ queryKey: ["judgeOverrideReport", evaluationId] });
+    },
+  });
+  const report: JudgeOverrideReport | undefined = reportQuery.data;
+  const formatValue = (value: number | null | undefined) => scoreText(value);
+  return (
+    <details style={{ marginTop: 12 }}>
+      <summary className="small">Human adjudication and annotation interface</summary>
+      <div style={{ marginTop: 10 }}>
+        <InlineNotice intent="info" title="Human annotations are separate append-only records">
+          Confirming or overriding never edits the original uncalibrated estimate. Reviewer identity is locally
+          asserted, not authenticated. Effective values are annotated estimates, not consensus truth.
+        </InlineNotice>
+        <Button size="small" appearance="secondary" onClick={() => setLoadEnabled(true)}>
+          Load human annotations
+        </Button>
+        {reportQuery.isLoading ? <LoadingBlock label="Loading human annotations…" /> : null}
+        {reportQuery.isError ? (
+          <InlineNotice intent="warning" title="Could not load human annotations">
+            {formatApiError(reportQuery.error)}
+          </InlineNotice>
+        ) : null}
+        {report ? (
+          <div style={{ marginTop: 10 }}>
+            <p className="small muted" style={{ marginTop: 0 }}>
+              {report.counts.queries_confirmed} queries confirmed · {report.counts.queries_overridden} overridden ·{" "}
+              {report.counts.history_records} append-only history records
+            </p>
+            <div className="table-wrap">
+              <table className="data-table">
+                <caption className="sr-only">Original, effective and human-annotated judge estimates per query</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Query</th>
+                    <th scope="col">Human decision</th>
+                    <th scope="col" className="num">Original faithfulness</th>
+                    <th scope="col" className="num">Effective faithfulness</th>
+                    <th scope="col" className="num">Original relevance</th>
+                    <th scope="col" className="num">Effective relevance</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {report.queries.map((row) => (
+                    <tr key={row.query_id}>
+                      <th scope="row">{row.query_id}</th>
+                      <td>{row.human_decision ? `${row.human_decision} · ${row.human_reviewer ?? "local reviewer"}` : "not annotated"}</td>
+                      <td className="num">{formatValue(row.original_metrics.faithfulness)}</td>
+                      <td className="num">{formatValue(row.effective_metrics.faithfulness)}</td>
+                      <td className="num">{formatValue(row.original_metrics.answer_relevance)}</td>
+                      <td className="num">{formatValue(row.effective_metrics.answer_relevance)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {report.history.length > 0 ? (
+              <ul className="small muted">
+                {report.history.map((item: JudgeOverrideRecord) => (
+                  <li key={item.id}>
+                    {formatDateTime(item.created_at)} · {item.reviewer} · {item.decision} · {item.query_id} —{" "}
+                    {item.rationale}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            <ul className="small muted">
+              {report.limitations.map((limitation) => (
+                <li key={limitation}>{limitation}</li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+        <div className="row" style={{ alignItems: "flex-end", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
+          <div className="form-field" style={{ marginBottom: 0 }}>
+            <label htmlFor="lab-override-query">Query</label>
+            <select
+              id="lab-override-query"
+              className="native-select"
+              value={queryId}
+              onChange={(event) => setQueryId(event.target.value)}
+            >
+              {queryIds.map((id) => (
+                <option key={id} value={id}>{id}</option>
+              ))}
+            </select>
+          </div>
+          <div className="form-field" style={{ marginBottom: 0 }}>
+            <label htmlFor="lab-override-reviewer">Reviewer</label>
+            <input
+              id="lab-override-reviewer"
+              className="native-input"
+              value={reviewer}
+              maxLength={128}
+              onChange={(event) => setReviewer(event.target.value)}
+              placeholder="Local reviewer id"
+            />
+          </div>
+          <div className="form-field" style={{ marginBottom: 0 }}>
+            <label htmlFor="lab-override-decision">Decision</label>
+            <select
+              id="lab-override-decision"
+              className="native-select"
+              value={decision}
+              onChange={(event) => setDecision(event.target.value as "confirm" | "override")}
+            >
+              <option value="confirm">Confirm estimate</option>
+              <option value="override">Override estimate</option>
+            </select>
+          </div>
+          {decision === "override" ? (
+            <>
+              <div className="form-field" style={{ marginBottom: 0 }}>
+                <label htmlFor="lab-override-faithfulness">Human faithfulness (0–1)</label>
+                <input
+                  id="lab-override-faithfulness"
+                  className="native-input"
+                  inputMode="decimal"
+                  value={faithfulness}
+                  onChange={(event) => setFaithfulness(event.target.value)}
+                  placeholder="optional"
+                />
+              </div>
+              <div className="form-field" style={{ marginBottom: 0 }}>
+                <label htmlFor="lab-override-relevance">Human relevance (0–1)</label>
+                <input
+                  id="lab-override-relevance"
+                  className="native-input"
+                  inputMode="decimal"
+                  value={answerRelevance}
+                  onChange={(event) => setAnswerRelevance(event.target.value)}
+                  placeholder="optional"
+                />
+              </div>
+            </>
+          ) : null}
+        </div>
+        <div className="form-field" style={{ marginTop: 8 }}>
+          <label htmlFor="lab-override-rationale">Rationale (required)</label>
+          <textarea
+            id="lab-override-rationale"
+            className="native-textarea"
+            rows={2}
+            maxLength={4000}
+            value={rationale}
+            onChange={(event) => setRationale(event.target.value)}
+          />
+        </div>
+        <div className="row" style={{ alignItems: "center", gap: 8 }}>
+          <Button
+            appearance="primary"
+            disabled={!queryId || !reviewer.trim() || !rationale.trim() || mutation.isPending}
+            onClick={() => mutation.mutate()}
+          >
+            {mutation.isPending ? "Appending annotation…" : "Append human annotation"}
+          </Button>
+          {mutation.isError ? (
+            <span className="small" role="alert">{formatApiError(mutation.error)}</span>
+          ) : null}
+          {message ? <span className="small muted" role="status">{message}</span> : null}
+        </div>
+      </div>
+    </details>
+  );
+}
+
 function JudgeMetricTable({ summary }: { summary: JudgeEvaluationSummary }) {
   const metrics = Object.entries(summary.metrics);
   if (metrics.length === 0) {
@@ -1904,6 +2114,7 @@ export function StoredJudgeEstimates({
                   ))}
                 </ul>
               </details>
+              <JudgeAnnotationPanel evaluationId={evaluation.id} queryIds={result.results.map((row) => row.query_id)} />
             </div>
           ) : null}
         </>

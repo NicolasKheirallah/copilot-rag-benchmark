@@ -9,12 +9,16 @@ import type {
   DatasetHistory,
   DatasetImportResult,
   DatasetSummary,
+  DemoDatasetResult,
   ExtractiveAnswerGenerationRequest,
   ExtractiveAnswerGenerationResult,
   JudgeEvaluationCreationRequest,
   JudgeEvaluationCreationResponse,
   JudgeEvaluationDetail,
   JudgeEvaluationListItem,
+  JudgeOverrideCreateRequest,
+  JudgeOverrideRecord,
+  JudgeOverrideReport,
   LLMAnswerGenerationRequest,
   LLMAnswerGenerationResult,
   Overview,
@@ -23,11 +27,10 @@ import type {
   QueryDetail,
   QueryJob,
   RunDetail,
-  ThresholdSensitivityResponse,
-  DemoDatasetResult,
   RunListItem,
   SyntheticDatasetGenerationRequest,
   SyntheticDatasetGenerationResult,
+  ThresholdSensitivityResponse,
   WorkspaceInitializeResult,
   WorkspaceStatus,
 } from "./types";
@@ -397,6 +400,21 @@ export const api = {
   ) =>
     apiPost<JudgeEvaluationCreationResponse>(
       `/runs/${encodeURIComponent(runId)}/judge-evaluations`,
+      payload,
+      signal,
+    ),
+  judgeOverrideReport: (evaluationId: string, signal?: AbortSignal) =>
+    apiGet<JudgeOverrideReport>(
+      `/judge-evaluations/${encodeURIComponent(evaluationId)}/overrides`,
+      signal,
+    ),
+  createJudgeOverride: (
+    evaluationId: string,
+    payload: JudgeOverrideCreateRequest,
+    signal?: AbortSignal,
+  ) =>
+    apiPost<{ ok: boolean; override: JudgeOverrideRecord; effective: JudgeOverrideReport }>(
+      `/judge-evaluations/${encodeURIComponent(evaluationId)}/overrides`,
       payload,
       signal,
     ),

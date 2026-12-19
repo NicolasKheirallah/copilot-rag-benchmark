@@ -35,6 +35,8 @@ vi.mock("../api/client", async (importOriginal) => {
       judgeEvaluations: vi.fn(),
       judgeEvaluation: vi.fn(),
       createJudgeEvaluation: vi.fn(),
+      judgeOverrideReport: vi.fn(),
+      createJudgeOverride: vi.fn(),
     },
   };
 });
@@ -1378,5 +1380,63 @@ describe("EvaluationLabPage", () => {
     await waitFor(() =>
       expect(api.judgeEvaluation).toHaveBeenCalledWith("judge_20261219T100000_abcdef", expect.anything()),
     );
+  });
+});
+
+
+describe("StoredJudgeEstimates human annotation interface", () => {
+  it("loads append-only annotation history and appends an explicit override without editing originals", async () => {
+    const detail = makeJudgeDetail();
+    const evaluationId = detail.id;
+    vi.mocked(api.judgeEvaluations).mockResolvedValue({
+      ok: true, run_id: "run_1", evaluations: [judgeListItem(detail)],
+    });
+    vi.mocked(api.judgeEvaluation).mockResolvedValue({ ok: true, evaluation: detail });
+    const report = {
+      ok: true,
+      schema: "copilot-rag-benchmark-judge-overrides-v1",
+      judge_evaluation_id: evaluationId,
+      run_id: "run_1",
+      queries: [{
+        query_id: "q-1",
+        original_metrics: { faithfulness: 0.75, answer_relevance: 1 },
+        effective_metrics: { faithfulness: 0.75, answer_relevance: 1 },
+        human_decision: null, human_reviewer: null, override_id: null, overridden_fields: [],
+      }],
+      history: [],
+      counts: { history_records: 0, queries_confirmed: 0, queries_overridden: 0 },
+      limitations: ["Original stored judge estimates are immutable and never edited by overrides."],
+    };
+    vi.mocked(api.judgeOverrideReport).mockResolvedValue(report);
+    vi.mocked(api.createJudgeOverride).mockResolvedValue({
+      ok: true,
+      override: {
+        id: "override_1", judge_evaluation_id: evaluationId, run_id: "run_1", query_id: "q-1",
+        reviewer: "human-reviewer", decision: "override", faithfulness: 0.9, answer_relevance: null,
+        rationale: "Evidence review", created_at: "2026-12-19T10:05:00+00:00",
+      },
+      effective: report,
+    });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <StoredJudgeEstimates runId="run_1" queryTextById={new Map()} />
+      </QueryClientProvider>,
+    );
+    const user = userEvent.setup();
+    await screen.findByText("Uncalibrated · single judge");
+    await user.click(screen.getByRole("button", { name: "Load human annotations" }));
+    expect(await screen.findByText(/0 queries confirmed · 0 overridden · 0 append-only history records/)).toBeInTheDocument();
+    expect(screen.getByText(/Original stored judge estimates are immutable/)).toBeInTheDocument();
+    await user.type(screen.getByLabelText("Reviewer"), "human-reviewer");
+    await user.selectOptions(screen.getByLabelText("Decision"), "override");
+    await user.type(screen.getByLabelText("Human faithfulness (0–1)"), "0.9");
+    await user.type(screen.getByLabelText("Rationale (required)"), "Evidence review");
+    await user.click(screen.getByRole("button", { name: "Append human annotation" }));
+    await waitFor(() => expect(api.createJudgeOverride).toHaveBeenCalledWith(
+      evaluationId,
+      { query_id: "q-1", reviewer: "human-reviewer", decision: "override", rationale: "Evidence review", faithfulness: 0.9 },
+    ));
+    expect(await screen.findByText(/Human annotation appended. Original judge estimates remain unchanged/)).toBeInTheDocument();
   });
 });
