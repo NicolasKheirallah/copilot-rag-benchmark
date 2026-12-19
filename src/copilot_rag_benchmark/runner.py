@@ -578,155 +578,161 @@ def execute_run(
                 "Dataset manifest/provenance changed after the run was created; refusing to resume."
             )
         providers = build_providers(config, workspace=workspace, bundle=bundle, transport=transport)
-        queries_by_id = {query.id: query for query in bundle.queries}
-        items = store.items(run_id)
-        missing_queries = {item["query_id"] for item in items} - set(queries_by_id)
-        if missing_queries:
-            raise ConfigError(
-                f"Run references queries missing from the dataset: {', '.join(sorted(missing_queries)[:5])}"
+        try:
+            queries_by_id = {query.id: query for query in bundle.queries}
+            items = store.items(run_id)
+            missing_queries = {item["query_id"] for item in items} - set(queries_by_id)
+            if missing_queries:
+                raise ConfigError(
+                    f"Run references queries missing from the dataset: {', '.join(sorted(missing_queries)[:5])}"
+                )
+            if any(item["provider_id"] not in providers for item in items):
+                raise ConfigError("Run references a provider that is no longer built in or could not be constructed.")
+
+            preflight = preflight_config(
+                config, workspace=workspace, bundle=bundle, transport=None, providers=providers
             )
-        if any(item["provider_id"] not in providers for item in items):
-            raise ConfigError("Run references a provider that is no longer built in or could not be constructed.")
+            if not preflight["can_run"]:
+                raise ConfigError(
+                    "Run configuration fails provider request validation: "
+                    + " ".join(preflight["blocking_reasons"])
+                )
 
-        preflight = preflight_config(
-            config, workspace=workspace, bundle=bundle, transport=None, providers=providers
-        )
-        if not preflight["can_run"]:
-            raise ConfigError(
-                "Run configuration fails provider request validation: "
-                + " ".join(preflight["blocking_reasons"])
+            recovered = store.requeue_running(run_id)
+            if recovered:
+                store.add_event(run_id, "recovered_running_items", {"count": recovered})
+            store.set_run_status(
+                run_id,
+                "running",
+                allowed_from={"pending", "paused", "running"},
+                event="execution_started",
             )
 
-        recovered = store.requeue_running(run_id)
-        if recovered:
-            store.add_event(run_id, "recovered_running_items", {"count": recovered})
-        store.set_run_status(
-            run_id,
-            "running",
-            allowed_from={"pending", "paused", "running"},
-            event="execution_started",
-        )
+            stop_event = threading.Event()
+            pause_requested = threading.Event()
+            cancel_token = CancellationToken()
+            limiter = AdaptiveProviderLimiter(providers, config.concurrency)
+            throttle_events = [0]
+            throttle_lock = threading.Lock()
+            worker_exceptions: list[str] = []
+            previous_handler: Any = None
 
-        stop_event = threading.Event()
-        pause_requested = threading.Event()
-        cancel_token = CancellationToken()
-        limiter = AdaptiveProviderLimiter(providers, config.concurrency)
-        throttle_events = [0]
-        throttle_lock = threading.Lock()
-        worker_exceptions: list[str] = []
-        previous_handler: Any = None
+            if interrupt_pauses:
+                def _handle_sigint(_signum: int, _frame: Any) -> None:
+                    pause_requested.set()
+                    stop_event.set()
 
-        if interrupt_pauses:
-            def _handle_sigint(_signum: int, _frame: Any) -> None:
-                pause_requested.set()
-                stop_event.set()
+                try:
+                    previous_handler = signal.getsignal(signal.SIGINT)
+                    signal.signal(signal.SIGINT, _handle_sigint)
+                except (ValueError, OSError):
+                    previous_handler = None
 
             try:
-                previous_handler = signal.getsignal(signal.SIGINT)
-                signal.signal(signal.SIGINT, _handle_sigint)
-            except (ValueError, OSError):
-                previous_handler = None
-
-        try:
-            with ThreadPoolExecutor(max_workers=config.concurrency, thread_name_prefix="rab-query") as pool:
-                active: dict[Future[str], dict[str, Any]] = {}
-                while True:
-                    if lease_lost.is_set():
-                        worker_exceptions.append(
-                            "Run execution lease was lost; stopping before claiming more work."
-                        )
-                        stop_event.set()
-                        break
-                    current = store.require_run(run_id)
-                    if current.status in {"cancelling", "cancelled"}:
-                        cancel_token.cancel()
-                    if current.status in {"paused", "cancelling"} or current.status in TERMINAL_STATUSES:
-                        stop_event.set()
-                        break
-                    if pause_requested.is_set():
-                        stop_event.set()
-                        break
-                    free_slots = config.concurrency - len(active)
-                    if free_slots > 0:
-                        capacity_now: dict[str, int] = {}
-                        for provider_id in providers:
-                            running_for_provider = sum(
-                                1 for item in active.values() if item["provider_id"] == provider_id
+                with ThreadPoolExecutor(max_workers=config.concurrency, thread_name_prefix="rab-query") as pool:
+                    active: dict[Future[str], dict[str, Any]] = {}
+                    while True:
+                        if lease_lost.is_set():
+                            worker_exceptions.append(
+                                "Run execution lease was lost; stopping before claiming more work."
                             )
-                            capacity_now[provider_id] = max(
-                                0, limiter.limit_for(provider_id) - running_for_provider
-                            )
-                        claimed = store.claim_items(
-                            run_id, free_slots, provider_capacities=capacity_now
-                        )
-                        for item in claimed:
-                            provider = providers[item["provider_id"]]
-                            query = queries_by_id[item["query_id"]]
-                            future = pool.submit(
-                                _run_worker,
-                                run_id=run_id,
-                                store=store,
-                                config=config,
-                                query=query,
-                                provider=provider,
-                                judgments=bundle.judgments,
-                                stop_event=stop_event,
-                                throttle_events=throttle_events,
-                                throttle_lock=throttle_lock,
-                                claim_attempt=item.get("attempts"),
-                                cancel_token=cancel_token,
-                                limiter=limiter,
-                            )
-                            active[future] = item
-                    if not active:
-                        if store.pending_count(run_id) == 0:
-                            break
-                        # A state transition may have arrived between claim attempts.
-                        time.sleep(0.05)
-                        continue
-                    done, _ = wait(active.keys(), timeout=0.2, return_when=FIRST_COMPLETED)
-                    for future in done:
-                        active.pop(future, None)
-                        try:
-                            future.result()
-                        except Exception as exc:  # persistence/worker infrastructure failure
-                            worker_exceptions.append(f"{type(exc).__name__}: {str(exc)[:300]}")
-                            store.add_event(run_id, "worker_error", {"message": worker_exceptions[-1]})
                             stop_event.set()
-                    if on_progress is not None:
-                        on_progress(store.progress(run_id))
-                    if worker_exceptions:
-                        break
-                # Drain already-claimed in-flight work. Pending items are not started.
-                while active:
-                    if store.require_run(run_id).status in {"cancelling", "cancelled"}:
-                        cancel_token.cancel()
-                    drained, _ = wait(list(active), timeout=0.2, return_when=FIRST_COMPLETED)
-                    for future in drained:
-                        active.pop(future, None)
-                        try:
-                            future.result()
-                        except Exception as exc:
-                            worker_exceptions.append(f"{type(exc).__name__}: {str(exc)[:300]}")
-                            store.add_event(run_id, "worker_error", {"message": worker_exceptions[-1]})
-        finally:
-            if interrupt_pauses and previous_handler is not None:
-                with contextlib.suppress(ValueError, OSError):
-                    signal.signal(signal.SIGINT, previous_handler)
+                            break
+                        current = store.require_run(run_id)
+                        if current.status in {"cancelling", "cancelled"}:
+                            cancel_token.cancel()
+                        if current.status in {"paused", "cancelling"} or current.status in TERMINAL_STATUSES:
+                            stop_event.set()
+                            break
+                        if pause_requested.is_set():
+                            stop_event.set()
+                            break
+                        free_slots = config.concurrency - len(active)
+                        if free_slots > 0:
+                            capacity_now: dict[str, int] = {}
+                            for provider_id in providers:
+                                running_for_provider = sum(
+                                    1 for item in active.values() if item["provider_id"] == provider_id
+                                )
+                                capacity_now[provider_id] = max(
+                                    0, limiter.limit_for(provider_id) - running_for_provider
+                                )
+                            claimed = store.claim_items(
+                                run_id, free_slots, provider_capacities=capacity_now
+                            )
+                            for item in claimed:
+                                provider = providers[item["provider_id"]]
+                                query = queries_by_id[item["query_id"]]
+                                future = pool.submit(
+                                    _run_worker,
+                                    run_id=run_id,
+                                    store=store,
+                                    config=config,
+                                    query=query,
+                                    provider=provider,
+                                    judgments=bundle.judgments,
+                                    stop_event=stop_event,
+                                    throttle_events=throttle_events,
+                                    throttle_lock=throttle_lock,
+                                    claim_attempt=item.get("attempts"),
+                                    cancel_token=cancel_token,
+                                    limiter=limiter,
+                                )
+                                active[future] = item
+                        if not active:
+                            if store.pending_count(run_id) == 0:
+                                break
+                            # A state transition may have arrived between claim attempts.
+                            time.sleep(0.05)
+                            continue
+                        done, _ = wait(active.keys(), timeout=0.2, return_when=FIRST_COMPLETED)
+                        for future in done:
+                            active.pop(future, None)
+                            try:
+                                future.result()
+                            except Exception as exc:  # persistence/worker infrastructure failure
+                                worker_exceptions.append(f"{type(exc).__name__}: {str(exc)[:300]}")
+                                store.add_event(run_id, "worker_error", {"message": worker_exceptions[-1]})
+                                stop_event.set()
+                        if on_progress is not None:
+                            on_progress(store.progress(run_id))
+                        if worker_exceptions:
+                            break
+                    # Drain already-claimed in-flight work. Pending items are not started.
+                    while active:
+                        if store.require_run(run_id).status in {"cancelling", "cancelled"}:
+                            cancel_token.cancel()
+                        drained, _ = wait(list(active), timeout=0.2, return_when=FIRST_COMPLETED)
+                        for future in drained:
+                            active.pop(future, None)
+                            try:
+                                future.result()
+                            except Exception as exc:
+                                worker_exceptions.append(f"{type(exc).__name__}: {str(exc)[:300]}")
+                                store.add_event(run_id, "worker_error", {"message": worker_exceptions[-1]})
+            finally:
+                if interrupt_pauses and previous_handler is not None:
+                    with contextlib.suppress(ValueError, OSError):
+                        signal.signal(signal.SIGINT, previous_handler)
 
-        final_status = store.finalize_run(
-            run_id,
-            owner_id=owner_id,
-            request_pause=pause_requested.is_set() or bool(worker_exceptions),
-            pause_event="paused_after_worker_error" if worker_exceptions else "paused",
-            worker_errors=worker_exceptions,
-        )
-        return {
-            "run_id": run_id,
-            "status": final_status,
-            "counts": store.counts(run_id),
-            "worker_errors": worker_exceptions,
-        }
+            final_status = store.finalize_run(
+                run_id,
+                owner_id=owner_id,
+                request_pause=pause_requested.is_set() or bool(worker_exceptions),
+                pause_event="paused_after_worker_error" if worker_exceptions else "paused",
+                worker_errors=worker_exceptions,
+            )
+            return {
+                "run_id": run_id,
+                "status": final_status,
+                "counts": store.counts(run_id),
+                "worker_errors": worker_exceptions,
+            }
+        finally:
+            for provider in providers.values():
+                with contextlib.suppress(Exception):
+                    provider.close()
+
     finally:
         heartbeat_stop.set()
         heartbeat.join(timeout=2.0)

@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Fixed — execute_run now explicitly closes providers in a finally block (2026-12-19)
+
+- Added Provider.close() no-op hook; execute_run closes all constructed providers (worker cleanup) on success/pause/cancel/exception. See Phase4.212.
+
 ### Fixed — plugin isolation timeout poisoning, UTF-8 pipes and parent-import boundary disclosure (2026-12-19)
 
 - Requests serialized; timeout kills worker; explicit UTF-8; no provider-retaining pump closure. Docs disclose parent top-level import remains unconfined. See Phase4.211.

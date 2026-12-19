@@ -62,6 +62,10 @@ class Provider(ABC):
             raise ProviderInputError("Provider returned a response for a different query id")
         return response
 
+    def close(self) -> None:
+        """Release provider-owned resources; default providers hold none."""
+        return None
+
     @abstractmethod
     def execute(self, query: Query, *, limit: int, timeout_seconds: float) -> RetrievalResponse:
         raise NotImplementedError
