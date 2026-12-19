@@ -50,6 +50,7 @@ from .errors import (
     RunStateError,
 )
 from .extractive_answers import EXTRACTIVE_ANSWER_DEFAULTS, generate_extractive_answers_for_run
+from .judge_overrides import judge_override_report, record_judge_override
 from .llm_answer_generation import (
     LLMGenerationCallError,
     LLMGenerationConfig,
@@ -741,6 +742,8 @@ class LocalAPIHandler(BaseHTTPRequestHandler):
             scope = f"retry-failed:{segments[2]}"
         elif len(segments) == 4 and segments[:2] == ["api", "datasets"] and segments[3] == "reviews":
             scope = f"dataset-reviews:{segments[2]}"
+        elif len(segments) == 4 and segments[:2] == ["api", "judge-evaluations"] and segments[3] == "overrides":
+            scope = f"judge-overrides:{segments[2]}"
         else:
             return None
         canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
@@ -1013,6 +1016,11 @@ class LocalAPIHandler(BaseHTTPRequestHandler):
             return
         if len(segments) == 4 and segments[:2] == ["api", "datasets"] and segments[3] == "review-history":
             self._get_dataset_review_history(segments[2], query)
+            return
+        if len(segments) == 4 and segments[:2] == ["api", "judge-evaluations"] and segments[3] == "overrides":
+            with RunStore(self.server.workspace) as store:
+                payload = judge_override_report(store, segments[2])
+            self._json(200, payload)
             return
         if len(segments) == 4 and segments[:2] == ["api", "datasets"] and segments[3] == "export":
             self._download_dataset_json(segments[2], query)
@@ -1368,6 +1376,9 @@ class LocalAPIHandler(BaseHTTPRequestHandler):
         if len(segments) == 4 and segments[:2] == ["api", "datasets"] and segments[3] == "reviews":
             self._create_dataset_review(segments[2], payload)
             return
+        if len(segments) == 4 and segments[:2] == ["api", "judge-evaluations"] and segments[3] == "overrides":
+            self._create_judge_override(segments[2], payload)
+            return
         if segments == ["api", "benchmarks", "preflight"]:
             bundle = _load_bundle(payload, workspace)
             config = build_config_from_payload(payload, bundle=bundle, workspace=workspace)
@@ -1642,6 +1653,32 @@ class LocalAPIHandler(BaseHTTPRequestHandler):
             )
             queue = build_review_queue(store, bundle)
         self._json(201, {"ok": True, "review": review.model_dump(mode="json"), "counts": queue["counts"]})
+
+    def _create_judge_override(self, evaluation_id: str, payload: dict[str, Any]) -> None:
+        allowed = {"query_id", "reviewer", "decision", "rationale", "faithfulness", "answer_relevance"}
+        unknown = sorted(set(payload) - allowed)
+        if unknown:
+            raise ConfigError(f"Unknown judge override field(s): {', '.join(unknown)}.")
+        for key in ("query_id", "reviewer", "decision", "rationale"):
+            if not isinstance(payload.get(key), str) or not payload[key].strip():
+                raise ConfigError(f"{key} is required and must be a non-empty string.")
+        with RunStore(self.server.workspace) as store:
+            override = record_judge_override(
+                store,
+                evaluation_id,
+                query_id=payload["query_id"].strip(),
+                reviewer=payload["reviewer"],
+                decision=payload["decision"].strip(),
+                rationale=payload["rationale"],
+                faithfulness=payload.get("faithfulness"),
+                answer_relevance=payload.get("answer_relevance"),
+            )
+            report = judge_override_report(store, evaluation_id)
+        effective = next((q for q in report["queries"] if q["query_id"] == override.query_id), None)
+        self._json(
+            201,
+            {"ok": True, "override": override.model_dump(mode="json"), "effective": effective},
+        )
 
     def _create_extractive_answers(self, run_id: str, payload: dict[str, Any]) -> None:
         provider_id = payload.get("provider_id")

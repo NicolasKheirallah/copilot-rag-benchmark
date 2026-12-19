@@ -4,6 +4,11 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — append-only human judge override ledger, schema v5, CLI and API (2026-12-19)
+
+- Added `JudgeOverride` plus SQLite schema v5 `judge_overrides` table and additive v1–v4 migrations (existing runs unchanged). CLI `judge-override`/`judge-overrides` and authenticated `GET/POST /api/judge-evaluations/{id}/overrides` append confirm/override records (POST idempotency supported) without ever mutating stored judge evaluations. Records snapshot original metrics/evaluation identity, reviewer/rationale, optional finite human faithfulness/answer_relevance (0–1) and timestamp. Confirm forbids replacement scores; override requires at least one score; rationale required. Annotated report preserves originals, applies only the latest record per query to effective estimates, keeps full history and discloses that annotations are not consensus truth and reviewer identity is locally asserted. No UI; UI remains open under RAG-EVAL-017.
+- Registry: RAG-EVAL-021 advanced to remediated. Verification: 737 Python passed, 87.82% exact coverage over 9,725 statements (968 miss, 3,556 branch, 488 partial), Ruff clean; weighted self-assessment 8.17/10 vs ≥9.4 target — not met.
+
 ### Hardened — opt-in plugin source pinning, cross-run snapshot comparison and review idempotency (2026-12-19)
 
 - Provider plugins: added optional `COPILOT_RAG_PROVIDER_PLUGIN_SHA256` pre-import source pinning. When set, every requested module requires a unique lowercase SHA-256 pin; malformed/missing/unrequested pins, invalid module names, unreadable/namespace modules, hash mismatch or mismatched cached provenance fail closed before import. Verified source digest/origin/integrity is exposed in provider definitions (`sha256-pinned`/`unpinned-trusted`); this is integrity pinning, not runtime sandboxing (RAG-PROVIDER-022 remains partial). Tests cover pinned provenance and all rejection gates. RAG-SEC-023 advanced to remediated.

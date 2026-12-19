@@ -51,6 +51,7 @@ from .judge_calibration import (
     score_calibration,
 )
 from .judge_ensemble import summarize_judge_ensemble
+from .judge_overrides import judge_override_report, record_judge_override
 from .llm_answer_generation import LLMGenerationConfig, generate_llm_answers_for_run
 from .llm_judge import JudgeModelConfig, judge_answers_for_run
 from .models import DatasetBundle, ProviderConfig, RunConfig
@@ -1313,6 +1314,62 @@ def judge_ensemble_command(
             f"{summary['claim_disagreement']['claims_with_modal_verdict_disagreement']} claim disagreements"
         )
         typer.echo("Descriptive only; no consensus score or majority-as-truth verdict.")
+
+
+@app.command("judge-override")
+def judge_override_command(
+    ctx: typer.Context,
+    evaluation_id: str = typer.Argument(..., help="Stored judge evaluation id."),
+    query_id: str = typer.Option(..., "--query-id", help="Query to confirm or override."),
+    reviewer: str = typer.Option(..., "--reviewer", help="Reviewer identifier."),
+    decision: str = typer.Option(..., "--decision", help="confirm or override."),
+    rationale: str = typer.Option(..., "--rationale", help="Reason for the human annotation."),
+    faithfulness: float | None = typer.Option(None, "--faithfulness", help="Human faithfulness score from 0 to 1 (override only)."),
+    answer_relevance: float | None = typer.Option(None, "--answer-relevance", help="Human answer relevance score from 0 to 1 (override only)."),
+    json_output: bool = typer.Option(False, "--json", is_flag=True, help="Emit the appended annotation as JSON."),
+) -> None:
+    """Append a human confirmation or override without changing the stored judge estimate."""
+
+    with _errors(json_output):
+        workspace = _open_workspace(ctx)
+        with RunStore(workspace) as store:
+            override = record_judge_override(
+                store,
+                evaluation_id,
+                query_id=query_id,
+                reviewer=reviewer,
+                decision=decision,
+                rationale=rationale,
+                faithfulness=faithfulness,
+                answer_relevance=answer_relevance,
+            )
+        payload = {"ok": True, "override": override.model_dump(mode="json")}
+        if json_output:
+            _json_out(payload)
+        else:
+            typer.echo(f"Recorded {override.decision} for {override.query_id} by {override.reviewer} ({override.id})")
+
+
+@app.command("judge-overrides")
+def judge_overrides_command(
+    ctx: typer.Context,
+    evaluation_id: str = typer.Argument(..., help="Stored judge evaluation id."),
+    json_output: bool = typer.Option(False, "--json", is_flag=True, help="Emit annotated view and append-only history as JSON."),
+) -> None:
+    """Show original judge estimates, effective human annotations and append-only history."""
+
+    with _errors(json_output):
+        workspace = _open_workspace(ctx)
+        with RunStore(workspace) as store:
+            report = judge_override_report(store, evaluation_id)
+        if json_output:
+            _json_out(report)
+        else:
+            typer.echo(
+                f"Judge annotations for {report['judge_evaluation_id']}: "
+                f"{report['counts']['queries_confirmed']} confirmed, {report['counts']['queries_overridden']} overridden, "
+                f"{report['counts']['history_records']} history records"
+            )
 
 
 @app.command("backup")

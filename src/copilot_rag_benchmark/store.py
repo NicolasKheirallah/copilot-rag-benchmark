@@ -17,6 +17,7 @@ from .models import (
     BenchmarkRunRecord,
     EnvironmentSnapshot,
     ErrorRecord,
+    JudgeOverride,
     QueryEvaluation,
     RetrievalResponse,
     RunConfig,
@@ -125,6 +126,21 @@ CREATE TABLE IF NOT EXISTS annotation_reviews (
 );
 CREATE INDEX IF NOT EXISTS idx_annotation_reviews_dataset
     ON annotation_reviews(dataset_id, dataset_version, created_at, id);
+CREATE TABLE IF NOT EXISTS judge_overrides (
+    id TEXT PRIMARY KEY,
+    judge_evaluation_id TEXT NOT NULL REFERENCES judge_evaluations(id) ON DELETE CASCADE,
+    run_id TEXT NOT NULL,
+    query_id TEXT NOT NULL,
+    reviewer TEXT NOT NULL,
+    decision TEXT NOT NULL CHECK (decision IN ('confirm', 'override')),
+    faithfulness REAL,
+    answer_relevance REAL,
+    rationale TEXT NOT NULL,
+    original_json TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_judge_overrides_eval
+    ON judge_overrides(judge_evaluation_id, created_at, id);
 """
 
 
@@ -180,7 +196,7 @@ def _prepare_store_schema(connection: sqlite3.Connection) -> None:
             )
         _execute_schema_script(connection, stamp_version=True)
         return
-    if version in {1, 2, 3}:
+    if version in {1, 2, 3, 4}:
         # Explicit additive migration chain. v1 adds cross-process leases;
         # v1/v2 add the durable optional Idempotency-Key registry; v1–v3 add
         # the append-only human annotation-review ledger. Runs, items and
@@ -208,7 +224,8 @@ def _prepare_store_schema(connection: sqlite3.Connection) -> None:
                 "    PRIMARY KEY (scope, idempotency_key)\n"
                 ");\n"
             )
-        additions += (
+        if version <= 3:
+            additions += (
             "CREATE TABLE IF NOT EXISTS annotation_reviews (\n"
             "    id TEXT PRIMARY KEY,\n"
             "    dataset_id TEXT NOT NULL,\n"
@@ -227,6 +244,23 @@ def _prepare_store_schema(connection: sqlite3.Connection) -> None:
             ");\n"
             "CREATE INDEX IF NOT EXISTS idx_annotation_reviews_dataset\n"
             "    ON annotation_reviews(dataset_id, dataset_version, created_at, id);\n"
+        )
+        additions += (
+            "CREATE TABLE IF NOT EXISTS judge_overrides (\n"
+            "    id TEXT PRIMARY KEY,\n"
+            "    judge_evaluation_id TEXT NOT NULL REFERENCES judge_evaluations(id) ON DELETE CASCADE,\n"
+            "    run_id TEXT NOT NULL,\n"
+            "    query_id TEXT NOT NULL,\n"
+            "    reviewer TEXT NOT NULL,\n"
+            "    decision TEXT NOT NULL CHECK (decision IN ('confirm', 'override')),\n"
+            "    faithfulness REAL,\n"
+            "    answer_relevance REAL,\n"
+            "    rationale TEXT NOT NULL,\n"
+            "    original_json TEXT NOT NULL,\n"
+            "    created_at TEXT NOT NULL\n"
+            ");\n"
+            "CREATE INDEX IF NOT EXISTS idx_judge_overrides_eval\n"
+            "    ON judge_overrides(judge_evaluation_id, created_at, id);\n"
         )
         script = (
             "BEGIN IMMEDIATE;\n" + additions
@@ -455,6 +489,60 @@ class RunStore:
                 note=row["note"],
                 before=json.loads(row["before_json"]),
                 after=json.loads(row["after_json"]) if row["after_json"] else None,
+                created_at=parse_utc(row["created_at"]),
+            )
+            for row in rows
+        ]
+
+    def create_judge_override(self, override: JudgeOverride) -> JudgeOverride:
+        """Append one human annotation; stored judge evaluation rows are never updated."""
+
+        with self.immediate_transaction() as connection:
+            connection.execute(
+                """
+                INSERT INTO judge_overrides(
+                    id, judge_evaluation_id, run_id, query_id, reviewer, decision,
+                    faithfulness, answer_relevance, rationale, original_json, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    override.id,
+                    override.judge_evaluation_id,
+                    override.run_id,
+                    override.query_id,
+                    override.reviewer,
+                    override.decision,
+                    override.faithfulness,
+                    override.answer_relevance,
+                    override.rationale,
+                    json.dumps(override.original_snapshot, ensure_ascii=False, sort_keys=True),
+                    override.created_at.isoformat(),
+                ),
+            )
+        return override
+
+    def list_judge_overrides(self, evaluation_id: str) -> list[JudgeOverride]:
+        with self._lock:
+            rows = self._connection.execute(
+                """
+                SELECT * FROM judge_overrides
+                WHERE judge_evaluation_id = ?
+                ORDER BY created_at ASC, id ASC
+                """,
+                (evaluation_id,),
+            ).fetchall()
+        return [
+            JudgeOverride(
+                id=row["id"],
+                judge_evaluation_id=row["judge_evaluation_id"],
+                run_id=row["run_id"],
+                query_id=row["query_id"],
+                reviewer=row["reviewer"],
+                decision=row["decision"],
+                faithfulness=row["faithfulness"],
+                answer_relevance=row["answer_relevance"],
+                rationale=row["rationale"],
+                original_snapshot=json.loads(row["original_json"]),
                 created_at=parse_utc(row["created_at"]),
             )
             for row in rows

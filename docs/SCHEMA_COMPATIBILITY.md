@@ -4,17 +4,18 @@ This page is the maintenance contract for persisted SQLite state and the version
 
 ## SQLite workspace store
 
-`PRAGMA user_version` is the workspace schema authority. The current store version is `SQLITE_SCHEMA_VERSION = 4` in `workspace.py` (v2 added `run_leases` for cross-process execution ownership; v3 adds durable optional `api_idempotency` replay records; v4 adds the append-only `annotation_reviews` human-review ledger). `RunStore` calls `_prepare_store_schema` before running same-generation DDL or enabling WAL.
+`PRAGMA user_version` is the workspace schema authority. The current store version is `SQLITE_SCHEMA_VERSION = 5` in `workspace.py` (v2 added `run_leases` for cross-process execution ownership; v3 adds durable optional `api_idempotency` replay records; v4 adds the append-only `annotation_reviews` human-review ledger; v5 adds the append-only `judge_overrides` human-annotation ledger). `RunStore` calls `_prepare_store_schema` before running same-generation DDL or enabling WAL.
 
 | Observed state | Behavior |
 |---|---|
 | `user_version = 0`, no objects other than SQLite internals | A fresh database: create the schema, stamp the current version and enable WAL. |
 | `user_version = 0`, existing tables/views/indexes | Raise `ConfigError` naming the objects. Refuse to adopt an unversioned schema; do not stamp, create tables or guess at a migration. |
-| `user_version = 4` (current) | Re-run idempotent `CREATE TABLE/INDEX IF NOT EXISTS` statements for this generation, then enable WAL. Existing rows are not rewritten. |
-| `user_version = 3` (supported prior release) | Run the explicit additive v3→v4 migration in one transaction (create `annotation_reviews` and its dataset index), stamp version 4 and then enable WAL. Existing rows are preserved. A failed migration rolls back and leaves version 3 readable by its original build. |
-| `user_version = 2` (supported prior release) | Run the explicit additive v2→v4 chain in one transaction (create `api_idempotency`, `annotation_reviews` and index), stamp version 4 and then enable WAL. Existing rows are preserved. A failed migration rolls back and leaves version 2 readable by its original build. |
-| `user_version = 1` (supported older release) | Run the explicit additive v1→v4 chain in one transaction (`run_leases`, `api_idempotency`, `annotation_reviews` and index), stamp version 4 and then enable WAL. Existing runs/items/evaluations are preserved. A failed migration rolls back and leaves version 1 readable by its original build. |
-| `user_version > 4` | Raise `ConfigError`: the database is newer than this build supports. Do not restamp it; upgrade the app instead. |
+| `user_version = 5` (current) | Re-run idempotent `CREATE TABLE/INDEX IF NOT EXISTS` statements for this generation, then enable WAL. Existing rows are not rewritten. |
+| `user_version = 4` (supported prior release) | Run the explicit additive v4→v5 migration in one transaction (create `judge_overrides` and its evaluation index), stamp version 5 and then enable WAL. Existing rows are preserved. A failed migration rolls back and leaves version 4 readable by its original build. |
+| `user_version = 3` (supported prior release) | Run the explicit additive v3→v5 chain in one transaction (create `annotation_reviews`, `judge_overrides` and indexes), stamp version 5 and then enable WAL. Existing rows are preserved. A failed migration rolls back and leaves version 3 readable by its original build. |
+| `user_version = 2` (supported prior release) | Run the explicit additive v2→v5 chain in one transaction (create `api_idempotency`, `annotation_reviews`, `judge_overrides` and indexes), stamp version 5 and then enable WAL. Existing rows are preserved. A failed migration rolls back and leaves version 2 readable by its original build. |
+| `user_version = 1` (supported older release) | Run the explicit additive v1→v5 chain in one transaction (`run_leases`, `api_idempotency`, `annotation_reviews`, `judge_overrides` and indexes), stamp version 5 and then enable WAL. Existing runs/items/evaluations are preserved. A failed migration rolls back and leaves version 1 readable by its original build. |
+| `user_version > 5` | Raise `ConfigError`: the database is newer than this build supports. Do not restamp it; upgrade the app instead. |
 | negative `user_version` | Raise `ConfigError` for an invalid version. |
 | positive version older than current | Run only an explicitly registered migration chain; an unregistered older version is refused rather than opened with guessed schema. |
 
@@ -22,12 +23,12 @@ The guard is in `src/copilot_rag_benchmark/store.py` and is covered by `tests/te
 
 `Workspace.initialize()` runs the store schema guard before writing `config.toml` or `.workspace.json`, so an unsupported database cannot cause those setup metadata files to be created. Directory creation still happens before the guard. The package-level `copilot_rag_benchmark.SCHEMA_VERSION` is an explicit re-export of `models.SCHEMA_VERSION`, not a second literal.
 
-Fresh schema creation and current-generation DDL/repair run in an explicit `BEGIN IMMEDIATE … COMMIT` transaction (`_execute_schema_script`). The fresh `PRAGMA user_version = 4` stamp is inside that transaction, so a mid-script DDL error rolls back all partial objects instead of leaving an unversioned half-schema. A failed current-version reopen also rolls back any newly attempted table and leaves the version stamp unchanged before the error is re-raised. Persistent failures still surface to the caller; this is not automatic repair or retry. `tests/test_sqlite_schema_version.py` covers fresh-v4 initialization, existing-v4 reopen, additive v1/v2/v3→v4 migrations preserving runs, atomic DDL rollback, unversioned refusal, negative and future-version refusal.
+Fresh schema creation and current-generation DDL/repair run in an explicit `BEGIN IMMEDIATE … COMMIT` transaction (`_execute_schema_script`). The fresh `PRAGMA user_version = 5` stamp is inside that transaction, so a mid-script DDL error rolls back all partial objects instead of leaving an unversioned half-schema. A failed current-version reopen also rolls back any newly attempted table and leaves the version stamp unchanged before the error is re-raised. Persistent failures still surface to the caller; this is not automatic repair or retry. `tests/test_sqlite_schema_version.py` covers fresh-v5 initialization, existing-v5 reopen, additive v1/v2/v3/v4→v5 migrations preserving runs, atomic DDL rollback, unversioned refusal, negative and future-version refusal.
 
 ### Adding a SQLite migration
 
 1. Stop every process writing the workspace and make a backup copy of the directory.
-2. Bump `SQLITE_SCHEMA_VERSION`; add an explicit ordered migration transaction from the prior version, update `SCHEMA` for fresh installs, and register the migration in the guard (the v3→v4 `annotation_reviews` addition is the worked example). Never rely on `CREATE TABLE IF NOT EXISTS` to add columns or change constraints.
+2. Bump `SQLITE_SCHEMA_VERSION`; add an explicit ordered migration transaction from the prior version, update `SCHEMA` for fresh installs, and register the migration in the guard (the v4→v5 `judge_overrides` addition is the worked example). Never rely on `CREATE TABLE IF NOT EXISTS` to add columns or change constraints.
 3. Add tests that build a prior-version fixture with runs/items/evaluations, migrate it with data preserved, refuse an unsupported future version without restamping, and keep fresh initialization and WAL behavior intact.
 4. Record the version bump and migration note in the changelog and scorecard. No automatic destructive migration or silent downgrade is allowed.
 

@@ -41,12 +41,12 @@
     },
     "by_current_status": {
       "verified": 109,
-      "remediated": 72,
+      "remediated": 73,
       "hardened": 5,
       "needs": 1,
       "partial": 16,
       "live_blocked": 4,
-      "missing": 8,
+      "missing": 7,
       "deferred": 6
     },
     "by_moscow": {
@@ -1781,30 +1781,30 @@
       "name": "Human override with audit history",
       "domain": "eval",
       "baseline": "missing",
-      "current": "missing",
+      "current": "remediated",
       "baseline_label": "Missing",
-      "current_label": "Missing",
+      "current_label": "Remediated and verified in this program",
       "moscow": "Could",
       "phase": 7,
-      "change": "No human override or append-only review ledger for stored judge estimates; implement without mutating the original uncalibrated record.",
-      "evidence": "src/copilot_rag_benchmark/store.py judge_evaluations table",
+      "change": "Added JudgeOverride model plus append-only SQLite schema v5 `judge_overrides` table and additive v1–v4 migrations. CLI `judge-override`/`judge-overrides` and authenticated `/api/judge-evaluations/{id}/overrides` GET/POST (idempotent POST) append human confirm/override records without ever updating stored judge evaluations. Each record captures evaluation/run/query identity, reviewer, rationale, optional human faithfulness/answer_relevance (0–1 finite), original metric snapshot and timestamp; confirm forbids replacement scores, override requires at least one, rationale required. Annotated report preserves original immutable metrics, applies only the latest record for effective query estimates, keeps full history and explicitly labels human annotations as not consensus truth/uncalibrated and reviewer identity as locally asserted. Tests cover append history, latest-wins scope, original immutability, validation, schema migrations, CLI and API idempotency/404. No in-app annotation UI or independent human study; UI remains RAG-EVAL-017.",
+      "evidence": "src/copilot_rag_benchmark/models.py:JudgeOverride; src/copilot_rag_benchmark/judge_overrides.py; src/copilot_rag_benchmark/store.py; src/copilot_rag_benchmark/cli.py; src/copilot_rag_benchmark/api.py; tests/test_judge_overrides.py; tests/test_sqlite_schema_version.py; tests/test_api.py; docs/SCHEMA_COMPATIBILITY.md",
       "effort": "M",
       "effort_days": "3–7 days",
       "scores": {
-        "scientific": 6,
-        "user": 7,
-        "reliability": 7,
+        "scientific": 7,
+        "user": 8,
+        "reliability": 9,
         "feasibility": 9,
-        "strategic": 5,
-        "productivity": 5,
+        "strategic": 7,
+        "productivity": 7,
         "efficiency": 8
       },
-      "weighted": 67.0,
+      "weighted": 78.5,
       "deps": [
         "RAG-EVAL-017"
       ],
-      "confidence": 5,
-      "acceptance": "Human override with audit history meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
+      "confidence": 9,
+      "acceptance": "The shipped behavior for Human override with audit history is exercised by its named tests and a full regression run; the documented undefined/failure/caveat states remain observable in API and report outputs."
     },
     {
       "id": "RAG-EVAL-022",

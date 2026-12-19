@@ -1842,3 +1842,50 @@ def test_dataset_review_post_idempotency_key_replays_without_duplicate(api) -> N
         "POST", "/api/datasets/synthetic-enterprise/reviews", body=changed, headers=headers
     )
     assert status == 409 and conflict["error"]["code"] == "CONFLICT"
+
+
+def test_judge_override_api_records_append_only_history_with_idempotency(api, run_local, bundle) -> None:
+    run_id = run_local(name="api override run", bootstrap_samples=5)["run_id"]
+    query = next(query for query in bundle.queries if not query.filters)
+    with RunStore(api["workspace"]) as store:
+        saved = store.save_judge_evaluation(
+            run_id=run_id,
+            provider_id="local-bm25",
+            result={
+                "evaluator": {"id": "llm-judge", "version": "1.0", "prompt_version": "p1"},
+                "judge": {"model": "fake-judge"},
+                "answer_artifact": {"answers_sha256": "answers-sha"},
+                "results": [{"query_id": query.id, "metrics": {"faithfulness": 0.5, "answer_relevance": 0.75}, "repeats_valid": 1, "repeats_failed": 0}],
+            },
+        )
+    evaluation_id = saved["evaluation_id"]
+    client = api["client"]
+    body = {
+        "query_id": query.id,
+        "reviewer": "api-human",
+        "decision": "override",
+        "rationale": "manual claim review",
+        "faithfulness": 0.9,
+    }
+    headers = {"Idempotency-Key": "override-api-1"}
+    status, created, _ = client.json("POST", f"/api/judge-evaluations/{evaluation_id}/overrides", body=body, headers=headers)
+    assert status == 201 and created["ok"] is True
+    assert created["override"]["decision"] == "override"
+    assert created["override"]["original_snapshot"]["metrics"]["faithfulness"] == 0.5
+    assert created["effective"]["effective_metrics"]["faithfulness"] == 0.9
+    status, _, replay_raw = client.request("POST", f"/api/judge-evaluations/{evaluation_id}/overrides", body=body, headers=headers)
+    assert status == 201 and json.loads(replay_raw) == created
+    status, report, _ = client.json("GET", f"/api/judge-evaluations/{evaluation_id}/overrides")
+    assert status == 200
+    assert report["counts"]["history_records"] == 1 and report["counts"]["queries_overridden"] == 1
+    assert report["queries"][0]["original_metrics"]["faithfulness"] == 0.5
+    status, error, _ = client.json(
+        "POST",
+        f"/api/judge-evaluations/{evaluation_id}/overrides",
+        body={**body, "decision": "confirm", "faithfulness": 0.8},
+    )
+    assert status == 400 and error["error"]["code"] == "CONFIG_ERROR"
+    status, missing, _ = client.json("GET", "/api/judge-evaluations/missing-eval/overrides")
+    assert status == 404
+    with RunStore(api["workspace"]) as store:
+        assert store.get_judge_evaluation(evaluation_id)["result"]["results"][0]["metrics"] == {"faithfulness": 0.5, "answer_relevance": 0.75}

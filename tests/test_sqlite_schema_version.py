@@ -20,6 +20,7 @@ EXPECTED_TABLES = {
     "judge_evaluations",
     "api_idempotency",
     "annotation_reviews",
+    "judge_overrides",
 }
 
 
@@ -161,6 +162,7 @@ def test_v1_database_migrates_additively_to_current_without_losing_runs(tmp_path
         connection.execute("DROP TABLE run_leases")
         connection.execute("DROP TABLE api_idempotency")
         connection.execute("DROP TABLE annotation_reviews")
+        connection.execute("DROP TABLE judge_overrides")
         connection.execute("PRAGMA user_version = 1")
     with RunStore(workspace):
         pass
@@ -180,6 +182,7 @@ def test_v2_database_migrates_additively_to_v3_preserving_a_run(tmp_path: Path) 
         )
         connection.execute("DROP TABLE api_idempotency")
         connection.execute("DROP TABLE annotation_reviews")
+        connection.execute("DROP TABLE judge_overrides")
         connection.execute("PRAGMA user_version = 2")
     with RunStore(workspace):
         pass
@@ -198,11 +201,30 @@ def test_v3_database_migrates_additively_to_current_without_losing_runs(tmp_path
             "INSERT INTO runs(id, name, config_json, environment_json, status, created_at, updated_at) "
             "VALUES ('kept-v3-run', 'Kept v3 run', '{}', '{}', 'pending', '2026-12-19', '2026-12-19')"
         )
-        connection.execute("DROP TABLE annotation_reviews")
+        connection.execute("DROP TABLE judge_overrides")
         connection.execute("PRAGMA user_version = 3")
     with RunStore(workspace):
         pass
     with _connect(workspace.database_path) as connection:
         assert connection.execute("PRAGMA user_version").fetchone()[0] == SQLITE_SCHEMA_VERSION
         assert connection.execute("SELECT id FROM runs WHERE id = 'kept-v3-run'").fetchone()[0] == "kept-v3-run"
+    assert _objects(workspace.database_path) == EXPECTED_TABLES
+
+
+def test_v4_database_migrates_additively_to_current_without_losing_runs(tmp_path: Path) -> None:
+    workspace = Workspace(tmp_path / "v4-migration")
+    with RunStore(workspace):
+        pass
+    with _connect(workspace.database_path) as connection:
+        connection.execute(
+            "INSERT INTO runs(id, name, config_json, environment_json, status, created_at, updated_at) "
+            "VALUES ('kept-v4-run', 'Kept v4 run', '{}', '{}', 'pending', '2026-12-19', '2026-12-19')"
+        )
+        connection.execute("DROP TABLE judge_overrides")
+        connection.execute("PRAGMA user_version = 4")
+    with RunStore(workspace):
+        pass
+    with _connect(workspace.database_path) as connection:
+        assert connection.execute("PRAGMA user_version").fetchone()[0] == SQLITE_SCHEMA_VERSION
+        assert connection.execute("SELECT id FROM runs WHERE id = 'kept-v4-run'").fetchone()[0] == "kept-v4-run"
     assert _objects(workspace.database_path) == EXPECTED_TABLES

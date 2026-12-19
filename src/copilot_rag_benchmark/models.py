@@ -143,6 +143,22 @@ class AnnotationReview(Contract):
     created_at: datetime = Field(default_factory=utcnow)
 
 
+class JudgeOverride(Contract):
+    """Append-only human annotation over one query estimate in a stored judge evaluation."""
+
+    id: str
+    judge_evaluation_id: str
+    run_id: str
+    query_id: str
+    reviewer: str = Field(min_length=1, max_length=128)
+    decision: Literal["confirm", "override"]
+    faithfulness: float | None = Field(default=None, ge=0.0, le=1.0)
+    answer_relevance: float | None = Field(default=None, ge=0.0, le=1.0)
+    rationale: str = Field(min_length=1, max_length=4000)
+    original_snapshot: dict[str, Any]
+    created_at: datetime = Field(default_factory=utcnow)
+
+
 class ProviderCapabilities(Contract):
     provider_id: str
     display_name: str

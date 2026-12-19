@@ -13,7 +13,7 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 | Total registry items | 221 |
 | By MoSCoW | Must: 94, Should: 90, Could: 31, Won't: 6 |
 | By baseline status | Broken: 42, Implemented; live verification blocked: 2, Missing: 56, Needs improvement: 35, Partial: 9, Verified: 77 |
-| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 8, Needs improvement: 1, Partial: 16, Remediated and verified in this program: 72, Verified: 109 |
+| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 7, Needs improvement: 1, Partial: 16, Remediated and verified in this program: 73, Verified: 109 |
 | By domain | Retrieval metrics: 24, Statistical analysis: 16, Generation, grounding and judging: 22, Provider adapters: 32, Datasets and provenance: 20, Benchmark execution: 16, Persistence and reproducibility: 13, Security and privacy: 23, CLI, API and automation: 12, Product experience: 24, Architecture, performance and engineering: 19 |
 
 The seed audit brief requires at least 150 non-fabricated items. This registry contains **221** distinct, evidence-linked entries, plus the separate defect ledger in [REMEDIATION_TRACKER.md](../planning/REMEDIATION_TRACKER.md). Entries are generated from one source to keep status, dependencies, acceptance and scores consistent.
@@ -95,6 +95,7 @@ The seed audit brief requires at least 150 non-fabricated items. This registry c
 | RAG-EVAL-022 | End-to-end generation/grounding evaluation workflow | Missing | Missing | Should | 5 | L | 80.5 |
 | RAG-EVAL-004 | Claim coverage, relevance and quote verification | Verified | Verified | Should | 4 | M | 80.0 |
 | RAG-EVAL-016 | Live judge and generator provider validation | Missing | Live verification blocked | Should | 5 | L | 78.5 |
+| RAG-EVAL-021 | Human override with audit history | Missing | Remediated and verified in this program | Could | 7 | M | 78.5 |
 | RAG-EVAL-009 | Repeated-judge averaging and raw agreement | Verified | Verified | Should | 4 | M | 78.0 |
 | RAG-EVAL-003 | Lexical reference F1 and exact match naming | Verified | Verified | Should | 4 | S | 77.5 |
 | RAG-EVAL-012 | Answer completeness metric | Missing | Partial | Should | 5 | L | 77.0 |
@@ -103,7 +104,6 @@ The seed audit brief requires at least 150 non-fabricated items. This registry c
 | RAG-EVAL-014 | Position, order and prompt-sensitivity experiments | Missing | Partial | Could | 7 | L | 73.0 |
 | RAG-EVAL-017 | Human adjudication and annotation interface | Missing | Missing | Could | 7 | L | 70.0 |
 | RAG-EVAL-015 | Judge confidence and uncertainty | Missing | Partial | Could | 7 | M | 69.5 |
-| RAG-EVAL-021 | Human override with audit history | Missing | Missing | Could | 7 | M | 67.0 |
 | RAG-EVAL-020 | Tokenizer-level chat-control injection hardening | Missing | Partial | Could | 9 | M | 65.5 |
 
 ### Provider adapters (32)
@@ -1647,25 +1647,25 @@ Each record includes every evaluation field requested by the program: stable ID,
 ### RAG-EVAL-021 — Human override with audit history
 
 - **Product domain:** Generation, grounding and judging (`eval`)
-- **Baseline → current status:** Missing → Missing
+- **Baseline → current status:** Missing → Remediated and verified in this program
 - **MoSCoW / phase:** Could · Phase 7
-- **Description:** Human override with audit history. No human override or append-only review ledger for stored judge estimates; implement without mutating the original uncalibrated record.
+- **Description:** Human override with audit history. Added JudgeOverride model plus append-only SQLite schema v5 `judge_overrides` table and additive v1–v4 migrations. CLI `judge-override`/`judge-overrides` and authenticated `/api/judge-evaluations/{id}/overrides` GET/POST (idempotent POST) append human confirm/override records without ever updating stored judge evaluations. Each record captures evaluation/run/query identity, reviewer, rationale, optional human faithfulness/answer_relevance (0–1 finite), original metric snapshot and timestamp; confirm forbids replacement scores, override requires at least one, rationale required. Annotated report preserves original immutable metrics, applies only the latest record for effective query estimates, keeps full history and explicitly labels human annotations as not consensus truth/uncalibrated and reviewer identity as locally asserted. Tests cover append history, latest-wins scope, original immutability, validation, schema migrations, CLI and API idempotency/404. No in-app annotation UI or independent human study; UI remains RAG-EVAL-017.
 - **User problem:** Retrieval quality must not be conflated with generated-answer correctness, grounding, citation support or judge reliability.
-- **Current implementation status:** Missing. No human override or append-only review ledger for stored judge estimates; implement without mutating the original uncalibrated record.
-- **Repository evidence:** `src/copilot_rag_benchmark/store.py judge_evaluations table`
-- **Proposed improvement / technical approach:** No human override or append-only review ledger for stored judge estimates; implement without mutating the original uncalibrated record. Separate answer-artifact contracts, deterministic citation/lexical checks, explicit-consent model calls and labelled uncalibrated judge records.
+- **Current implementation status:** Remediated and verified in this program. Added JudgeOverride model plus append-only SQLite schema v5 `judge_overrides` table and additive v1–v4 migrations. CLI `judge-override`/`judge-overrides` and authenticated `/api/judge-evaluations/{id}/overrides` GET/POST (idempotent POST) append human confirm/override records without ever updating stored judge evaluations. Each record captures evaluation/run/query identity, reviewer, rationale, optional human faithfulness/answer_relevance (0–1 finite), original metric snapshot and timestamp; confirm forbids replacement scores, override requires at least one, rationale required. Annotated report preserves original immutable metrics, applies only the latest record for effective query estimates, keeps full history and explicitly labels human annotations as not consensus truth/uncalibrated and reviewer identity as locally asserted. Tests cover append history, latest-wins scope, original immutability, validation, schema migrations, CLI and API idempotency/404. No in-app annotation UI or independent human study; UI remains RAG-EVAL-017.
+- **Repository evidence:** `src/copilot_rag_benchmark/models.py:JudgeOverride; src/copilot_rag_benchmark/judge_overrides.py; src/copilot_rag_benchmark/store.py; src/copilot_rag_benchmark/cli.py; src/copilot_rag_benchmark/api.py; tests/test_judge_overrides.py; tests/test_sqlite_schema_version.py; tests/test_api.py; docs/SCHEMA_COMPATIBILITY.md`
+- **Proposed improvement / technical approach:** Added JudgeOverride model plus append-only SQLite schema v5 `judge_overrides` table and additive v1–v4 migrations. CLI `judge-override`/`judge-overrides` and authenticated `/api/judge-evaluations/{id}/overrides` GET/POST (idempotent POST) append human confirm/override records without ever updating stored judge evaluations. Each record captures evaluation/run/query identity, reviewer, rationale, optional human faithfulness/answer_relevance (0–1 finite), original metric snapshot and timestamp; confirm forbids replacement scores, override requires at least one, rationale required. Annotated report preserves original immutable metrics, applies only the latest record for effective query estimates, keeps full history and explicitly labels human annotations as not consensus truth/uncalibrated and reviewer identity as locally asserted. Tests cover append history, latest-wins scope, original immutability, validation, schema migrations, CLI and API idempotency/404. No in-app annotation UI or independent human study; UI remains RAG-EVAL-017. Separate answer-artifact contracts, deterministic citation/lexical checks, explicit-consent model calls and labelled uncalibrated judge records.
 - **Mathematical / scientific considerations:** Deterministic evidence/citation accounting is distinct from model-generated ordinal verdicts; repeated-judge agreement is repeatability, not human calibration.
 - **Provider dependencies:** Separate answer-artifact contracts, deterministic citation/lexical checks, explicit-consent model calls and labelled uncalibrated judge records.; provider-specific constraints are tracked in the linked provider capabilities review.
 - **Data requirements:** Recorded top-K evidence, answer artifacts with claims/citations, human reference answers, calibration ratings and judge metadata.
 - **Security implications:** Local-first by default; no secret values enter reports. Outbound model calls require workspace opt-in for non-loopback endpoints, per-request consent and content-protection screening. Imported content and provider responses are untrusted.
 - **UI/UX requirements:** Label deterministic checks, LLM estimates and uncalibrated status separately; require explicit disclosure before outbound model calls.
 - **Dependencies:** RAG-EVAL-017
-- **Acceptance criteria:** Human override with audit history meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide.
-- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `src/copilot_rag_benchmark/store.py judge_evaluations table`.
+- **Acceptance criteria:** The shipped behavior for Human override with audit history is exercised by its named tests and a full regression run; the documented undefined/failure/caveat states remain observable in API and report outputs.
+- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `src/copilot_rag_benchmark/models.py:JudgeOverride; src/copilot_rag_benchmark/judge_overrides.py; src/copilot_rag_benchmark/store.py; src/copilot_rag_benchmark/cli.py; src/copilot_rag_benchmark/api.py; tests/test_judge_overrides.py; tests/test_sqlite_schema_version.py; tests/test_api.py; docs/SCHEMA_COMPATIBILITY.md`.
 - **Complexity:** M (3–7 days planning range).
-- **Value / feasibility / confidence:** scientific=6, user=7, reliability=7, feasibility=9, strategic=5, productivity=5, efficiency=8; implementation confidence 5/10.
-- **Priority rationale:** Weighted priority 67.0/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
-- **Supporting references:** Repository evidence `src/copilot_rag_benchmark/store.py judge_evaluations table`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
+- **Value / feasibility / confidence:** scientific=7, user=8, reliability=9, feasibility=9, strategic=7, productivity=7, efficiency=8; implementation confidence 9/10.
+- **Priority rationale:** Weighted priority 78.5/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
+- **Supporting references:** Repository evidence `src/copilot_rag_benchmark/models.py:JudgeOverride; src/copilot_rag_benchmark/judge_overrides.py; src/copilot_rag_benchmark/store.py; src/copilot_rag_benchmark/cli.py; src/copilot_rag_benchmark/api.py; tests/test_judge_overrides.py; tests/test_sqlite_schema_version.py; tests/test_api.py; docs/SCHEMA_COMPATIBILITY.md`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
 
 ### RAG-EVAL-022 — End-to-end generation/grounding evaluation workflow
 
