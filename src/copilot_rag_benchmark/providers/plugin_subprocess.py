@@ -36,6 +36,7 @@ class SubprocessPluginProvider(Provider):
         super().__init__(config, capabilities)
         self._lines: queue.Queue[str | None] = queue.Queue()
         self._stderr: collections.deque[str] = collections.deque(maxlen=40)
+        self._request_lock = threading.RLock()
         env = os.environ.copy()
         env["COPILOT_RAG_PLUGIN_ISOLATION"] = "0"
         command = [sys.executable, "-m", "copilot_rag_benchmark.providers.plugin_worker"]
@@ -52,11 +53,15 @@ class SubprocessPluginProvider(Provider):
         self._process = subprocess.Popen(
             command,
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-            text=True, bufsize=1, env=env,
+            text=True, encoding="utf-8", bufsize=1, env=env,
         )
         assert self._process.stdin is not None and self._process.stdout is not None and self._process.stderr is not None
-        threading.Thread(target=self._pump_stdout, daemon=True).start()
-        threading.Thread(target=self._pump_stderr, daemon=True).start()
+        threading.Thread(
+            target=self._pump_stdout, args=(self._process.stdout, self._lines), daemon=True
+        ).start()
+        threading.Thread(
+            target=self._pump_stderr, args=(self._process.stderr, self._stderr), daemon=True
+        ).start()
         try:
             self._read_json(timeout=15.0)  # worker ready marker
             self._request(
@@ -68,23 +73,34 @@ class SubprocessPluginProvider(Provider):
             self.close()
             raise
 
-    def _pump_stdout(self) -> None:
-        assert self._process.stdout is not None
-        for line in self._process.stdout:
-            self._lines.put(line)
-        self._lines.put(None)
+    @staticmethod
+    def _pump_stdout(stdout: Any, lines: queue.Queue[str | None]) -> None:
+        for line in stdout:
+            lines.put(line)
+        lines.put(None)
 
-    def _pump_stderr(self) -> None:
-        assert self._process.stderr is not None
-        for line in self._process.stderr:
-            self._stderr.append(line.rstrip()[:500])
+    @staticmethod
+    def _pump_stderr(stderr: Any, collected: collections.deque[str]) -> None:
+        for line in stderr:
+            collected.append(line.rstrip()[:500])
+
+    def _terminate_after_timeout(self) -> None:
+        process = getattr(self, "_process", None)
+        if process is None or process.poll() is not None:
+            return
+        with contextlib.suppress(OSError):
+            process.kill()
+        with contextlib.suppress(subprocess.TimeoutExpired, OSError):
+            process.wait(timeout=2.0)
 
     def _read_json(self, *, timeout: float) -> dict[str, Any]:
         try:
             line = self._lines.get(timeout=timeout)
         except queue.Empty as exc:
+            self._terminate_after_timeout()
             raise ProviderError(
-                f"Plugin worker timed out after {timeout:.1f}s.", code="PLUGIN_WORKER_TIMEOUT"
+                f"Plugin worker timed out after {timeout:.1f}s; worker terminated.",
+                code="PLUGIN_WORKER_TIMEOUT",
             ) from exc
         if line is None:
             detail = "; ".join(self._stderr)[-800:]
@@ -106,15 +122,20 @@ class SubprocessPluginProvider(Provider):
         return payload
 
     def _request(self, payload: dict[str, Any], *, timeout: float) -> dict[str, Any]:
-        if self._process.poll() is not None:
-            raise ProviderError("Plugin worker is not running.", code="PLUGIN_WORKER_EXITED")
-        assert self._process.stdin is not None
-        try:
-            self._process.stdin.write(json.dumps(payload, ensure_ascii=False) + "\n")
-            self._process.stdin.flush()
-        except (BrokenPipeError, OSError) as exc:
-            raise ProviderError("Plugin worker pipe closed.", code="PLUGIN_WORKER_EXITED") from exc
-        return self._read_json(timeout=timeout)
+        lock = getattr(self, "_request_lock", None)
+        if lock is None:
+            lock = threading.RLock()
+            self._request_lock = lock
+        with lock:
+            if self._process.poll() is not None:
+                raise ProviderError("Plugin worker is not running.", code="PLUGIN_WORKER_EXITED")
+            assert self._process.stdin is not None
+            try:
+                self._process.stdin.write(json.dumps(payload, ensure_ascii=False) + "\n")
+                self._process.stdin.flush()
+            except (BrokenPipeError, OSError) as exc:
+                raise ProviderError("Plugin worker pipe closed.", code="PLUGIN_WORKER_EXITED") from exc
+            return self._read_json(timeout=timeout)
 
     def execute(self, query: Query, *, limit: int, timeout_seconds: float) -> RetrievalResponse:
         started = time.monotonic()
@@ -147,6 +168,9 @@ class SubprocessPluginProvider(Provider):
                 process.wait(timeout=2.0)
             except subprocess.TimeoutExpired:
                 process.kill()
+        for stream in (process.stdin, process.stdout, process.stderr):
+            with contextlib.suppress(Exception):
+                stream.close()
 
     def __del__(self) -> None:
         with contextlib.suppress(Exception):

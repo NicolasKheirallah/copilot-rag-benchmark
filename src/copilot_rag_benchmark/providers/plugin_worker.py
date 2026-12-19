@@ -9,6 +9,10 @@ from pathlib import Path
 
 
 def main() -> int:
+    for stream in (sys.stdin, sys.stdout):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if callable(reconfigure):
+            reconfigure(encoding="utf-8")
     protocol = sys.stdout
     protocol.write(json.dumps({"ready": True}) + "\n")
     protocol.flush()

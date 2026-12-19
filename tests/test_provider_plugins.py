@@ -581,3 +581,36 @@ def test_plugin_worker_serve_loop_in_process_reports_ready_query_and_error(works
     assert replies[2]["ok"] is True and replies[2]["response"]["hits"][0]["document_id"] == bundle.documents[0].id
     assert replies[3]["ok"] is False and replies[3]["type"] == "RuntimeError"
     assert stub.seen == [("q1", 2, 3.5), ("explode", 1, 2.0)]
+
+
+def test_subprocess_proxy_timeout_terminates_worker_and_rejects_reuse() -> None:
+    import queue
+    from collections import deque
+
+    from copilot_rag_benchmark.errors import ProviderError
+    from copilot_rag_benchmark.providers.plugin_subprocess import SubprocessPluginProvider
+
+    class Process:
+        killed = False
+
+        def poll(self) -> int | None:
+            return 1 if self.killed else None
+
+        def kill(self) -> None:
+            self.killed = True
+
+        def wait(self, timeout: float | None = None) -> int:
+            return 1
+
+    process = Process()
+    proxy = object.__new__(SubprocessPluginProvider)
+    proxy._lines = queue.Queue()
+    proxy._stderr = deque()
+    proxy._process = process
+    with pytest.raises(ProviderError, match="timed out") as timed_out:
+        proxy._read_json(timeout=0.01)
+    assert timed_out.value.code == "PLUGIN_WORKER_TIMEOUT"
+    assert process.killed is True
+    with pytest.raises(ProviderError, match="not running") as reused:
+        proxy._request({"action": "query"}, timeout=0.01)
+    assert reused.value.code == "PLUGIN_WORKER_EXITED"

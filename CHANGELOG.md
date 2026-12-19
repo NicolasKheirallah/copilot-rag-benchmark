@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Hardened — subprocess plugin worker timeout cleanup and request serialization (2026-12-19)
+
+- SubprocessPluginProvider now serializes requests with an RLock, uses UTF-8 piped protocol streams, terminates timed-out workers, closes worker pipes after shutdown and rejects reuse after worker exit; worker reconfigures stdin/stdout UTF-8. Test covers timeout kill and reuse rejection. Full verification: 789 Python tests passed, 87.68% exact coverage over 11,198 statements (1,116 miss, 4,072 branch, 574 partial), Ruff clean; no change to live-blocked evidence items.
+
 ### Live validation — Work IQ permission path, filtered Graph probe and model-provider boundary (2026-12-19)
 
 - Recorded a sanitized follow-up live probe: added delegated WorkIQAgent.Ask to the benchmark app registration with tenant-wide delegated grant; installed the declared optional mcp SDK in the local venv; Work IQ PKCE sign-in, MCP initialize/tools-list/retrieve schema validation succeeded, and the retrieve call returned typed isError text `The caller tenant does not have a billing policy configured for WorkIQ.` Copilot Retrieval recheck again returned HTTP 403 `Authorization Failed - User does not have valid license`; visible Copilot benefit SKU is suspended. Graph Search live probes succeeded for an unfiltered combined driveItem/listItem query (3 hits, 611.6 ms) and one canonical title filter (2 hits, moreResultsAvailable true, 488.6 ms).
