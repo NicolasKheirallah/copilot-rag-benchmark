@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Verified — CI workflow static validation with actionlint (2026-12-19)
+
+- actionlint1.7.12 exited0 on ci.yml; recorded hash/jobs/scope limits. Hosted GitHub matrices still unobserved so RAG-CLI-008 stays Partial. See Phase4.143.
+
 ### Verified — fresh local dependency advisory audit passed (2026-12-19)
 
 - node scripts/audit-dependencies.mjs: pinned OSV pip-audit, prod/full pnpm audit all no known vulnerabilities; durable evidence added. GitHub-hosted CI execution still unverified, so RAG-SEC-015 stays Partial. See Phase4.142.

@@ -1305,6 +1305,14 @@ Ran node scripts/audit-dependencies.mjs (exit0) against frozen Python lock and N
 
 **Scope:** local dependency advisory scan execution and evidence record; no application code or lockfile changes.
 
+## Phase 4.143 progress — CI workflow statically validated with actionlint (2026-12-19)
+
+Ran actionlint1.7.12 on .github/workflows/ci.yml (workflow SHA-256 88369d9f...), exit0 with no syntax/expression findings. Added docs/audit/CI_WORKFLOW_VALIDATION_2026-12-19.md recording validator version, hash, command, job groups (Python OS matrix, UI/Playwright, desktop scaffold matrix, dependency audit, docs) and explicit scope limit: no GitHub-hosted run observed. RAG-CLI-008 remains Partial because hosted matrices remain unexecuted.
+
+**Evidence for Phase 4.143:** actionlint exit0; docs verifiers; full31 gates reverified. Counts unchanged: Python612, coverage86% over8,142 statements (miss926, branch2918, partial425); UI108/17. Entry bundle unchanged530.34 kB raw /160.30 kB gate gzip (Vite reports160.59).
+
+**Scope:** local static workflow validation and durable evidence record; no workflow or application code change.
+
 ## Frontend bundle splitting and G15 — 2026-12-19
 
 The production UI previously shipped one JS entry chunk of 1,181.78 kB raw (328.24 kB Vite gzip). All twelve page routes are now loaded through `React.lazy` named-export adapters in `App.tsx`; a Suspense boundary around `AppShell`'s `Outlet` keeps the sidebar/command chrome mounted and shows the existing accessible `LoadingBlock` while a route chunk loads. Shared chart and UI dependencies remain in shared chunks (the `charts` chunk is 416.30 kB raw) and are loaded only by routes that import them; the first route's full network cost is not the entry alone.

@@ -5097,7 +5097,7 @@
       "current_label": "Partial",
       "moscow": "Should",
       "phase": 9,
-      "change": "CI workflow defines Python/UI/desktop/audit/docs jobs, but GitHub-hosted matrices were not executed in this local baseline.",
+      "change": "CI workflow defines Python/UI/desktop/audit/docs jobs. Local validation on 2026-12-19 with actionlint 1.7.12 exited 0 with no syntax/expression findings (durable details: docs/audit/CI_WORKFLOW_VALIDATION_2026-12-19.md); GitHub-hosted matrices were not executed in this local baseline, so this remains partial.",
       "evidence": ".github/workflows/ci.yml; docs/QUALITY_SCORECARD.md",
       "effort": "S",
       "effort_days": "0.5–2 days",

@@ -744,7 +744,7 @@ A("cli", "Loopback HTTP API resource routes", "verified", "verified", "Should", 
   "Authenticated routes cover health, overview, datasets, providers, preflight, benchmarks, runs, comparisons, reports, evaluations and controls.",
   "src/copilot_rag_benchmark/api.py; tests/test_api.py", "L", (8, 9, 9, 10, 8, 8, 8), deps=("RAG-SEC-002",))
 A("cli", "GitHub Actions workflow definition", "partial", "partial", "Should", 9,
-  "CI workflow defines Python/UI/desktop/audit/docs jobs, but GitHub-hosted matrices were not executed in this local baseline.",
+  "CI workflow defines Python/UI/desktop/audit/docs jobs. Local validation on 2026-12-19 with actionlint 1.7.12 exited 0 with no syntax/expression findings (durable details: docs/audit/CI_WORKFLOW_VALIDATION_2026-12-19.md); GitHub-hosted matrices were not executed in this local baseline, so this remains partial.",
   ".github/workflows/ci.yml; docs/QUALITY_SCORECARD.md", "S", (5, 5, 8, 10, 6, 7, 8), deps=("RAG-CLI-004",))
 A("cli", "Observed Linux and Windows test evidence", "missing", "missing", "Should", 9,
   "Only macOS arm64 was measured; publish CI run evidence for supported Python and OS matrices or narrow release claims.",

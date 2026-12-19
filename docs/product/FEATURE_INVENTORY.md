@@ -4202,11 +4202,11 @@ Each record includes every evaluation field requested by the program: stable ID,
 - **Product domain:** CLI, API and automation (`cli`)
 - **Baseline → current status:** Partial → Partial
 - **MoSCoW / phase:** Should · Phase 9
-- **Description:** GitHub Actions workflow definition. CI workflow defines Python/UI/desktop/audit/docs jobs, but GitHub-hosted matrices were not executed in this local baseline.
+- **Description:** GitHub Actions workflow definition. CI workflow defines Python/UI/desktop/audit/docs jobs. Local validation on 2026-12-19 with actionlint 1.7.12 exited 0 with no syntax/expression findings (durable details: docs/audit/CI_WORKFLOW_VALIDATION_2026-12-19.md); GitHub-hosted matrices were not executed in this local baseline, so this remains partial.
 - **User problem:** Headless users and CI need the same engine semantics, machine-readable errors and fail-closed gates as the desktop workflow.
-- **Current implementation status:** Partial. CI workflow defines Python/UI/desktop/audit/docs jobs, but GitHub-hosted matrices were not executed in this local baseline.
+- **Current implementation status:** Partial. CI workflow defines Python/UI/desktop/audit/docs jobs. Local validation on 2026-12-19 with actionlint 1.7.12 exited 0 with no syntax/expression findings (durable details: docs/audit/CI_WORKFLOW_VALIDATION_2026-12-19.md); GitHub-hosted matrices were not executed in this local baseline, so this remains partial.
 - **Repository evidence:** `.github/workflows/ci.yml; docs/QUALITY_SCORECARD.md`
-- **Proposed improvement / technical approach:** CI workflow defines Python/UI/desktop/audit/docs jobs, but GitHub-hosted matrices were not executed in this local baseline. Thin Typer and loopback API adapters over shared engine functions, structured outputs and explicit exit codes.
+- **Proposed improvement / technical approach:** CI workflow defines Python/UI/desktop/audit/docs jobs. Local validation on 2026-12-19 with actionlint 1.7.12 exited 0 with no syntax/expression findings (durable details: docs/audit/CI_WORKFLOW_VALIDATION_2026-12-19.md); GitHub-hosted matrices were not executed in this local baseline, so this remains partial. Thin Typer and loopback API adapters over shared engine functions, structured outputs and explicit exit codes.
 - **Mathematical / scientific considerations:** CI gates reuse the same paired regression decision; no separate metric implementation exists in CLI, API or browser.
 - **Provider dependencies:** Thin Typer and loopback API adapters over shared engine functions, structured outputs and explicit exit codes.; provider-specific constraints are tracked in the linked provider capabilities review.
 - **Data requirements:** Command/config input, JSON responses, report artifacts, exit status and gate decisions.
