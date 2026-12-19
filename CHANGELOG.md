@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Docs — dated official-docs competitive spot-check for five sources; RAG-ARCH-017 partial (2026-12-19)
+
+- Ragas, DeepEval, Phoenix, LangSmith, Foundry visible facts + limits; no parity claim. See Phase4.202.
+
 ### Added — DeepSeek-style full-width control-delimiter guard and tokenizer-hardening limits doc (2026-12-19)
 
 - Shared known-family guard extends to <｜...｜>; nested-field test. RAG-EVAL-020 partial. Python673. See Phase4.201.

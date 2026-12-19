@@ -290,6 +290,7 @@ try {
   assert(scorecard.includes("## Phase 4.199 progress — judge-creation cancel-waiting UI test and both AbortSignal paths covered (2026-12-19)"), "scorecard is missing the judge cancel-waiting test section");
   assert(scorecard.includes("## Phase 4.200 progress — evidence-order reversal perturbation for judge evaluations; RAG-EVAL-014 partial (2026-12-19)"), "scorecard is missing the evidence-order sensitivity perturbation section");
   assert(scorecard.includes("## Phase 4.201 progress — DeepSeek full-width token delimiter guard extension and tokenizer-hardening docs; RAG-EVAL-020 partial (2026-12-19)"), "scorecard is missing the tokenizer hardening extension section");
+  assert(scorecard.includes("## Phase 4.202 progress — official-docs competitive spot-check for five sources; RAG-ARCH-017 partial (2026-12-19)"), "scorecard is missing the competitive spot-check section");
   assert(scorecard.includes("the dev launcher starts/stops a source-checkout engine"), "scorecard must distinguish the development launcher from packaged desktop distribution");
   assert(!scorecard.includes("no Python sidecar/runtime, signing, installer, updater, or clean-VM run"), "scorecard must not retain the stale Tauri runtime limitation");
   assert(scorecard.includes("## Limited live tenant smoke — 2026-12-19"), "scorecard is missing the limited live-tenant smoke section");

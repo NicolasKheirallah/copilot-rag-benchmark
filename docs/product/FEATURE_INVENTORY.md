@@ -13,7 +13,7 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 | Total registry items | 221 |
 | By MoSCoW | Must: 94, Should: 90, Could: 31, Won't: 6 |
 | By baseline status | Broken: 42, Implemented; live verification blocked: 2, Missing: 56, Needs improvement: 35, Partial: 9, Verified: 77 |
-| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 13, Needs improvement: 7, Partial: 20, Remediated and verified in this program: 57, Verified: 109 |
+| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 13, Needs improvement: 6, Partial: 21, Remediated and verified in this program: 57, Verified: 109 |
 | By domain | Retrieval metrics: 24, Statistical analysis: 16, Generation, grounding and judging: 22, Provider adapters: 32, Datasets and provenance: 20, Benchmark execution: 16, Persistence and reproducibility: 13, Security and privacy: 23, CLI, API and automation: 12, Product experience: 24, Architecture, performance and engineering: 19 |
 
 The seed audit brief requires at least 150 non-fabricated items. This registry contains **221** distinct, evidence-linked entries, plus the separate defect ledger in [REMEDIATION_TRACKER.md](../planning/REMEDIATION_TRACKER.md). Entries are generated from one source to keep status, dependencies, acceptance and scores consistent.
@@ -298,7 +298,7 @@ The seed audit brief requires at least 150 non-fabricated items. This registry c
 | RAG-ARCH-014 | Workspace backup/restore runbook and integrity audit command | Missing | Verified | Could | 9 | M | 64.0 |
 | RAG-ARCH-009 | Remove or integrate reset_failed_items helper | Needs improvement | Remediated and verified in this program | Should | 8 | S | 63.5 |
 | RAG-ARCH-008 | Remove dead RunConfig.metrics knob | Needs improvement | Verified | Should | 8 | S | 62.5 |
-| RAG-ARCH-017 | Competitive research refresh and integration map | Needs improvement | Needs improvement | Could | 8 | M | 61.5 |
+| RAG-ARCH-017 | Competitive research refresh and integration map | Needs improvement | Partial | Could | 8 | M | 61.5 |
 | RAG-ARCH-015 | Third-party notices and build provenance | Missing | Partial | Should | 9 | M | 60.0 |
 | RAG-ARCH-004 | Tauri 2 desktop scaffold and launcher | Partial | Partial | Could | 8 | L | 59.5 |
 | RAG-ARCH-005 | Signed installers, bundled sidecar and clean-machine verification | Missing | Missing | Could | 9 | XL | 57.5 |
@@ -5235,13 +5235,13 @@ Each record includes every evaluation field requested by the program: stable ID,
 ### RAG-ARCH-017 — Competitive research refresh and integration map
 
 - **Product domain:** Architecture, performance and engineering (`architecture`)
-- **Baseline → current status:** Needs improvement → Needs improvement
+- **Baseline → current status:** Needs improvement → Partial
 - **MoSCoW / phase:** Could · Phase 8
-- **Description:** Competitive research refresh and integration map. Eight Phase 0 research documents pre-date later implementation; competitive analysis should be refreshed against current Ragas/DeepEval/Phoenix/LangSmith/Foundry documentation before public positioning claims.
+- **Description:** Competitive research refresh and integration map. Appended a dated 2026-12-19 official-docs spot-check section to docs/research/COMPETITIVE_ANALYSIS.md covering five fetched sources (Ragas metrics list, DeepEval metrics introduction, Arize Phoenix README, LangSmith evaluation concepts, Microsoft Foundry observability) with visible facts, integration implications and explicit fetch/truncation/license limitations. Reaffirms local deterministic M365/custom-RAG comparability positioning; no live comparison or parity claim. Only five pages rechecked, rest of Phase0 docs and full integration map remain unreviewed, so partial.
 - **User problem:** The platform needs maintainable boundaries, measurable performance and current documentation without unnecessary infrastructure.
-- **Current implementation status:** Needs improvement. Eight Phase 0 research documents pre-date later implementation; competitive analysis should be refreshed against current Ragas/DeepEval/Phoenix/LangSmith/Foundry documentation before public positioning claims.
+- **Current implementation status:** Partial. Appended a dated 2026-12-19 official-docs spot-check section to docs/research/COMPETITIVE_ANALYSIS.md covering five fetched sources (Ragas metrics list, DeepEval metrics introduction, Arize Phoenix README, LangSmith evaluation concepts, Microsoft Foundry observability) with visible facts, integration implications and explicit fetch/truncation/license limitations. Reaffirms local deterministic M365/custom-RAG comparability positioning; no live comparison or parity claim. Only five pages rechecked, rest of Phase0 docs and full integration map remain unreviewed, so partial.
 - **Repository evidence:** `docs/research/COMPETITIVE_ANALYSIS.md; docs/product/COMPETITIVE_ANALYSIS.md`
-- **Proposed improvement / technical approach:** Eight Phase 0 research documents pre-date later implementation; competitive analysis should be refreshed against current Ragas/DeepEval/Phoenix/LangSmith/Foundry documentation before public positioning claims. Incremental module boundaries, shared engine, deterministic probes, explicit debt tracking and evidence-backed release gates.
+- **Proposed improvement / technical approach:** Appended a dated 2026-12-19 official-docs spot-check section to docs/research/COMPETITIVE_ANALYSIS.md covering five fetched sources (Ragas metrics list, DeepEval metrics introduction, Arize Phoenix README, LangSmith evaluation concepts, Microsoft Foundry observability) with visible facts, integration implications and explicit fetch/truncation/license limitations. Reaffirms local deterministic M365/custom-RAG comparability positioning; no live comparison or parity claim. Only five pages rechecked, rest of Phase0 docs and full integration map remain unreviewed, so partial. Incremental module boundaries, shared engine, deterministic probes, explicit debt tracking and evidence-backed release gates.
 - **Mathematical / scientific considerations:** Performance changes are reported only through repeated measured runs; complexity claims are labelled asymptotic or measured.
 - **Provider dependencies:** Incremental module boundaries, shared engine, deterministic probes, explicit debt tracking and evidence-backed release gates.; provider-specific constraints are tracked in the linked provider capabilities review.
 - **Data requirements:** Source modules, tests, locks, CI workflows, probe results and documentation evidence.

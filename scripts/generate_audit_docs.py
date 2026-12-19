@@ -882,8 +882,8 @@ A("architecture", "Third-party notices and build provenance", "missing", "partia
 A("architecture", "In-process Python engine boundary", "verified", "verified", "Should", 0,
   "Evaluation runs in the Python engine without per-query subprocess spawning; provider plugins share that process, reducing serialization overhead while keeping the plugin trust caveat explicit.",
   "src/copilot_rag_benchmark/runner.py; docs/ARCHITECTURE.md", "S", (5, 5, 8, 10, 6, 6, 8), deps=("RAG-PROVIDER-022",))
-A("architecture", "Competitive research refresh and integration map", "needs", "needs", "Could", 8,
-  "Eight Phase 0 research documents pre-date later implementation; competitive analysis should be refreshed against current Ragas/DeepEval/Phoenix/LangSmith/Foundry documentation before public positioning claims.",
+A("architecture", "Competitive research refresh and integration map", "needs", "partial", "Could", 8,
+  "Appended a dated 2026-12-19 official-docs spot-check section to docs/research/COMPETITIVE_ANALYSIS.md covering five fetched sources (Ragas metrics list, DeepEval metrics introduction, Arize Phoenix README, LangSmith evaluation concepts, Microsoft Foundry observability) with visible facts, integration implications and explicit fetch/truncation/license limitations. Reaffirms local deterministic M365/custom-RAG comparability positioning; no live comparison or parity claim. Only five pages rechecked, rest of Phase0 docs and full integration map remain unreviewed, so partial.",
   "docs/research/COMPETITIVE_ANALYSIS.md; docs/product/COMPETITIVE_ANALYSIS.md", "M", (5, 6, 5, 9, 6, 6, 8), deps=("RAG-ARCH-010",))
 
 # Deliberate non-goals: retained in the inventory so scope decisions are visible.

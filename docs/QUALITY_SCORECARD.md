@@ -1765,6 +1765,14 @@ Extended shared MODEL_CONTROL_TOKEN_PATTERN with <｜...｜> full-width delimite
 
 **Scope:** full-width delimiter guard + tests/docs and RAG-EVAL-020 partial status; no tokenizer enumeration guarantee.
 
+## Phase 4.202 progress — official-docs competitive spot-check for five sources; RAG-ARCH-017 partial (2026-12-19)
+
+Appended dated COMPETITIVE_ANALYSIS spot-check for Ragas metrics list, DeepEval metrics introduction (docs header Python v4.3.7), Arize Phoenix official README, LangSmith evaluation concepts and Microsoft Foundry observability (last updated 2026-10-17). Recorded visible current facts, integration implications and fetch date/HTTP 200/truncation/readme-pinning limits; reaffirmed local deterministic M365/custom-RAG comparability positioning, no parity or benchmark claim. Five pages only, other Phase0 docs/full integration map not re-reviewed: RAG-ARCH-017 needs→partial.
+
+**Evidence for Phase 4.202:** docs verifiers; full31 gates reverified. Python673/87% over8,613 statements (miss884, branch3100, partial424); UI116/18; E2E8; entry bundle unchanged530.47 raw/160.34 gate (Vite160.64). Docs/changelog updated. Web search provider unavailable (HTTP 402 insufficient balance); evidence uses direct official web_fetch HTTP200 results.
+
+**Scope:** dated sourced competitive spot-check and RAG-ARCH-017 partial; no whole-program competitive refresh or integration implementation.
+
 ## Frontend bundle splitting and G15 — 2026-12-19
 
 The production UI previously shipped one JS entry chunk of 1,181.78 kB raw (328.24 kB Vite gzip). All twelve page routes are now loaded through `React.lazy` named-export adapters in `App.tsx`; a Suspense boundary around `AppShell`'s `Outlet` keeps the sidebar/command chrome mounted and shows the existing accessible `LoadingBlock` while a route chunk loads. Shared chart and UI dependencies remain in shared chunks (the `charts` chunk is 416.30 kB raw) and are loaded only by routes that import them; the first route's full network cost is not the entry alone.
