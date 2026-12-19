@@ -22,7 +22,9 @@ from copilot_rag_benchmark.providers import default_provider_config
 from copilot_rag_benchmark.reporting import (
     attach_evaluation_supplement,
     iter_json_report,
+    iter_markdown_report,
     render_json,
+    render_markdown,
     render_report,
     report_media_type,
 )
@@ -621,3 +623,18 @@ def test_iter_json_report_streams_same_bytes_in_bounded_chunks(workspace: Worksp
     assert parsed["run_id"] == run_id
     with pytest.raises(ValueError, match="chunk_chars"):
         list(iter_json_report(detail, chunk_chars=0))
+
+
+
+def test_iter_markdown_report_streams_same_text_in_bounded_chunks(workspace: Workspace, run_local) -> None:
+    run_id = run_local(name="streamed markdown report", bootstrap_samples=5)["run_id"]
+    detail = _completed_detail(workspace, run_id)
+    rendered = render_markdown(detail)
+    assert "".join(iter_markdown_report(detail)) == rendered
+    chunks = list(iter_markdown_report(detail, chunk_chars=256))
+    assert len(chunks) > 1
+    assert all(len(chunk) <= 256 for chunk in chunks)
+    assert "".join(chunks) == rendered
+    assert "# Benchmark report:" in chunks[0]
+    with pytest.raises(ValueError, match="chunk_chars"):
+        list(iter_markdown_report(detail, chunk_chars=0))

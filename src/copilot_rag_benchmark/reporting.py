@@ -372,7 +372,7 @@ def _markdown_safe(value: Any) -> Any:
     return value
 
 
-def render_markdown(detail: dict[str, Any]) -> str:
+def _iter_markdown(detail: dict[str, Any]) -> Iterator[str]:
     # Work on a fully escaped deep copy. JSON/HTML/CSV exporters keep their
     # respective native escaping and must receive the unsanitised record.
     detail = _markdown_safe(copy.deepcopy(detail))
@@ -382,8 +382,7 @@ def render_markdown(detail: dict[str, Any]) -> str:
     manifest = dataset["manifest"]
     stats = dataset["stats"]
     comparability = detail["comparability"]
-    lines: list[str] = []
-    lines.extend(
+    yield from (
         [
             f"# Benchmark report: {run['name']}",
             "",
@@ -405,7 +404,7 @@ def render_markdown(detail: dict[str, Any]) -> str:
         ]
     )
     if manifest.get("synthetic"):
-        lines.extend(
+        yield from (
             [
                 "> **Synthetic data warning.** This corpus is generated for validation and regression testing. "
                 "It must not be presented as evidence of Microsoft 365, Copilot, Work IQ, Graph Search, or any real organization's performance.",
@@ -413,20 +412,20 @@ def render_markdown(detail: dict[str, Any]) -> str:
             ]
         )
     if any(provider.get("execution_mode") == "fixture" for provider in detail["providers"]):
-        lines.extend(
+        yield from (
             [
                 "> **Fixture warning.** At least one provider ran from recorded raw responses. Adapter behavior can be validated; live API performance cannot.",
                 "",
             ]
         )
 
-    lines.extend(["## Provider results", ""])
+    yield from (["## Provider results", ""])
     if detail["providers"]:
         providers = detail["providers"]
         metric_keys = _ordered_metric_keys(providers)
         header = "| Metric | " + " | ".join(provider["name"] for provider in providers) + " |"
         divider = "|---|" + "|".join("---:" for _ in providers) + "|"
-        lines.extend([header, divider])
+        yield from ([header, divider])
         for key in metric_keys:
             cells = []
             for provider in providers:
@@ -439,14 +438,14 @@ def render_markdown(detail: dict[str, Any]) -> str:
                     cells.append(_format_metric(value))
                 else:
                     cells.append(f"{_format_metric(value)} [{interval}] (n={metric.get('n', 0)})")
-            lines.append(f"| {_metric_label(key)} | " + " | ".join(cells) + " |")
-        lines.append("")
-        lines.append(
+            yield (f"| {_metric_label(key)} | " + " | ".join(cells) + " |")
+        yield ("")
+        yield (
             "Metric values are macro means over completed queries unless labelled micro; brackets are seeded percentile bootstrap 95% intervals over queries. "
             "Coverage is micro document coverage and has no bootstrap interval."
         )
-        lines.append("")
-        lines.extend(
+        yield ("")
+        yield from (
             [
                 "| Provider | Completed | Failed | Error rate | p50 latency | p95 latency | Observed window | Completed/s | Terminal/s | Retries | Throttled |",
                 "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
@@ -455,7 +454,7 @@ def render_markdown(detail: dict[str, Any]) -> str:
         for provider in providers:
             cost = provider.get("cost", {})
             throughput = provider.get("throughput", {})
-            lines.append(
+            yield (
                 f"| {provider['name']} | {provider['queries_completed']} | {provider['queries_failed']} | "
                 f"{_format_percent(provider.get('error_rate'))} | {_format_ms(provider['latency'].get('p50_ms'))} | "
                 f"{_format_ms(provider['latency'].get('p95_ms'))} | "
@@ -464,16 +463,16 @@ def render_markdown(detail: dict[str, Any]) -> str:
                 f"{_format_metric(throughput.get('terminal_calls_per_second'), 2)} | "
                 f"{cost.get('retry_count', 0)} | {cost.get('throttled_count', 0)} |"
             )
-        lines.append("")
-        lines.append(
+        yield ("")
+        yield (
             "Throughput is observed completed or terminal (completed plus failed) calls per second over the provider's earliest recorded start to latest recorded finish among timestamped terminal calls. "
             "The window includes this run's concurrency, retries, pause gaps and scheduling overhead; it is not an intrinsic provider limit. Unknown timing remains —, not zero."
         )
-        lines.append("")
+        yield ("")
     else:
-        lines.extend(["No provider results were recorded.", ""])
+        yield from (["No provider results were recorded.", ""])
 
-    lines.extend(["## Failure breakdown", ""])
+    yield from (["## Failure breakdown", ""])
     wrote_failure = False
     for provider in detail["providers"]:
         breakdown = provider.get("failure_breakdown", {})
@@ -481,21 +480,21 @@ def render_markdown(detail: dict[str, Any]) -> str:
         if not categories:
             continue
         wrote_failure = True
-        lines.append(f"### {_markdown_text(str(provider.get('name', 'Provider')))} failures")
-        lines.append("")
+        yield (f"### {_markdown_text(str(provider.get('name', 'Provider')))} failures")
+        yield ("")
         for category in categories:
             code = _markdown_text(str(category.get("code", "UNKNOWN_ERROR")))
             error_class = _markdown_text(str(category.get("error_class", "UnknownError")))
             retryable = "retryable" if category.get("retryable") else "non-retryable"
-            lines.append(f"- {code} × {category.get('count', 0)} — class {error_class}; {retryable}")
-        lines.append("")
+            yield (f"- {code} × {category.get('count', 0)} — class {error_class}; {retryable}")
+        yield ("")
     if not wrote_failure:
-        lines.extend(["No failed calls were recorded for this run.", ""])
+        yield from (["No failed calls were recorded for this run.", ""])
 
-    lines.extend(["## Cost and usage observations", ""])
+    yield from (["## Cost and usage observations", ""])
     for provider in detail["providers"]:
         cost = provider.get("cost", {})
-        lines.extend(
+        yield from (
             [
                 f"### {provider['name']}",
                 "",
@@ -513,7 +512,7 @@ def render_markdown(detail: dict[str, Any]) -> str:
             ]
         )
 
-    lines.extend(
+    yield from (
         [
             "## Dataset and reproducibility",
             "",
@@ -534,7 +533,7 @@ def render_markdown(detail: dict[str, Any]) -> str:
     )
     for provider in detail["providers"]:
         public = provider.get("config_public", {})
-        lines.extend(
+        yield from (
             [
                 f"#### {provider['name']} (`{provider['provider_id']}`)",
                 "",
@@ -549,19 +548,19 @@ def render_markdown(detail: dict[str, Any]) -> str:
             ]
         )
 
-    lines.extend(["## Comparability checks", "", "| Check | Result | Severity | Detail |", "|---|---|---|---|"])
+    yield from (["## Comparability checks", "", "| Check | Result | Severity | Detail |", "|---|---|---|---|"])
     for check in comparability.get("checks", []):
         result = "pass" if check["passed"] else check["severity"]
         detail_text = str(check.get("detail", ""))
-        lines.append(f"| {check['title']} | {result} | {check['impact']} | {detail_text} |")
-    lines.append("")
+        yield (f"| {check['title']} | {result} | {check['impact']} | {detail_text} |")
+    yield ("")
 
-    lines.extend(["## Query-level results", ""])
+    yield from (["## Query-level results", ""])
     if detail.get("query_results"):
         providers = detail["providers"]
         primary_keys = [f"recall@{config['k']}", f"ndcg@{config['k']}", f"mrr@{config['k']}"]
         header = "| Query | Category | " + " | ".join(f"{provider['name']}: " + "/".join(short_label(key) for key in primary_keys) for provider in providers) + " |"
-        lines.extend([header, "|---|---|" + "|".join("---" for _ in providers) + "|"])
+        yield from ([header, "|---|---|" + "|".join("---" for _ in providers) + "|"])
         for row in detail["query_results"]:
             if "query" not in row:
                 continue
@@ -577,17 +576,17 @@ def render_markdown(detail: dict[str, Any]) -> str:
             query_text = str(query.get("text", ""))
             if len(query_text) > 240:
                 query_text = query_text[:237] + "…"
-            lines.append(f"| `{query['id']}` — {query_text} | {query.get('category', '')} | " + " | ".join(cells) + " |")
-        lines.append("")
-        lines.append("Recall@K / nDCG@K / MRR@K per provider. Detailed hits, judgments, error records, and traces are available in the desktop/UI Query Inspector and JSON export.")
+            yield (f"| `{query['id']}` — {query_text} | {query.get('category', '')} | " + " | ".join(cells) + " |")
+        yield ("")
+        yield ("Recall@K / nDCG@K / MRR@K per provider. Detailed hits, judgments, error records, and traces are available in the desktop/UI Query Inspector and JSON export.")
     else:
-        lines.append("No query-level results are present in this export.")
-    lines.append("")
+        yield ("No query-level results are present in this export.")
+    yield ("")
 
-    lines.extend(_markdown_supplementary(detail))
+    yield from (_markdown_supplementary(detail))
     sensitivity = detail.get("threshold_sensitivity")
     if isinstance(sensitivity, dict) and sensitivity.get("thresholds"):
-        lines.extend(
+        yield from (
             [
                 "## Threshold sensitivity (auxiliary)",
                 "",
@@ -606,15 +605,15 @@ def render_markdown(detail: dict[str, Any]) -> str:
                     f"{_metric_label(key)} {_format_metric(value.get('mean'))} (n={value.get('n')})"
                     for key, value in sorted(provider_row.get("metrics", {}).items())
                 )
-                lines.append(
+                yield (
                     f"| {label} | {_markdown_text(str(provider_row.get('provider_id', '')))} | "
                     f"{provider_row.get('queries_completed', 0)} | {means or 'none'} |"
                 )
-        lines.append("")
-    lines.extend(["## Methodology and definitions", ""])
+        yield ("")
+    yield from (["## Methodology and definitions", ""])
     for key, definition in sorted(detail.get("metric_definitions", {}).items()):
-        lines.append(f"- **{key}**: {definition}")
-    lines.extend(
+        yield (f"- **{key}**: {definition}")
+    yield from (
         [
             "",
             "Ranking metrics are macro-averaged over completed queries with a defined value. Errors are isolated per query and excluded from metric means, while error rates and valid n are reported. "
@@ -626,10 +625,43 @@ def render_markdown(detail: dict[str, Any]) -> str:
         ]
     )
     for limitation in detail.get("limitations", []) or [REPORT_LIMITATIONS_FALLBACK]:
-        lines.append(f"- {limitation}")
-    lines.extend(["", "## Environment", "", "```json", json.dumps(run["environment"], ensure_ascii=False, indent=2), "```", ""])
-    return "\n".join(lines)
+        yield (f"- {limitation}")
+    yield from (["", "## Environment", "", "```json", json.dumps(run["environment"], ensure_ascii=False, indent=2), "```", ""])
+    return
 
+def render_markdown(detail: dict[str, Any]) -> str:
+    return "".join(iter_markdown_report(detail))
+
+
+def iter_markdown_report(detail: dict[str, Any], *, chunk_chars: int = 65_536) -> Iterator[str]:
+    """Yield Markdown report text incrementally as the section generator produces lines."""
+    if chunk_chars < 1:
+        raise ValueError("chunk_chars must be at least 1")
+    buffer: list[str] = []
+    size = 0
+    first = True
+    for line in _iter_markdown(detail):
+        piece = line if first else "\n" + line
+        first = False
+        while len(piece) > chunk_chars:
+            if buffer:
+                yield "".join(buffer)
+                buffer.clear()
+                size = 0
+            yield piece[:chunk_chars]
+            piece = piece[chunk_chars:]
+        if buffer and size + len(piece) > chunk_chars:
+            yield "".join(buffer)
+            buffer.clear()
+            size = 0
+        buffer.append(piece)
+        size += len(piece)
+        if size >= chunk_chars:
+            yield "".join(buffer)
+            buffer.clear()
+            size = 0
+    if buffer:
+        yield "".join(buffer)
 
 def row_metric(metrics: dict[str, Any], key: str) -> Any:
     return metrics.get(key) if isinstance(metrics, dict) else None

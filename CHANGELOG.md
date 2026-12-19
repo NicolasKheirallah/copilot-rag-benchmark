@@ -4,6 +4,11 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — incremental Markdown report rendering and HTTP streaming (2026-12-19)
+
+- Converted Markdown report renderer to an incremental line generator (_iter_markdown / iter_markdown_report with bounded chunk_chars), preserving render_markdown output exactly. HTTP report?format=md/markdown pre-counts then streams bounded text/markdown chunks with existing 413/HEAD headers. Tests verify chunk bound, exact equality, invalid chunk size and existing API report formats. Registry RAG-STORE-008 remains partial: HTML/CSV renderers and CLI writers still materialize full strings.
+- Full verification: 786 Python tests passed, 87.79% exact coverage over 11,036 statements (1,086 miss, 4,038 branch, 571 partial), Ruff clean; weighted self-assessment 8.48/10 vs ≥9.4 target — not met.
+
 ### Added — optional macOS OS sandbox for isolated provider plugin workers (2026-12-19)
 
 - Extended opt-in plugin isolation with COPILOT_RAG_PLUGIN_OS_SANDBOX=1 on macOS: child worker launches through sandbox-exec deny-default profile (allow process/read/sysctl/mach-lookup, /dev/null writes), denying plugin filesystem writes and network access. Real child-process test proves allowed query runs while write and outbound socket attempts are denied by OS; child/process failure paths tested. Scope is macOS-only, sandbox-exec is deprecated platform tooling, reads remain allowed, Linux/Windows confinement absent; static source policy/pinning remain defense-in-depth. Registry RAG-PROVIDER-022 advanced to remediated within declared macOS scope.
