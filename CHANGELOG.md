@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Docs — correct stale desktop-only axe and 4-flow claims after responsive tests (2026-12-19)
+
+- Both scorecards now match 8 E2E tests (4 desktop + 4 responsive tablet/mobile). Manual AT audit stays open. See Phase4.193.
+
 ### Tests — tablet/mobile Playwright accessibility checks and color-contrast coverage (2026-12-19)
 
 - Two responsive projects, 4 new tests; E2E now 8. RAG-UX-022 partial (manual AT review still missing). See Phase4.192.

@@ -281,6 +281,7 @@ try {
   assert(scorecard.includes("## Phase 4.190 progress — backup/restore refuse database-only snapshots missing config.toml (2026-12-19)"), "scorecard is missing the backup completeness guard section");
   assert(scorecard.includes("## Phase 4.191 progress — bounded SQLite contention probe confirms concurrent writers/readers, large payload and many-provider items; RAG-STORE-010 partial (2026-12-19)"), "scorecard is missing the SQLite contention probe section");
   assert(scorecard.includes("## Phase 4.192 progress — tablet/mobile Playwright projects, responsive axe/color-contrast and keyboard/reading-order checks; RAG-UX-022 partial (2026-12-19)"), "scorecard is missing the responsive accessibility section");
+  assert(scorecard.includes("## Phase 4.193 progress — stale desktop-only accessibility and 4-flow claims corrected in quality scorecards (2026-12-19)"), "scorecard is missing the accessibility claim correction section");
   assert(scorecard.includes("the dev launcher starts/stops a source-checkout engine"), "scorecard must distinguish the development launcher from packaged desktop distribution");
   assert(!scorecard.includes("no Python sidecar/runtime, signing, installer, updater, or clean-VM run"), "scorecard must not retain the stale Tauri runtime limitation");
   assert(scorecard.includes("## Limited live tenant smoke — 2026-12-19"), "scorecard is missing the limited live-tenant smoke section");

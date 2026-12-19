@@ -38,7 +38,7 @@ Measurements on this working tree (macOS arm64, local machine) unless marked bas
 | UI component tests | **17 files / 113 tests passed** (baseline 16 files / 81) | `pnpm --dir apps/app test` |
 | UI typecheck | **passed** | `pnpm --dir apps/app typecheck` (`tsc --noEmit`) |
 | UI production build | **passed** | `pnpm --dir apps/app build`; production Vite bundle (baseline 20 chunks) |
-| Browser E2E + axe smoke | **4/4 passed** | `node scripts/verify-e2e.mjs`; updated 12 comparability checks; axe only desktop 1440×1000 |
+| Browser E2E + axe smoke | **8 passed** | `node scripts/verify-e2e.mjs`; 4 desktop flows plus 4 responsive tablet/mobile tests; responsive axe includes color-contrast; manual screen-reader audit remains open |
 | Performance probe | median **0.0600 s** post vs **0.0615 s** baseline, 54 pairs, 52 docs/27 queries/99 judgments | `uv run python scripts/performance_probe.py --copies 1 --trials 3 --json`; small synthetic local workload; no speedup claim |
 | Schema/security/regression gates | covered by Python suites and verifier scripts | `node scripts/verify-security.mjs`, `verify-regression-gate.mjs`, schema/docs/scorecard verifiers; exact final command results recorded in final handoff |
 | Rust/Tauri offline build | **not verified** | Offline Cargo resolution lacked cached crates (including `adler2`); not a code pass/fail. No installer/package claim |

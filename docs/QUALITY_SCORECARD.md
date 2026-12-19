@@ -12,7 +12,7 @@ Baseline commit `73fe86361aeeeab3392c1f496c7a99ad45295047` was audited across me
 
 - **Python:** 664 passed (289 baseline; +311, including 250 randomized metric-oracle cases), 87% combined statement/branch coverage over 8,488 statements (baseline 83%), Ruff clean.
 - **UI:** 17 files / 113 tests passed, TypeScript typecheck passed, production build passed.
-- **Browser E2E + axe smoke:** 4/4 flows passed; comparability now asserts 12 passed checks. Axe remains limited to a 1440×1000 desktop viewport.
+- **Browser E2E + axe smoke:** 8 tests passed — 4 desktop flows (1440×1000) plus 4 responsive tests across tablet 768×1024 and mobile 390×844. The responsive projects check axe including `color-contrast`, no document overflow, skip-link focus and reading order. Manual screen-reader/assistive-technology audit remains open.
 - **Performance probe:** median 0.0600 s post-remediation vs 0.0615 s baseline on the same 54-pair synthetic local workload (52 documents, 27 queries, 99 judgments); difference is within noise, no speedup claim.
 - **Rust/Tauri:** offline Cargo resolution was blocked by unavailable cached crates during this program; no new build/installer evidence. Target machine is macOS arm64; Linux/Windows CI is defined but not observed.
 
@@ -1694,6 +1694,12 @@ Added responsive-tablet (768x1024) and responsive-mobile (390x844) projects plus
 **Evidence for Phase 4.192:** E2E 8 passed; UI typecheck/build; Python snapshot unchanged664 tests/87% over8,488 statements (miss886, branch3042, partial425); ruff; docs verifiers; full31 gates reverified. UI unit113/17; entry bundle unchanged530.47 raw/160.34 gate (Vite160.64). Docs/changelog updated.
 
 **Scope:** responsive Playwright projects/spec, automated accessibility checks and RAG-UX-022 partial status.
+
+## Phase 4.193 progress — stale desktop-only accessibility and 4-flow claims corrected in quality scorecards (2026-12-19)
+
+After round202 added responsive projects/tests, both quality scorecards still claimed axe was limited to 1440×1000 and only 4/4 flows passed. Updated live scorecard summary and generated planning scorecard to report 8 E2E tests: 4 desktop flows plus 4 responsive tablet/mobile tests covering axe with color-contrast, overflow, skip-link focus and reading order. Manual screen-reader/AT audit remains explicitly open. No test or feature changed this round; this is documentation consistency repair.
+
+**Evidence for Phase 4.193:** docs verifiers and full31 gates reverified; Python664, coverage87% over8,488 statements (miss886, branch3042, partial425); UI113/17. Entry bundle unchanged530.47 raw/160.34 gate (Vite160.64). Both scorecards now match E2E 8 passed.
 
 ## Frontend bundle splitting and G15 — 2026-12-19
 
