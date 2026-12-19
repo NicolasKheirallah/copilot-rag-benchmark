@@ -346,7 +346,7 @@ export function OverviewPage() {
       </>
     );
   }
-  if (overviewQuery.isError || !overviewQuery.data) {
+  if (!overviewQuery.data) {
     return (
       <>
         {header}
@@ -358,10 +358,19 @@ export function OverviewPage() {
     );
   }
   const overview = overviewQuery.data;
+  const refreshNotice = overviewQuery.isError ? (
+    <InlineNotice intent="warning" title="Live overview refresh interrupted">
+      Showing the last loaded overview; a background refresh failed.{" "}
+      <Button size="small" appearance="subtle" onClick={() => void overviewQuery.refetch()}>
+        Retry
+      </Button>
+    </InlineNotice>
+  ) : null;
   if (overview.datasets.count === 0) {
     return (
       <>
         {header}
+        {refreshNotice}
         <div className="panel">
           <EmptyBlock
             icon={<PlugConnectedRegular />}
@@ -440,6 +449,7 @@ export function OverviewPage() {
     <>
       {header}
       <div className="stack">
+        {refreshNotice}
         {latestRun?.synthetic || overview.quality_trend.some((point) => point.synthetic) ? (
           <InlineNotice intent="warning" title="You are looking at synthetic sample evidence">
             The seeded enterprise corpus is intentionally artificial. Its trends validate benchmark machinery and

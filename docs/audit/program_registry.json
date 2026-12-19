@@ -5848,7 +5848,7 @@
       "current_label": "Partial",
       "moscow": "Should",
       "phase": 6,
-      "change": "RunDashboard and Compare now keep last data and show a warning on background refresh failure; Query Inspector, Overview, Runs, Reports and Evaluation Lab still replace cached content in several error branches.",
+      "change": "RunDashboard, Compare and Overview now keep last loaded data and show a warning with Retry on background refresh failure (Overview also preserves its dataset-empty branch); Query Inspector, Runs, Reports and Evaluation Lab still replace cached content in several error branches.",
       "evidence": "apps/app/src/pages/RunDashboard.tsx; Compare.tsx; QueryInspector.tsx; Reports.tsx",
       "effort": "M",
       "effort_days": "3–7 days",

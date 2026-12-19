@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Fixed — Overview keeps loaded data on background refetch errors (2026-12-19)
+
+- overviewQuery.isError with cached data now shows an InlineNotice with Retry over the retained dashboard (including dataset-empty), rather than replacing it with ErrorBlock; test covers success→invalidate→reject. UI88; RAG-UX-021 remains Partial. See Phase4.100.
+
 ### Noted — undefined-versus-zero fallback audit records safe contexts (2026-12-19)
 
 - Reviewed remaining numeric ??0/or0 sites in charts, Compare, Overview, Runs, Datasets, EvaluationLab; all guarded/count/scale defaults. No code change. RAG-METRIC-012 remains Needs improvement; docs Phase4.99.

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../api/client";
@@ -36,11 +36,14 @@ function makeOverview(latestRun: RunListItem | null): Overview {
 
 function renderWithClient(element: React.ReactElement) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
-    <QueryClientProvider client={queryClient}>
-      <MemoryRouter>{element}</MemoryRouter>
-    </QueryClientProvider>,
-  );
+  return {
+    ...render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>{element}</MemoryRouter>
+      </QueryClientProvider>,
+    ),
+    queryClient,
+  };
 }
 
 describe("query-subset visibility outside the run dashboard", () => {
@@ -61,6 +64,28 @@ describe("query-subset visibility outside the run dashboard", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Overview" })).toBeInTheDocument();
     expect(screen.getByText(/covers 1 selected query ID, not the full dataset/)).toBeInTheDocument();
     expect(screen.getByText(/Query selection · 1 query/)).toBeInTheDocument();
+  });
+
+  it("keeps the last loaded overview and warns when a background refresh fails", async () => {
+    const subset = makeRunListItem({
+      id: "run_subset",
+      name: "Retry failed · source",
+      selected_query_count: 1,
+      dataset_query_count: 27,
+    });
+    vi.mocked(api.overview)
+      .mockResolvedValueOnce(makeOverview(subset))
+      .mockRejectedValueOnce(new Error("overview refresh temporarily unavailable"));
+    const { queryClient } = renderWithClient(<OverviewPage />);
+    expect(await screen.findByText("Latest benchmark is a query-subset run")).toBeInTheDocument();
+
+    await act(async () => {
+      await queryClient.invalidateQueries({ queryKey: ["overview"] });
+    });
+    await waitFor(() => expect(api.overview).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText("Live overview refresh interrupted")).toBeInTheDocument();
+    expect(screen.getByText("Latest benchmark is a query-subset run")).toBeInTheDocument();
+    expect(screen.queryByText("overview refresh temporarily unavailable")).not.toBeInTheDocument();
   });
 
   it("labels a subset run in the Runs list", async () => {
