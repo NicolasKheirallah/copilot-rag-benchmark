@@ -4,6 +4,12 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — optional pgvector PostgreSQL adapter, completing named vector-store adapter set (2026-12-19)
+
+- Added providers/pgvector.py registered as built-in pgvector (custom-rag family): optional lazy psycopg driver, parameterized cosine-distance SQL over configured table/columns, deterministic hashing query vector dimensions, fixture and fake-driver tests, env-only DSN never leaked, fail-closed missing-driver/DSN/query/malformed/config contracts; no filters/pagination and no live PostgreSQL/pgvector verified. Provider definitions/count fixtures cover 14 built-ins.
+- Registry RAG-PROVIDER-030 advanced to remediated for fixture-tested integration adapters across OpenSearch, Elasticsearch-compatible, Qdrant, Weaviate, Chroma and pgvector stores; live service validation and filter mapping remain out of scope.
+- Full verification: 780 Python tests passed, 88.08% exact coverage over 10,836 statements (1,034 miss, 3,988 branch, 549 partial), Ruff clean; weighted self-assessment 8.48/10 vs ≥9.4 target — not met.
+
 ### Added — Chroma v2 REST retrieval adapter (2026-12-19)
 
 - Added providers/chroma.py registered as built-in chroma-rest (custom-rag family): public HTTPS validation, tenant/database/collection identifiers, deterministic local hashing query embedding dimensions, live lookup of collection id then POST query to UUID endpoint, fixture/injected transport, documents+metadatas+distances normalization→1-distance provider score, env bearer token, fail-closed malformed/config/auth contracts; no filters/pagination or live Chroma verified. Fixture and injected live-transport tests cover collection lookup/query URL, dimensions, secret non-disclosure and config validation; provider-definition/count fixtures updated to 13 built-ins. Registry RAG-PROVIDER-030 remains partial: OpenSearch/Elasticsearch, Qdrant, Weaviate and Chroma covered; only pgvector remains absent.

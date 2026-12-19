@@ -41,10 +41,10 @@
     },
     "by_current_status": {
       "verified": 109,
-      "remediated": 86,
+      "remediated": 87,
       "hardened": 5,
       "needs": 1,
-      "partial": 8,
+      "partial": 7,
       "live_blocked": 4,
       "missing": 2,
       "deferred": 6
@@ -2706,13 +2706,13 @@
       "name": "External vector-store adapters (Qdrant, Weaviate, OpenSearch, Elasticsearch, Chroma, pgvector)",
       "domain": "providers",
       "baseline": "missing",
-      "current": "partial",
+      "current": "remediated",
       "baseline_label": "Missing",
-      "current_label": "Partial",
+      "current_label": "Remediated and verified in this program",
       "moscow": "Could",
       "phase": 8,
-      "change": "Added four fixture-tested REST adapters: opensearch-rest (multi_match _search), qdrant-rest (points/query with hashing vector), weaviate-rest (GraphQL nearVector/distance→1-distance), chroma-rest (v2 tenant/database collection lookup then query with documents/metadatas/distances→1-distance). All require public-HTTPS endpoints, env bearer tokens, deterministic local hashing query embeddings where vector input is needed, provider-order mapping, fail-closed config/malformed/auth contracts, fixture/injected transport, no filter/pagination and no live service verified; provider-definition/count fixtures cover 13 builtins. Chroma live-transport test verifies collection lookup then UUID query with injected transport. Still missing pgvector adapter (custom-rest/plugin remains route), so partial.",
-      "evidence": "src/copilot_rag_benchmark/providers/opensearch.py; src/copilot_rag_benchmark/providers/qdrant.py; src/copilot_rag_benchmark/providers/weaviate.py; src/copilot_rag_benchmark/providers/chroma.py; src/copilot_rag_benchmark/providers/registry.py; tests/test_opensearch_adapter.py; tests/test_qdrant_adapter.py; tests/test_weaviate_adapter.py; tests/test_chroma_adapter.py; tests/test_providers.py; tests/test_api.py; tests/test_cli.py; docs/research/RETRIEVAL_PROVIDERS.md",
+      "change": "Added fixture-tested external adapters for all named store families: opensearch-rest (OpenSearch/Elasticsearch _search multi_match), qdrant-rest (points/query + local hashing vector), weaviate-rest (GraphQL nearVector), chroma-rest (v2 collection lookup then query), and pgvector (optional psycopg cosine query + local hashing vector). All require explicit env credentials/DSNs, safe endpoint/identifier validation, provider-order mapping and fail-closed malformed/config contracts; Chroma/Qdrant/Weaviate live transport/injection tests verify request shapes/secret non-disclosure; pgvector fake-driver tests verify SQL bindings/no DSN leakage. No filters/pagination and no live external store/service verified; adapters are integration scaffolds with fixture evidence only, and custom-rest/plugin remains general extension route.",
+      "evidence": "src/copilot_rag_benchmark/providers/opensearch.py; src/copilot_rag_benchmark/providers/qdrant.py; src/copilot_rag_benchmark/providers/weaviate.py; src/copilot_rag_benchmark/providers/chroma.py; src/copilot_rag_benchmark/providers/pgvector.py; src/copilot_rag_benchmark/providers/registry.py; tests/test_opensearch_adapter.py; tests/test_qdrant_adapter.py; tests/test_weaviate_adapter.py; tests/test_chroma_adapter.py; tests/test_pgvector_adapter.py; tests/test_providers.py; tests/test_api.py; tests/test_cli.py; docs/research/RETRIEVAL_PROVIDERS.md",
       "effort": "XL",
       "effort_days": "20–60 days",
       "scores": {
@@ -2728,8 +2728,8 @@
       "deps": [
         "RAG-PROVIDER-028"
       ],
-      "confidence": 7,
-      "acceptance": "External vector-store adapters (Qdrant, Weaviate, OpenSearch, Elasticsearch, Chroma, pgvector) meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
+      "confidence": 9,
+      "acceptance": "The shipped behavior for External vector-store adapters (Qdrant, Weaviate, OpenSearch, Elasticsearch, Chroma, pgvector) is exercised by its named tests and a full regression run; the documented undefined/failure/caveat states remain observable in API and report outputs."
     },
     {
       "id": "RAG-DATASET-001",

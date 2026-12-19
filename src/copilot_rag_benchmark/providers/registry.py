@@ -30,6 +30,7 @@ from .graph_search import GRAPH_SEARCH_DOCS_URL, GraphSearchProvider, graph_capa
 from .http import HttpTransport
 from .local_rag import LocalRetrievalProvider, local_capabilities
 from .opensearch import OpenSearchProvider, opensearch_capabilities
+from .pgvector import PgVectorProvider, pgvector_capabilities
 from .plugin_policy import audit_plugin_source, plugin_confinement_enabled
 from .qdrant import QdrantProvider, qdrant_capabilities
 from .resolver import DocumentResolver
@@ -50,6 +51,7 @@ BUILTIN_PROVIDER_KEYS = (
     "qdrant-rest",
     "weaviate-rest",
     "chroma-rest",
+    "pgvector",
 )
 
 PLUGIN_MODULES_ENV = "COPILOT_RAG_PROVIDER_PLUGINS"
@@ -451,6 +453,22 @@ _DEFINITIONS: dict[str, dict[str, Any]] = {
         "docs_url": "https://docs.trychroma.com/",
         "credential_env": "COPILOT_RAG_CHROMA_KEY",
     },
+    "pgvector": {
+        "name": "pgvector (PostgreSQL)",
+        "short_description": "Optional psycopg pgvector cosine-distance adapter using deterministic local hashing query embeddings.",
+        "family": "custom-rag",
+        "default_settings": {
+            "table": "", "embedding_dimensions": 512, "id_column": "id", "title_column": "title",
+            "content_column": "content", "url_column": "url", "embedding_column": "embedding",
+            "dsn_env": "COPILOT_RAG_PGVECTOR_DSN",
+        },
+        "execution_modes": ["live", "fixture"],
+        "requires": "PostgreSQL DSN in named env variable, pgvector table/column mapping and optional psycopg dependency.",
+        "cost_summary": "Depends on PostgreSQL/pgvector deployment; unknown and never estimated.",
+        "limits": ["No filter/pagination mapping.", "Query vectors use deterministic hashing dimensions; table vectors must match.", "No live PostgreSQL/pgvector verified; fixture/fake-driver tests only."],
+        "docs_url": "https://github.com/pgvector/pgvector",
+        "credential_env": "COPILOT_RAG_PGVECTOR_DSN",
+    },
     "custom-rest": {
         "name": "Custom REST (JSON)",
         "short_description": "Declarative HTTPS JSON retrieval adapter with explicit request/response field mapping; no Python plugin required.",
@@ -515,6 +533,8 @@ def _capabilities(key: str, *, provider_id: str, execution_mode: str) -> Provide
         return weaviate_capabilities(provider_id=provider_id, execution_mode=execution_mode)
     if key == "chroma-rest":
         return chroma_capabilities(provider_id=provider_id, execution_mode=execution_mode)
+    if key == "pgvector":
+        return pgvector_capabilities(provider_id=provider_id, execution_mode=execution_mode)
     raise ConfigError(f"Unknown provider key: {key}")
 
 
@@ -564,7 +584,7 @@ def provider_definitions() -> list[dict[str, Any]]:
         credential_env = definition.get("credential_env")
         family = definition.get(
             "family",
-            "custom-rag" if (is_plugin or local or key in {"azure-ai-search", "custom-rest", "opensearch-rest", "qdrant-rest", "weaviate-rest", "chroma-rest"}) else "microsoft-365",
+            "custom-rag" if (is_plugin or local or key in {"azure-ai-search", "custom-rest", "opensearch-rest", "qdrant-rest", "weaviate-rest", "chroma-rest", "pgvector"}) else "microsoft-365",
         )
         item: dict[str, Any] = {
             "key": key,
@@ -752,6 +772,13 @@ def create_provider(
             capabilities,
             resolver=doc_resolver,
             transport=transport,
+            fixture_responses=fixture_responses,
+        )
+    if key == "pgvector":
+        return PgVectorProvider(
+            config,
+            capabilities,
+            resolver=doc_resolver,
             fixture_responses=fixture_responses,
         )
     raise ConfigError(f"Provider factory is not implemented for {key}")

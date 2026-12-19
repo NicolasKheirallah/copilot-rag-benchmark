@@ -950,7 +950,7 @@ def test_dataset_overview_provider_and_job_listing_routes(api, completed_run: st
     assert overview["latest_run"]["dataset_query_count"] == 27
     assert "query_ids" not in overview["latest_run"]
     assert overview["latest_providers"]
-    assert overview["providers"]["built_in"] == 13
+    assert overview["providers"]["built_in"] == 14
     assert overview["providers"]["live_verified"] == 0
     assert overview["defaults"]["k"] == 10
     # The shared test workspace opts in for consent-gated outbound tests; the
@@ -964,7 +964,7 @@ def test_dataset_overview_provider_and_job_listing_routes(api, completed_run: st
     assert trend["completed_calls_per_second"] is not None
     assert overview["latest_providers"][0]["throughput"]["terminal_calls_in_window"] > 0
     status, providers, _ = client.json("GET", "/api/providers")
-    assert status == 200 and len(providers["providers"]) == 13
+    assert status == 200 and len(providers["providers"]) == 14
     assert all(
         provider["live_verified"] is False
         for provider in providers["providers"]
