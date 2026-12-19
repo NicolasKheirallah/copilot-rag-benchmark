@@ -44,8 +44,8 @@
       "remediated": 57,
       "hardened": 5,
       "needs": 7,
-      "partial": 11,
-      "missing": 25,
+      "partial": 12,
+      "missing": 24,
       "live_blocked": 4,
       "deferred": 6
     },
@@ -1601,13 +1601,13 @@
       "name": "Judge confidence and uncertainty",
       "domain": "eval",
       "baseline": "missing",
-      "current": "missing",
+      "current": "partial",
       "baseline_label": "Missing",
-      "current_label": "Missing",
+      "current_label": "Partial",
       "moscow": "Could",
       "phase": 7,
-      "change": "No justified confidence output exists; add only from repeat dispersion/calibrated human agreement, never invented per-score confidence.",
-      "evidence": "src/copilot_rag_benchmark/llm_judge.py",
+      "change": "LLM judge records each repeat outcome, valid/failed repeat counts, raw modal claim-verdict and answer-relevance agreement, and Fleiss kappa for claim verdicts when repeats support it; aggregate summaries expose mean agreement with n. Limitations explicitly say repeats measure consistency not truth and raw agreement is not chance-corrected. No calibrated confidence interval/probability or human-calibrated uncertainty exists; calibration remains RAG-EVAL-010, so partial.",
+      "evidence": "src/copilot_rag_benchmark/llm_judge.py:_agreement; tests/test_llm_judge.py; docs/benchmark/EVALUATION_METHODOLOGY.md",
       "effort": "M",
       "effort_days": "3–7 days",
       "scores": {
@@ -1624,7 +1624,7 @@
         "RAG-EVAL-010",
         "RAG-EVAL-013"
       ],
-      "confidence": 5,
+      "confidence": 7,
       "acceptance": "Judge confidence and uncertainty meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
     },
     {

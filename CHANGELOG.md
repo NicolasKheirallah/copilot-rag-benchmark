@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Docs — RAG-EVAL-015 corrected to Partial for repeat agreement diagnostics (2026-12-19)
+
+- Repeat outcomes and modal/Fleiss agreement exist but no calibrated confidence/human uncertainty. missing→partial. See Phase4.182.
+
 ### Docs — RAG-EVAL-012 corrected to Partial for lexical reference metrics (2026-12-19)
 
 - reference_token_f1/reference_exact_match exist as explicitly lexical-only signals; semantic required-fact coverage absent. missing→partial. See Phase4.181.

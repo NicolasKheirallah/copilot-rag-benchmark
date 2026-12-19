@@ -1613,6 +1613,12 @@ Deterministic answer evaluator already exposes reference_token_f1 and reference_
 
 **Evidence for Phase 4.181:** docs verifiers and full31 gates reverified. Counts unchanged: Python651, coverage87% over8,330 statements (miss876, branch2998, partial418); UI113/17. Entry bundle unchanged530.47 raw/160.34 gate (Vite160.64). Status correction only.
 
+## Phase 4.182 progress — RAG-EVAL-015 corrected to partial for existing repeat agreement diagnostics (2026-12-19)
+
+LLM judge records repeat statuses, valid/failed counts, raw modal claim-verdict and answer-relevance agreement, plus Fleiss kappa for claim verdicts where supported; summary exposes agreement means and n. Limitations state repeats measure consistency not truth. No calibrated confidence interval/probability or human-agreement uncertainty exists; stays partial pending calibration RAG-EVAL-010. No code change.
+
+**Evidence for Phase 4.182:** docs verifiers and full31 gates reverified. Counts unchanged: Python651, coverage87% over8,330 statements (miss876, branch2998, partial418); UI113/17. Entry bundle unchanged530.47 raw/160.34 gate (Vite160.64). Status correction only.
+
 ## Frontend bundle splitting and G15 — 2026-12-19
 
 The production UI previously shipped one JS entry chunk of 1,181.78 kB raw (328.24 kB Vite gzip). All twelve page routes are now loaded through `React.lazy` named-export adapters in `App.tsx`; a Suspense boundary around `AppShell`'s `Outlet` keeps the sidebar/command chrome mounted and shows the existing accessible `LoadingBlock` while a route chunk loads. Shared chart and UI dependencies remain in shared chunks (the `charts` chunk is 416.30 kB raw) and are loaded only by routes that import them; the first route's full network cost is not the entry alone.

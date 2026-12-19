@@ -380,9 +380,9 @@ A("eval", "Multi-judge ensemble and disagreement inspection", "missing", "missin
 A("eval", "Position, order and prompt-sensitivity experiments", "missing", "missing", "Could", 7,
   "No bias probes for evidence order, judge prompt variants or reversed answer pairs; add controlled fixtures and report sensitivity rather than a universal confidence.",
   "docs/research/EVALUATION_METHODOLOGY.md; src/copilot_rag_benchmark/llm_judge.py", "M", (8, 6, 7, 9, 6, 6, 8), deps=("RAG-EVAL-008",))
-A("eval", "Judge confidence and uncertainty", "missing", "missing", "Could", 7,
-  "No justified confidence output exists; add only from repeat dispersion/calibrated human agreement, never invented per-score confidence.",
-  "src/copilot_rag_benchmark/llm_judge.py", "M", (8, 6, 7, 8, 5, 6, 8), deps=("RAG-EVAL-010", "RAG-EVAL-013"))
+A("eval", "Judge confidence and uncertainty", "missing", "partial", "Could", 7,
+  "LLM judge records each repeat outcome, valid/failed repeat counts, raw modal claim-verdict and answer-relevance agreement, and Fleiss kappa for claim verdicts when repeats support it; aggregate summaries expose mean agreement with n. Limitations explicitly say repeats measure consistency not truth and raw agreement is not chance-corrected. No calibrated confidence interval/probability or human-calibrated uncertainty exists; calibration remains RAG-EVAL-010, so partial.",
+  "src/copilot_rag_benchmark/llm_judge.py:_agreement; tests/test_llm_judge.py; docs/benchmark/EVALUATION_METHODOLOGY.md", "M", (8, 6, 7, 8, 5, 6, 8), deps=("RAG-EVAL-010", "RAG-EVAL-013"))
 A("eval", "Live judge and generator provider validation", "missing", "live_blocked", "Should", 5,
   "Fake-transport paths are tested; no live model, Ollama/Ollama-compatible or Azure-hosted judge/generator verification is recorded.",
   "tests/test_llm_judge.py; tests/test_llm_answer_generation.py; docs/LIVE_VALIDATION.md", "L", (8, 8, 8, 8, 8, 7, 7), deps=("RAG-SEC-009",))
