@@ -21,4 +21,17 @@ export default defineConfig({
     navigationTimeout: 30_000,
     bypassCSP: true,
   },
+  projects: [
+    { name: "desktop", testIgnore: "**/responsive.spec.ts" },
+    {
+      name: "responsive-tablet",
+      testMatch: "**/responsive.spec.ts",
+      use: { viewport: { width: 768, height: 1024 } },
+    },
+    {
+      name: "responsive-mobile",
+      testMatch: "**/responsive.spec.ts",
+      use: { viewport: { width: 390, height: 844 } },
+    },
+  ],
 });

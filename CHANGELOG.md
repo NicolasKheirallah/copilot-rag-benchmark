@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Tests — tablet/mobile Playwright accessibility checks and color-contrast coverage (2026-12-19)
+
+- Two responsive projects, 4 new tests; E2E now 8. RAG-UX-022 partial (manual AT review still missing). See Phase4.192.
+
 ### Tests — bounded SQLite contention probe and evidence (2026-12-19)
 
 - 6 writer/4 reader connections, 48 completed sequences, 66 reader snapshots, 1MiB payload, 16×27 provider items, no errors. RAG-STORE-010 partial. Python664. See Phase4.191.

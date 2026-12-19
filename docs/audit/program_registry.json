@@ -44,8 +44,8 @@
       "remediated": 57,
       "hardened": 5,
       "needs": 7,
-      "partial": 15,
-      "missing": 18,
+      "partial": 16,
+      "missing": 17,
       "live_blocked": 4,
       "deferred": 6
     },
@@ -5873,13 +5873,13 @@
       "name": "Responsive WCAG 2.2 AA and assistive-technology audit",
       "domain": "ux",
       "baseline": "missing",
-      "current": "missing",
+      "current": "partial",
       "baseline_label": "Missing",
-      "current_label": "Missing",
+      "current_label": "Partial",
       "moscow": "Should",
       "phase": 9,
-      "change": "Axe smoke runs only at desktop width; add tablet/mobile projects, keyboard-only/reading-order checks, color-contrast rules and manual screen-reader review.",
-      "evidence": "apps/app/playwright.config.ts; apps/app/e2e/app.spec.ts",
+      "change": "Added Playwright responsive-tablet (768x1024) and responsive-mobile (390x844) projects plus responsive.spec.ts: both projects pass Overview and Settings axe smoke including color-contrast, no horizontal document overflow, skip-link is first Tab stop and moves focus to main, and primary nav precedes main in DOM reading order. Full E2E now 8 tests (4 desktop flows + 4 responsive). Top-level desktop project testIgnore responsive keeps existing coverage. Still no manual screen-reader/assistive-technology review, full keyboard-only workflow traversal or exhaustive responsive pages, so partial.",
+      "evidence": "apps/app/playwright.config.ts; apps/app/e2e/responsive.spec.ts; apps/app/e2e/app.spec.ts; apps/app/src/components/AppShell.tsx",
       "effort": "L",
       "effort_days": "8–20 days",
       "scores": {
@@ -5895,7 +5895,7 @@
       "deps": [
         "RAG-UX-002"
       ],
-      "confidence": 5,
+      "confidence": 7,
       "acceptance": "Responsive WCAG 2.2 AA and assistive-technology audit meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
     },
     {

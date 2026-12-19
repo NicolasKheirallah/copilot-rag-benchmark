@@ -13,7 +13,7 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 | Total registry items | 221 |
 | By MoSCoW | Must: 94, Should: 90, Could: 31, Won't: 6 |
 | By baseline status | Broken: 42, Implemented; live verification blocked: 2, Missing: 56, Needs improvement: 35, Partial: 9, Verified: 77 |
-| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 18, Needs improvement: 7, Partial: 15, Remediated and verified in this program: 57, Verified: 109 |
+| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 17, Needs improvement: 7, Partial: 16, Remediated and verified in this program: 57, Verified: 109 |
 | By domain | Retrieval metrics: 24, Statistical analysis: 16, Generation, grounding and judging: 22, Provider adapters: 32, Datasets and provenance: 20, Benchmark execution: 16, Persistence and reproducibility: 13, Security and privacy: 23, CLI, API and automation: 12, Product experience: 24, Architecture, performance and engineering: 19 |
 
 The seed audit brief requires at least 150 non-fabricated items. This registry contains **221** distinct, evidence-linked entries, plus the separate defect ledger in [REMEDIATION_TRACKER.md](../planning/REMEDIATION_TRACKER.md). Entries are generated from one source to keep status, dependencies, acceptance and scores consistent.
@@ -276,7 +276,7 @@ The seed audit brief requires at least 150 non-fabricated items. This registry c
 | RAG-UX-003 | Command palette and keyboard shortcuts | Verified | Verified | Should | 3 | M | 74.0 |
 | RAG-UX-017 | Provider manager backed by actual readiness fields | Needs improvement | Verified | Should | 3 | M | 74.0 |
 | RAG-UX-021 | Retain loaded evidence across transient refetch errors | Needs improvement | Verified | Should | 6 | M | 71.0 |
-| RAG-UX-022 | Responsive WCAG 2.2 AA and assistive-technology audit | Missing | Missing | Should | 9 | L | 70.5 |
+| RAG-UX-022 | Responsive WCAG 2.2 AA and assistive-technology audit | Missing | Partial | Should | 9 | L | 70.5 |
 | RAG-UX-004 | Route-level code splitting and loading fallback | Verified | Verified | Should | 3 | M | 67.5 |
 | RAG-UX-024 | Non-negative duration formatting | Broken | Remediated and verified in this program | Should | 3 | S | 66.0 |
 | RAG-UX-023 | Virtualized large tables and incremental rendering | Missing | Missing | Could | 6 | L | 59.5 |
@@ -4798,13 +4798,13 @@ Each record includes every evaluation field requested by the program: stable ID,
 ### RAG-UX-022 — Responsive WCAG 2.2 AA and assistive-technology audit
 
 - **Product domain:** Product experience (`ux`)
-- **Baseline → current status:** Missing → Missing
+- **Baseline → current status:** Missing → Partial
 - **MoSCoW / phase:** Should · Phase 9
-- **Description:** Responsive WCAG 2.2 AA and assistive-technology audit. Axe smoke runs only at desktop width; add tablet/mobile projects, keyboard-only/reading-order checks, color-contrast rules and manual screen-reader review.
+- **Description:** Responsive WCAG 2.2 AA and assistive-technology audit. Added Playwright responsive-tablet (768x1024) and responsive-mobile (390x844) projects plus responsive.spec.ts: both projects pass Overview and Settings axe smoke including color-contrast, no horizontal document overflow, skip-link is first Tab stop and moves focus to main, and primary nav precedes main in DOM reading order. Full E2E now 8 tests (4 desktop flows + 4 responsive). Top-level desktop project testIgnore responsive keeps existing coverage. Still no manual screen-reader/assistive-technology review, full keyboard-only workflow traversal or exhaustive responsive pages, so partial.
 - **User problem:** Users must be able to plan, run, inspect and compare benchmarks without misleading labels, inaccessible controls or lost context.
-- **Current implementation status:** Missing. Axe smoke runs only at desktop width; add tablet/mobile projects, keyboard-only/reading-order checks, color-contrast rules and manual screen-reader review.
-- **Repository evidence:** `apps/app/playwright.config.ts; apps/app/e2e/app.spec.ts`
-- **Proposed improvement / technical approach:** Axe smoke runs only at desktop width; add tablet/mobile projects, keyboard-only/reading-order checks, color-contrast rules and manual screen-reader review. Fluent UI React v9 shell and panels, evidence-first hierarchy, progressive disclosure, accessible names/focus and honest uncertainty displays.
+- **Current implementation status:** Partial. Added Playwright responsive-tablet (768x1024) and responsive-mobile (390x844) projects plus responsive.spec.ts: both projects pass Overview and Settings axe smoke including color-contrast, no horizontal document overflow, skip-link is first Tab stop and moves focus to main, and primary nav precedes main in DOM reading order. Full E2E now 8 tests (4 desktop flows + 4 responsive). Top-level desktop project testIgnore responsive keeps existing coverage. Still no manual screen-reader/assistive-technology review, full keyboard-only workflow traversal or exhaustive responsive pages, so partial.
+- **Repository evidence:** `apps/app/playwright.config.ts; apps/app/e2e/responsive.spec.ts; apps/app/e2e/app.spec.ts; apps/app/src/components/AppShell.tsx`
+- **Proposed improvement / technical approach:** Added Playwright responsive-tablet (768x1024) and responsive-mobile (390x844) projects plus responsive.spec.ts: both projects pass Overview and Settings axe smoke including color-contrast, no horizontal document overflow, skip-link is first Tab stop and moves focus to main, and primary nav precedes main in DOM reading order. Full E2E now 8 tests (4 desktop flows + 4 responsive). Top-level desktop project testIgnore responsive keeps existing coverage. Still no manual screen-reader/assistive-technology review, full keyboard-only workflow traversal or exhaustive responsive pages, so partial. Fluent UI React v9 shell and panels, evidence-first hierarchy, progressive disclosure, accessible names/focus and honest uncertainty displays.
 - **Mathematical / scientific considerations:** Charts carry sample size and labels; no truncated axis or composite headline hides exclusions or uncertainty.
 - **Provider dependencies:** Fluent UI React v9 shell and panels, evidence-first hierarchy, progressive disclosure, accessible names/focus and honest uncertainty displays.; provider-specific constraints are tracked in the linked provider capabilities review.
 - **Data requirements:** Run detail, query/provider evidence, metrics definitions, comparability checks, trends and report previews.
@@ -4812,11 +4812,11 @@ Each record includes every evaluation field requested by the program: stable ID,
 - **UI/UX requirements:** Every screen must expose what is measured, what is missing and what cannot be concluded.
 - **Dependencies:** RAG-UX-002
 - **Acceptance criteria:** Responsive WCAG 2.2 AA and assistive-technology audit meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide.
-- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `apps/app/playwright.config.ts; apps/app/e2e/app.spec.ts`.
+- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `apps/app/playwright.config.ts; apps/app/e2e/responsive.spec.ts; apps/app/e2e/app.spec.ts; apps/app/src/components/AppShell.tsx`.
 - **Complexity:** L (8–20 days planning range).
-- **Value / feasibility / confidence:** scientific=5, user=9, reliability=7, feasibility=9, strategic=6, productivity=6, efficiency=8; implementation confidence 5/10.
+- **Value / feasibility / confidence:** scientific=5, user=9, reliability=7, feasibility=9, strategic=6, productivity=6, efficiency=8; implementation confidence 7/10.
 - **Priority rationale:** Weighted priority 70.5/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
-- **Supporting references:** Repository evidence `apps/app/playwright.config.ts; apps/app/e2e/app.spec.ts`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
+- **Supporting references:** Repository evidence `apps/app/playwright.config.ts; apps/app/e2e/responsive.spec.ts; apps/app/e2e/app.spec.ts; apps/app/src/components/AppShell.tsx`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
 
 ### RAG-UX-023 — Virtualized large tables and incremental rendering
 

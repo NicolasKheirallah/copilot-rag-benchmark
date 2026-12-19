@@ -1687,6 +1687,14 @@ Added sqlite_contention_probe.py. Observed 6 writer connections×8 create→runn
 
 **Scope:** bounded SQLite contention probe/evidence/test and RAG-STORE-010 partial status; no sustained-load or SLA claim.
 
+## Phase 4.192 progress — tablet/mobile Playwright projects, responsive axe/color-contrast and keyboard/reading-order checks; RAG-UX-022 partial (2026-12-19)
+
+Added responsive-tablet (768x1024) and responsive-mobile (390x844) projects plus responsive.spec.ts. Both projects pass axe smoke (now includes color-contrast) on Overview and Settings, no horizontal document overflow, skip link is first Tab stop and focuses main, and primary nav precedes main in DOM order. Desktop project ignores responsive spec so 4 existing desktop flows remain. Full E2E is 8 passed tests (4 desktop flows + 4 responsive). No manual screen-reader/AT review or exhaustive keyboard-only workflows, so RAG-UX-022 moves missing→partial.
+
+**Evidence for Phase 4.192:** E2E 8 passed; UI typecheck/build; Python snapshot unchanged664 tests/87% over8,488 statements (miss886, branch3042, partial425); ruff; docs verifiers; full31 gates reverified. UI unit113/17; entry bundle unchanged530.47 raw/160.34 gate (Vite160.64). Docs/changelog updated.
+
+**Scope:** responsive Playwright projects/spec, automated accessibility checks and RAG-UX-022 partial status.
+
 ## Frontend bundle splitting and G15 — 2026-12-19
 
 The production UI previously shipped one JS entry chunk of 1,181.78 kB raw (328.24 kB Vite gzip). All twelve page routes are now loaded through `React.lazy` named-export adapters in `App.tsx`; a Suspense boundary around `AppShell`'s `Outlet` keeps the sidebar/command chrome mounted and shows the existing accessible `LoadingBlock` while a route chunk loads. Shared chart and UI dependencies remain in shared chunks (the `charts` chunk is 416.30 kB raw) and are loaded only by routes that import them; the first route's full network cost is not the entry alone.
