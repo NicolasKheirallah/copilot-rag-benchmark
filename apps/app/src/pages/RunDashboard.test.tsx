@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../api/client";
-import { makeQueryDetail, makeQueryRow, makeRunDetail } from "../test/fixtures";
+import { makeMetric, makeQueryDetail, makeQueryRow, makeRunDetail } from "../test/fixtures";
 import { RunDashboardPage } from "./RunDashboard";
 
 vi.mock("../api/client", async (importOriginal) => {
@@ -345,5 +345,26 @@ describe("RunDashboard coverage labelling", () => {
     expect(await screen.findByText(/Coverage is cross-query set-union micro coverage/)).toBeInTheDocument();
     expect(screen.getByText(/not a per-query recall mean/)).toBeInTheDocument();
     expect(screen.getByText(/swapped between queries/)).toBeInTheDocument();
+  });
+});
+
+
+describe("RunDashboard R-Precision chart metric", () => {
+  it("exposes capped R-Precision and plots its summary after selecting the tab", async () => {
+    const user = userEvent.setup();
+    const detail = makeRunDetail();
+    detail.providers[0].metrics["r_precision@5"] = makeMetric({
+      key: "r_precision@5",
+      name: "r_precision",
+      value: 0.6,
+      mean: 0.6,
+      definition: "Capped R-Precision@K: precision among the top min(R, K) ranked slots.",
+    });
+    vi.mocked(api.run).mockResolvedValue(detail);
+    renderDashboard("/runs/run_1");
+    await screen.findByRole("heading", { level: 1, name: "UI benchmark" });
+    await user.click(screen.getByRole("tab", { name: "R-Precision" }));
+    expect(screen.getByText("R-Precision@5 by provider")).toBeInTheDocument();
+    expect(screen.getByText(/Capped R-Precision@K: precision among the top min\(R, K\)/)).toBeInTheDocument();
   });
 });

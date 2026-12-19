@@ -475,7 +475,7 @@
       "current_label": "Verified",
       "moscow": "Could",
       "phase": 8,
-      "change": "Implemented capped R-Precision@K: precision among the top min(R,K) ranked slots, where R is the count of judged relevant documents. It is undefined for R=0 or unranked responses, is included as r_precision@k in QueryEvaluation, and flows through metric definitions, summary ordering, failure-penalized eligibility and report ordering. Focused tests cover capped cutoffs, R=0, unranked and invalid K; the full suite passes with it integrated.",
+      "change": "Implemented capped R-Precision@K: precision among the top min(R,K) ranked slots, where R is the count of judged relevant documents. It is undefined for R=0 or unranked responses, is included as r_precision@k in QueryEvaluation, and flows through metric definitions, summary ordering, failure-penalized eligibility and report ordering. Focused tests cover capped cutoffs, R=0, unranked and invalid K; the full suite passes with it integrated. RunDashboard now also exposes an R-Precision chart tab/description and a UI test loads an r_precision@5 summary, selects it and asserts the chart title and capped definition.",
       "evidence": "src/copilot_rag_benchmark/metrics.py:r_precision_at_k; statistics.py; reporting.py; tests/test_metrics.py",
       "effort": "S",
       "effort_days": "0.5–2 days",

@@ -68,6 +68,7 @@ type ChartMetric =
   | "mrr"
   | "precision"
   | "map"
+  | "r_precision"
   | "duplicate_rate"
   | "missing_source_rate";
 
@@ -77,6 +78,7 @@ const CHART_METRICS: Array<{ key: ChartMetric; label: string; description: strin
   { key: "mrr", label: "MRR", description: "Reciprocal rank of the first judged relevant result.", higherIsBetter: true },
   { key: "precision", label: "Precision", description: "Relevant documents in top K divided by K.", higherIsBetter: true },
   { key: "map", label: "MAP", description: "Average precision at relevant ranks, divided by min(R, K).", higherIsBetter: true },
+  { key: "r_precision", label: "R-Precision", description: "Capped R-Precision@K: precision among the top min(R, K) ranked slots; undefined for R=0 or unranked.", higherIsBetter: true },
   { key: "duplicate_rate", label: "Duplicate rate", description: "Fraction of returned hits that repeat a mapped document id. Lower is better.", higherIsBetter: false },
   { key: "missing_source_rate", label: "Missing-source rate", description: "Fraction of hits with neither a mapped corpus document nor a source URL. Lower is better.", higherIsBetter: false },
 ];

@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — R-Precision selectable in Run Dashboard quality chart (2026-12-19)
+
+- ChartMetric/CHART_METRICS r_precision tab with capped definition; UI test selects and asserts title. UI111; Vite160.62. See Phase4.165.
+
 ### Added — read-only workspace integrity command and backup/restore runbook (2026-12-19)
 
 - integrity CLI/Workspace.integrity_report: read-only SQLite schema/integrity/FK/table checks, exit3 failures; restored demo dataset copy tested, corrupt DB fails. DATA_INTEGRITY v3 fix + stopped-workspace runbook. RAG-ARCH-014 Verified. Python620; coverage8253. See Phase4.164.
