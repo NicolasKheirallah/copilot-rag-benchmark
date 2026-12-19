@@ -4,6 +4,11 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — Qdrant REST vector-search adapter (2026-12-19)
+
+- Added providers/qdrant.py registered as built-in qdrant-rest (custom-rag family): points/query with deterministic hashing query embedding (configurable dimensions) and payload field mapping, public-HTTPS endpoint validation, bearer env auth, fixture/injected transport, provider-order score normalization, fail-closed fixture/malformed/config contracts; no filter/pagination or live cluster verified. Fixture tests and provider-definition/count fixtures updated to 11 built-ins. Registry RAG-PROVIDER-030 remains partial: OpenSearch/Elasticsearch and Qdrant covered; Weaviate, Chroma and pgvector remain absent.
+- Full verification: 770 Python tests passed, 87.92% exact coverage over 10,519 statements (1,024 miss, 3,868 branch, 530 partial), Ruff clean; weighted self-assessment 8.43/10 vs ≥9.4 target — not met.
+
 ### Added — OpenSearch/Elasticsearch-compatible REST retrieval adapter (2026-12-19)
 
 - Added `providers/opensearch.py` registered as built-in `opensearch-rest` (custom-rag family): public HTTPS endpoint validation, lowercase index + safe field mapping, bearer env token, `_search` multi_match request, fixture/injected transport, provider-order hits with `_score`, declared limitations (no filters/pagination, no live cluster verified). Fixture tests cover normalization/order/score/cost/diagnostics, missing fixture, malformed response, invalid config, endpoint SSRF rejection and provider definitions; provider-count fixtures updated to 10.

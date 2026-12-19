@@ -2711,12 +2711,12 @@
       "current_label": "Partial",
       "moscow": "Could",
       "phase": 8,
-      "change": "Added minimal OpenSearch-compatible REST adapter (providers/opensearch.py) registered as builtin opensearch-rest: public-HTTPS validated endpoint, lowercase index, safe query/source field mapping, bearer-token env auth, _search multi_match request, fixture/injected transport and provider-order _score normalization; fail-closed fixture/malformed/auth contracts, capabilities/family custom-rag, no live cluster verified, no filter/pagination. Fixture tests cover order/score/body mapping, context refusals and definitions; provider-definition/count fixtures updated to 10. Still missing Qdrant, Weaviate, Chroma and pgvector adapters (generic custom-rest/plugin remains extension route), so partial.",
-      "evidence": "src/copilot_rag_benchmark/providers/opensearch.py; src/copilot_rag_benchmark/providers/registry.py; tests/test_opensearch_adapter.py; tests/test_providers.py; tests/test_api.py; tests/test_cli.py; docs/research/RETRIEVAL_PROVIDERS.md",
+      "change": "Added two fixture-tested REST adapters: opensearch-rest (OpenSearch/Elasticsearch _search multi_match, provider-order _score) and qdrant-rest (points/query using deterministic local hashing query embeddings, payload field mapping, provider-order score). Both require public-HTTPS validated endpoints, env bearer tokens, fail-closed config/malformed/auth contracts, capabilities in custom-rag family, fixture/injected transport, no filter/pagination, and no live cluster verified; test_provider_definitions/count updates cover 11 builtins. Still missing Weaviate, Chroma and pgvector adapters (generic custom-rest/plugin remains extension route), so partial.",
+      "evidence": "src/copilot_rag_benchmark/providers/opensearch.py; src/copilot_rag_benchmark/providers/qdrant.py; src/copilot_rag_benchmark/providers/registry.py; tests/test_opensearch_adapter.py; tests/test_qdrant_adapter.py; tests/test_providers.py; tests/test_api.py; tests/test_cli.py; docs/research/RETRIEVAL_PROVIDERS.md",
       "effort": "XL",
       "effort_days": "20–60 days",
       "scores": {
-        "scientific": 7,
+        "scientific": 8,
         "user": 8,
         "reliability": 8,
         "feasibility": 8,
@@ -2724,7 +2724,7 @@
         "productivity": 7,
         "efficiency": 7
       },
-      "weighted": 75.0,
+      "weighted": 77.5,
       "deps": [
         "RAG-PROVIDER-028"
       ],
