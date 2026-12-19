@@ -272,7 +272,7 @@ def _prepare_evidence(
 
 
 MODEL_CONTROL_TOKEN_PATTERN = re.compile(
-    r"<\|[A-Za-z0-9_]{1,64}\|>|\[INST\]|\[/INST\]|<<SYS>>|<</SYS>>|<start_of_turn>|<end_of_turn>"
+    r"<\|[A-Za-z0-9_]{1,64}\|>|<｜[^<>\r\n]{1,64}｜>|\[INST\]|\[/INST\]|<<SYS>>|<</SYS>>|<start_of_turn>|<end_of_turn>"
 )
 
 

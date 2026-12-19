@@ -44,9 +44,9 @@
       "remediated": 57,
       "hardened": 5,
       "needs": 7,
-      "partial": 19,
+      "partial": 20,
       "live_blocked": 4,
-      "missing": 14,
+      "missing": 13,
       "deferred": 6
     },
     "by_moscow": {
@@ -1751,13 +1751,13 @@
       "name": "Tokenizer-level chat-control injection hardening",
       "domain": "eval",
       "baseline": "missing",
-      "current": "missing",
+      "current": "partial",
       "baseline_label": "Missing",
-      "current_label": "Missing",
+      "current_label": "Partial",
       "moscow": "Could",
       "phase": 9,
-      "change": "Structural JSON boundary is strong, but model-specific control tokens remain endpoint-dependent; document and test sanitization or runtime constraints.",
-      "evidence": "src/copilot_rag_benchmark/llm_judge.py; tests/test_llm_judge.py",
+      "change": "Extended shared recursive pre-send token guard with DeepSeek-style full-width <｜...｜> delimiter forms (1-64 non-angle/newline chars) alongside <|...|>, Llama [INST] forms and Gemma turn tokens. Full-width nested-field test added; docs TOKENIZER_HARDENING records fail-closed rejection (not sanitization), known families and residual unknown model-specific tokenizer/endpoint behavior. No universal tokenizer-level guarantee; arbitrary encodings remain unknown, so partial.",
+      "evidence": "src/copilot_rag_benchmark/llm_judge.py:MODEL_CONTROL_TOKEN_PATTERN; tests/test_llm_judge.py; tests/test_llm_answer_generation.py; docs/benchmark/TOKENIZER_HARDENING.md",
       "effort": "M",
       "effort_days": "3–7 days",
       "scores": {
@@ -1773,7 +1773,7 @@
       "deps": [
         "RAG-EVAL-008"
       ],
-      "confidence": 5,
+      "confidence": 7,
       "acceptance": "Tokenizer-level chat-control injection hardening meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
     },
     {

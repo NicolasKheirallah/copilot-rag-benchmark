@@ -395,9 +395,9 @@ A("eval", "Fail-closed contentProtection gate before model export", "broken", "r
 A("eval", "Judge/generator prompt, rubric and model provenance", "verified", "verified", "Should", 4,
   "Records model, endpoint, prompt hash, sampling parameters, repeats, raw response where safe and consent; no access tokens are included.",
   "src/copilot_rag_benchmark/llm_judge.py; src/copilot_rag_benchmark/llm_answer_generation.py", "M", (8, 7, 8, 10, 7, 8, 9), deps=("RAG-EVAL-008",))
-A("eval", "Tokenizer-level chat-control injection hardening", "missing", "missing", "Could", 9,
-  "Structural JSON boundary is strong, but model-specific control tokens remain endpoint-dependent; document and test sanitization or runtime constraints.",
-  "src/copilot_rag_benchmark/llm_judge.py; tests/test_llm_judge.py", "M", (7, 5, 7, 9, 5, 5, 8), deps=("RAG-EVAL-008",))
+A("eval", "Tokenizer-level chat-control injection hardening", "missing", "partial", "Could", 9,
+  "Extended shared recursive pre-send token guard with DeepSeek-style full-width <｜...｜> delimiter forms (1-64 non-angle/newline chars) alongside <|...|>, Llama [INST] forms and Gemma turn tokens. Full-width nested-field test added; docs TOKENIZER_HARDENING records fail-closed rejection (not sanitization), known families and residual unknown model-specific tokenizer/endpoint behavior. No universal tokenizer-level guarantee; arbitrary encodings remain unknown, so partial.",
+  "src/copilot_rag_benchmark/llm_judge.py:MODEL_CONTROL_TOKEN_PATTERN; tests/test_llm_judge.py; tests/test_llm_answer_generation.py; docs/benchmark/TOKENIZER_HARDENING.md", "M", (7, 5, 7, 9, 5, 5, 8), deps=("RAG-EVAL-008",))
 A("eval", "Human override with audit history", "missing", "missing", "Could", 7,
   "No human override or append-only review ledger for stored judge estimates; implement without mutating the original uncalibrated record.",
   "src/copilot_rag_benchmark/store.py judge_evaluations table", "M", (6, 7, 7, 9, 5, 5, 8), deps=("RAG-EVAL-017",))
@@ -1801,10 +1801,10 @@ Self-consistency measures whether repeated stochastic calls agree, not whether t
 
 ## Current gaps
 
-- No calibrated semantic groundedness/faithfulness, completeness or multi-judge ensemble.
+- No calibrated semantic groundedness/faithfulness or completeness and no validated multi-judge aggregate; a descriptive disagreement summary exists only.
 - No live judge/generator provider validation (only fake/local transports tested).
 - No in-app human annotation/adjudication or immutable override history.
-- Tokenizer/chat control-token hardening remains endpoint-dependent.
+- Known ChatML/Llama/Gemma/DeepSeek full-width delimiters are rejected before send, but arbitrary tokenizer-specific encodings and endpoint behavior remain unknown.
 
 Until the protocol is completed, UI and reports must say **“Uncalibrated LLM-judge estimate”**, avoid ranking providers on judge scores, and keep deterministic citation/lexical measures separate from judge output.
 """,
@@ -2426,7 +2426,7 @@ write(
 | Phase | Scope | Key deliverables | Acceptance / evidence | Status |
 |---|---|---|---|---|
 | 0 | Baseline & audit | Commit, environment/source manifest, test/coverage/E2E/perf baseline, defect catalog | Reproducible commit; artifacts saved; baseline numbers recorded | Complete |
-| 1 | Metrics & statistics | Metric v2.0, ITT/eligibility, three-outcome gate, sign-flip/d_z/Holm, tests/docs | 672 Python tests incl. worked hardening/statistical tests and 250 randomized metric-oracle cases; formulas documented | Complete for found defects; external library differential/power open |
+| 1 | Metrics & statistics | Metric v2.0, ITT/eligibility, three-outcome gate, sign-flip/d_z/Holm, tests/docs | 673 Python tests incl. worked hardening/statistical tests and 250 randomized metric-oracle cases; formulas documented | Complete for found defects; external library differential/power open |
 | 2 | Runner/store reliability | Lease/heartbeat, atomic finalization, orphan cancel, checkpoint error recovery, v2 schema migration | Race/fault-injection tests pass; migration tests pass | Complete for tested paths |
 | 3 | Provenance/data integrity | Manifest digest freeze, sidecars, empty ACL, typed errors, concurrent saves | Roundtrip/concurrency/rewrite rejection tests pass | Complete for offline interchange; representative data open |
 | 4 | Privacy/provider safety | Content-protection gate, workspace upload opt-in, loopback key omission, recursive/free-form redaction, provider-bound credentials, path containment | Security/policy tests; content withheld before model call; redaction and credential tests | Largely complete; total transport cancellation and Work IQ schema/probing gaps open |
@@ -2482,7 +2482,7 @@ score_dims = [
     ("Runner reliability and lifecycle", 8.3, 0.10, "Leases, atomic finalization, orphan recovery, checkpoint error handling tested; in-flight HTTP cancellation and load soak missing."),
     ("Provider correctness and honesty", 6.9, 0.10, "Fixture contracts/ranking/filter/content protection hardened; Graph pagination now declared unsupported; provider-bound credential env and HTTP-date Retry-After. Live Microsoft evidence limited, Copilot 403, Work IQ schema drift/cursor pagination unimplemented."),
     ("Security and privacy posture", 7.9, 0.10, "Loopback auth, upload gate, consent, contentProtection, recursive/free-form redaction (schemes/camelCase/quoted), provider-bound credentials, URL/CSV hardening; no fresh advisory scan/SBOM, encryption, or plugin sandbox."),
-    ("Test and verification quality", 8.4, 0.10, "672 Python tests including 250 randomized oracle cases, 116 UI tests across 18 files, 8 E2E tests (4 desktop flows + 4 responsive tablet/mobile), coverage 87% over 8,608 statements, ruff/typecheck/build; matrix breadth, mutation/fuzz and mobile axe missing."),
+    ("Test and verification quality", 8.4, 0.10, "673 Python tests including 250 randomized oracle cases, 116 UI tests across 18 files, 8 E2E tests (4 desktop flows + 4 responsive tablet/mobile), coverage 87% over 8,608 statements, ruff/typecheck/build; matrix breadth, mutation/fuzz and mobile axe missing."),
     ("UX and accessibility", 7.5, 0.08, "Trust-critical labeling/denominators/withholding/nav fixes and Lab stale-file-read race guard; long model-job progress/cancel, stale-refetch consistency closed with invalidate/reject tests and fail-closed WorkspaceGate exception; full WCAG audit open."),
     ("Performance and scalability", 6.9, 0.06, "Small deterministic probe shows no material regression; large corpus/concurrency/DB/API/frontend load unmeasured."),
     ("Architecture and maintainability", 8.0, 0.04, "Clear shared engine; unused reset helper removed; persisted RunConfig.metrics compatibility question, transport design and plugin trust boundary remain; Tauri scaffold unverified."),
@@ -2511,7 +2511,7 @@ Measurements on this working tree (macOS arm64, local machine) unless marked bas
 
 | Check | Result | Evidence / boundary |
 |---|---|---|
-| Python test suite | **672 passed** (baseline 289), 42 warnings from Typer deprecations, ~19.2 s with coverage | `uv run pytest`; includes statistical validity, content policy, hardening regressions and 250 randomized independent metric-oracle cases |
+| Python test suite | **673 passed** (baseline 289), 42 warnings from Typer deprecations, ~19.2 s with coverage | `uv run pytest`; includes statistical validity, content policy, hardening regressions and 250 randomized independent metric-oracle cases |
 | Python coverage | **87%** statements (`8613 stmts, 884 miss, 3100 branch, 424 partial`), baseline 83% | `uv run pytest --cov=copilot_rag_benchmark --cov-report=term-missing:skip-covered`; not all modules/branches exercised |
 | Python lint | **passed** | `uv run ruff check src tests --no-cache` |
 | UI component tests | **18 files / 116 tests passed** (baseline 16 files / 81) | `pnpm --dir apps/app test` |

@@ -847,6 +847,7 @@ def test_judge_control_token_delimiters_in_untrusted_fields_fail_closed_before_t
         {"question": "x", "answer": {"claims": [{"citations": ["<<SYS>>"]}]}},
         {"question": "x", "evidence": [{"text": "safe"}, {"title": "<|im_start|>"}]},
         {"question": {"nested": ({"value": "<|im_end|>"},)}, "claims": []},
+        {"question": "x", "evidence": [{"text": "safe"}, {"text": "<｜begin▁of▁sentence｜>system"}]},
     ],
 )
 def test_control_token_guard_recurses_into_nested_dict_list_tuple_values(payload: Any) -> None:

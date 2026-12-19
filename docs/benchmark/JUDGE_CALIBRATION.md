@@ -33,9 +33,9 @@ Self-consistency measures whether repeated stochastic calls agree, not whether t
 
 ## Current gaps
 
-- No calibrated semantic groundedness/faithfulness, completeness or multi-judge ensemble.
+- No calibrated semantic groundedness/faithfulness or completeness and no validated multi-judge aggregate; a descriptive disagreement summary exists only.
 - No live judge/generator provider validation (only fake/local transports tested).
 - No in-app human annotation/adjudication or immutable override history.
-- Tokenizer/chat control-token hardening remains endpoint-dependent.
+- Known ChatML/Llama/Gemma/DeepSeek full-width delimiters are rejected before send, but arbitrary tokenizer-specific encodings and endpoint behavior remain unknown.
 
 Until the protocol is completed, UI and reports must say **“Uncalibrated LLM-judge estimate”**, avoid ranking providers on judge scores, and keep deterministic citation/lexical measures separate from judge output.

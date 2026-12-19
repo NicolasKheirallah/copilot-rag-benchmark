@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — DeepSeek-style full-width control-delimiter guard and tokenizer-hardening limits doc (2026-12-19)
+
+- Shared known-family guard extends to <｜...｜>; nested-field test. RAG-EVAL-020 partial. Python673. See Phase4.201.
+
 ### Added — opt-in reversed evidence-order perturbation for judge evaluations (2026-12-19)
 
 - evidence_order provenance + validated judge_answers_for_run option; CLI --reverse-evidence-order; reversal request tests. RAG-EVAL-014 partial. Python672. See Phase4.200.
