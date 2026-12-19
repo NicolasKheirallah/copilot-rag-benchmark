@@ -14,6 +14,7 @@ from datetime import datetime
 from typing import Any
 
 from . import __version__
+from .cancellation import CancellationToken, cancellation_scope
 from .comparability import collect_filter_errors, evaluate_comparability
 from .datasets import content_sha256, dataset_manifest_sha256
 from .errors import (
@@ -297,6 +298,7 @@ def _execute_item(
     throttle_events: list[int],
     throttle_lock: threading.Lock,
     claim_attempt: int | None = None,
+    cancel_token: CancellationToken | None = None,
 ) -> str:
     """Run one query/provider item with bounded retries and isolated failure capture."""
 
@@ -307,13 +309,23 @@ def _execute_item(
     last_error: BenchmarkError | None = None
     started = time.perf_counter()
     while True:
+        if cancel_token is not None and cancel_token.cancelled:
+            return "cancelled"
         try:
-            response = provider.query(
-                query,
-                limit=config.k,
-                timeout_seconds=config.timeout_seconds,
-            )
+            with cancellation_scope(cancel_token):
+                response = provider.query(
+                    query,
+                    limit=config.k,
+                    timeout_seconds=config.timeout_seconds,
+                )
         except BenchmarkError as exc:
+            if (
+                getattr(exc, "code", None) == "REQUEST_CANCELLED"
+                or (cancel_token is not None and cancel_token.cancelled)
+            ):
+                # Leave the item running for atomic finalization to settle as
+                # cancelled; a user cancellation is not a provider failure.
+                return "cancelled"
             last_error = exc
             if getattr(exc, "retryable", False) and retry_attempt < config.max_retries:
                 if stop_event.is_set():
@@ -469,6 +481,7 @@ def _run_worker(
     throttle_events: list[int],
     throttle_lock: threading.Lock,
     claim_attempt: int | None = None,
+    cancel_token: CancellationToken | None = None,
 ) -> str:
     return _execute_item(
         run_id=run_id,
@@ -481,6 +494,7 @@ def _run_worker(
         throttle_events=throttle_events,
         throttle_lock=throttle_lock,
         claim_attempt=claim_attempt,
+        cancel_token=cancel_token,
     )
 
 
@@ -587,6 +601,7 @@ def execute_run(
 
         stop_event = threading.Event()
         pause_requested = threading.Event()
+        cancel_token = CancellationToken()
         throttle_events = [0]
         throttle_lock = threading.Lock()
         worker_exceptions: list[str] = []
@@ -614,6 +629,8 @@ def execute_run(
                         stop_event.set()
                         break
                     current = store.require_run(run_id)
+                    if current.status in {"cancelling", "cancelled"}:
+                        cancel_token.cancel()
                     if current.status in {"paused", "cancelling"} or current.status in TERMINAL_STATUSES:
                         stop_event.set()
                         break
@@ -638,6 +655,7 @@ def execute_run(
                                 throttle_events=throttle_events,
                                 throttle_lock=throttle_lock,
                                 claim_attempt=item.get("attempts"),
+                                cancel_token=cancel_token,
                             )
                             active[future] = item
                     if not active:
@@ -660,9 +678,12 @@ def execute_run(
                     if worker_exceptions:
                         break
                 # Drain already-claimed in-flight work. Pending items are not started.
-                if active:
-                    wait(active.keys())
-                    for future in active:
+                while active:
+                    if store.require_run(run_id).status in {"cancelling", "cancelled"}:
+                        cancel_token.cancel()
+                    drained, _ = wait(list(active), timeout=0.2, return_when=FIRST_COMPLETED)
+                    for future in drained:
+                        active.pop(future, None)
                         try:
                             future.result()
                         except Exception as exc:

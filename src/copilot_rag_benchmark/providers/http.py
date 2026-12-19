@@ -3,20 +3,42 @@
 from __future__ import annotations
 
 import json
+import http.client
 import re
+import socket
+import threading
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 from contextlib import suppress
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 from typing import Any, Protocol
 
 from ..errors import ProviderError
+from ..cancellation import current_cancellation
 
 MAX_HTTP_RESPONSE_BYTES = 16 * 1024 * 1024
+
+
+@dataclass
+class _RequestControl:
+    """Per-request watchdog state; timers and cancellation hooks are released after the read."""
+
+    deadline: float
+    timers: list[threading.Timer] = field(default_factory=list)
+    unregisters: list[Any] = field(default_factory=list)
+
+    def remaining(self) -> float:
+        return self.deadline - time.monotonic()
+
+
+_CURRENT_CONTROL: ContextVar[_RequestControl | None] = ContextVar(
+    "rab_http_request_control", default=None
+)
 
 _AUTH_SCHEME_PATTERN = re.compile(r"(?i)\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{8,}")
 _SECRET_KEYS = (
@@ -91,6 +113,74 @@ class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
         return None
 
 
+def _abort_socket(sock: socket.socket) -> None:
+    """Interrupt a blocking connect/read by shutting down and closing its socket."""
+
+    with suppress(OSError):
+        sock.shutdown(socket.SHUT_RDWR)
+    with suppress(OSError):
+        sock.close()
+
+
+class _DeadlineConnectionMixin:
+    """Arm an absolute request watchdog after the socket exists.
+
+    ``urllib``'s timeout applies per socket operation and does not prevent a
+    slow header drip. The watchdog closes the socket at the absolute deadline,
+    and the cancellation token closes it immediately when a run is cancelled.
+    """
+
+    _arm_sock: socket.socket | None = None
+
+    def connect(self) -> None:
+        super().connect()  # type: ignore[misc]
+        control = _CURRENT_CONTROL.get()
+        sock = getattr(self, "_arm_sock", None) or getattr(self, "sock", None)
+        if control is None or sock is None:
+            return
+        remaining = control.remaining()
+        if remaining <= 0:
+            _abort_socket(sock)
+            raise TimeoutError("Request deadline expired before the connection was ready.")
+        sock.settimeout(max(0.001, remaining))
+        timer = threading.Timer(remaining, _abort_socket, args=(sock,))
+        timer.daemon = True
+        control.timers.append(timer)
+        timer.start()
+        token = current_cancellation()
+        if token is not None:
+            control.unregisters.append(token.register(lambda bound=sock: _abort_socket(bound)))
+
+    def getresponse(self) -> http.client.HTTPResponse:
+        control = _CURRENT_CONTROL.get()
+        sock = getattr(self, "sock", None) or getattr(self, "_arm_sock", None)
+        if control is not None and sock is not None:
+            remaining = control.remaining()
+            if remaining <= 0:
+                _abort_socket(sock)
+                raise TimeoutError("Request deadline expired before response headers completed.")
+            sock.settimeout(max(0.001, remaining))
+        return super().getresponse()  # type: ignore[misc]
+
+
+class _DeadlineHTTPConnection(_DeadlineConnectionMixin, http.client.HTTPConnection):
+    pass
+
+
+class _DeadlineHTTPSConnection(_DeadlineConnectionMixin, http.client.HTTPSConnection):
+    pass
+
+
+class _DeadlineHTTPHandler(urllib.request.HTTPHandler):
+    def http_open(self, req: urllib.request.Request) -> Any:
+        return self.do_open(_DeadlineHTTPConnection, req)
+
+
+class _DeadlineHTTPSHandler(urllib.request.HTTPSHandler):
+    def https_open(self, req: urllib.request.Request) -> Any:
+        return self.do_open(_DeadlineHTTPSConnection, req, context=self._context)
+
+
 def _read_bounded_response(
     stream: Any,
     *,
@@ -163,9 +253,27 @@ class UrllibTransport:
             request_headers.setdefault("Content-Type", "application/x-www-form-urlencoded")
         request = urllib.request.Request(url, data=data, headers=request_headers, method=method)
         deadline = time.monotonic() + timeout
+        control = _RequestControl(deadline=deadline)
+        control_token = _CURRENT_CONTROL.set(control)
+        token = current_cancellation()
+
+        def _cancelled() -> ProviderError:
+            return ProviderError(
+                "Provider request was cancelled before a complete response was received.",
+                code="REQUEST_CANCELLED",
+                retryable=False,
+            )
+
+        if token is not None and token.cancelled:
+            _CURRENT_CONTROL.reset(control_token)
+            raise _cancelled()
         try:
             # Never follow redirects: urllib may forward Authorization to the new URL, outside the validated endpoint.
-            opener = urllib.request.build_opener(_NoRedirectHandler())
+            opener = urllib.request.build_opener(
+                _NoRedirectHandler(),
+                _DeadlineHTTPHandler(),
+                _DeadlineHTTPSHandler(),
+            )
             with opener.open(request, timeout=timeout) as response:  # noqa: S310 - fixed HTTPS endpoints
                 length_header = response.headers.get("Content-Length")
                 if length_header and length_header.isdigit() and int(length_header) > MAX_HTTP_RESPONSE_BYTES:
@@ -181,6 +289,8 @@ class UrllibTransport:
                     body=_read_bounded_response(response, deadline=deadline),
                 )
         except urllib.error.HTTPError as exc:
+            if token is not None and token.cancelled:
+                raise _cancelled() from exc
             try:
                 body = _read_bounded_response(exc, deadline=deadline)
             except (TimeoutError, OSError):
@@ -193,12 +303,31 @@ class UrllibTransport:
                 headers={key.lower(): value for key, value in (exc.headers.items() if exc.headers else [])},
                 body=body,
             )
+        except ProviderError:
+            if token is not None and token.cancelled:
+                raise _cancelled()
+            raise
         except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            if token is not None and token.cancelled:
+                raise _cancelled() from exc
+            if control.remaining() <= 0:
+                raise ProviderError(
+                    "Provider request exceeded the total request timeout before the response completed.",
+                    code="NETWORK_ERROR",
+                    retryable=True,
+                ) from exc
             raise ProviderError(
                 f"Network request failed before a provider response was received: {type(exc).__name__}",
                 code="NETWORK_ERROR",
                 retryable=True,
             ) from exc
+        finally:
+            for timer in control.timers:
+                timer.cancel()
+            for unregister in control.unregisters:
+                with suppress(Exception):
+                    unregister()
+            _CURRENT_CONTROL.reset(control_token)
 
 
 def parse_retry_after(headers: dict[str, str]) -> float | None:
