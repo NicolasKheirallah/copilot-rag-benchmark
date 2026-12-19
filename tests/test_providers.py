@@ -84,7 +84,7 @@ def make_query(
 
 def test_provider_definitions_are_explicit_and_do_not_claim_live_verification() -> None:
     definitions = provider_definitions()
-    assert len(definitions) == 7
+    assert len(definitions) == 8
     by_key = {item["key"]: item for item in definitions}
     assert set(by_key) == {
         "local-bm25",
@@ -92,9 +92,10 @@ def test_provider_definitions_are_explicit_and_do_not_claim_live_verification() 
         "local-hybrid",
         "local-hybrid-rerank",
         "copilot-retrieval",
-        "graph-search",
-        "workiq-retrieval",
-    }
+            "graph-search",
+            "workiq-retrieval",
+            "azure-ai-search",
+        }
     for key in ("local-bm25", "local-vector", "local-hybrid", "local-hybrid-rerank"):
         assert by_key[key]["family"] == "custom-rag"
         assert by_key[key]["runnable_now"] is True

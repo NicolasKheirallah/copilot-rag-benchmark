@@ -14,6 +14,7 @@ from ..errors import ConfigError
 from ..models import DatasetBundle, ProviderCapabilities, ProviderConfig
 from ..util import ensure_within
 from ..workspace import Workspace
+from .azure_search import AzureSearchProvider, azure_search_capabilities
 from .base import Provider
 from .copilot_retrieval import (
     COPILOT_RETRIEVAL_DOCS_URL,
@@ -34,6 +35,7 @@ BUILTIN_PROVIDER_KEYS = (
     "copilot-retrieval",
     "graph-search",
     "workiq-retrieval",
+    "azure-ai-search",
 )
 
 PLUGIN_MODULES_ENV = "COPILOT_RAG_PROVIDER_PLUGINS"
@@ -248,6 +250,32 @@ _DEFINITIONS: dict[str, dict[str, Any]] = {
         "docs_url": WORKIQ_RETRIEVE_DOCS_URL,
         "credential_env": "COPILOT_RAG_WORKIQ_TOKEN",
     },
+    "azure-ai-search": {
+        "name": "Azure AI Search (REST)",
+        "short_description": "Configurable Azure AI Search REST index querying with explicit field mapping.",
+        "family": "custom-rag",
+        "default_settings": {
+            "endpoint": "",
+            "index_name": "",
+            "api_version": "2023-11-01",
+            "query_type": "simple",
+            "api_key_env": "COPILOT_RAG_AZURE_SEARCH_KEY",
+            "id_field": "id",
+            "title_field": "title",
+            "content_field": "content",
+            "url_field": "url",
+        },
+        "execution_modes": ["live", "fixture"],
+        "requires": "Azure AI Search endpoint, index name and query API key in an environment variable.",
+        "cost_summary": "Customer Azure AI Search service charges apply; not estimated by this adapter.",
+        "limits": [
+            "No metadata filter mapping or pagination; filtered queries fail closed.",
+            "Semantic queryType capped at top 50; simple/full capped at top 1000.",
+            "Live Azure index quality, auth and pricing have not been validated; fixture tests only.",
+        ],
+        "docs_url": "https://learn.microsoft.com/azure/search/search-query-rest-api",
+        "credential_env": "COPILOT_RAG_AZURE_SEARCH_KEY",
+    },
 }
 
 
@@ -266,6 +294,8 @@ def _capabilities(key: str, *, provider_id: str, execution_mode: str) -> Provide
         return graph_capabilities(provider_id=provider_id, execution_mode=execution_mode)
     if key == "workiq-retrieval":
         return workiq_capabilities(provider_id=provider_id, execution_mode=execution_mode)
+    if key == "azure-ai-search":
+        return azure_search_capabilities(provider_id=provider_id, execution_mode=execution_mode)
     raise ConfigError(f"Unknown provider key: {key}")
 
 
@@ -313,7 +343,10 @@ def provider_definitions() -> list[dict[str, Any]]:
         execution_mode = definition.get("default_execution_mode", "local" if local else "live")
         caps = _capabilities(key, provider_id=key, execution_mode=execution_mode)
         credential_env = definition.get("credential_env")
-        family = definition.get("family", "custom-rag") if is_plugin else ("custom-rag" if local else "microsoft-365")
+        family = definition.get(
+            "family",
+            "custom-rag" if (is_plugin or local or key == "azure-ai-search") else "microsoft-365",
+        )
         item: dict[str, Any] = {
             "key": key,
             "name": definition["name"],
@@ -448,6 +481,14 @@ def create_provider(
             config,
             capabilities,
             resolver=doc_resolver,
+            fixture_responses=fixture_responses,
+        )
+    if key == "azure-ai-search":
+        return AzureSearchProvider(
+            config,
+            capabilities,
+            resolver=doc_resolver,
+            transport=transport,
             fixture_responses=fixture_responses,
         )
     raise ConfigError(f"Provider factory is not implemented for {key}")

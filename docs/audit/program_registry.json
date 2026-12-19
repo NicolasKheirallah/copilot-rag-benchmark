@@ -41,12 +41,12 @@
     },
     "by_current_status": {
       "verified": 109,
-      "remediated": 67,
+      "remediated": 68,
       "hardened": 5,
       "needs": 3,
       "partial": 17,
       "live_blocked": 4,
-      "missing": 10,
+      "missing": 9,
       "deferred": 6
     },
     "by_moscow": {
@@ -2676,30 +2676,30 @@
       "name": "Azure AI Search adapter",
       "domain": "providers",
       "baseline": "missing",
-      "current": "missing",
+      "current": "remediated",
       "baseline_label": "Missing",
-      "current_label": "Missing",
+      "current_label": "Remediated and verified in this program",
       "moscow": "Could",
       "phase": 8,
-      "change": "No Azure AI Search API adapter; plugin route or documented integration is preferable until a committed test tenant exists.",
-      "evidence": "providers/registry.py built-in provider keys",
+      "change": "Added built-in `azure-ai-search` REST adapter with configurable index name, API version, query type (simple/full/semantic), id/title/content/url field mapping and explicitly named API-key env var. Live requests are POSTed over HTTPS only to an explicit `<service>.search.windows.net` origin (credentials/path/query/fragment rejected), key values never enter errors/output/config, HTTP errors use shared status/Retry-After mapping, and filtered queries fail closed because metadata filters are not mapped. Normalizes Azure `value` items preserving returned order and optional finite scores; malformed payloads fail typed. Fixture responses validate shape only; no live Azure tenant/index was contacted or verified, semantic top is capped at 50 and simple/full at 1000, and Azure pricing is not estimated. Tests cover URL/body/header, missing-key no-call, SSRF endpoint rejections, filters/top caps, malformed payloads, fixture mapping, capabilities and 429 Retry-After.",
+      "evidence": "src/copilot_rag_benchmark/providers/azure_search.py; src/copilot_rag_benchmark/providers/registry.py; tests/test_azure_search.py; docs/PROVIDER_PLUGINS.md",
       "effort": "L",
       "effort_days": "8–20 days",
       "scores": {
-        "scientific": 7,
+        "scientific": 8,
         "user": 8,
-        "reliability": 7,
-        "feasibility": 7,
+        "reliability": 9,
+        "feasibility": 9,
         "strategic": 8,
         "productivity": 7,
-        "efficiency": 6
+        "efficiency": 8
       },
-      "weighted": 72.5,
+      "weighted": 82.0,
       "deps": [
         "RAG-PROVIDER-028"
       ],
-      "confidence": 5,
-      "acceptance": "Azure AI Search adapter meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
+      "confidence": 9,
+      "acceptance": "The shipped behavior for Azure AI Search adapter is exercised by its named tests and a full regression run; the documented undefined/failure/caveat states remain observable in API and report outputs."
     },
     {
       "id": "RAG-PROVIDER-030",

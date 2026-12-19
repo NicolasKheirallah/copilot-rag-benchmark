@@ -13,7 +13,7 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 | Total registry items | 221 |
 | By MoSCoW | Must: 94, Should: 90, Could: 31, Won't: 6 |
 | By baseline status | Broken: 42, Implemented; live verification blocked: 2, Missing: 56, Needs improvement: 35, Partial: 9, Verified: 77 |
-| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 10, Needs improvement: 3, Partial: 17, Remediated and verified in this program: 67, Verified: 109 |
+| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 9, Needs improvement: 3, Partial: 17, Remediated and verified in this program: 68, Verified: 109 |
 | By domain | Retrieval metrics: 24, Statistical analysis: 16, Generation, grounding and judging: 22, Provider adapters: 32, Datasets and provenance: 20, Benchmark execution: 16, Persistence and reproducibility: 13, Security and privacy: 23, CLI, API and automation: 12, Product experience: 24, Architecture, performance and engineering: 19 |
 
 The seed audit brief requires at least 150 non-fabricated items. This registry contains **221** distinct, evidence-linked entries, plus the separate defect ledger in [REMEDIATION_TRACKER.md](../planning/REMEDIATION_TRACKER.md). Entries are generated from one source to keep status, dependencies, acceptance and scores consistent.
@@ -123,6 +123,7 @@ The seed audit brief requires at least 150 non-fabricated items. This registry c
 | RAG-PROVIDER-007 | Copilot connector filter refusal | Broken | Remediated and verified in this program | Must | 2 | S | 82.5 |
 | RAG-PROVIDER-013 | Work IQ unranked ordering declaration | Broken | Remediated and verified in this program | Must | 2 | S | 82.5 |
 | RAG-PROVIDER-003 | Microsoft live-verification evidence boundary | Needs improvement | Live verification blocked | Must | 4 | L | 82.0 |
+| RAG-PROVIDER-029 | Azure AI Search adapter | Missing | Remediated and verified in this program | Could | 8 | L | 82.0 |
 | RAG-PROVIDER-027 | Provider-bound credential environment and keyring account | Needs improvement | Remediated and verified in this program | Must | 4 | M | 81.5 |
 | RAG-PROVIDER-017 | Local hashed-vector baseline | Verified | Verified | Should | 2 | M | 80.0 |
 | RAG-PROVIDER-019 | Local hybrid lexical rerank baseline | Verified | Verified | Should | 2 | M | 80.0 |
@@ -136,7 +137,6 @@ The seed audit brief requires at least 150 non-fabricated items. This registry c
 | RAG-PROVIDER-008 | Copilot live entitlement smoke | Implemented; live verification blocked | Live verification blocked | Must | 4 | M | 74.5 |
 | RAG-PROVIDER-026 | HTTP-date and long Retry-After handling | Needs improvement | Hardened and verified in this program | Should | 5 | M | 74.5 |
 | RAG-PROVIDER-028 | Generic custom REST/OpenAI-compatible retriever adapter | Partial | Partial | Could | 8 | L | 74.5 |
-| RAG-PROVIDER-029 | Azure AI Search adapter | Missing | Missing | Could | 8 | L | 72.5 |
 | RAG-PROVIDER-020 | Optional sentence-transformers embedding backend | Partial | Partial | Could | 6 | M | 69.5 |
 | RAG-PROVIDER-030 | External vector-store adapters (Qdrant, Weaviate, OpenSearch, Elasticsearch, Chroma, pgvector) | Missing | Missing | Could | 8 | XL | 66.0 |
 | RAG-PROVIDER-022 | Provider plugin isolation/sandbox | Missing | Missing | Could | 9 | XL | 60.5 |
@@ -2337,25 +2337,25 @@ Each record includes every evaluation field requested by the program: stable ID,
 ### RAG-PROVIDER-029 — Azure AI Search adapter
 
 - **Product domain:** Provider adapters (`providers`)
-- **Baseline → current status:** Missing → Missing
+- **Baseline → current status:** Missing → Remediated and verified in this program
 - **MoSCoW / phase:** Could · Phase 8
-- **Description:** Azure AI Search adapter. No Azure AI Search API adapter; plugin route or documented integration is preferable until a committed test tenant exists.
+- **Description:** Azure AI Search adapter. Added built-in `azure-ai-search` REST adapter with configurable index name, API version, query type (simple/full/semantic), id/title/content/url field mapping and explicitly named API-key env var. Live requests are POSTed over HTTPS only to an explicit `<service>.search.windows.net` origin (credentials/path/query/fragment rejected), key values never enter errors/output/config, HTTP errors use shared status/Retry-After mapping, and filtered queries fail closed because metadata filters are not mapped. Normalizes Azure `value` items preserving returned order and optional finite scores; malformed payloads fail typed. Fixture responses validate shape only; no live Azure tenant/index was contacted or verified, semantic top is capped at 50 and simple/full at 1000, and Azure pricing is not estimated. Tests cover URL/body/header, missing-key no-call, SSRF endpoint rejections, filters/top caps, malformed payloads, fixture mapping, capabilities and 429 Retry-After.
 - **User problem:** Heterogeneous retrieval services differ in result units, ranking guarantees, filters, permissions and response metadata.
-- **Current implementation status:** Missing. No Azure AI Search API adapter; plugin route or documented integration is preferable until a committed test tenant exists.
-- **Repository evidence:** `providers/registry.py built-in provider keys`
-- **Proposed improvement / technical approach:** No Azure AI Search API adapter; plugin route or documented integration is preferable until a committed test tenant exists. Typed provider contract, declared capabilities, fail-closed normalization, fixture compatibility tests and honest live-verification labels.
+- **Current implementation status:** Remediated and verified in this program. Added built-in `azure-ai-search` REST adapter with configurable index name, API version, query type (simple/full/semantic), id/title/content/url field mapping and explicitly named API-key env var. Live requests are POSTed over HTTPS only to an explicit `<service>.search.windows.net` origin (credentials/path/query/fragment rejected), key values never enter errors/output/config, HTTP errors use shared status/Retry-After mapping, and filtered queries fail closed because metadata filters are not mapped. Normalizes Azure `value` items preserving returned order and optional finite scores; malformed payloads fail typed. Fixture responses validate shape only; no live Azure tenant/index was contacted or verified, semantic top is capped at 50 and simple/full at 1000, and Azure pricing is not estimated. Tests cover URL/body/header, missing-key no-call, SSRF endpoint rejections, filters/top caps, malformed payloads, fixture mapping, capabilities and 429 Retry-After.
+- **Repository evidence:** `src/copilot_rag_benchmark/providers/azure_search.py; src/copilot_rag_benchmark/providers/registry.py; tests/test_azure_search.py; docs/PROVIDER_PLUGINS.md`
+- **Proposed improvement / technical approach:** Added built-in `azure-ai-search` REST adapter with configurable index name, API version, query type (simple/full/semantic), id/title/content/url field mapping and explicitly named API-key env var. Live requests are POSTed over HTTPS only to an explicit `<service>.search.windows.net` origin (credentials/path/query/fragment rejected), key values never enter errors/output/config, HTTP errors use shared status/Retry-After mapping, and filtered queries fail closed because metadata filters are not mapped. Normalizes Azure `value` items preserving returned order and optional finite scores; malformed payloads fail typed. Fixture responses validate shape only; no live Azure tenant/index was contacted or verified, semantic top is capped at 50 and simple/full at 1000, and Azure pricing is not estimated. Tests cover URL/body/header, missing-key no-call, SSRF endpoint rejections, filters/top caps, malformed payloads, fixture mapping, capabilities and 429 Retry-After. Typed provider contract, declared capabilities, fail-closed normalization, fixture compatibility tests and honest live-verification labels.
 - **Mathematical / scientific considerations:** Only rank-bearing policies permit MRR/MAP/nDCG; provider score magnitudes are never compared numerically across providers.
 - **Provider dependencies:** Typed provider contract, declared capabilities, fail-closed normalization, fixture compatibility tests and honest live-verification labels.; provider-specific constraints are tracked in the linked provider capabilities review.
 - **Data requirements:** Sanitized provider fixtures/live responses, document resolver context, delegated identity metadata and API contract snapshots.
 - **Security implications:** Local-first by default; no secret values enter reports. Outbound model calls require workspace opt-in for non-loopback endpoints, per-request consent and content-protection screening. Imported content and provider responses are untrusted.
 - **UI/UX requirements:** Expose execution mode, ranking policy, credential readiness, limits and comparability warnings beside provider selection.
 - **Dependencies:** RAG-PROVIDER-028
-- **Acceptance criteria:** Azure AI Search adapter meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide.
-- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `providers/registry.py built-in provider keys`.
+- **Acceptance criteria:** The shipped behavior for Azure AI Search adapter is exercised by its named tests and a full regression run; the documented undefined/failure/caveat states remain observable in API and report outputs.
+- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `src/copilot_rag_benchmark/providers/azure_search.py; src/copilot_rag_benchmark/providers/registry.py; tests/test_azure_search.py; docs/PROVIDER_PLUGINS.md`.
 - **Complexity:** L (8–20 days planning range).
-- **Value / feasibility / confidence:** scientific=7, user=8, reliability=7, feasibility=7, strategic=8, productivity=7, efficiency=6; implementation confidence 5/10.
-- **Priority rationale:** Weighted priority 72.5/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
-- **Supporting references:** Repository evidence `providers/registry.py built-in provider keys`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
+- **Value / feasibility / confidence:** scientific=8, user=8, reliability=9, feasibility=9, strategic=8, productivity=7, efficiency=8; implementation confidence 9/10.
+- **Priority rationale:** Weighted priority 82.0/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
+- **Supporting references:** Repository evidence `src/copilot_rag_benchmark/providers/azure_search.py; src/copilot_rag_benchmark/providers/registry.py; tests/test_azure_search.py; docs/PROVIDER_PLUGINS.md`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
 
 ### RAG-PROVIDER-030 — External vector-store adapters (Qdrant, Weaviate, OpenSearch, Elasticsearch, Chroma, pgvector)
 

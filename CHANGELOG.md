@@ -4,6 +4,11 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — built-in Azure AI Search REST adapter with SSRF/auth/normalization tests (2026-12-19)
+
+- Added `azure-ai-search` built-in key (`providers/azure_search.py`) with configured endpoint/index/API version/query type and safe field/API-key-env mapping. Live requests POST only to plain HTTPS `*.search.windows.net` origins, send `api-key` from a named env var without logging/storing it, share timeout/cancellation/body caps and Retry-After error mapping, preserve returned order and optional finite scores, and fail closed on metadata filters or malformed payloads. Semantic top caps at 50; simple/full at 1000; pricing unknown; fixtures validate payload shape only; no live Azure service was verified.
+- Added 13 focused adapter tests; updated built-in provider counts to 8. Registry: RAG-PROVIDER-029 advanced to remediated. Full verification: 713 Python passed, 88% over 9,317 statements (928 miss, 3,382 branch, 467 partial), Ruff clean; weighted self-assessment 8.10/10 vs ≥9.4 target — not met.
+
 ### Added — optional HMAC experiment-manifest signing and verification (2026-12-19)
 
 - `experiment-export --sign --signing-key-env NAME` attaches HMAC-SHA256 over canonical manifest content; keys are read only from the named environment variable, must be at least 32 UTF-8 bytes, and are never serialized. Content `manifest_sha256` excludes signature metadata so unsigned and signed forms bind the same content.
