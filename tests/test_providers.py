@@ -114,6 +114,16 @@ def test_provider_definitions_are_explicit_and_do_not_claim_live_verification() 
     assert by_key["copilot-retrieval"]["capabilities"]["ranking_policy"] == "score_desc_derived"
     assert by_key["graph-search"]["capabilities"]["relevance_scores"] is False
     assert by_key["local-hybrid-rerank"]["default_settings"]["rerank_weight"] == 0.35
+    for item in definitions:
+        contract = item["capability_contract"]
+        assert contract["schema"] == "provider-capability-contract-v1"
+        assert contract["runtime_validation"] == "observed_capability_contract"
+        assert contract["runtime_validated_fields"] == [
+            "result_unit",
+            "ranking_policy",
+            "relevance_scores",
+            "max_top_k",
+        ]
     # No definition leaks token values; only the *name* of the expected env var.
     serialized = str(definitions)
     assert "Bearer " not in serialized

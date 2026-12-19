@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — versioned capability-contract metadata in provider definitions (2026-12-19)
+
+- capability_contract block documents runtime_validation and the four runtime_validated_fields for every provider; registry tests assert. RAG-PROVIDER-002 still Needs improvement (manual metadata). Coverage8120. See Phase4.137.
+
 ### Added — observed provider capability-contract check (2026-12-19)
 
 - provider_capabilities(config) plus run-comparability check validates source unit, allowed ranking policy, no numeric scores when unsupported, and max-top-K against completed responses; violations block ranking. Direct test and full suite pass. RAG-PROVIDER-002 still Needs improvement (metadata static). Python609; coverage8119. See Phase4.136.

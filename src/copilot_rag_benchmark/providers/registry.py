@@ -269,6 +269,14 @@ def _capabilities(key: str, *, provider_id: str, execution_mode: str) -> Provide
     raise ConfigError(f"Unknown provider key: {key}")
 
 
+RUNTIME_VALIDATED_CAPABILITY_FIELDS = (
+    "result_unit",
+    "ranking_policy",
+    "relevance_scores",
+    "max_top_k",
+)
+
+
 def provider_capabilities(config: ProviderConfig) -> ProviderCapabilities:
     """Return the declared capabilities for an existing provider config."""
     _ensure_provider_plugins_loaded()
@@ -325,6 +333,11 @@ def provider_definitions() -> list[dict[str, Any]]:
             if credential_env
             else None,
             "capabilities": caps.model_dump(mode="json"),
+            "capability_contract": {
+                "schema": "provider-capability-contract-v1",
+                "runtime_validation": "observed_capability_contract",
+                "runtime_validated_fields": list(RUNTIME_VALIDATED_CAPABILITY_FIELDS),
+            },
         }
         result.append(item)
     return result
