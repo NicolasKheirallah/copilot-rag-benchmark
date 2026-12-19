@@ -508,6 +508,56 @@ def evaluate_comparability(
         )
     )
 
+    # Declared immutable index snapshot identity. Absence is explicit but does
+    # not fail legacy comparisons; a partial/mismatched declaration blocks ranks.
+    remote_snapshots: list[tuple[str, str | None, str | None]] = []
+    for provider_id, _caps in caps_by_id.items():
+        provider_config = provider_configs.get(provider_id)
+        if provider_config is None:
+            continue
+        if provider_config.execution_mode != "live":
+            continue
+        remote_snapshots.append(
+            (provider_id, provider_config.index_snapshot_id, provider_config.index_snapshot_sha256)
+        )
+    any_snapshot = any(pair for _, pair, _ in remote_snapshots)
+    declared_pairs = {(pair, sha) for _, pair, sha in remote_snapshots if pair and sha}
+    snapshot_failures = [
+        provider_id
+        for provider_id, pair, sha in remote_snapshots
+        if not pair or not sha
+    ]
+    snapshot_matches = (
+        any_snapshot
+        and not snapshot_failures
+        and len(declared_pairs) == 1
+    )
+    snapshot_labels = [
+        f"{provider_id}={pair[:48] + '…' if pair and len(pair) > 48 else pair or 'unspecified'}"
+        + (f"/{sha[:12]}" if sha else "")
+        for provider_id, pair, sha in remote_snapshots
+    ]
+    snapshot_check = _check(
+        "index_snapshot",
+        "Selected providers declare one equivalent immutable index snapshot",
+        passed=(not any_snapshot) or snapshot_matches,
+        severity="warning",
+        impact="blocks_ranking",
+        detail=(
+            "No immutable index snapshot identity was declared; freshness declarations remain self-attested."
+            if not any_snapshot
+            else "Index snapshot declarations (self-attested, not cryptographically verified): "
+            + "; ".join(snapshot_labels)
+            + ("." if snapshot_matches else ". Declarations are missing, partial or differ.")
+        ),
+        remediation=(
+            "Declare matching index_snapshot_id and index_snapshot_sha256 for every remote provider "
+            "from the same verified index state, or keep snapshot identity as a disclosed limitation."
+        ),
+    )
+    if remote_snapshots:
+        checks.append(snapshot_check)
+
     # 8. Fixture execution is a test mode, never a live vendor comparison.
     fixtures = [
         provider_id

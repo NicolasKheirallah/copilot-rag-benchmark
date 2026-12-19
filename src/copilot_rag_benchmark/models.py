@@ -180,8 +180,22 @@ class ProviderConfig(Contract):
     corpus_binding: str | None = None
     indexing_status: Literal["complete", "partial", "unknown"] = "unknown"
     index_freshness: str | None = None
+    # Caller-declared immutable index snapshot identity. This is a provenance
+    # declaration, not a cryptographic attestation of remote content.
+    index_snapshot_id: str | None = Field(default=None, min_length=1, max_length=256)
+    index_snapshot_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     execution_mode: Literal["live", "fixture", "local"] = "local"
     notes: str | None = None
+
+    @model_validator(mode="after")
+    def validate_index_snapshot_pair(self) -> ProviderConfig:
+        if (self.index_snapshot_id is None) != (self.index_snapshot_sha256 is None):
+            raise ValueError(
+                "index_snapshot_id and index_snapshot_sha256 must be supplied together"
+            )
+        if self.index_snapshot_id is not None and not self.index_snapshot_id.strip():
+            raise ValueError("index_snapshot_id must not be blank")
+        return self
 
 
 class UsageObservation(Contract):

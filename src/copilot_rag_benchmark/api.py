@@ -107,7 +107,8 @@ def _utc_now_text() -> str:
 _PROVIDER_SELECTION_FIELDS = frozenset(
     {
         "provider", "key", "id", "name", "settings", "execution_mode",
-        "corpus_binding", "indexing_status", "index_freshness", "notes",
+        "corpus_binding", "indexing_status", "index_freshness",
+        "index_snapshot_id", "index_snapshot_sha256", "notes",
     }
 )
 
@@ -183,10 +184,14 @@ def build_config_from_payload(
         corpus_binding = raw_provider.get("corpus_binding")
         indexing_status = raw_provider.get("indexing_status")
         index_freshness = raw_provider.get("index_freshness")
+        index_snapshot_id = raw_provider.get("index_snapshot_id")
+        index_snapshot_sha256 = raw_provider.get("index_snapshot_sha256")
         if local:
             corpus_binding = dataset_sha
             indexing_status = "complete"
             index_freshness = None
+            index_snapshot_id = None
+            index_snapshot_sha256 = None
         else:
             indexing_status = indexing_status or "unknown"
         try:
@@ -200,6 +205,8 @@ def build_config_from_payload(
                     corpus_binding=corpus_binding,
                     indexing_status=indexing_status,
                     index_freshness=index_freshness,
+                    index_snapshot_id=index_snapshot_id,
+                    index_snapshot_sha256=index_snapshot_sha256,
                     notes=raw_provider.get("notes"),
                 )
             )
@@ -1470,7 +1477,7 @@ class LocalAPIHandler(BaseHTTPRequestHandler):
         self._json(200, {"ok": True, **result})
 
     def _generate_synthetic_dataset(self, payload: dict[str, Any]) -> None:
-        allowed = {"seed", "dataset_id", "version", "replace"}
+        allowed = {"seed", "dataset_id", "version", "replace", "include_advanced"}
         unknown = sorted(set(payload) - allowed)
         if unknown:
             raise ConfigError(f"Unknown synthetic dataset field(s): {', '.join(unknown)}.")
@@ -1486,10 +1493,18 @@ class LocalAPIHandler(BaseHTTPRequestHandler):
         replace = payload.get("replace", False)
         if not isinstance(replace, bool):
             raise ConfigError("replace must be a boolean.")
+        include_advanced = payload.get("include_advanced", False)
+        if not isinstance(include_advanced, bool):
+            raise ConfigError("include_advanced must be a boolean.")
         from .synthetic import generate_synthetic_dataset
 
         try:
-            bundle = generate_synthetic_dataset(seed=seed, dataset_id=dataset_id, version=version)
+            bundle = generate_synthetic_dataset(
+                seed=seed,
+                dataset_id=dataset_id,
+                version=version,
+                include_advanced=include_advanced,
+            )
         except ValidationError as exc:
             first = exc.errors()[0]
             location = ".".join(str(part) for part in first.get("loc", ())) or "<root>"
@@ -1506,6 +1521,7 @@ class LocalAPIHandler(BaseHTTPRequestHandler):
                 "version": manifest.version,
                 "name": manifest.name,
                 "synthetic": True,
+                "include_advanced": include_advanced,
                 "seed": seed,
                 "documents": len(bundle.documents),
                 "queries": len(bundle.queries),

@@ -538,7 +538,7 @@ def render_markdown(detail: dict[str, Any]) -> str:
                 f"#### {provider['name']} (`{provider['provider_id']}`)",
                 "",
                 f"- Provider key: `{provider.get('provider_key')}`; execution mode: `{provider.get('execution_mode')}`",
-                f"- Corpus binding: `{public.get('corpus_binding')}`; indexing status: `{public.get('indexing_status')}`; freshness: `{public.get('index_freshness')}`",
+                f"- Corpus binding: `{public.get('corpus_binding')}`; indexing status: `{public.get('indexing_status')}`; freshness: `{public.get('index_freshness')}`; index snapshot: `{public.get('index_snapshot_id') or 'not declared'}` / `{public.get('index_snapshot_sha256') or 'no digest'}` (declared, not cryptographically verified)",
                 "- Settings:",
                 "",
                 "```json",
@@ -938,7 +938,10 @@ def render_html(detail: dict[str, Any]) -> str:
             f"<dt>Corpus binding</dt><dd>{e(str(public.get('corpus_binding') or 'not declared'))}</dd>"
             f"<dt>Indexing status</dt><dd>{e(str(public.get('indexing_status')))}</dd>"
             f"<dt>Index freshness</dt><dd>{e(str(public.get('index_freshness') or 'not declared'))}</dd>"
-            "</dl>"
+            f"<dt>Index snapshot (declared)</dt><dd>{e(str(public.get('index_snapshot_id') or 'not declared'))}"
+            + (f" / {e(str(public.get('index_snapshot_sha256')))}" if public.get('index_snapshot_sha256') else "")
+            + "</dd>"
+            + "</dl>"
             f"<pre>{e(json.dumps(public.get('settings', {}), ensure_ascii=False, indent=2, sort_keys=True))}</pre>"
             "</details>"
         )

@@ -4,6 +4,17 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — advanced synthetic profile and declared index-snapshot comparability (2026-12-19)
+
+- Added opt-in `include_advanced` / `--advanced` synthetic challenge profile: adversarial untrusted-injection note, effective-date policy transition, counterfactual EU/US pair and explicitly unanswerable query with only zero-grade qrels. Default 52 documents / 27 queries / 99 judgments and hashes remain unchanged.
+- Added paired caller-declared `index_snapshot_id` and SHA-256 `index_snapshot_sha256` on ProviderConfig, public config and Markdown/HTML/RunDashboard display, with preflight/cross-run mismatch blocking. These remain declared provenance, not cryptographic remote attestation.
+- Registry: RAG-DATASET-017 advanced to remediated; RAG-DATASET-020 remains honestly partial with snapshot provenance progress. Fresh verification: 696 Python passed, 88% statement/branch coverage over 9,154 statements; Ruff clean; UI 116/18, typecheck and full Python+UI suites passed. Weighted quality self-assessment 8.02/10 vs ≥9.4 target — not met.
+
+
+### Docs — correct verified Python counts after integrated cancellation/throttling/review-ledger work (2026-12-19)
+
+- 695 passed, 85% over 9,112 statements (miss 1,087; branch 3,294; partial 545); see Phase4.207.
+
 ### Added — append-only human review queue and annotation history (2026-12-19)
 
 - Added `AnnotationReview` ledger and SQLite schema v4 `annotation_reviews` (additive v1/v2/v3→v4 migrations preserving runs). Every review records dataset version/content hash, query/judgment target identity and target hash, reviewer, action accept/edit/reject, rationale, before payload, validated proposed edited payload and timestamp; prior rows are immutable.

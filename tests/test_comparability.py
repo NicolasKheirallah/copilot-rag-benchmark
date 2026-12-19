@@ -4,6 +4,9 @@ from __future__ import annotations
 
 from typing import Any
 
+import pytest
+from pydantic import ValidationError
+
 from copilot_rag_benchmark.comparability import collect_filter_errors, evaluate_comparability
 from copilot_rag_benchmark.datasets import content_sha256, validate_bundle
 from copilot_rag_benchmark.models import (
@@ -312,6 +315,83 @@ def test_equal_remote_freshness_values_are_comparable_and_differences_block(
     assert check["passed"] is False
     assert "Declared values are missing or differ" in check["detail"]
     assert differing["rankings_allowed"] is False
+
+
+def test_index_snapshot_declarations_are_validated_and_compared(workspace: Workspace) -> None:
+    with pytest.raises(ValidationError, match="supplied together"):
+        ProviderConfig(id="x", provider="copilot-retrieval", name="X", index_snapshot_id="idx-1")
+    with pytest.raises(ValidationError, match="supplied together"):
+        ProviderConfig(
+            id="x", provider="copilot-retrieval", name="X", index_snapshot_sha256="a" * 64
+        )
+    with pytest.raises(ValidationError, match="must not be blank"):
+        ProviderConfig(
+            id="x", provider="copilot-retrieval", name="X",
+            index_snapshot_id="   ", index_snapshot_sha256="a" * 64,
+        )
+
+    bundle = _tiny_bundle()
+    sha = content_sha256(bundle)
+    left = default_provider_config("copilot-retrieval").model_copy(
+        update={
+            "execution_mode": "live",
+            "indexing_status": "complete",
+            "corpus_binding": sha,
+            "index_freshness": "2026-12-18 snapshot",
+            "index_snapshot_id": "idx-2026-12-18",
+            "index_snapshot_sha256": "a" * 64,
+        }
+    )
+    right = default_provider_config("graph-search").model_copy(
+        update={
+            "execution_mode": "live",
+            "indexing_status": "complete",
+            "corpus_binding": sha,
+            "index_freshness": "2026-12-18 snapshot",
+            "index_snapshot_id": "idx-2026-12-18",
+            "index_snapshot_sha256": "a" * 64,
+        }
+    )
+    config = RunConfig(
+        name="Snapshot comparison",
+        dataset_id="tiny",
+        dataset_version="1.0.0",
+        dataset_sha256=sha,
+        providers=[left, right],
+        k=2,
+    )
+    caps = [create_provider(p, workspace=workspace, bundle=bundle).capabilities for p in config.providers]
+    matching = _evaluate(config, bundle, caps)
+    check = _checks(matching)["index_snapshot"]
+    assert check["passed"] is True
+    assert "self-attested, not cryptographically verified" in check["detail"]
+    assert "idx-2026-12-18" in check["detail"]
+
+    different = config.model_copy(
+        update={"providers": [left, right.model_copy(update={"index_snapshot_sha256": "b" * 64})]}
+    )
+    mismatch = _checks(_evaluate(different, bundle, caps))["index_snapshot"]
+    assert mismatch["passed"] is False
+    assert "missing, partial or differ" in mismatch["detail"]
+
+    missing = config.model_copy(
+        update={"providers": [left, right.model_copy(update={"index_snapshot_id": None, "index_snapshot_sha256": None})]}
+    )
+    absent = _checks(_evaluate(missing, bundle, caps))["index_snapshot"]
+    assert absent["passed"] is False
+    assert "unspecified" in absent["detail"]
+
+    undeclared = config.model_copy(
+        update={
+            "providers": [
+                left.model_copy(update={"index_snapshot_id": None, "index_snapshot_sha256": None}),
+                right.model_copy(update={"index_snapshot_id": None, "index_snapshot_sha256": None}),
+            ]
+        }
+    )
+    informational = _checks(_evaluate(undeclared, bundle, caps))["index_snapshot"]
+    assert informational["passed"] is True
+    assert "self-attested" in informational["detail"]
 
 
 def test_local_only_corpus_acl_without_query_context_blocks_access_gate(

@@ -674,6 +674,14 @@ function MethodsTab({ detail }: { detail: RunDetail }) {
                     <dt>Index freshness</dt>
                     <dd>{provider.config_public.index_freshness ?? "not declared"}</dd>
                   </div>
+                  <div className="key-value">
+                    <dt>Index snapshot (declared)</dt>
+                    <dd>
+                      {provider.config_public.index_snapshot_id
+                        ? `${provider.config_public.index_snapshot_id}${provider.config_public.index_snapshot_sha256 ? ` / ${provider.config_public.index_snapshot_sha256.slice(0, 12)}…` : ""}`
+                        : "not declared"}
+                    </dd>
+                  </div>
                 </div>
                 <pre className="raw-pre" style={{ maxHeight: 220 }}>
                   {JSON.stringify(provider.config_public.settings, null, 2)}

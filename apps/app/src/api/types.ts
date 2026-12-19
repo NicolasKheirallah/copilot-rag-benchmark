@@ -64,6 +64,7 @@ export interface SyntheticDatasetGenerationRequest {
   dataset_id: string;
   version: string;
   replace: boolean;
+  include_advanced?: boolean;
 }
 
 export interface DatasetImportResult {
@@ -283,6 +284,8 @@ export interface PublicProviderConfig {
   corpus_binding: string | null;
   indexing_status: "complete" | "partial" | "unknown";
   index_freshness: string | null;
+  index_snapshot_id?: string | null;
+  index_snapshot_sha256?: string | null;
   execution_mode: ExecutionMode;
   notes: string | null;
 }

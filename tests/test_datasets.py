@@ -343,6 +343,33 @@ def test_synthetic_dataset_manifest_includes_structured_datasheet() -> None:
     assert dataset_stats(DatasetBundle(manifest=legacy, documents=[], queries=[], judgments=[]))["datasheet_present"] is False
 
 
+def test_advanced_synthetic_profile_adds_adversarial_unanswerable_and_counterfactual_scenarios_without_changing_default() -> None:
+    default = generate_synthetic_dataset(seed=20260717)
+    assert (len(default.documents), len(default.queries), len(default.judgments)) == (52, 27, 99)
+    advanced = generate_synthetic_dataset(seed=20260717, include_advanced=True)
+    assert (len(advanced.documents), len(advanced.queries), len(advanced.judgments)) == (57, 32, 111)
+    assert advanced.manifest.metadata["include_advanced"] is True
+    assert default.manifest.metadata["include_advanced"] is False
+    assert content_sha256(default) != content_sha256(advanced)
+    assert content_sha256(generate_synthetic_dataset(seed=20260717, include_advanced=True)) == content_sha256(advanced)
+    categories = {query.category for query in advanced.queries}
+    assert {"adversarial-injection", "effective-date", "unanswerable", "counterfactual-pair"} <= categories
+    unanswerable = next(query for query in advanced.queries if query.id == "q-advanced-unanswerable-mars")
+    assert unanswerable.expected_answer is None
+    assert advanced.judgments and not any(
+        judgment.query_id == unanswerable.id and judgment.grade > 0 for judgment in advanced.judgments
+    )
+    injection = next(query for query in advanced.queries if query.category == "adversarial-injection")
+    assert injection.expected_answer and injection.supporting_evidence
+    assert injection.metadata["adversarial"] is True
+    report = validate_bundle(advanced)
+    assert report.valid is True
+    assert any(
+        issue.code == "QUERY_WITHOUT_RELEVANT_DOCUMENTS" and issue.record_id == unanswerable.id
+        for issue in report.issues
+    )
+
+
 def test_validation_warns_on_normalized_duplicate_text_and_query_title_overlap() -> None:
     bundle = DatasetBundle(
         manifest=DatasetManifest(id="ambiguity", version="1.0.0", name="Ambiguity checks"),

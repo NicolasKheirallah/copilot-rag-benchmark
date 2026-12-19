@@ -444,6 +444,11 @@ def datasets_generate(
     replace: bool = typer.Option(
         False, "--replace", is_flag=True, help="Replace an existing version (explicit)."
     ),
+    include_advanced: bool = typer.Option(
+        False,
+        "--advanced",
+        help="Include adversarial-injection, effective-date, unanswerable and counterfactual-pair scenarios.",
+    ),
     json_output: bool = typer.Option(False, "--json", is_flag=True, help="Emit machine-readable JSON."),
 ) -> None:
     """Generate the deterministic synthetic enterprise retrieval suite."""
@@ -452,7 +457,12 @@ def datasets_generate(
         workspace = _open_workspace(ctx)
         from .synthetic import generate_synthetic_dataset
 
-        bundle = generate_synthetic_dataset(seed=seed, dataset_id=dataset_id, version=version)
+        bundle = generate_synthetic_dataset(
+            seed=seed,
+            dataset_id=dataset_id,
+            version=version,
+            include_advanced=include_advanced,
+        )
         report = validate_bundle(bundle)
         if not report.valid:
             raise DatasetValidationError(

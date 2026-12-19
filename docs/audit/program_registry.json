@@ -41,9 +41,9 @@
     },
     "by_current_status": {
       "verified": 109,
-      "remediated": 63,
+      "remediated": 64,
       "hardened": 5,
-      "needs": 4,
+      "needs": 3,
       "partial": 20,
       "live_blocked": 4,
       "missing": 10,
@@ -3215,30 +3215,30 @@
       "name": "Synthetic scenario diversity (multi-hop, temporal, unanswerable, adversarial, multilingual)",
       "domain": "dataset",
       "baseline": "needs",
-      "current": "needs",
+      "current": "remediated",
       "baseline_label": "Needs improvement",
-      "current_label": "Needs improvement",
+      "current_label": "Remediated and verified in this program",
       "moscow": "Could",
       "phase": 5,
-      "change": "Generator covers seeded enterprise themes, ACL/filter cases and languages in a constrained form; richer scenario families and bias controls are not implemented.",
-      "evidence": "src/copilot_rag_benchmark/synthetic.py",
+      "change": "The default seeded suite remains byte-stable (52 documents / 27 queries / 99 judgments) and covers multi-hop, temporal, multilingual, filtered and ACL cases. Opt-in `include_advanced=true` / `--advanced` adds an untrusted adversarial-injection note, an effective-date policy transition, a counterfactual EU/US pair and an explicitly unanswerable query with only zero-grade qrels, plus 5 documents / 5 queries / 12 judgments. These are explicitly deterministic synthetic challenge patterns, not representative semantic diversity; default regenerated manifests record include_advanced=false and tests cover hashes, counts, categories and validation warnings.",
+      "evidence": "src/copilot_rag_benchmark/synthetic.py; src/copilot_rag_benchmark/cli.py; src/copilot_rag_benchmark/api.py; tests/test_datasets.py",
       "effort": "L",
       "effort_days": "8–20 days",
       "scores": {
-        "scientific": 7,
+        "scientific": 8,
         "user": 8,
-        "reliability": 7,
+        "reliability": 8,
         "feasibility": 9,
-        "strategic": 6,
+        "strategic": 7,
         "productivity": 7,
-        "efficiency": 7
+        "efficiency": 8
       },
-      "weighted": 74.0,
+      "weighted": 79.5,
       "deps": [
         "RAG-DATASET-007"
       ],
-      "confidence": 7,
-      "acceptance": "Synthetic scenario diversity (multi-hop, temporal, unanswerable, adversarial, multilingual) meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
+      "confidence": 9,
+      "acceptance": "The shipped behavior for Synthetic scenario diversity (multi-hop, temporal, unanswerable, adversarial, multilingual) is exercised by its named tests and a full regression run; the documented undefined/failure/caveat states remain observable in API and report outputs."
     },
     {
       "id": "RAG-DATASET-018",
@@ -3311,20 +3311,20 @@
       "current_label": "Partial",
       "moscow": "Should",
       "phase": 5,
-      "change": "Run config records declared index freshness/corpus binding, but external index snapshots cannot be frozen and are not cryptographically attested.",
-      "evidence": "src/copilot_rag_benchmark/models.py:ProviderConfig; src/copilot_rag_benchmark/comparability.py",
+      "change": "ProviderConfig now accepts paired declared `index_snapshot_id` and SHA-256 `index_snapshot_sha256` (paired/format/nonblank validation), returned in config_public and shown in markdown/HTML reports and RunDashboard. Preflight and cross-run comparability checks block rankings when a declared snapshot is partial or differs across remote providers, and explicitly pass with a limitation note when none is declared. Snapshots remain caller-declared provenance, not cryptographic server attestation or a frozen external index; signed snapshot attestations and end-to-end run-manifest signatures remain open.",
+      "evidence": "src/copilot_rag_benchmark/models.py:ProviderConfig; src/copilot_rag_benchmark/comparability.py; src/copilot_rag_benchmark/reporting.py; tests/test_comparability.py; apps/app/src/pages/RunDashboard.tsx",
       "effort": "M",
       "effort_days": "3–7 days",
       "scores": {
         "scientific": 8,
-        "user": 7,
+        "user": 8,
         "reliability": 8,
         "feasibility": 8,
         "strategic": 8,
         "productivity": 6,
-        "efficiency": 7
+        "efficiency": 8
       },
-      "weighted": 75.5,
+      "weighted": 78.0,
       "deps": [
         "RAG-DATASET-016"
       ],
@@ -6298,7 +6298,7 @@
       "current_label": "Needs improvement",
       "moscow": "Should",
       "phase": 6,
-      "change": "Measured Python coverage is 88% statement/branch after hardening, randomized metric-oracle tests, socket cancellation/deadline tests, adaptive-throttling tests, dataset diagnostics, utility branch tests, auth contracts and HTTP transport boundary tests; continue with broader mutation/fuzz campaigns and manual accessibility evidence.",
+      "change": "Measured Python coverage is 88% statement/branch after hardening, randomized metric-oracle tests, socket cancellation/deadline tests, adaptive-throttling tests, dataset diagnostics, utility branch tests, auth contracts, HTTP transport boundary tests and parser fuzz contracts; continue with broader mutation/fuzz campaigns and manual accessibility evidence.",
       "evidence": "tests/; docs/planning/QUALITY_SCORECARD.md",
       "effort": "L",
       "effort_days": "8–20 days",
