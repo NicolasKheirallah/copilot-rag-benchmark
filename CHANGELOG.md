@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — standalone paired TOST equivalence helper (2026-12-19)
+
+- paired_tost_equivalence(differences, margin, alpha=.05): two one-sided normal-approx p-values,1-2alpha CI, equivalent verdict, assumptions/degenerate guards; tests. Not wired to Compare UI/API/gate. RAG-STATS-015 partial. Python616; coverage8181. See Phase4.158.
+
 ### Added — Compare guidance for effect size, p-values and uncertainty (2026-12-19)
 
 - Reading effect sizes and uncertainty disclosure explains d_z limits, no universal thresholds, p-value meaning and CI scope. UI test asserts; RAG-STATS-016 Verified. UI109; gate gzip160.30. See Phase4.157.

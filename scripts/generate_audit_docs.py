@@ -330,8 +330,8 @@ A("stats", "Statistical power and minimum detectable effect guidance", "missing"
 A("stats", "Dependence-aware / clustered bootstrap", "missing", "missing", "Could", 6,
   "Current resampling treats queries as exchangeable; add cluster/bootstrap by topic or document overlap with diagnostics when query dependence is material.",
   "src/copilot_rag_benchmark/statistics.py; docs/benchmark/STATISTICAL_METHODS.md", "L", (8, 6, 7, 8, 6, 5, 7), deps=("RAG-STATS-002",))
-A("stats", "Equivalence / TOST reporting", "missing", "missing", "Could", 6,
-  "Non-inferiority margin is bounded in the gate, but no formal equivalence test exists; add only with pre-registered equivalence bounds.",
+A("stats", "Equivalence / TOST reporting", "missing", "partial", "Could", 6,
+  "Non-inferiority margin is bounded in the gate. Added standalone paired_tost_equivalence(differences, margin, alpha=0.05): caller-declared positive margin, two one-sided normal-approximation p-values, 1-2alpha CI, equivalent verdict and explicit assumptions/degenerate guards. Tests cover equivalent, non-equivalent, invalid alpha/margin and short/zero-variance input. It is not yet wired into Compare API/UI or gate reporting, so the status is partial.",
   "src/copilot_rag_benchmark/analysis.py:regression_gate", "M", (7, 6, 7, 9, 5, 5, 8), deps=("RAG-STATS-010",))
 A("stats", "Effect-size interpretation and confidence education", "needs", "verified", "Could", 7,
   "Report d_z and p-values and already show a paired difference/uncertainty plot. Compare now adds a 'Reading effect sizes and uncertainty' disclosure explaining d_z as a unitless descriptive paired shift with no universal small/medium/large thresholds, Holm-adjusted sign-flip p-values as exchangeability evidence rather than null-truth/replication probability, and the 95% CI/difference plot as sample uncertainty only. The UI test asserts the disclosure and key warnings. Verified.",
@@ -2404,7 +2404,7 @@ write(
 | Phase | Scope | Key deliverables | Acceptance / evidence | Status |
 |---|---|---|---|---|
 | 0 | Baseline & audit | Commit, environment/source manifest, test/coverage/E2E/perf baseline, defect catalog | Reproducible commit; artifacts saved; baseline numbers recorded | Complete |
-| 1 | Metrics & statistics | Metric v2.0, ITT/eligibility, three-outcome gate, sign-flip/d_z/Holm, tests/docs | 615 Python tests incl. worked hardening/statistical tests and 250 randomized metric-oracle cases; formulas documented | Complete for found defects; external library differential/power open |
+| 1 | Metrics & statistics | Metric v2.0, ITT/eligibility, three-outcome gate, sign-flip/d_z/Holm, tests/docs | 616 Python tests incl. worked hardening/statistical tests and 250 randomized metric-oracle cases; formulas documented | Complete for found defects; external library differential/power open |
 | 2 | Runner/store reliability | Lease/heartbeat, atomic finalization, orphan cancel, checkpoint error recovery, v2 schema migration | Race/fault-injection tests pass; migration tests pass | Complete for tested paths |
 | 3 | Provenance/data integrity | Manifest digest freeze, sidecars, empty ACL, typed errors, concurrent saves | Roundtrip/concurrency/rewrite rejection tests pass | Complete for offline interchange; representative data open |
 | 4 | Privacy/provider safety | Content-protection gate, workspace upload opt-in, loopback key omission, recursive/free-form redaction, provider-bound credentials, path containment | Security/policy tests; content withheld before model call; redaction and credential tests | Largely complete; total transport cancellation and Work IQ schema/probing gaps open |
@@ -2460,7 +2460,7 @@ score_dims = [
     ("Runner reliability and lifecycle", 8.3, 0.10, "Leases, atomic finalization, orphan recovery, checkpoint error handling tested; in-flight HTTP cancellation and load soak missing."),
     ("Provider correctness and honesty", 6.9, 0.10, "Fixture contracts/ranking/filter/content protection hardened; Graph pagination now declared unsupported; provider-bound credential env and HTTP-date Retry-After. Live Microsoft evidence limited, Copilot 403, Work IQ schema drift/cursor pagination unimplemented."),
     ("Security and privacy posture", 7.9, 0.10, "Loopback auth, upload gate, consent, contentProtection, recursive/free-form redaction (schemes/camelCase/quoted), provider-bound credentials, URL/CSV hardening; no fresh advisory scan/SBOM, encryption, or plugin sandbox."),
-    ("Test and verification quality", 8.4, 0.10, "615 Python tests including 250 randomized oracle cases, 109 UI tests across 17 files, 4 E2E flows, coverage 86% over 8,159 statements, ruff/typecheck/build; matrix breadth, mutation/fuzz and mobile axe missing."),
+    ("Test and verification quality", 8.4, 0.10, "616 Python tests including 250 randomized oracle cases, 109 UI tests across 17 files, 4 E2E flows, coverage 86% over 8,181 statements, ruff/typecheck/build; matrix breadth, mutation/fuzz and mobile axe missing."),
     ("UX and accessibility", 7.5, 0.08, "Trust-critical labeling/denominators/withholding/nav fixes and Lab stale-file-read race guard; long model-job progress/cancel, stale-refetch consistency closed with invalidate/reject tests and fail-closed WorkspaceGate exception; full WCAG audit open."),
     ("Performance and scalability", 6.9, 0.06, "Small deterministic probe shows no material regression; large corpus/concurrency/DB/API/frontend load unmeasured."),
     ("Architecture and maintainability", 8.0, 0.04, "Clear shared engine; unused reset helper removed; persisted RunConfig.metrics compatibility question, transport design and plugin trust boundary remain; Tauri scaffold unverified."),
@@ -2489,8 +2489,8 @@ Measurements on this working tree (macOS arm64, local machine) unless marked bas
 
 | Check | Result | Evidence / boundary |
 |---|---|---|
-| Python test suite | **615 passed** (baseline 289), 42 warnings from Typer deprecations, ~19.2 s with coverage | `uv run pytest`; includes statistical validity, content policy, hardening regressions and 250 randomized independent metric-oracle cases |
-| Python coverage | **86%** statements (`8159 stmts, 926 miss, 2920 branch, 425 partial`), baseline 83% | `uv run pytest --cov=copilot_rag_benchmark --cov-report=term-missing:skip-covered`; not all modules/branches exercised |
+| Python test suite | **616 passed** (baseline 289), 42 warnings from Typer deprecations, ~19.2 s with coverage | `uv run pytest`; includes statistical validity, content policy, hardening regressions and 250 randomized independent metric-oracle cases |
+| Python coverage | **86%** statements (`8181 stmts, 926 miss, 2928 branch, 425 partial`), baseline 83% | `uv run pytest --cov=copilot_rag_benchmark --cov-report=term-missing:skip-covered`; not all modules/branches exercised |
 | Python lint | **passed** | `uv run ruff check src tests --no-cache` |
 | UI component tests | **17 files / 109 tests passed** (baseline 16 files / 81) | `pnpm --dir apps/app test` |
 | UI typecheck | **passed** | `pnpm --dir apps/app typecheck` (`tsc --noEmit`) |

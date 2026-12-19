@@ -42,11 +42,11 @@
     "by_current_status": {
       "verified": 99,
       "remediated": 57,
-      "missing": 35,
+      "missing": 34,
       "hardened": 5,
+      "partial": 9,
       "needs": 7,
       "live_blocked": 4,
-      "partial": 8,
       "deferred": 6
     },
     "by_moscow": {
@@ -1121,12 +1121,12 @@
       "name": "Equivalence / TOST reporting",
       "domain": "stats",
       "baseline": "missing",
-      "current": "missing",
+      "current": "partial",
       "baseline_label": "Missing",
-      "current_label": "Missing",
+      "current_label": "Partial",
       "moscow": "Could",
       "phase": 6,
-      "change": "Non-inferiority margin is bounded in the gate, but no formal equivalence test exists; add only with pre-registered equivalence bounds.",
+      "change": "Non-inferiority margin is bounded in the gate. Added standalone paired_tost_equivalence(differences, margin, alpha=0.05): caller-declared positive margin, two one-sided normal-approximation p-values, 1-2alpha CI, equivalent verdict and explicit assumptions/degenerate guards. Tests cover equivalent, non-equivalent, invalid alpha/margin and short/zero-variance input. It is not yet wired into Compare API/UI or gate reporting, so the status is partial.",
       "evidence": "src/copilot_rag_benchmark/analysis.py:regression_gate",
       "effort": "M",
       "effort_days": "3–7 days",
@@ -1143,7 +1143,7 @@
       "deps": [
         "RAG-STATS-010"
       ],
-      "confidence": 5,
+      "confidence": 7,
       "acceptance": "Equivalence / TOST reporting meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
     },
     {

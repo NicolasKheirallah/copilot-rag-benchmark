@@ -29,6 +29,7 @@ from copilot_rag_benchmark.statistics import (
     paired_power_guidance,
     paired_power_simulation,
     paired_sign_flip_test,
+    paired_tost_equivalence,
     summarize_provider,
 )
 from copilot_rag_benchmark.store import RunStore
@@ -328,3 +329,22 @@ def test_paired_power_simulation_degenerate_and_invalid_inputs() -> None:
         paired_power_simulation([0.1, 0.2], n_pairs=1)
     with pytest.raises(ValueError):
         paired_power_simulation([0.1, 0.2], effects=[])
+
+
+def test_paired_tost_equivalence_reports_ci_and_rejects_or_accepts_declared_margin() -> None:
+    equivalent = paired_tost_equivalence([0.01, -0.01, 0.0, 0.02, -0.02], margin=0.05)
+    assert equivalent["available"] is True
+    assert equivalent["equivalent"] is True
+    assert equivalent["p_value"] < 0.05
+    assert equivalent["ci_level"] == pytest.approx(0.9)
+    assert -0.05 < equivalent["ci_low"] < equivalent["mean_difference"] < equivalent["ci_high"] < 0.05
+    nonequivalent = paired_tost_equivalence([0.2, 0.3, 0.25, 0.15, 0.25], margin=0.05)
+    assert nonequivalent["available"] is True and nonequivalent["equivalent"] is False
+    assert nonequivalent["p_value"] > 0.05
+    assert nonequivalent["ci_low"] > 0.05
+    assert paired_tost_equivalence([0.1], margin=0.05)["available"] is False
+    assert paired_tost_equivalence([0.1, 0.1], margin=0.05)["available"] is False
+    with pytest.raises(ValueError):
+        paired_tost_equivalence([0.1, 0.2], margin=0.0)
+    with pytest.raises(ValueError):
+        paired_tost_equivalence([0.1, 0.2], margin=0.05, alpha=0.5)

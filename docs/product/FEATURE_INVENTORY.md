@@ -13,7 +13,7 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 | Total registry items | 221 |
 | By MoSCoW | Must: 94, Should: 90, Could: 31, Won't: 6 |
 | By baseline status | Broken: 42, Implemented; live verification blocked: 2, Missing: 56, Needs improvement: 35, Partial: 9, Verified: 77 |
-| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 35, Needs improvement: 7, Partial: 8, Remediated and verified in this program: 57, Verified: 99 |
+| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 34, Needs improvement: 7, Partial: 9, Remediated and verified in this program: 57, Verified: 99 |
 | By domain | Retrieval metrics: 24, Statistical analysis: 16, Generation, grounding and judging: 22, Provider adapters: 32, Datasets and provenance: 20, Benchmark execution: 16, Persistence and reproducibility: 13, Security and privacy: 23, CLI, API and automation: 12, Product experience: 24, Architecture, performance and engineering: 19 |
 
 The seed audit brief requires at least 150 non-fabricated items. This registry contains **221** distinct, evidence-linked entries, plus the separate defect ledger in [REMEDIATION_TRACKER.md](../planning/REMEDIATION_TRACKER.md). Entries are generated from one source to keep status, dependencies, acceptance and scores consistent.
@@ -76,7 +76,7 @@ The seed audit brief requires at least 150 non-fabricated items. This registry c
 | RAG-STATS-008 | Probability-improved terminology and documentation | Needs improvement | Remediated and verified in this program | Should | 3 | S | 77.5 |
 | RAG-STATS-012 | Order-invariant comparison seed and draw selection | Needs improvement | Remediated and verified in this program | Should | 3 | S | 73.5 |
 | RAG-STATS-014 | Dependence-aware / clustered bootstrap | Missing | Missing | Could | 6 | L | 69.0 |
-| RAG-STATS-015 | Equivalence / TOST reporting | Missing | Missing | Could | 6 | M | 67.5 |
+| RAG-STATS-015 | Equivalence / TOST reporting | Missing | Partial | Could | 6 | M | 67.5 |
 | RAG-STATS-016 | Effect-size interpretation and confidence education | Needs improvement | Verified | Could | 7 | S | 67.5 |
 
 ### Generation, grounding and judging (22)
@@ -1141,13 +1141,13 @@ Each record includes every evaluation field requested by the program: stable ID,
 ### RAG-STATS-015 — Equivalence / TOST reporting
 
 - **Product domain:** Statistical analysis (`stats`)
-- **Baseline → current status:** Missing → Missing
+- **Baseline → current status:** Missing → Partial
 - **MoSCoW / phase:** Could · Phase 6
-- **Description:** Equivalence / TOST reporting. Non-inferiority margin is bounded in the gate, but no formal equivalence test exists; add only with pre-registered equivalence bounds.
+- **Description:** Equivalence / TOST reporting. Non-inferiority margin is bounded in the gate. Added standalone paired_tost_equivalence(differences, margin, alpha=0.05): caller-declared positive margin, two one-sided normal-approximation p-values, 1-2alpha CI, equivalent verdict and explicit assumptions/degenerate guards. Tests cover equivalent, non-equivalent, invalid alpha/margin and short/zero-variance input. It is not yet wired into Compare API/UI or gate reporting, so the status is partial.
 - **User problem:** Users need to distinguish observed differences from sampling noise without overstating small paired samples.
-- **Current implementation status:** Missing. Non-inferiority margin is bounded in the gate, but no formal equivalence test exists; add only with pre-registered equivalence bounds.
+- **Current implementation status:** Partial. Non-inferiority margin is bounded in the gate. Added standalone paired_tost_equivalence(differences, margin, alpha=0.05): caller-declared positive margin, two one-sided normal-approximation p-values, 1-2alpha CI, equivalent verdict and explicit assumptions/degenerate guards. Tests cover equivalent, non-equivalent, invalid alpha/margin and short/zero-variance input. It is not yet wired into Compare API/UI or gate reporting, so the status is partial.
 - **Repository evidence:** `src/copilot_rag_benchmark/analysis.py:regression_gate`
-- **Proposed improvement / technical approach:** Non-inferiority margin is bounded in the gate, but no formal equivalence test exists; add only with pre-registered equivalence bounds. Seeded paired resampling over queries with explicit estimands, uncertainty intervals, effect size, randomization p-values and multiplicity control.
+- **Proposed improvement / technical approach:** Non-inferiority margin is bounded in the gate. Added standalone paired_tost_equivalence(differences, margin, alpha=0.05): caller-declared positive margin, two one-sided normal-approximation p-values, 1-2alpha CI, equivalent verdict and explicit assumptions/degenerate guards. Tests cover equivalent, non-equivalent, invalid alpha/margin and short/zero-variance input. It is not yet wired into Compare API/UI or gate reporting, so the status is partial. Seeded paired resampling over queries with explicit estimands, uncertainty intervals, effect size, randomization p-values and multiplicity control.
 - **Mathematical / scientific considerations:** Paired right-minus-left differences over the same query set; percentile bootstrap CI, two-sided sign-flip test, Cohen's d_z and Holm adjustment.
 - **Provider dependencies:** Seeded paired resampling over queries with explicit estimands, uncertainty intervals, effect size, randomization p-values and multiplicity control.; provider-specific constraints are tracked in the linked provider capabilities review.
 - **Data requirements:** Paired per-query metric series for the same dataset snapshot, selected attempt set, cutoff and metric version.
@@ -1157,7 +1157,7 @@ Each record includes every evaluation field requested by the program: stable ID,
 - **Acceptance criteria:** Equivalence / TOST reporting meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide.
 - **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `src/copilot_rag_benchmark/analysis.py:regression_gate`.
 - **Complexity:** M (3–7 days planning range).
-- **Value / feasibility / confidence:** scientific=7, user=6, reliability=7, feasibility=9, strategic=5, productivity=5, efficiency=8; implementation confidence 5/10.
+- **Value / feasibility / confidence:** scientific=7, user=6, reliability=7, feasibility=9, strategic=5, productivity=5, efficiency=8; implementation confidence 7/10.
 - **Priority rationale:** Weighted priority 67.5/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
 - **Supporting references:** Repository evidence `src/copilot_rag_benchmark/analysis.py:regression_gate`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
 

@@ -322,6 +322,70 @@ def paired_power_simulation(
     return {**base, "available": True, "observed_mean_difference": mean, "observed_sd_difference": sd, "effect_rows": rows}
 
 
+def paired_tost_equivalence(
+    differences: Sequence[float], *, margin: float, alpha: float = 0.05
+) -> dict[str, Any]:
+    """Two one-sided normal-approximation tests (TOST) for a paired mean difference.
+
+    The caller must pre-register ``margin`` in the metric's original units. The
+    TOST rejects both |mean| >= margin nulls when the 1-2*alpha normal CI lies
+    entirely inside (-margin, margin). This is an approximate equivalence
+    statement about this sample's mean, not proof of practical equivalence and
+    not a claim about future runs or provider populations.
+    """
+    margin = _finite_float(margin)
+    if margin <= 0:
+        raise ValueError("margin must be a positive finite number")
+    if not 0.0 < alpha < 0.5:
+        raise ValueError("alpha must be strictly between 0 and 0.5")
+    cleaned = [_finite_float(value) for value in differences]
+    n = len(cleaned)
+    base: dict[str, Any] = {
+        "method": "two one-sided normal-approximation tests (TOST) for paired mean difference",
+        "margin": margin,
+        "alpha": alpha,
+        "n": n,
+        "assumptions": (
+            "Caller-declared equivalence margin in original metric units; normal approximation of the paired "
+            "mean difference using observed sample SD. Assumes an unbiased symmetric sampling model, ignores "
+            "multiplicity, clustering and non-normality. Equivalence is about this sample mean only; not proof "
+            "of practical equivalence, future stability or provider population equivalence."
+        ),
+    }
+    if n < 2:
+        return {**base, "available": False, "reason": "At least two paired differences are required."}
+    mean = sum(cleaned) / n
+    sd = math.sqrt(sum((value - mean) ** 2 for value in cleaned) / (n - 1))
+    if sd <= 1e-15:
+        return {
+            **base,
+            "available": False,
+            "reason": "Observed paired differences have zero variance; the normal-approximation TOST is undefined.",
+            "mean_difference": mean,
+            "sd_difference": 0.0,
+        }
+    se = sd / math.sqrt(n)
+    z = NormalDist().inv_cdf(1.0 - alpha)
+    lower_p = 1.0 - NormalDist().cdf((mean + margin) / se)
+    upper_p = NormalDist().cdf((mean - margin) / se)
+    tost_p = max(lower_p, upper_p)
+    ci_low, ci_high = mean - z * se, mean + z * se
+    return {
+        **base,
+        "available": True,
+        "mean_difference": mean,
+        "sd_difference": sd,
+        "standard_error": se,
+        "ci_low": ci_low,
+        "ci_high": ci_high,
+        "ci_level": 1.0 - 2.0 * alpha,
+        "p_value_lower": lower_p,
+        "p_value_upper": upper_p,
+        "p_value": tost_p,
+        "equivalent": ci_low > -margin and ci_high < margin,
+    }
+
+
 def holm_adjust_p_values(p_values: Mapping[str, float | None]) -> dict[str, float | None]:
     """Holm-Bonferroni adjusted p-values for the family of defined tests."""
 
