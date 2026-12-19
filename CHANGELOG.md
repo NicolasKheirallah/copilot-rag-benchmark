@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — archived dataset revision detail by API SHA (2026-12-19)
+
+- GET /api/datasets/{id}?version=...&revision=<sha> returns checksum-verified archived full detail; missing/invalid digest 404. Test asserts archived seed preserved vs current replacement. UI copy clarifies API vs CLI. 602 Python; RAG-DATASET-014 Partial. See Phase4.119.
+
 ### Added — Dataset Explorer read-only archived revision history (2026-12-19)
 
 - api.datasetHistory + DatasetDetailPage collapsed "Archived revision history (N)" lists archived manifests with SHA/created time, current SHA and loading/error/retry states. Component test calls endpoint. UI105; bundle529.74/160.20 (Vite160.49); RAG-DATASET-014 Partial. See Phase4.118.

@@ -864,8 +864,8 @@ export function DatasetDetailPage() {
               <>
                 <p className="small muted">
                   Earlier revisions retained by content SHA. Current content:{" "}
-                  <code>{historyQuery.data.current_sha256 ?? "unknown"}</code>. Use the API or CLI to inspect archived
-                  bundles.
+                  <code>{historyQuery.data.current_sha256 ?? "unknown"}</code>. Use the API to inspect an archived
+                  bundle, or the CLI to list revisions.
                 </p>
                 <ul>
                   {historyRevisions.map((revision) => (

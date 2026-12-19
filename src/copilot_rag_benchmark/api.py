@@ -1053,8 +1053,13 @@ class LocalAPIHandler(BaseHTTPRequestHandler):
 
     def _get_dataset(self, dataset_id: str, query: dict[str, list[str]]) -> None:
         version = query.get("version", [None])[0]
+        revision = query.get("revision", [None])[0]
         store = DatasetStore(self.server.workspace)
-        bundle = store.load(dataset_id, version)
+        if revision:
+            current = store.resolve_manifest(dataset_id, version)
+            bundle = store.load_history(dataset_id, current.version, revision)
+        else:
+            bundle = store.load(dataset_id, version)
         validation = validate_bundle(bundle)
         documents_by_id = {document.id: document for document in bundle.documents}
         relevant_by_query: dict[str, list[dict[str, Any]]] = {}

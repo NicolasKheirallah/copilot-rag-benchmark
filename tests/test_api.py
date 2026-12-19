@@ -502,6 +502,16 @@ def test_synthetic_dataset_generation_api_validates_types_and_requires_explicit_
     assert history["current_sha256"] == replacement["content_sha256"]
     assert [revision["content_sha256"] for revision in history["revisions"]] == [created["content_sha256"]]
     assert history["revisions"][0]["metadata"]["seed"] == 1234
+    status, archived_detail, _ = client.json(
+        "GET",
+        "/api/datasets/synthetic-api-test?version=1.0.0&revision=" + created["content_sha256"],
+    )
+    assert status == 200 and archived_detail["manifest"]["metadata"]["seed"] == 1234
+    assert archived_detail["manifest"]["content_sha256"] == created["content_sha256"]
+    status, missing_revision, _ = client.json(
+        "GET", "/api/datasets/synthetic-api-test?version=1.0.0&revision=" + "0" * 64
+    )
+    assert status == 404 and missing_revision["ok"] is False
     status, missing_history, _ = client.json("GET", "/api/datasets/synthetic-api-test/history?version=9.9.9")
     assert status == 404 and missing_history["ok"] is False
 

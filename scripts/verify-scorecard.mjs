@@ -207,6 +207,7 @@ try {
   assert(scorecard.includes("## Phase 4.116 correction — RAG-UX-021 verification withdrawn; broader isError sweep found uncovered pages (2026-12-19)"), "scorecard is missing the RAG-UX-021 verification correction");
   assert(scorecard.includes("## Phase 4.117 progress — remaining retention gaps fixed and RAG-UX-021 re-verified after a full isError sweep (2026-12-19)"), "scorecard is missing the RAG-UX-021 re-verification section");
   assert(scorecard.includes("## Phase 4.118 progress — Dataset Explorer exposes archived revision history as a read-only disclosure (2026-12-19)"), "scorecard is missing the dataset history UI section");
+  assert(scorecard.includes("## Phase 4.119 progress — Dataset detail API loads an archived revision by SHA (2026-12-19)"), "scorecard is missing the archived revision detail API section");
   assert(scorecard.includes("the dev launcher starts/stops a source-checkout engine"), "scorecard must distinguish the development launcher from packaged desktop distribution");
   assert(!scorecard.includes("no Python sidecar/runtime, signing, installer, updater, or clean-VM run"), "scorecard must not retain the stale Tauri runtime limitation");
   assert(scorecard.includes("## Limited live tenant smoke — 2026-12-19"), "scorecard is missing the limited live-tenant smoke section");
