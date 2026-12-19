@@ -839,6 +839,14 @@ The real _call_live coroutine had only helper/diagnostics tests, not an invocati
 
 **Scope:** coverage of the live MCP schema validation path via a fake SDK; no live tenant claim.
 
+## Phase 4.85 progress — browser E2E asserts readiness labels from real provider API data (2026-12-19)
+
+The Provider Manager Playwright flow now asserts "Runnable now" and "Setup required" in addition to the updated fixture-mode badge, exercising the new readiness badges against the real loopback API rather than component fixtures alone. No production behavior changed.
+
+**Evidence for Phase 4.85:** first Playwright flow passes; full suite and gates rechecked. Counts unchanged (594 Python at 86% over 7,761 statements; UI84 across17 files; 4 Playwright). Bundle unchanged 529.14 raw /159.92 zlib-gzip (Vite 160.2). Docs/changelog updated.
+
+**Scope:** browser assertions only.
+
 ## Frontend bundle splitting and G15 — 2026-12-19
 
 The production UI previously shipped one JS entry chunk of 1,181.78 kB raw (328.24 kB Vite gzip). All twelve page routes are now loaded through `React.lazy` named-export adapters in `App.tsx`; a Suspense boundary around `AppShell`'s `Outlet` keeps the sidebar/command chrome mounted and shows the existing accessible `LoadingBlock` while a route chunk loads. Shared chart and UI dependencies remain in shared chunks (the `charts` chunk is 416.30 kB raw) and are loaded only by routes that import them; the first route's full network cost is not the entry alone.

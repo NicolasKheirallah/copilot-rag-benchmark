@@ -173,6 +173,7 @@ try {
   assert(scorecard.includes("## Phase 4.82 progress — API benchmark payload rejects unknown top-level fields (2026-12-19)"), "scorecard is missing the API payload validation section");
   assert(scorecard.includes("## Phase 4.83 progress — HTTP error-response body reset preserves HTTP status (2026-12-19)"), "scorecard is missing the HTTP error body reset section");
   assert(scorecard.includes("## Phase 4.84 progress — Work IQ live MCP schema path covered end to end with a fake SDK (2026-12-19)"), "scorecard is missing the WorkIQ live MCP path test section");
+  assert(scorecard.includes("## Phase 4.85 progress — browser E2E asserts readiness labels from real provider API data (2026-12-19)"), "scorecard is missing the Provider Manager E2E readiness section");
   assert(scorecard.includes("the dev launcher starts/stops a source-checkout engine"), "scorecard must distinguish the development launcher from packaged desktop distribution");
   assert(!scorecard.includes("no Python sidecar/runtime, signing, installer, updater, or clean-VM run"), "scorecard must not retain the stale Tauri runtime limitation");
   assert(scorecard.includes("## Limited live tenant smoke — 2026-12-19"), "scorecard is missing the limited live-tenant smoke section");

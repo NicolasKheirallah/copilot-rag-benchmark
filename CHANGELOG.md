@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — E2E checks of Provider Manager readiness labels from real API data (2026-12-19)
+
+- First Playwright flow now asserts Runnable now and Setup required alongside Live tenant unverified/Fixture mode available. Counts unchanged; docs Phase4.85.
+
 ### Added — fake MCP SDK live-path coverage for Work IQ schema validation (2026-12-19)
 
 - New integration test exercises real _call_live coroutine: invalid required-field schema blocks call_tool; valid schema calls retrieve once and returns payload plus 64-char schema digest; no warning regression after adding fake body close.
