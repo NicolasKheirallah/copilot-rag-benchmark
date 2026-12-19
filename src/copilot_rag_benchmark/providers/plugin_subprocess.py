@@ -131,12 +131,15 @@ class SubprocessPluginProvider(Provider):
             )
         return payload
 
-    def _request(self, payload: dict[str, Any], *, timeout: float) -> dict[str, Any]:
+    def _get_request_lock(self) -> threading.RLock:
         lock = getattr(self, "_request_lock", None)
         if lock is None:
             lock = threading.RLock()
             self._request_lock = lock
-        with lock:
+        return lock
+
+    def _request(self, payload: dict[str, Any], *, timeout: float) -> dict[str, Any]:
+        with self._get_request_lock():
             if self._process.poll() is not None:
                 raise ProviderError("Plugin worker is not running.", code="PLUGIN_WORKER_EXITED")
             assert self._process.stdin is not None
@@ -148,17 +151,21 @@ class SubprocessPluginProvider(Provider):
             return self._read_json(timeout=timeout)
 
     def execute(self, query: Query, *, limit: int, timeout_seconds: float) -> RetrievalResponse:
-        started = time.monotonic()
-        wallet_timeout = max(0.1, timeout_seconds) + 2.0
-        payload = self._request(
-            {"action": "query", "query": query.model_dump(mode="json"),
-             "limit": limit, "timeout_seconds": timeout_seconds},
-            timeout=wallet_timeout,
-        )
-        response = RetrievalResponse.model_validate(payload.get("response"))
-        if time.monotonic() - started > timeout_seconds + 2.0:
-            raise ProviderError("Plugin worker exceeded wall-clock allowance.", code="PLUGIN_WORKER_TIMEOUT")
-        return response
+        # The lock serializes local callers ahead of the worker. Its queue wait
+        # is scheduling backpressure, not worker execution time, so start the
+        # wall-clock allowance only after acquiring it.
+        with self._get_request_lock():
+            started = time.monotonic()
+            wallet_timeout = max(0.1, timeout_seconds) + 2.0
+            payload = self._request(
+                {"action": "query", "query": query.model_dump(mode="json"),
+                 "limit": limit, "timeout_seconds": timeout_seconds},
+                timeout=wallet_timeout,
+            )
+            response = RetrievalResponse.model_validate(payload.get("response"))
+            if time.monotonic() - started > timeout_seconds + 2.0:
+                raise ProviderError("Plugin worker exceeded wall-clock allowance.", code="PLUGIN_WORKER_TIMEOUT")
+            return response
 
     def close(self) -> None:
         process = getattr(self, "_process", None)

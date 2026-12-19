@@ -654,3 +654,30 @@ def test_subprocess_timeout_closes_worker_pipes() -> None:
     with pytest.raises(ProviderError, match="timed out"):
         proxy._read_json(timeout=0.01)
     assert closed == ["stdin", "stdout", "stderr"]
+
+
+def test_plugin_proxy_starts_wall_clock_after_request_lock(bundle, monkeypatch) -> None:
+    import threading
+
+    import copilot_rag_benchmark.providers.plugin_subprocess as plugin_subprocess
+    from copilot_rag_benchmark.models import RetrievalResponse
+
+    proxy = object.__new__(plugin_subprocess.SubprocessPluginProvider)
+    proxy._request_lock = threading.RLock()
+    query = bundle.queries[0]
+    response = RetrievalResponse(provider_id="child-echo", query_id=query.id, hits=[])
+
+    def fake_request(_payload, *, timeout):
+        assert timeout > 0
+        assert proxy._request_lock._is_owned()
+        return {"ok": True, "response": response.model_dump(mode="json")}
+
+    ticks = iter([100.0, 100.05])
+
+    def fake_monotonic():
+        assert proxy._request_lock._is_owned()
+        return next(ticks)
+
+    monkeypatch.setattr(proxy, "_request", fake_request)
+    monkeypatch.setattr(plugin_subprocess.time, "monotonic", fake_monotonic)
+    assert proxy.execute(query, limit=5, timeout_seconds=30).query_id == query.id
