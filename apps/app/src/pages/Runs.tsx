@@ -12,6 +12,7 @@ import { api, formatApiError } from "../api/client";
 import {
   EmptyBlock,
   ErrorBlock,
+  InlineNotice,
   LoadingBlock,
   PageHeader,
   ToneBadge,
@@ -73,7 +74,7 @@ export function RunsPage() {
       </>
     );
   }
-  if (runsQuery.isError) {
+  if (!runsQuery.data) {
     return (
       <>
         {header}
@@ -81,10 +82,19 @@ export function RunsPage() {
       </>
     );
   }
+  const refreshNotice = runsQuery.isError ? (
+    <InlineNotice intent="warning" title="Live runs refresh interrupted">
+      Showing the last loaded runs; a background refresh failed.{" "}
+      <Button size="small" appearance="subtle" onClick={() => void runsQuery.refetch()}>
+        Retry
+      </Button>
+    </InlineNotice>
+  ) : null;
   return (
     <>
       {header}
       <div className="stack">
+        {refreshNotice}
         {runs.length === 0 ? (
           <div className="panel">
             <EmptyBlock

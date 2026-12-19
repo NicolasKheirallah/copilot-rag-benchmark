@@ -88,6 +88,23 @@ describe("query-subset visibility outside the run dashboard", () => {
     expect(screen.queryByText("overview refresh temporarily unavailable")).not.toBeInTheDocument();
   });
 
+  it("keeps the loaded runs list and warns when a background refresh fails", async () => {
+    const subset = makeRunListItem({ id: "run_subset", name: "Retry failed · CLI", selected_query_count: 2 });
+    vi.mocked(api.runs)
+      .mockResolvedValueOnce({ ok: true, runs: [subset] })
+      .mockRejectedValueOnce(new Error("runs refresh temporarily unavailable"));
+    const { queryClient } = renderWithClient(<RunsPage />);
+    expect(await screen.findByRole("link", { name: "Retry failed · CLI" })).toBeInTheDocument();
+
+    await act(async () => {
+      await queryClient.invalidateQueries({ queryKey: ["runs"] });
+    });
+    await waitFor(() => expect(api.runs).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText("Live runs refresh interrupted")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Retry failed · CLI" })).toBeInTheDocument();
+    expect(screen.queryByText("runs refresh temporarily unavailable")).not.toBeInTheDocument();
+  });
+
   it("labels a subset run in the Runs list", async () => {
     const subset = makeRunListItem({ id: "run_subset", name: "Retry failed · CLI", selected_query_count: 2 });
     vi.mocked(api.runs).mockResolvedValue({ ok: true, runs: [subset] });
