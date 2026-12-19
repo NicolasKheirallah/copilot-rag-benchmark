@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — optional strict structured dataset datasheet metadata contract (2026-12-19)
+
+- metadata.datasheet DatasetDatasheet requires collection/consent/annotation_protocol/limitations, optional reconciled license; manifest.datasheet accessor; tests. RAG-DATASET-019 remains Partial (optional, no UI). Python613; coverage8158. See Phase4.147.
+
 ### Added — normalized Python runtime licence inventory (2026-12-19)
 
 - 23 installed .venv distributions metadata; metadata-only, optional extras/licence texts/Node SBOM absent. RAG-SEC-016 Partial. See Phase4.146.

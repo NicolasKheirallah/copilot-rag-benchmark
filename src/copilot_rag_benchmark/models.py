@@ -69,6 +69,16 @@ class RelevanceJudgment(Contract):
     rationale: str | None = None
 
 
+class DatasetDatasheet(Contract):
+    """Structured dataset provenance/consent metadata stored under metadata.datasheet."""
+
+    collection: str = Field(min_length=1, max_length=4000)
+    consent: str = Field(min_length=1, max_length=4000)
+    annotation_protocol: str = Field(min_length=1, max_length=4000)
+    limitations: list[str] = Field(min_length=1, max_length=100)
+    license: str | None = Field(default=None, max_length=200)
+
+
 class DatasetManifest(Contract):
     schema_version: str = SCHEMA_VERSION
     id: str = Field(min_length=1, max_length=128, pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
@@ -84,6 +94,18 @@ class DatasetManifest(Contract):
     source: str | None = None
     content_sha256: str | None = None
     metadata: dict[str, Any] = Field(default_factory=dict)
+
+    @property
+    def datasheet(self) -> DatasetDatasheet | None:
+        raw = self.metadata.get("datasheet")
+        return None if raw is None else DatasetDatasheet.model_validate(raw)
+
+    @model_validator(mode="after")
+    def validate_optional_datasheet(self) -> DatasetManifest:
+        datasheet = self.datasheet
+        if datasheet is not None and datasheet.license is not None and datasheet.license != self.license:
+            raise ValueError("metadata.datasheet.license must match manifest license when supplied")
+        return self
 
     @field_validator("schema_version")
     @classmethod

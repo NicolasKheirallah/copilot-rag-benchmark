@@ -3279,7 +3279,7 @@
       "current_label": "Partial",
       "moscow": "Should",
       "phase": 5,
-      "change": "Manifest has name, description, source, licence, tags and synthetic flag, but no enforced datasheet sections for collection, consent, annotation protocol or limitations.",
+      "change": "Manifest has name, description, source, licence, tags and synthetic flag. Added optional strict metadata.datasheet DatasetDatasheet contract requiring collection, consent, annotation_protocol and limitations (extra fields forbidden), optional license reconciled with manifest, plus manifest.datasheet accessor; legacy manifests without it remain valid. New tests cover valid/legacy/missing/extra/mismatched-license. Datasheet remains optional rather than automatically required for new datasets; no UIs or migration. Partial.",
       "evidence": "src/copilot_rag_benchmark/models.py:DatasetManifest",
       "effort": "M",
       "effort_days": "3–7 days",

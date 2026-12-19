@@ -19,6 +19,7 @@ from copilot_rag_benchmark.errors import ConflictError, DatasetValidationError, 
 from copilot_rag_benchmark.models import (
     AccessContext,
     DatasetBundle,
+    DatasetDatasheet,
     DatasetManifest,
     Document,
     Query,
@@ -305,3 +306,24 @@ def test_default_manifest_patterns_reject_unsafe_identifiers() -> None:
         DatasetManifest(id="../bad", version="1.0.0", name="Bad")
     with pytest.raises(ValueError):
         DatasetManifest(id="ok", version="../../bad", name="Bad")
+
+
+def test_optional_datasheet_contract_validates_sections_and_license_and_keeps_legacy_manifests() -> None:
+    legacy = DatasetManifest(id="legacy", version="1.0.0", name="Legacy dataset")
+    assert legacy.datasheet is None
+    values = {
+        "collection": "Collected from approved synthetic templates, seed 42.",
+        "consent": "Synthetic fixture; no real user data or personal information.",
+        "annotation_protocol": "Relevance labels generated from explicit document ground truth.",
+        "limitations": ["Synthetic evidence only; not enterprise quality evidence."],
+        "license": legacy.license,
+    }
+    manifest = DatasetManifest(id="documented", version="1.0.0", name="Documented dataset", metadata={"datasheet": values})
+    assert isinstance(manifest.datasheet, DatasetDatasheet)
+    assert manifest.datasheet.annotation_protocol == values["annotation_protocol"]
+    with pytest.raises(ValueError, match="datasheet.license must match"):
+        DatasetManifest(id="bad-license", version="1.0.0", name="Bad", metadata={"datasheet": {**values, "license": "MIT"}})
+    with pytest.raises(ValueError, match="Field required"):
+        DatasetManifest(id="bad-section", version="1.0.0", name="Bad", metadata={"datasheet": {"collection": "only collection"}})
+    with pytest.raises(ValueError):
+        DatasetManifest(id="bad-extra", version="1.0.0", name="Bad", metadata={"datasheet": {**values, "unknown": True}})
