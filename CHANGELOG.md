@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Tests — judge ensemble refusal and human-output branch coverage (2026-12-19)
+
+- Duplicate ids, malformed query id, single-judge claim branch and CLI text path. Python671; miss884/partial424. See Phase4.196.
+
 ### Added — multi-judge disagreement summary and judge-ensemble CLI (2026-12-19)
 
 - Descriptive per-query metric spreads + modal claim disagreements over persisted judge docs sharing context; no consensus truth score. RAG-EVAL-013 partial. Python670. See Phase4.195.

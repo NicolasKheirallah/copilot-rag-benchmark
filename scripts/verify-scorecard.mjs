@@ -284,6 +284,7 @@ try {
   assert(scorecard.includes("## Phase 4.193 progress — stale desktop-only accessibility and 4-flow claims corrected in quality scorecards (2026-12-19)"), "scorecard is missing the accessibility claim correction section");
   assert(scorecard.includes("## Phase 4.194 progress — independent review fixes: manifest fixture-path/privacy deterministic export, symlink-safe backups, probe startup race and docs claims (2026-12-19)"), "scorecard is missing the independent review fixes section");
   assert(scorecard.includes("## Phase 4.195 progress — multi-judge disagreement summary and read-only judge-ensemble CLI added; RAG-EVAL-013 partial (2026-12-19)"), "scorecard is missing the judge ensemble summary section");
+  assert(scorecard.includes("## Phase 4.196 progress — judge ensemble refusal/human-output coverage and mixed-claim branch hardening (2026-12-19)"), "scorecard is missing the judge ensemble coverage hardening section");
   assert(scorecard.includes("the dev launcher starts/stops a source-checkout engine"), "scorecard must distinguish the development launcher from packaged desktop distribution");
   assert(!scorecard.includes("no Python sidecar/runtime, signing, installer, updater, or clean-VM run"), "scorecard must not retain the stale Tauri runtime limitation");
   assert(scorecard.includes("## Limited live tenant smoke — 2026-12-19"), "scorecard is missing the limited live-tenant smoke section");
@@ -308,7 +309,7 @@ try {
 
   const evidence = scorecard.split("## Measured verification evidence")[1]?.split("### What the 289 Python tests include")[0] ?? "";
   assert((evidence.match(/^\|.*\|$/gm) ?? []).length >= 8, "measured-evidence table is missing rows");
-  assert(/670 passed/.test(evidence), "scorecard must record the observed Python test count");
+  assert(/671 passed/.test(evidence), "scorecard must record the observed Python test count");
   assert(/113 tests passed|113 passed/.test(evidence), "scorecard must record the observed Vitest count");
   assert(/4 passed/.test(evidence), "scorecard must record the observed Playwright pass count");
   assert(/86%/.test(evidence), "scorecard must record the measured Python coverage");

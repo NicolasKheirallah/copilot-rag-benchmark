@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import json
 
 import pytest
@@ -48,6 +49,7 @@ def test_ensemble_reports_metric_and_claim_disagreement_without_consensus_score(
         [
             _query_result("q1", 0.5, 0.75, "supported"),
             _query_result("q2", 0.8, 0.8, "supported"),
+            _query_result("q4", 0.4, 0.2, "supported"),
         ],
     )
     second = _evaluation(
@@ -59,6 +61,7 @@ def test_ensemble_reports_metric_and_claim_disagreement_without_consensus_score(
             _query_result("q3", None, None, None, status="invalid_output"),
         ],
     )
+    first["results"][0]["repeats"][0]["claims"].append({"claim_id": "ignored-without-verdict"})
     summary = summarize_judge_ensemble([first, second])
     assert summary["schema"] == "copilot-rag-benchmark-judge-ensemble-v1"
     assert summary["evaluation_count"] == 2 and summary["distinct_judge_models"] == 2
@@ -71,7 +74,7 @@ def test_ensemble_reports_metric_and_claim_disagreement_without_consensus_score(
     assert by_query["q2"]["disagreement_claim_ids"] == []
     assert summary["claim_disagreement"]["claims_with_modal_verdict_disagreement"] == 1
     assert summary["queries_with_no_valid_judgment"] == 1
-    assert summary["repeat_status_counts"] == {"invalid_output": 1, "valid": 4}
+    assert summary["repeat_status_counts"] == {"invalid_output": 1, "valid": 5}
     assert "no majority ensemble score" in summary["limitations"][0]
     assert "no_consensus_score" not in summary and "majority_score" not in summary
 
@@ -104,3 +107,18 @@ def test_judge_ensemble_cli_reads_two_persisted_evaluations(workspace, run_local
     payload = json.loads(response.stdout)
     assert payload["evaluation_count"] == 2 and payload["distinct_judge_models"] == 2
     assert payload["claim_disagreement"]["claims_with_modal_verdict_disagreement"] == 1
+    text_response = CliRunner().invoke(app, ["-w", str(workspace.root), "judge-ensemble", first_id, second_id])
+    assert text_response.exit_code == 0, text_response.output
+    assert "Descriptive only; no consensus score" in text_response.stdout
+
+
+def test_ensemble_rejects_duplicate_ids_and_missing_string_query_id() -> None:
+    first = _evaluation("eval-a", "model-a", [_query_result("q1", 0.5, 0.75, "supported")])
+    duplicate = copy.deepcopy(first)
+    with pytest.raises(ConfigError, match="duplicate evaluation_id"):
+        summarize_judge_ensemble([first, duplicate])
+    malformed = copy.deepcopy(first)
+    malformed["evaluation_id"] = "eval-b"
+    malformed["results"] = [{"query_id": 7}]
+    with pytest.raises(ConfigError, match="without a string query_id"):
+        summarize_judge_ensemble([first, malformed])
