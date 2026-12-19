@@ -1065,7 +1065,7 @@
       "current_label": "Needs improvement",
       "moscow": "Should",
       "phase": 6,
-      "change": "Added paired_power_guidance: normal-approximation two-sided planning over observed per-query differences (MDE at observed n, required pairs for the observed effect, implied power, explicit assumptions/degenerate cases) and documented its limits. Simulation-based power/MDE tables conditioned on observed paired variance and declared tolerance, and UI/report integration, remain open.",
+      "change": "Added paired_power_guidance: normal-approximation two-sided planning over observed per-query differences (MDE at observed n, required pairs for the observed effect, implied power, explicit assumptions/degenerate cases) and documented its limits. Compare payloads expose it additively as each paired metric's power_guidance field; gate decisions are unchanged. Simulation-based power/MDE tables conditioned on observed paired variance and declared tolerance, and dedicated UI/report integration, remain open.",
       "evidence": "src/copilot_rag_benchmark/statistics.py; tests/test_statistical_validity.py; docs/benchmark/STATISTICAL_METHODS.md",
       "effort": "M",
       "effort_days": "3–7 days",

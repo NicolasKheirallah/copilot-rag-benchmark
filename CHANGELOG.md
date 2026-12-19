@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — compare metrics expose additive power_guidance metadata (2026-12-19)
+
+- Every paired_bootstrap_difference result, including the undefined no-pairs path, now includes power_guidance from paired_power_guidance; existing difference, CI, p-value and gate behavior unchanged. Documented in STATISTICAL_METHODS; assertions in the bootstrap test. See Phase4.90.
+
 ### Added — approximate paired power/MDE planning helper (2026-12-19)
 
 - statistics.paired_power_guidance reports normal-approximation MDE at observed n, required pairs for observed mean effect, observed d_z and implied power, with explicit assumptions and degenerate-input handling; documented; RAG-STATS-013 Missing→Needs improvement.

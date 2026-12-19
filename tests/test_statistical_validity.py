@@ -84,6 +84,9 @@ def test_paired_bootstrap_reports_tests_and_effect_without_claiming_posterior_pr
     assert result["probability_improved"] == 1.0
     assert "not a posterior probability" in str(result["probability_improved_definition"])
     assert result["small_sample_warning"]
+    assert result["power_guidance"] == paired_power_guidance([0.1, 0.2, 0.2])
+    no_pairs = paired_bootstrap_difference({}, {}, samples=10, seed=11)
+    assert no_pairs["power_guidance"]["available"] is False
 
 
 def test_failure_penalized_series_and_summary_treat_failures_as_worst_bounded_score() -> None:

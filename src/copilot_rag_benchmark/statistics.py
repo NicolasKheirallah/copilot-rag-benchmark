@@ -297,6 +297,7 @@ def paired_bootstrap_difference(
             "p_value": None,
             "p_value_method": None,
             "effect_size_cohens_dz": None,
+            "power_guidance": paired_power_guidance([]),
             "small_sample_warning": "No paired observations with a defined metric on both sides.",
             "ci_method": "paired percentile bootstrap (not computed: n=0)",
             "probability_improved_definition": (
@@ -320,6 +321,7 @@ def paired_bootstrap_difference(
             "p_value": None,
             "p_value_method": None,
             "effect_size_cohens_dz": None,
+            "power_guidance": paired_power_guidance(differences),
             "small_sample_warning": _small_sample_warning(n),
             "ci_method": "paired percentile bootstrap (not computed: n<2 or samples<=0)",
             "probability_improved_definition": (
@@ -349,6 +351,7 @@ def paired_bootstrap_difference(
         "p_value": sign_flip["p_value"],
         "p_value_method": sign_flip["method"],
         "effect_size_cohens_dz": paired_effect_size_cohens_dz(differences),
+        "power_guidance": paired_power_guidance(differences),
         "small_sample_warning": _small_sample_warning(n),
         "ci_method": "paired percentile bootstrap over query-level differences",
         "probability_improved_definition": (

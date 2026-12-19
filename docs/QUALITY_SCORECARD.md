@@ -879,6 +879,14 @@ Added statistics.paired_power_guidance(differences, alpha=0.05, target_power=0.8
 
 **Scope:** bounded normal-approximation planning helper only; not a significance test or guarantee.
 
+## Phase 4.90 progress — compare metric payloads expose additive power_guidance planning metadata (2026-12-19)
+
+Extended all three paired_bootstrap_difference return paths with an additive power_guidance block from the Phase 4.89 normal-approximation helper. Every comparison metric (CLI/API JSON) now includes planning metadata for observed differences, alongside existing CI/p-value/effect-size fields; difference values, p-values, CI and regression-gate decisions are unchanged. The undefined no-pairs path reports power_guidance.available=false. Added assertions in the existing paired-bootstrap test and documented the additive field in STATISTICAL_METHODS. No UI or gate behavior changed; RAG-STATS-013 remains Needs improvement.
+
+**Evidence for Phase 4.90:** Python 598 passed, 86% over 7,861 statements (miss908, branch2774, partial410); UI84 across17 files; 4 Playwright; all31 gates reverified. Bundle unchanged 529.14 kB raw /159.92 zlib-gzip (Vite reports160.2 kB). Docs/changelog updated. No count change.
+
+**Scope:** additive CLI/API JSON planning metadata; no simulation-based tolerance tables or dedicated comparison UI guidance yet.
+
 ## Frontend bundle splitting and G15 — 2026-12-19
 
 The production UI previously shipped one JS entry chunk of 1,181.78 kB raw (328.24 kB Vite gzip). All twelve page routes are now loaded through `React.lazy` named-export adapters in `App.tsx`; a Suspense boundary around `AppShell`'s `Outlet` keeps the sidebar/command chrome mounted and shows the existing accessible `LoadingBlock` while a route chunk loads. Shared chart and UI dependencies remain in shared chunks (the `charts` chunk is 416.30 kB raw) and are loaded only by routes that import them; the first route's full network cost is not the entry alone.
