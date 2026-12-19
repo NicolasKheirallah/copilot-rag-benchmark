@@ -17,17 +17,17 @@ Scope: Deliver a trustworthy local-first benchmark foundation with sourced Phase
 - [x] G3: A clean-workspace CLI workflow initializes, validates a dataset, runs a real local benchmark, resumes safely, compares providers and exports reports
   CHECK: node scripts/verify-cli-demo.mjs
   EXPECT: CLI workflow verification passed
-  EVIDENCE: exit=0; shell=/bin/sh; cwd=/Users/nicolaskheirallah/Downloads/Copilot-rag-benchmark; path=bfcddaf6cdf4/31 entries; EXPECT=matched; output-sha256=54f5672d1ed1301de1d98fb9964345affb14242106ac21fe16c5162075881032; output-bytes=508
+  EVIDENCE: exit=0; shell=/bin/sh; cwd=/Users/nicolaskheirallah/Downloads/Copilot-rag-benchmark; path=bfcddaf6cdf4/31 entries; EXPECT=matched; output-sha256=7d6c3bc80efd2d16ff1179c4202308fa9eeaa1bcdd677383ba19513c337017be; output-bytes=508
 
 - [x] G4: The Fluent UI application passes its tests and production build
   CHECK: node scripts/verify-ui.mjs
   EXPECT: UI verification passed
-  EVIDENCE: exit=0; shell=/bin/sh; cwd=/Users/nicolaskheirallah/Downloads/Copilot-rag-benchmark; path=bfcddaf6cdf4/31 entries; EXPECT=matched; output-sha256=7e04f2b74b900b2147dce6d3498efb8a6a059f88d9bab9171efeba3acd7c8554; output-bytes=4671
+  EVIDENCE: exit=0; shell=/bin/sh; cwd=/Users/nicolaskheirallah/Downloads/Copilot-rag-benchmark; path=bfcddaf6cdf4/31 entries; EXPECT=matched; output-sha256=1910e485f6e4363f8140beb5145f48075f183b4d7ab046e5fbffac3c3650ad59; output-bytes=4930
 
 - [x] G5: A built browser application served by the local engine completes a benchmark, inspects a query, compares providers, and passes accessibility smoke checks
   CHECK: node scripts/verify-e2e.mjs
   EXPECT: E2E verification passed
-  EVIDENCE: exit=0; shell=/bin/sh; cwd=/Users/nicolaskheirallah/Downloads/Copilot-rag-benchmark; path=bfcddaf6cdf4/31 entries; EXPECT=matched; output-sha256=9d3574bfec029d8d684132c9f83360854bd56df09b8777858d222a6fa9c0e643; output-bytes=2553
+  EVIDENCE: exit=0; shell=/bin/sh; cwd=/Users/nicolaskheirallah/Downloads/Copilot-rag-benchmark; path=bfcddaf6cdf4/31 entries; EXPECT=matched; output-sha256=96149fe02a5c27a94cf3dd52acf8997a5b0ce293c8b87d6adc66e642543163f9; output-bytes=2553
 
 - [x] G6: Secret-handling, report-safety and adversarial-input checks pass in the security test slice
   CHECK: node scripts/verify-security.mjs
@@ -52,7 +52,7 @@ Scope: Deliver a trustworthy local-first benchmark foundation with sourced Phase
 - [x] G10: Persisted answer evaluations, authenticated answer-evaluation API routes and the Evaluation Lab import/result workflow are verified end to end, including a cached-run-detail provider regression
   CHECK: node scripts/verify-answer-lab.mjs
   EXPECT: answer lab verification passed
-  EVIDENCE: exit=0; shell=/bin/sh; cwd=/Users/nicolaskheirallah/Downloads/Copilot-rag-benchmark; path=bfcddaf6cdf4/31 entries; EXPECT=matched; output-sha256=210bb17222c39588e8af5e071b9f18fa2356763cb8c07083b1a7038e0f861975; output-bytes=1460
+  EVIDENCE: exit=0; shell=/bin/sh; cwd=/Users/nicolaskheirallah/Downloads/Copilot-rag-benchmark; path=bfcddaf6cdf4/31 entries; EXPECT=matched; output-sha256=f644858596f93df9177dd5b050b2d0f200c592fac040d0313e38c60513147ddb; output-bytes=1460
 
 - [x] G11: Experimental LLM-judge foundation enforces endpoint safety and explicit consent before transport, strictly validates judge output, reports repeated-judgment means and raw agreement, records context truncation, isolates repeat errors and works through the answers judge CLI with fake transports only
   CHECK: node scripts/verify-llm-judge.mjs
@@ -67,17 +67,17 @@ Scope: Deliver a trustworthy local-first benchmark foundation with sourced Phase
 - [x] G13: Regression gate is direction-aware, fails closed when rankings are withheld, shares one engine decision across CLI/API/Compare lab, and requires conclusive evidence on request
   CHECK: node scripts/verify-regression-gate.mjs
   EXPECT: regression gate verification passed
-  EVIDENCE: exit=0; shell=/bin/sh; cwd=/Users/nicolaskheirallah/Downloads/Copilot-rag-benchmark; path=bfcddaf6cdf4/31 entries; EXPECT=matched; output-sha256=12ace89b9735c22a2730505079de355dbb78c6383e5b38755115ae8e2d28fd6f; output-bytes=1375
+  EVIDENCE: exit=0; shell=/bin/sh; cwd=/Users/nicolaskheirallah/Downloads/Copilot-rag-benchmark; path=bfcddaf6cdf4/31 entries; EXPECT=matched; output-sha256=752c3e2efece6d6cc8dbcbbd149034516a7e24f08649ff0d2f16e3914288f77f; output-bytes=1375
 
 - [x] G14: Opt-in LLM-judge results persist immutably with metadata/detail/cascade, the authenticated judge-evaluation list/detail review API is covered alongside the CLI storage path, and the Evaluation Lab shows stored uncalibrated estimates with per-query detail (consented judge creation itself is G29)
   CHECK: node scripts/verify-judge-persistence.mjs
   EXPECT: judge persistence verification passed
-  EVIDENCE: exit=0; shell=/bin/sh; cwd=/Users/nicolaskheirallah/Downloads/Copilot-rag-benchmark; path=bfcddaf6cdf4/31 entries; EXPECT=matched; output-sha256=441b08bcfaf003a416743ac4f754a30be933437891fe36787eb001b92cdcfb39; output-bytes=1592
+  EVIDENCE: exit=0; shell=/bin/sh; cwd=/Users/nicolaskheirallah/Downloads/Copilot-rag-benchmark; path=bfcddaf6cdf4/31 entries; EXPECT=matched; output-sha256=bd8ca7ecb45756c2658b689f7c7bdf18d73709f65e3be3d77568e2c648266050; output-bytes=1592
 
 - [x] G15: Production UI stays within the raw/gzip entry-chunk budget with at least ten lazy route chunks after the route-level code-splitting change
   CHECK: node scripts/verify-bundle-budget.mjs
   EXPECT: bundle budget verification passed
-  EVIDENCE: exit=0; shell=/bin/sh; cwd=/Users/nicolaskheirallah/Downloads/Copilot-rag-benchmark; path=bfcddaf6cdf4/31 entries; EXPECT=matched; output-sha256=bde63a97ae2b4d11b9539d2104d73f7de3c16b1921b14375131502f181fa5115; output-bytes=1825
+  EVIDENCE: exit=0; shell=/bin/sh; cwd=/Users/nicolaskheirallah/Downloads/Copilot-rag-benchmark; path=bfcddaf6cdf4/31 entries; EXPECT=matched; output-sha256=8f72abc5abe06fa87e239323a37ab7be8609efba1940a9f24a9974df32b5f9c2; output-bytes=1825
 
 - [x] G16: A deterministic offline extractive answer baseline turns recorded top-K evidence into schema-valid cited answer artifacts with provenance, explicit coverage and abstention, and integrates with answers evaluate
   CHECK: node scripts/verify-extractive-answers.mjs
@@ -87,7 +87,7 @@ Scope: Deliver a trustworthy local-first benchmark foundation with sourced Phase
 - [x] G17: The extractive answer baseline is available through an authenticated stateless API and the Evaluation Lab can generate, load and evaluate a document without persistence until evaluation, and clears it on provider change
   CHECK: node scripts/verify-extractive-integration.mjs
   EXPECT: extractive API UI integration verification passed
-  EVIDENCE: exit=0; shell=/bin/sh; cwd=/Users/nicolaskheirallah/Downloads/Copilot-rag-benchmark; path=bfcddaf6cdf4/31 entries; EXPECT=matched; output-sha256=c6fadc88e8409d1fc8e24935c7d73de25c832e7d4543eb9c4f82af923171013c; output-bytes=1611
+  EVIDENCE: exit=0; shell=/bin/sh; cwd=/Users/nicolaskheirallah/Downloads/Copilot-rag-benchmark; path=bfcddaf6cdf4/31 entries; EXPECT=matched; output-sha256=c504a8eac891533b32c4e1fd53e970dac984abe65107c78461c839db0449ca34; output-bytes=1611
 
 - [x] G18: Explicit trusted external provider plugins support public registration, capability/factory/config validation, real CLI env loading, a completed local run and mode-aware API/CLI config builders without claiming live verification
   CHECK: node scripts/verify-provider-plugins.mjs
@@ -102,7 +102,7 @@ Scope: Deliver a trustworthy local-first benchmark foundation with sourced Phase
 - [x] G20: Experimental LLM judge reports Fleiss kappa for claim-verdict repeats only when defined (at least two valid repeats and two claims, category variation), exposes it in the summary/per-query detail and CLI, and the Evaluation Lab labels it as repeat consistency rather than human calibration
   CHECK: node scripts/verify-judge-agreement.mjs
   EXPECT: judge agreement verification passed
-  EVIDENCE: exit=0; shell=/bin/sh; cwd=/Users/nicolaskheirallah/Downloads/Copilot-rag-benchmark; path=bfcddaf6cdf4/31 entries; EXPECT=matched; output-sha256=1a56351d1592f8a09754cf7c4ec6d58092bf3cae4116c9bd6c2070be14f94c4d; output-bytes=1544
+  EVIDENCE: exit=0; shell=/bin/sh; cwd=/Users/nicolaskheirallah/Downloads/Copilot-rag-benchmark; path=bfcddaf6cdf4/31 entries; EXPECT=matched; output-sha256=13c2709ad996291b90090381d375982c7c53c0d2ed92ed806ce31f066d71c1ae; output-bytes=1544
 
 - [x] G21: Malformed non-string provider keys in API preflight and CLI config files are rejected as a structured ConfigError/HTTP 400, not an uncaught unhashable TypeError/500, while the API and CLI suites continue to pass
   CHECK: node scripts/verify-provider-key-validation.mjs
@@ -127,7 +127,7 @@ Scope: Deliver a trustworthy local-first benchmark foundation with sourced Phase
 - [x] G25: An authenticated loopback server can start on an uninitialized workspace, exposes only workspace status/health until setup, gates other API routes with structured 409, validates an idempotent initialize request with optional deterministic demo seed, and the Fluent UI setup gate blocks app routes, creates demo/empty workspaces and handles retry/error
   CHECK: node scripts/verify-workspace-onboarding.mjs
   EXPECT: workspace onboarding verification passed
-  EVIDENCE: exit=0; shell=/bin/sh; cwd=/Users/nicolaskheirallah/Downloads/Copilot-rag-benchmark; path=bfcddaf6cdf4/31 entries; EXPECT=matched; output-sha256=2acb841dc5fb65529fc2c0ad4db2e96021d59eef14f572e905920085a82c2fd4; output-bytes=953
+  EVIDENCE: exit=0; shell=/bin/sh; cwd=/Users/nicolaskheirallah/Downloads/Copilot-rag-benchmark; path=bfcddaf6cdf4/31 entries; EXPECT=matched; output-sha256=1bdae5f2cca1a57c330a9532eef53cff8b7e0d61c293a273c15aa3df3d4b325d; output-bytes=953
 
 - [x] G26: An optional CLI-only OpenAI-compatible answer generator requires explicit consent and endpoint/API-key safety, sends only question and bounded recorded top-K evidence in a fixed JSON boundary, strictly validates answered/abstained JSON and in-context citation ranks, writes an ordinary answer-artifact document plus audit report, and never auto-evaluates or persists results
   CHECK: node scripts/verify-llm-answer-generation.mjs
@@ -142,7 +142,7 @@ Scope: Deliver a trustworthy local-first benchmark foundation with sourced Phase
 - [x] G28: The Evaluation Lab exposes a consent-gated LLM answer-generation panel that requires an endpoint/model plus explicit content-upload confirmation, posts the selected run/provider settings to the stateless API, loads the returned document into the answer-artifact slot with multi-citation review/download and existing evaluation handoff, clears LLM output and consent on provider change, and shows API failure feedback without filling the slot
   CHECK: node scripts/verify-llm-answer-ui.mjs
   EXPECT: llm answer generation UI verification passed
-  EVIDENCE: exit=0; shell=/bin/sh; cwd=/Users/nicolaskheirallah/Downloads/Copilot-rag-benchmark; path=bfcddaf6cdf4/31 entries; EXPECT=matched; output-sha256=2834e1dad6e27fb9379501ac0fbe568bd4b09ce5160389cddb94af79d0e6fc1d; output-bytes=855
+  EVIDENCE: exit=0; shell=/bin/sh; cwd=/Users/nicolaskheirallah/Downloads/Copilot-rag-benchmark; path=bfcddaf6cdf4/31 entries; EXPECT=matched; output-sha256=9ea36d2b20a17e9dd355391f0a1a4c40550aced988b1e41a1e175aa5963ab5ad; output-bytes=855
 
 - [x] G29: The authenticated loopback API exposes a consent-gated `POST /api/runs/{run_id}/judge-evaluations` that strictly validates judge config and answer coverage, reads only the fixed server-side judge key, performs two repeated 27-answer fake-transport judgments (54 calls), persists one evaluation readable via existing list/detail APIs, rejects invalid input before transport and never saves incomplete judgments
   CHECK: node scripts/verify-judge-api.mjs
@@ -152,9 +152,9 @@ Scope: Deliver a trustworthy local-first benchmark foundation with sourced Phase
 - [x] G30: The Evaluation Lab exposes a consent-gated LLM-judge creation form for the loaded answer artifact: endpoint/model/repeats inputs plus explicit consent enable the POST, full selected-query coverage is required, successful creation stores the evaluation and selects it in the read-only Stored LLM-judge estimates view, and creation stays disabled without an artifact, consent or with partial coverage allowed
   CHECK: node scripts/verify-judge-ui.mjs
   EXPECT: judge creation UI verification passed
-  EVIDENCE: exit=0; shell=/bin/sh; cwd=/Users/nicolaskheirallah/Downloads/Copilot-rag-benchmark; path=bfcddaf6cdf4/31 entries; EXPECT=matched; output-sha256=9a830355a85e81132dc753f7159d0b22896dc9b1277aa5354cf58c048b07d5ff; output-bytes=820
+  EVIDENCE: exit=0; shell=/bin/sh; cwd=/Users/nicolaskheirallah/Downloads/Copilot-rag-benchmark; path=bfcddaf6cdf4/31 entries; EXPECT=matched; output-sha256=f6f38a142b7ced3ff819c93207eb8502fe4f83d77d16c26735b6aab3a47746e7; output-bytes=820
 
 - [x] G31: The Tauri desktop scaffold passes Rust formatting and clippy (warnings denied), compiles, its loopback-only URL validation Rust test passes, and the development launcher tests prove loopback URL validation, env-only token handoff, timeout handling and engine cleanup
   CHECK: node scripts/verify-desktop.mjs
   EXPECT: desktop scaffold and launcher verification passed
-  EVIDENCE: exit=0; shell=/bin/sh; cwd=/Users/nicolaskheirallah/Downloads/Copilot-rag-benchmark; path=bfcddaf6cdf4/31 entries; EXPECT=matched; output-sha256=7ee146676dc343e13b009e3bb9ca1ef36ff76bcf24ade1f78e2fe200ef986f90; output-bytes=1227
+  EVIDENCE: exit=0; shell=/bin/sh; cwd=/Users/nicolaskheirallah/Downloads/Copilot-rag-benchmark; path=bfcddaf6cdf4/31 entries; EXPECT=matched; output-sha256=98cf386ab603e50c7ed45be9b0be7088849bc752c7b132e329ea04fab6d1cca3; output-bytes=1227

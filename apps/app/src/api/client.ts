@@ -6,6 +6,7 @@ import type {
   BenchmarkPayload,
   CompareResponse,
   DatasetDetail,
+  DatasetHistory,
   DatasetImportResult,
   DatasetSummary,
   ExtractiveAnswerGenerationRequest,
@@ -249,6 +250,10 @@ export const api = {
   dataset: (id: string, version: string | null, signal?: AbortSignal) => {
     const versionQuery = version ? `?version=${encodeURIComponent(version)}` : "";
     return apiGet<DatasetDetail>(`/datasets/${encodeURIComponent(id)}${versionQuery}`, signal);
+  },
+  datasetHistory: (id: string, version: string | null, signal?: AbortSignal) => {
+    const versionQuery = version ? `?version=${encodeURIComponent(version)}` : "";
+    return apiGet<DatasetHistory>(`/datasets/${encodeURIComponent(id)}/history${versionQuery}`, signal);
   },
   generateSyntheticDataset: (payload: SyntheticDatasetGenerationRequest, signal?: AbortSignal) =>
     apiPost<SyntheticDatasetGenerationResult>("/datasets/generate", payload, signal),

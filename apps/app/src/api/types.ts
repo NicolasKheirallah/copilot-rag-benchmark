@@ -140,6 +140,15 @@ export interface DocumentRecord {
   allowed_principals: string[] | null;
 }
 
+export interface DatasetHistory {
+  ok: boolean;
+  dataset_id: string;
+  version: string;
+  current_sha256: string | null;
+  revisions: DatasetManifest[];
+}
+
+
 export interface DatasetDetail {
   ok: boolean;
   manifest: DatasetManifest;

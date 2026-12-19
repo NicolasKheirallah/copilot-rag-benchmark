@@ -617,6 +617,11 @@ export function DatasetDetailPage() {
     queryFn: ({ signal }) => api.dataset(datasetId, requestedVersion, signal),
     enabled: Boolean(datasetId),
   });
+  const historyQuery = useQuery({
+    queryKey: ["datasetHistory", datasetId, requestedVersion],
+    queryFn: ({ signal }) => api.datasetHistory(datasetId, requestedVersion, signal),
+    enabled: Boolean(datasetId),
+  });
   const deferredQuerySearch = useDeferredValue(querySearch);
   const deferredDocSearch = useDeferredValue(docSearch);
   const deferredJudgmentSearch = useDeferredValue(judgmentSearch);
@@ -688,6 +693,7 @@ export function DatasetDetailPage() {
   ) : null;
   const manifest = detail.manifest;
   const stats = detail.stats;
+  const historyRevisions = historyQuery.data?.revisions ?? [];
   const categories = Object.keys(stats.categories).sort();
   const positiveJudgments = detail.judgments.filter((judgment) => judgment.grade > 0).length;
   const docLanguages = Object.entries(stats.document_languages).sort((a, b) => b[1] - a[1]);
@@ -824,6 +830,55 @@ export function DatasetDetailPage() {
             </div>
           </div>
         </section>
+
+        <details className="panel">
+          <summary style={{ cursor: "pointer", fontWeight: 600 }}>
+            Archived revision history ({historyQuery.isLoading && !historyQuery.data ? "…" : historyRevisions.length})
+          </summary>
+          {historyQuery.isLoading && !historyQuery.data ? (
+            <LoadingBlock label="Loading archived revisions…" />
+          ) : null}
+          {historyQuery.isError && historyQuery.data ? (
+            <InlineNotice intent="warning" title="Dataset history refresh interrupted">
+              Showing the last loaded archived revisions; a background refresh failed.{" "}
+              <Button size="small" appearance="subtle" onClick={() => void historyQuery.refetch()}>
+                Retry
+              </Button>
+            </InlineNotice>
+          ) : null}
+          {historyQuery.isError && !historyQuery.data ? (
+            <InlineNotice intent="error" title="Could not load archived revisions">
+              {formatApiError(historyQuery.error)}{" "}
+              <Button size="small" appearance="subtle" onClick={() => void historyQuery.refetch()}>
+                Retry
+              </Button>
+            </InlineNotice>
+          ) : null}
+          {historyQuery.data ? (
+            historyRevisions.length === 0 ? (
+              <p className="small muted">
+                No prior revisions archived. Replacing this version with different content keeps the prior snapshot
+                here.
+              </p>
+            ) : (
+              <>
+                <p className="small muted">
+                  Earlier revisions retained by content SHA. Current content:{" "}
+                  <code>{historyQuery.data.current_sha256 ?? "unknown"}</code>. Use the API or CLI to inspect archived
+                  bundles.
+                </p>
+                <ul>
+                  {historyRevisions.map((revision) => (
+                    <li key={revision.content_sha256 ?? `${revision.id}@${revision.version}`}>
+                      <code>{revision.content_sha256 ?? "unverified"}</code> · created{" "}
+                      {formatDateTime(revision.created_at)}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )
+          ) : null}
+        </details>
 
         <div>
           <TabList

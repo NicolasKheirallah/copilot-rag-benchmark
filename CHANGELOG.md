@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — Dataset Explorer read-only archived revision history (2026-12-19)
+
+- api.datasetHistory + DatasetDetailPage collapsed "Archived revision history (N)" lists archived manifests with SHA/created time, current SHA and loading/error/retry states. Component test calls endpoint. UI105; bundle529.74/160.20 (Vite160.49); RAG-DATASET-014 Partial. See Phase4.118.
+
 ### Fixed — complete stale-data retention sweep and re-verify RAG-UX-021 (2026-12-19)
 
 - Added retained-data warnings + invalidate→reject tests for Providers, Datasets list/detail, Settings overview and BenchmarkBuilder datasets/providers. Full ErrorBlock/isError sweep now only shows deliberate fail-closed WorkspaceGate statusQuery and per-payload BenchmarkBuilder preflightQuery; RAG-UX-021 re-verified after Phase4.116 withdrawal. UI104. See Phase4.117.

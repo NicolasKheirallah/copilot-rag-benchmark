@@ -16,6 +16,13 @@ vi.mock("../api/client", async (importOriginal) => {
       ...actual.api,
       datasets: vi.fn(),
       dataset: vi.fn(),
+      datasetHistory: vi.fn().mockResolvedValue({
+        ok: true,
+        dataset_id: "",
+        version: "",
+        current_sha256: null,
+        revisions: [],
+      }),
       importDataset: vi.fn(),
       generateSyntheticDataset: vi.fn(),
       datasetExportText: vi.fn(),
@@ -442,5 +449,44 @@ describe("Datasets retained data", () => {
     await waitFor(() => expect(api.dataset).toHaveBeenCalledTimes(2));
     expect(await screen.findByText("Dataset snapshot refresh interrupted")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Download dataset JSON" })).toBeInTheDocument();
+  });
+});
+
+
+describe("DatasetDetailPage archived revision history", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("shows archived revision manifests from the read-only history endpoint", async () => {
+    const detail = datasetDetailForTest();
+    const archivedSha = "a".repeat(64);
+    vi.mocked(api.dataset).mockResolvedValue(detail);
+    vi.mocked(api.datasetHistory).mockResolvedValue({
+      ok: true,
+      dataset_id: "synthetic-enterprise",
+      version: "1.0.0",
+      current_sha256: detail.manifest.content_sha256,
+      revisions: [
+        {
+          ...detail.manifest,
+          content_sha256: archivedSha,
+          created_at: "2026-01-01T09:00:00Z",
+        },
+      ],
+    });
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MemoryRouter initialEntries={["/datasets/synthetic-enterprise?version=1.0.0"]}>
+          <Routes>
+            <Route path="/datasets/:datasetId" element={<DatasetDetailPage />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText("Archived revision history (1)")).toBeInTheDocument();
+    expect(screen.getByText(archivedSha)).toBeInTheDocument();
+    expect(api.datasetHistory).toHaveBeenCalledWith("synthetic-enterprise", "1.0.0", expect.anything());
+    expect(screen.getByText(detail.manifest.content_sha256 ?? "missing current")).toBeInTheDocument();
   });
 });
