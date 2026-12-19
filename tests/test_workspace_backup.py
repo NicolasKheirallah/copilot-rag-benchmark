@@ -37,6 +37,20 @@ def test_backup_refuses_existing_destination_inside_workspace_and_invalid_source
         backup_workspace(uninitialized, tmp_path / "would-be-backup")
 
 
+def test_backup_and_restore_refuse_database_only_snapshot_missing_config(workspace, tmp_path) -> None:
+    backup_path = tmp_path / "snapshot-missing-config"
+    backup_workspace(workspace, backup_path)
+    (backup_path / "config.toml").unlink()
+    report = Workspace(backup_path).integrity_report()
+    assert report["ok"] is True and report["config_present"] is False
+    with pytest.raises(ConfigError, match="config.toml is missing"):
+        backup_workspace(Workspace(backup_path), tmp_path / "would-copy-incomplete")
+    with pytest.raises(ConfigError, match="config.toml is missing"):
+        restore_workspace(Workspace(backup_path), tmp_path / "would-restore-incomplete")
+    assert not (tmp_path / "would-copy-incomplete").exists()
+    assert not (tmp_path / "would-restore-incomplete").exists()
+
+
 def test_restore_refuses_existing_destination_and_invalid_backup(workspace, tmp_path) -> None:
     backup_path = tmp_path / "snapshot-for-restore"
     backup_workspace(workspace, backup_path)

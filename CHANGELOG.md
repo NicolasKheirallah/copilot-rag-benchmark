@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Fixed — backup/restore refuse database-only snapshots without config.toml (2026-12-19)
+
+- Config-presence guard on both operations with refusal/no-destination test. Python662. See Phase4.190.
+
 ### Added — built-in stopped-workspace backup/restore snapshot commands (2026-12-19)
 
 - backup/restore use validated sibling-temp copy + rename; refuse overwrite/inside-source; CLI receipts. RAG-STORE-009 verified. Python661. See Phase4.189.

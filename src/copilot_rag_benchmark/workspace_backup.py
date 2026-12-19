@@ -18,6 +18,11 @@ def _checked_snapshot(source: Workspace, destination: Path, operation: str) -> d
             f"Refusing {operation}: source workspace integrity check failed: "
             f"{source_report.get('error') or 'see integrity details'}"
         )
+    if not source_report.get("config_present"):
+        raise ConfigError(
+            f"Refusing {operation}: source workspace config.toml is missing; "
+            "use a complete workspace directory, not only its database."
+        )
     destination = destination.expanduser().resolve()
     if destination.exists():
         raise ConfigError(f"Refusing {operation}: destination already exists: {destination}")
