@@ -4,6 +4,8 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Fixed — architecture extension guidance reflects optional plugin isolation boundary (2026-12-19)
+
 ### Verified — Tauri scaffold offline release-profile build succeeds (2026-12-19)
 
 ### Fixed — README Tauri evidence row reflects fresh offline build and desktop verifier (2026-12-19)
