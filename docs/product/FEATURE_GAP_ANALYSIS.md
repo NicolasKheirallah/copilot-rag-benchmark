@@ -42,8 +42,8 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 | RAG-STORE-008 | Atomic report generation and exports | Should | Report renderers are deterministic and raw responses excluded, but HTTP download generation/report size bounds and large-export streaming have not been load-tested. |
 | RAG-ARCH-012 | Raise and sustain automated test coverage | Should | Measured Python coverage is 86% statement/branch after hardening and randomized metric-oracle tests; continue with fuzzing, persistence fault-injection and UI long-request/cancellation tests. |
 | RAG-DATASET-019 | Structured datasheet, licence and consent metadata | Should | Manifest has name, description, source, licence, tags and synthetic flag, but no enforced datasheet sections for collection, consent, annotation protocol or limitations. |
-| RAG-METRIC-010 | Query-conditioned vs micro coverage labelling | Should | Recall already exposes per-query conditioning; coverage must remain explicitly labelled as set-union micro coverage so a swapped-retrieval example cannot look like perfection. |
 | RAG-SEC-015 | Dependency advisory scanning in CI | Must | Pinned OSV/pip-audit and pnpm audit scripts are defined; a fresh online advisory scan was not completed in this local baseline. |
+| RAG-UX-022 | Responsive WCAG 2.2 AA and assistive-technology audit | Should | Axe smoke runs only at desktop width; add tablet/mobile projects, keyboard-only/reading-order checks, color-contrast rules and manual screen-reader review. |
 
 ## Capability maturity reasoning
 

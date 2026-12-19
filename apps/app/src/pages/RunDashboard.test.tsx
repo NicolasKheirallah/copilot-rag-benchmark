@@ -336,3 +336,14 @@ describe("RunDashboard threshold sensitivity", () => {
     expect(api.runThresholdSensitivity).toHaveBeenCalledWith("run_1", expect.anything());
   });
 });
+
+
+describe("RunDashboard coverage labelling", () => {
+  it("labels coverage as cross-query set-union micro coverage, not per-query recall", async () => {
+    vi.mocked(api.run).mockResolvedValue(makeRunDetail());
+    renderDashboard("/runs/run_1");
+    expect(await screen.findByText(/Coverage is cross-query set-union micro coverage/)).toBeInTheDocument();
+    expect(screen.getByText(/not a per-query recall mean/)).toBeInTheDocument();
+    expect(screen.getByText(/swapped between queries/)).toBeInTheDocument();
+  });
+});

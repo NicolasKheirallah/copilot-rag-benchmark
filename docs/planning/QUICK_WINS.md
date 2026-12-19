@@ -28,13 +28,12 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 | 4 | RAG-STORE-012 | External-provider reproducibility limitation labels | Needs improvement | Should | M | 75.0 | Docs/readiness distinguish configuration reproducibility from best-effort external indexes; live provider snapshot/freshness evidence remains unverifiable without a pilot. |
 | 5 | RAG-STORE-008 | Atomic report generation and exports | Partial | Should | M | 74.0 | Report renderers are deterministic and raw responses excluded, but HTTP download generation/report size bounds and large-export streaming have not been load-tested. |
 | 6 | RAG-DATASET-019 | Structured datasheet, licence and consent metadata | Partial | Should | M | 72.5 | Manifest has name, description, source, licence, tags and synthetic flag, but no enforced datasheet sections for collection, consent, annotation protocol or limitations. |
-| 7 | RAG-METRIC-010 | Query-conditioned vs micro coverage labelling | Needs improvement | Should | S | 72.5 | Recall already exposes per-query conditioning; coverage must remain explicitly labelled as set-union micro coverage so a swapped-retrieval example cannot look like perfection. |
-| 8 | RAG-SEC-015 | Dependency advisory scanning in CI | Partial | Must | S | 72.5 | Pinned OSV/pip-audit and pnpm audit scripts are defined; a fresh online advisory scan was not completed in this local baseline. |
-| 9 | RAG-CLI-008 | GitHub Actions workflow definition | Partial | Should | S | 66.5 | CI workflow defines Python/UI/desktop/audit/docs jobs, but GitHub-hosted matrices were not executed in this local baseline. |
-| 10 | RAG-SEC-016 | SBOM and third-party license notices | Missing | Should | M | 64.5 | No CycloneDX/SPDX SBOM or complete transitive licence notice bundle is checked in; required before binary distribution. |
-| 11 | RAG-CLI-009 | Observed Linux and Windows test evidence | Missing | Should | M | 64.0 | Only macOS arm64 was measured; publish CI run evidence for supported Python and OS matrices or narrow release claims. |
-| 12 | RAG-ARCH-008 | Remove dead RunConfig.metrics knob | Needs improvement | Should | S | 62.5 | metrics is accepted in config but never changes computation; either validate/implement metric selection or remove it with migration notes. |
-| 13 | RAG-ARCH-015 | Third-party notices and build provenance | Missing | Should | M | 60.0 | Root MIT licence exists, but transitive Python/Node notices, build hashes and release provenance are not packaged. |
+| 7 | RAG-SEC-015 | Dependency advisory scanning in CI | Partial | Must | S | 72.5 | Pinned OSV/pip-audit and pnpm audit scripts are defined; a fresh online advisory scan was not completed in this local baseline. |
+| 8 | RAG-CLI-008 | GitHub Actions workflow definition | Partial | Should | S | 66.5 | CI workflow defines Python/UI/desktop/audit/docs jobs, but GitHub-hosted matrices were not executed in this local baseline. |
+| 9 | RAG-SEC-016 | SBOM and third-party license notices | Missing | Should | M | 64.5 | No CycloneDX/SPDX SBOM or complete transitive licence notice bundle is checked in; required before binary distribution. |
+| 10 | RAG-CLI-009 | Observed Linux and Windows test evidence | Missing | Should | M | 64.0 | Only macOS arm64 was measured; publish CI run evidence for supported Python and OS matrices or narrow release claims. |
+| 11 | RAG-ARCH-008 | Remove dead RunConfig.metrics knob | Needs improvement | Should | S | 62.5 | metrics is accepted in config but never changes computation; either validate/implement metric selection or remove it with migration notes. |
+| 12 | RAG-ARCH-015 | Third-party notices and build provenance | Missing | Should | M | 60.0 | Root MIT licence exists, but transitive Python/Node notices, build hashes and release provenance are not packaged. |
 
 ## Execution notes
 

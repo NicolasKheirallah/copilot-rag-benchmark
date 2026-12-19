@@ -13,7 +13,7 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 | Total registry items | 221 |
 | By MoSCoW | Must: 94, Should: 90, Could: 31, Won't: 6 |
 | By baseline status | Broken: 42, Implemented; live verification blocked: 2, Missing: 56, Needs improvement: 35, Partial: 9, Verified: 77 |
-| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 37, Needs improvement: 12, Partial: 10, Remediated and verified in this program: 57, Verified: 90 |
+| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 37, Needs improvement: 11, Partial: 10, Remediated and verified in this program: 57, Verified: 91 |
 | By domain | Retrieval metrics: 24, Statistical analysis: 16, Generation, grounding and judging: 22, Provider adapters: 32, Datasets and provenance: 20, Benchmark execution: 16, Persistence and reproducibility: 13, Security and privacy: 23, CLI, API and automation: 12, Product experience: 24, Architecture, performance and engineering: 19 |
 
 The seed audit brief requires at least 150 non-fabricated items. This registry contains **221** distinct, evidence-linked entries, plus the separate defect ledger in [REMEDIATION_TRACKER.md](../planning/REMEDIATION_TRACKER.md). Entries are generated from one source to keep status, dependencies, acceptance and scores consistent.
@@ -51,7 +51,7 @@ The seed audit brief requires at least 150 non-fabricated items. This registry c
 | RAG-METRIC-021 | Independent metric oracle and metamorphic suite | Needs improvement | Hardened and verified in this program | Should | 1 | M | 82.0 |
 | RAG-METRIC-014 | Relevance-threshold consistency across metrics | Needs improvement | Verified | Should | 3 | M | 76.5 |
 | RAG-METRIC-009 | Micro document coverage | Needs improvement | Verified | Should | 3 | M | 74.0 |
-| RAG-METRIC-010 | Query-conditioned vs micro coverage labelling | Needs improvement | Needs improvement | Should | 3 | S | 72.5 |
+| RAG-METRIC-010 | Query-conditioned vs micro coverage labelling | Needs improvement | Verified | Should | 3 | S | 72.5 |
 | RAG-METRIC-022 | Large-result-set bounds and K-domain tests | Needs improvement | Verified | Should | 6 | S | 72.5 |
 | RAG-METRIC-015 | R-Precision | Missing | Missing | Could | 8 | S | 69.5 |
 | RAG-METRIC-024 | Fabricate relevance scores for unscored provider hits | Missing | Won't have for now | Won't | 9 | S | 66.5 |
@@ -520,23 +520,23 @@ Each record includes every evaluation field requested by the program: stable ID,
 ### RAG-METRIC-010 — Query-conditioned vs micro coverage labelling
 
 - **Product domain:** Retrieval metrics (`metrics`)
-- **Baseline → current status:** Needs improvement → Needs improvement
+- **Baseline → current status:** Needs improvement → Verified
 - **MoSCoW / phase:** Should · Phase 3
-- **Description:** Query-conditioned vs micro coverage labelling. Recall already exposes per-query conditioning; coverage must remain explicitly labelled as set-union micro coverage so a swapped-retrieval example cannot look like perfection.
+- **Description:** Query-conditioned vs micro coverage labelling. Recall remains explicitly per-query conditioned; coverage is explicitly labelled cross-query set-union micro coverage, not a per-query recall mean, and can stay high when relevant documents are swapped between queries. The Run Dashboard now states this, plus that coverage appears in JSON/HTML reports without a bootstrap interval; EVALUATION_METHODOLOGY.md documents the swapped-example limitation. New tests cover swapped documents yielding perfect micro coverage with zero per-query recall and the UI label text.
 - **User problem:** Evaluators need per-query retrieval scores whose denominators, cutoffs, duplicates and undefined states are unambiguous.
-- **Current implementation status:** Needs improvement. Recall already exposes per-query conditioning; coverage must remain explicitly labelled as set-union micro coverage so a swapped-retrieval example cannot look like perfection.
+- **Current implementation status:** Verified. Recall remains explicitly per-query conditioned; coverage is explicitly labelled cross-query set-union micro coverage, not a per-query recall mean, and can stay high when relevant documents are swapped between queries. The Run Dashboard now states this, plus that coverage appears in JSON/HTML reports without a bootstrap interval; EVALUATION_METHODOLOGY.md documents the swapped-example limitation. New tests cover swapped documents yielding perfect micro coverage with zero per-query recall and the UI label text.
 - **Repository evidence:** `src/copilot_rag_benchmark/metrics.py; EVALUATION_METHODOLOGY.md`
-- **Proposed improvement / technical approach:** Recall already exposes per-query conditioning; coverage must remain explicitly labelled as set-union micro coverage so a swapped-retrieval example cannot look like perfection. Pure functions over frozen qrels and returned rank slots; compare every rule with hand-computed and randomized independent reference calculations.
+- **Proposed improvement / technical approach:** Recall remains explicitly per-query conditioned; coverage is explicitly labelled cross-query set-union micro coverage, not a per-query recall mean, and can stay high when relevant documents are swapped between queries. The Run Dashboard now states this, plus that coverage appears in JSON/HTML reports without a bootstrap interval; EVALUATION_METHODOLOGY.md documents the swapped-example limitation. New tests cover swapped documents yielding perfect micro coverage with zero per-query recall and the UI label text. Pure functions over frozen qrels and returned rank slots; compare every rule with hand-computed and randomized independent reference calculations.
 - **Mathematical / scientific considerations:** Thresholded binary relevance for set metrics; exponential-gain graded nDCG from all positive grades; undefined values stay null. Duplicate/unmapped slots carry zero gain.
 - **Provider dependencies:** Pure functions over frozen qrels and returned rank slots; provider-specific constraints are tracked in the linked provider capabilities review.
 - **Data requirements:** Query-document relevance judgments, top-K response identities and provider-declared ranking policy.
 - **Security implications:** Local-first by default; no secret values enter reports. Outbound model calls require workspace opt-in for non-loopback endpoints, per-request consent and content-protection screening. Imported content and provider responses are untrusted.
 - **UI/UX requirements:** Show metric definition, valid n, missing count, CI and explicit unavailable states on run/compare surfaces.
 - **Dependencies:** RAG-METRIC-009
-- **Acceptance criteria:** Query-conditioned vs micro coverage labelling meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide.
+- **Acceptance criteria:** A swapped-retrieval regression shows micro coverage 1.0 while recall@1 is 0 for both queries; Run Dashboard labels coverage as cross-query set-union micro, not a per-query mean, and methodology documents the distinction/no bootstrap interval.
 - **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `src/copilot_rag_benchmark/metrics.py; EVALUATION_METHODOLOGY.md`.
 - **Complexity:** S (0.5–2 days planning range).
-- **Value / feasibility / confidence:** scientific=7, user=7, reliability=7, feasibility=10, strategic=5, productivity=6, efficiency=9; implementation confidence 7/10.
+- **Value / feasibility / confidence:** scientific=7, user=7, reliability=7, feasibility=10, strategic=5, productivity=6, efficiency=9; implementation confidence 9/10.
 - **Priority rationale:** Weighted priority 72.5/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
 - **Supporting references:** Repository evidence `src/copilot_rag_benchmark/metrics.py; EVALUATION_METHODOLOGY.md`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
 

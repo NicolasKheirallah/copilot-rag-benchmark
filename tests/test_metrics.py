@@ -420,3 +420,26 @@ def test_threshold_sensitivity_evaluations_show_set_metric_shift_and_stable_ndcg
         threshold_sensitivity_evaluations(query_id="q", provider_id="p", response=response, judgments=judgments, k=3, thresholds=[0])
     with pytest.raises(ValueError, match="integer of at least 1"):
         threshold_sensitivity_evaluations(query_id="q", provider_id="p", response=response, judgments=judgments, k=3, thresholds=["1"])
+
+
+def test_micro_coverage_can_be_perfect_when_relevant_documents_are_swapped_between_queries() -> None:
+    evaluations = [
+        QueryEvaluation(
+            query_id="q1",
+            provider_id="p",
+            status="completed",
+            retrieved_ids=["b"],
+            relevant_ids=["a"],
+            retrieved_count=1,
+        ),
+        QueryEvaluation(
+            query_id="q2",
+            provider_id="p",
+            status="completed",
+            retrieved_ids=["a"],
+            relevant_ids=["b"],
+            retrieved_count=1,
+        ),
+    ]
+    assert all(recall_at_k(item.retrieved_ids, item.relevant_ids, 1) == 0.0 for item in evaluations)
+    assert micro_coverage(evaluations) == 1.0

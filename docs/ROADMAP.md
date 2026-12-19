@@ -36,7 +36,7 @@ The Work IQ retrieve tool remains public preview; its schema and pricing may cha
 
 Delivered: twelve routes, guided builder with preflight, run dashboard with progress and live polling, Query Inspector, compare with paired difference plot and query-level disagreements, reports preview/download, settings and themes, command palette, accessibility smoke checks in Playwright.
 
-Delivered 2026-12-19: route-level code splitting with an AppShell Suspense fallback; the entry is 530.34 kB raw / 160.29 kB zlib-gzip with 11 lazy page chunks, enforced by gate G15 (budget 600 kB raw / 170 kB gzip, ≥10 dynamic page chunks). The shared charts chunk (417.5 kB raw) remains a page dependency. First-run browser onboarding (G25) now starts from an uninitialized loopback path, shows a Fluent setup gate and can create an optional deterministic demo workspace through an authenticated setup route; an empty workspace can load that demo later from Overview without CLI commands.
+Delivered 2026-12-19: route-level code splitting with an AppShell Suspense fallback; the entry is 530.34 kB raw / 160.30 kB zlib-gzip with 11 lazy page chunks, enforced by gate G15 (budget 600 kB raw / 170 kB gzip, ≥10 dynamic page chunks). The shared charts chunk (417.5 kB raw) remains a page dependency. First-run browser onboarding (G25) now starts from an uninitialized loopback path, shows a Fluent setup gate and can create an optional deterministic demo workspace through an authenticated setup route; an empty workspace can load that demo later from Overview without CLI commands.
 
 Next polish candidates:
 

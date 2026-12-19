@@ -485,8 +485,9 @@ function ResultsTab({
         <MetricsTable detail={detail} />
         <p className="small muted" style={{ marginTop: 10, marginBottom: 0 }}>
           Values use qrels and returned order, not native score magnitudes. Duplicate and missing-source rates are lower-is-better.
-          Coverage is micro document coverage and appears in JSON/HTML reports. Rank-sensitive metrics are undefined for
-          unranked responses. Review the comparability panel before treating any difference as a ranking.
+          Coverage is cross-query set-union micro coverage over completed responses, not a per-query recall mean; it can stay high
+          when relevant documents are swapped between queries. It appears in JSON/HTML reports without a bootstrap interval.
+          Rank-sensitive metrics are undefined for unranked responses. Review the comparability panel before treating any difference as a ranking.
         </p>
       </section>
       <ThresholdSensitivityPanel runId={detail.run.id} />

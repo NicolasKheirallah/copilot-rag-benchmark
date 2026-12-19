@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Changed — explicit cross-query micro-coverage labelling and swapped-retrieval regressions (2026-12-19)
+
+- Run Dashboard clarifies coverage is set-union micro, not per-query recall, and can remain high with swapped documents. New Python and UI tests; RAG-METRIC-010 Verified. Python608; UI108; gate gzip160.30. See Phase4.135.
+
 ### Verified — RAG-METRIC-009 micro document coverage closure (2026-12-19)
 
 - Verified union micro coverage, failure-penalized coverage, labelling and empty-union undefined behavior from existing tests. No code change. See Phase4.134.

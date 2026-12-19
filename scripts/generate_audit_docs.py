@@ -247,9 +247,9 @@ A("metrics", "Unjudged documents treated as non-relevant", "verified", "verified
 A("metrics", "Micro document coverage", "needs", "verified", "Should", 3,
   "Cross-query union coverage is retained as a labelled micro metric; failure-penalized coverage includes failed-query relevant documents.",
   "src/copilot_rag_benchmark/metrics.py:micro_coverage; src/copilot_rag_benchmark/statistics.py", "M", (7, 7, 8, 9, 6, 7, 8), deps=("RAG-METRIC-011",), acceptance="Tests cover cross-query union over completed queries, duplicate/None retrieval handling, None when no relevant union exists, and failure-penalized coverage using the all-query relevant union including failed-query relevant documents; summary labels coverage as micro with null CI and docs/UI disclose set-union micro coverage with no bootstrap interval.")
-A("metrics", "Query-conditioned vs micro coverage labelling", "needs", "needs", "Should", 3,
-  "Recall already exposes per-query conditioning; coverage must remain explicitly labelled as set-union micro coverage so a swapped-retrieval example cannot look like perfection.",
-  "src/copilot_rag_benchmark/metrics.py; EVALUATION_METHODOLOGY.md", "S", (7, 7, 7, 10, 5, 6, 9), deps=("RAG-METRIC-009",))
+A("metrics", "Query-conditioned vs micro coverage labelling", "needs", "verified", "Should", 3,
+  "Recall remains explicitly per-query conditioned; coverage is explicitly labelled cross-query set-union micro coverage, not a per-query recall mean, and can stay high when relevant documents are swapped between queries. The Run Dashboard now states this, plus that coverage appears in JSON/HTML reports without a bootstrap interval; EVALUATION_METHODOLOGY.md documents the swapped-example limitation. New tests cover swapped documents yielding perfect micro coverage with zero per-query recall and the UI label text.",
+  "src/copilot_rag_benchmark/metrics.py; EVALUATION_METHODOLOGY.md", "S", (7, 7, 7, 10, 5, 6, 9), deps=("RAG-METRIC-009",), acceptance="A swapped-retrieval regression shows micro coverage 1.0 while recall@1 is 0 for both queries; Run Dashboard labels coverage as cross-query set-union micro, not a per-query mean, and methodology documents the distinction/no bootstrap interval.")
 A("metrics", "Intent-to-treat failure-penalized metric series", "broken", "remediated", "Must", 1,
   "Failed eligible calls score 0.0 for higher-is-better metrics and 1.0 for lower-is-better rates; structurally undefined completed metrics stay missing.",
   "src/copilot_rag_benchmark/statistics.py; tests/test_statistical_validity.py; RAG-DEF-002/006", "M", (10, 8, 10, 9, 8, 7, 9), deps=("RAG-METRIC-001",))
@@ -2404,7 +2404,7 @@ write(
 | Phase | Scope | Key deliverables | Acceptance / evidence | Status |
 |---|---|---|---|---|
 | 0 | Baseline & audit | Commit, environment/source manifest, test/coverage/E2E/perf baseline, defect catalog | Reproducible commit; artifacts saved; baseline numbers recorded | Complete |
-| 1 | Metrics & statistics | Metric v2.0, ITT/eligibility, three-outcome gate, sign-flip/d_z/Holm, tests/docs | 607 Python tests incl. worked hardening/statistical tests and 250 randomized metric-oracle cases; formulas documented | Complete for found defects; external library differential/power open |
+| 1 | Metrics & statistics | Metric v2.0, ITT/eligibility, three-outcome gate, sign-flip/d_z/Holm, tests/docs | 608 Python tests incl. worked hardening/statistical tests and 250 randomized metric-oracle cases; formulas documented | Complete for found defects; external library differential/power open |
 | 2 | Runner/store reliability | Lease/heartbeat, atomic finalization, orphan cancel, checkpoint error recovery, v2 schema migration | Race/fault-injection tests pass; migration tests pass | Complete for tested paths |
 | 3 | Provenance/data integrity | Manifest digest freeze, sidecars, empty ACL, typed errors, concurrent saves | Roundtrip/concurrency/rewrite rejection tests pass | Complete for offline interchange; representative data open |
 | 4 | Privacy/provider safety | Content-protection gate, workspace upload opt-in, loopback key omission, recursive/free-form redaction, provider-bound credentials, path containment | Security/policy tests; content withheld before model call; redaction and credential tests | Largely complete; total transport cancellation and Work IQ schema/probing gaps open |
@@ -2460,7 +2460,7 @@ score_dims = [
     ("Runner reliability and lifecycle", 8.3, 0.10, "Leases, atomic finalization, orphan recovery, checkpoint error handling tested; in-flight HTTP cancellation and load soak missing."),
     ("Provider correctness and honesty", 6.9, 0.10, "Fixture contracts/ranking/filter/content protection hardened; Graph pagination now declared unsupported; provider-bound credential env and HTTP-date Retry-After. Live Microsoft evidence limited, Copilot 403, Work IQ schema drift/cursor pagination unimplemented."),
     ("Security and privacy posture", 7.9, 0.10, "Loopback auth, upload gate, consent, contentProtection, recursive/free-form redaction (schemes/camelCase/quoted), provider-bound credentials, URL/CSV hardening; no fresh advisory scan/SBOM, encryption, or plugin sandbox."),
-    ("Test and verification quality", 8.4, 0.10, "607 Python tests including 250 randomized oracle cases, 107 UI tests across 17 files, 4 E2E flows, coverage 86% over 8,082 statements, ruff/typecheck/build; matrix breadth, mutation/fuzz and mobile axe missing."),
+    ("Test and verification quality", 8.4, 0.10, "608 Python tests including 250 randomized oracle cases, 108 UI tests across 17 files, 4 E2E flows, coverage 86% over 8,082 statements, ruff/typecheck/build; matrix breadth, mutation/fuzz and mobile axe missing."),
     ("UX and accessibility", 7.5, 0.08, "Trust-critical labeling/denominators/withholding/nav fixes and Lab stale-file-read race guard; long model-job progress/cancel, stale-refetch consistency closed with invalidate/reject tests and fail-closed WorkspaceGate exception; full WCAG audit open."),
     ("Performance and scalability", 6.9, 0.06, "Small deterministic probe shows no material regression; large corpus/concurrency/DB/API/frontend load unmeasured."),
     ("Architecture and maintainability", 8.0, 0.04, "Clear shared engine; unused reset helper removed; persisted RunConfig.metrics compatibility question, transport design and plugin trust boundary remain; Tauri scaffold unverified."),
@@ -2489,10 +2489,10 @@ Measurements on this working tree (macOS arm64, local machine) unless marked bas
 
 | Check | Result | Evidence / boundary |
 |---|---|---|
-| Python test suite | **607 passed** (baseline 289), 42 warnings from Typer deprecations, ~19.2 s with coverage | `uv run pytest`; includes statistical validity, content policy, hardening regressions and 250 randomized independent metric-oracle cases |
+| Python test suite | **608 passed** (baseline 289), 42 warnings from Typer deprecations, ~19.2 s with coverage | `uv run pytest`; includes statistical validity, content policy, hardening regressions and 250 randomized independent metric-oracle cases |
 | Python coverage | **86%** statements (`8082 stmts, 922 miss, 2880 branch, 421 partial`), baseline 83% | `uv run pytest --cov=copilot_rag_benchmark --cov-report=term-missing:skip-covered`; not all modules/branches exercised |
 | Python lint | **passed** | `uv run ruff check src tests --no-cache` |
-| UI component tests | **17 files / 107 tests passed** (baseline 16 files / 81) | `pnpm --dir apps/app test` |
+| UI component tests | **17 files / 108 tests passed** (baseline 16 files / 81) | `pnpm --dir apps/app test` |
 | UI typecheck | **passed** | `pnpm --dir apps/app typecheck` (`tsc --noEmit`) |
 | UI production build | **passed** | `pnpm --dir apps/app build`; production Vite bundle (baseline 20 chunks) |
 | Browser E2E + axe smoke | **4/4 passed** | `node scripts/verify-e2e.mjs`; updated 12 comparability checks; axe only desktop 1440×1000 |

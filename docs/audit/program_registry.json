@@ -40,11 +40,11 @@
       "partial": 9
     },
     "by_current_status": {
-      "verified": 90,
+      "verified": 91,
       "remediated": 57,
-      "needs": 12,
       "missing": 37,
       "hardened": 5,
+      "needs": 11,
       "live_blocked": 4,
       "partial": 10,
       "deferred": 6
@@ -324,12 +324,12 @@
       "name": "Query-conditioned vs micro coverage labelling",
       "domain": "metrics",
       "baseline": "needs",
-      "current": "needs",
+      "current": "verified",
       "baseline_label": "Needs improvement",
-      "current_label": "Needs improvement",
+      "current_label": "Verified",
       "moscow": "Should",
       "phase": 3,
-      "change": "Recall already exposes per-query conditioning; coverage must remain explicitly labelled as set-union micro coverage so a swapped-retrieval example cannot look like perfection.",
+      "change": "Recall remains explicitly per-query conditioned; coverage is explicitly labelled cross-query set-union micro coverage, not a per-query recall mean, and can stay high when relevant documents are swapped between queries. The Run Dashboard now states this, plus that coverage appears in JSON/HTML reports without a bootstrap interval; EVALUATION_METHODOLOGY.md documents the swapped-example limitation. New tests cover swapped documents yielding perfect micro coverage with zero per-query recall and the UI label text.",
       "evidence": "src/copilot_rag_benchmark/metrics.py; EVALUATION_METHODOLOGY.md",
       "effort": "S",
       "effort_days": "0.5–2 days",
@@ -346,8 +346,8 @@
       "deps": [
         "RAG-METRIC-009"
       ],
-      "confidence": 7,
-      "acceptance": "Query-conditioned vs micro coverage labelling meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
+      "confidence": 9,
+      "acceptance": "A swapped-retrieval regression shows micro coverage 1.0 while recall@1 is 0 for both queries; Run Dashboard labels coverage as cross-query set-union micro, not a per-query mean, and methodology documents the distinction/no bootstrap interval."
     },
     {
       "id": "RAG-METRIC-011",

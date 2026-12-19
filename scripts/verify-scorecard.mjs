@@ -223,6 +223,7 @@ try {
   assert(scorecard.includes("## Phase 4.132 progress — RAG-STATS-013 verified: paired power guidance and deterministic simulation on dedicated Compare surfaces (2026-12-19)"), "scorecard is missing the RAG-STATS-013 closure section");
   assert(scorecard.includes("## Phase 4.133 progress — RAG-METRIC-012 verified: explicit undefined-vs-zero representation audited (2026-12-19)"), "scorecard is missing the RAG-METRIC-012 closure section");
   assert(scorecard.includes("## Phase 4.134 progress — RAG-METRIC-009 verified: micro document coverage and failure-penalized union (2026-12-19)"), "scorecard is missing the RAG-METRIC-009 closure section");
+  assert(scorecard.includes("## Phase 4.135 progress — RAG-METRIC-010 verified: cross-query set-union micro coverage labelling and swapped-retrieval regression (2026-12-19)"), "scorecard is missing the RAG-METRIC-010 closure section");
   assert(scorecard.includes("the dev launcher starts/stops a source-checkout engine"), "scorecard must distinguish the development launcher from packaged desktop distribution");
   assert(!scorecard.includes("no Python sidecar/runtime, signing, installer, updater, or clean-VM run"), "scorecard must not retain the stale Tauri runtime limitation");
   assert(scorecard.includes("## Limited live tenant smoke — 2026-12-19"), "scorecard is missing the limited live-tenant smoke section");
@@ -247,8 +248,8 @@ try {
 
   const evidence = scorecard.split("## Measured verification evidence")[1]?.split("### What the 289 Python tests include")[0] ?? "";
   assert((evidence.match(/^\|.*\|$/gm) ?? []).length >= 8, "measured-evidence table is missing rows");
-  assert(/607 passed/.test(evidence), "scorecard must record the observed Python test count");
-  assert(/107 tests passed|107 passed/.test(evidence), "scorecard must record the observed Vitest count");
+  assert(/608 passed/.test(evidence), "scorecard must record the observed Python test count");
+  assert(/108 tests passed|108 passed/.test(evidence), "scorecard must record the observed Vitest count");
   assert(/4 passed/.test(evidence), "scorecard must record the observed Playwright pass count");
   assert(/86%/.test(evidence), "scorecard must record the measured Python coverage");
   assert(/not.*observed/i.test(evidence), "scorecard must state CI was not observed");
