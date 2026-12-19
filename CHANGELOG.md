@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — Compare CLI --equivalence-margin with validation (2026-12-19)
+
+- positive finite margin forwarded to compare_runs; JSON includes per-metric TOST. Existing CLI test asserts margin1 result and zero invalid. UI/gate/report still open; RAG-STATS-015 Partial. See Phase4.160.
+
 ### Added — opt-in Compare API equivalence_margin adds paired TOST results (2026-12-19)
 
 - Compare API equivalence_margin positive finite; per-metric equivalence TOST summary; default unchanged; invalid400. Not UI/CLI/gate wired. RAG-STATS-015 Partial. Python617; coverage8193. See Phase4.159.

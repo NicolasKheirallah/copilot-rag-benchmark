@@ -248,6 +248,7 @@ try {
   assert(scorecard.includes("## Phase 4.157 progress — RAG-STATS-016 verified: Compare explains effect size, multiplicity-adjusted p-values and uncertainty (2026-12-19)"), "scorecard is missing the Compare effect-size guidance closure section");
   assert(scorecard.includes("## Phase 4.158 progress — standalone paired TOST equivalence helper (2026-12-19)"), "scorecard is missing the paired TOST helper section");
   assert(scorecard.includes("## Phase 4.159 progress — opt-in Compare API equivalence_margin adds paired TOST results (2026-12-19)"), "scorecard is missing the Compare API TOST section");
+  assert(scorecard.includes("## Phase 4.160 progress — Compare CLI exposes --equivalence-margin and validates positive finite margin (2026-12-19)"), "scorecard is missing the Compare CLI TOST section");
   assert(scorecard.includes("the dev launcher starts/stops a source-checkout engine"), "scorecard must distinguish the development launcher from packaged desktop distribution");
   assert(!scorecard.includes("no Python sidecar/runtime, signing, installer, updater, or clean-VM run"), "scorecard must not retain the stale Tauri runtime limitation");
   assert(scorecard.includes("## Limited live tenant smoke — 2026-12-19"), "scorecard is missing the limited live-tenant smoke section");

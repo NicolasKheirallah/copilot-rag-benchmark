@@ -7,6 +7,7 @@ structured errors carry stable codes and non-zero exit statuses.
 from __future__ import annotations
 
 import json
+import math
 import os
 import platform
 import sys
@@ -971,11 +972,20 @@ def compare_command(
         is_flag=True,
         help="Add an opt-in deterministic Monte Carlo power summary per paired metric.",
     ),
+    equivalence_margin: float | None = typer.Option(
+        None,
+        "--equivalence-margin",
+        help="Pre-registered positive equivalence margin in metric units; adds per-metric paired TOST results.",
+    ),
     json_output: bool = typer.Option(False, "--json", is_flag=True, help="Emit machine-readable JSON."),
 ) -> None:
     """Paired provider comparison on the same frozen dataset; exits 5 on gated regression."""
 
     with _errors(json_output):
+        if equivalence_margin is not None and (
+            not math.isfinite(equivalence_margin) or equivalence_margin <= 0
+        ):
+            raise ConfigError("--equivalence-margin must be a positive finite number in metric units.")
         workspace = _open_workspace(ctx)
         with RunStore(workspace) as store:
             comparison = compare_runs(
@@ -986,6 +996,7 @@ def compare_command(
                 right_run_id=right_run,
                 right_provider_id=right_provider,
                 power_simulation=power_simulation,
+                equivalence_margin=equivalence_margin,
             )
         regression = regression_gate(comparison, gate_metric, max_drop)
         comparison["regression_gate"] = regression

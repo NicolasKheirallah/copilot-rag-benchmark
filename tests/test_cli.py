@@ -249,6 +249,19 @@ def test_full_run_show_compare_report_and_control_commands(tmp_path: Path) -> No
     simulation = simulated["metrics"]["ndcg@5"]["power_simulation"]
     assert simulation["available"] is True and simulation["effect_rows"]
     assert simulated["metrics"]["ndcg@5"]["difference"] == comparison["metrics"]["ndcg@5"]["difference"]
+    assert "equivalence" not in comparison["metrics"]["ndcg@5"]
+    equivalent = invoke_json(
+        "-w", str(ws), "compare", run_id, "local-bm25", run_id, "local-hybrid",
+        "--metric", "ndcg@5", "--gate-metric", "ndcg@5", "--equivalence-margin", "1", "--json",
+    )
+    tost = equivalent["metrics"]["ndcg@5"]["equivalence"]
+    assert tost["available"] is True and tost["margin"] == 1.0
+    assert equivalent["metrics"]["ndcg@5"]["difference"] == comparison["metrics"]["ndcg@5"]["difference"]
+    invalid_margin = invoke_json(
+        "-w", str(ws), "compare", run_id, "local-bm25", run_id, "local-hybrid",
+        "--equivalence-margin", "0", "--json", expect=2,
+    )
+    assert invalid_margin["ok"] is False
     assert comparison["regression_gate"]["metric"] == "ndcg@5"
     assert comparison["regression_gate"]["decision"] in {
         "no_regression_detected",
