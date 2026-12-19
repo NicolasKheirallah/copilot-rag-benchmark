@@ -9,9 +9,9 @@ import {
 } from "@fluentui/react-components";
 import { DismissRegular } from "@fluentui/react-icons";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { api, formatApiError } from "../api/client";
-import type { HitRecord, QueryDetailProvider } from "../api/types";
+import type { HitRecord, QueryDetail, QueryDetailProvider } from "../api/types";
 import {
   errorRemediation,
   formatDateTime,
@@ -172,8 +172,21 @@ export function QueryInspector({
     queryFn: ({ signal }) => api.queryDetail(runId, queryId as string, signal),
     enabled: Boolean(queryId),
     staleTime: 5_000,
+    // Retain only the same query's previous detail while a progress-token
+    // refresh is pending (or if it fails); never show another query's evidence.
+    placeholderData: (previousData, previousQuery) =>
+      previousQuery?.queryKey[1] === runId && previousQuery?.queryKey[2] === queryId
+        ? previousData
+        : undefined,
   });
-  const detail = detailQuery.data;
+  const lastDetailRef = useRef<{ queryId: string; detail: QueryDetail } | null>(null);
+  useEffect(() => {
+    if (queryId && detailQuery.data) {
+      lastDetailRef.current = { queryId, detail: detailQuery.data };
+    }
+  }, [queryId, detailQuery.data]);
+  const detail =
+    detailQuery.data ?? (queryId && lastDetailRef.current?.queryId === queryId ? lastDetailRef.current.detail : undefined);
   const providers = detail?.providers ?? [];
   const activeProviderId =
     providers.find((provider) => provider.provider_id === providerId)?.provider_id ??
@@ -237,11 +250,21 @@ export function QueryInspector({
         </DrawerHeaderTitle>
       </DrawerHeader>
       <DrawerBody>
-        {detailQuery.isLoading ? <LoadingBlock label="Loading query evidence and trace…" /> : null}
-        {detailQuery.isError ? (
+        {detailQuery.isLoading && !detail ? (
+          <LoadingBlock label="Loading query evidence and trace…" />
+        ) : null}
+        {detailQuery.isError && !detail ? (
           <ErrorBlock message={formatApiError(detailQuery.error)} onRetry={() => void detailQuery.refetch()} />
         ) : null}
-        {!detailQuery.isLoading && !detailQuery.isError && detail && query ? (
+        {detailQuery.isError && detail ? (
+          <InlineNotice intent="warning" title="Query evidence refresh interrupted">
+            Showing the last loaded query evidence; a background refresh failed.{" "}
+            <Button size="small" appearance="subtle" onClick={() => void detailQuery.refetch()}>
+              Retry
+            </Button>
+          </InlineNotice>
+        ) : null}
+        {detail && query ? (
           <>
             <p className="query-question">{query.text}</p>
             {query.filters && Object.keys(query.filters).length > 0 ? (

@@ -75,6 +75,25 @@ describe("QueryInspector active-run refresh", () => {
     await waitFor(() => expect(api.queryDetail).toHaveBeenCalledTimes(2));
   });
 
+  it("keeps the last loaded evidence and warns when a refresh-token update fails", async () => {
+    vi.mocked(api.queryDetail)
+      .mockResolvedValueOnce(makeQueryDetail({ providerStatus: "running" }))
+      .mockRejectedValueOnce(new Error("query detail refresh failed"));
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const tree = (refreshToken: string) => (
+      <QueryClientProvider client={queryClient}>
+        <QueryInspector runId="run_1" queryId="q1" k={5} refreshToken={refreshToken} onClose={vi.fn()} />
+      </QueryClientProvider>
+    );
+    const { rerender } = render(tree("running:0:0:0:1"));
+    expect(await screen.findByText("No provider response has been checkpointed for this query yet.")).toBeInTheDocument();
+
+    rerender(tree("failed:0:1:0:0"));
+    await waitFor(() => expect(api.queryDetail).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText("Query evidence refresh interrupted")).toBeInTheDocument();
+    expect(screen.getByText("No provider response has been checkpointed for this query yet.")).toBeInTheDocument();
+  });
+
   it("does not request query detail while the inspector is closed", async () => {
     vi.mocked(api.queryDetail).mockResolvedValue(makeQueryDetail());
     renderInspector({ queryId: null, refreshToken: "running:0" });

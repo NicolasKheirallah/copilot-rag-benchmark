@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Fixed — Query Inspector keeps same-query evidence on failed progress-token refresh (2026-12-19)
+
+- Guarded placeholderData + last-successful QueryDetail ref keyed by queryId prevents cross-query leakage and shows InlineNotice with Retry while evidence stays visible on isError; no-data errors remain ErrorBlock. Test covers success→refreshToken advance→reject; UI91; RAG-UX-021 remains Partial. See Phase4.104.
+
 ### Fixed — Reports keeps cached preview after failed manual refresh (2026-12-19)
 
 - Report reportQuery errors with cached data now show a warning with Retry over the retained preview; Download/Open remain disabled and no-data errors use ErrorBlock. Extended existing failed-refresh test to assert cached srcdoc remains. UI90; RAG-UX-021 remains Partial. See Phase4.103.
