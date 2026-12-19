@@ -4,6 +4,11 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — streaming JSON report rendering over authenticated HTTP downloads (2026-12-19)
+
+- Added `reporting.iter_json_report` using `JSONEncoder.iterencode` with bounded <=65,536-char chunks; oversized encoder tokens are split, newline emitted separately and `render_json` is now `join(iter_json_report)`. HTTP report?format=json pre-counts UTF-8 bytes from the iterator (retaining 413/Content-Length semantics/HEAD) then streams chunks via `_send_text_stream` without materializing the full JSON string; Markdown/HTML/CLI remain whole-string. Tests verify chunk bounds, exact output equality, JSON parsing and invalid chunk size; existing report/API tests pass. Registry RAG-STORE-008 remains partial because Markdown/HTML/CLI rendering is not yet streaming.
+- Full verification: 762 Python tests passed, 87.94% exact coverage over 10,099 statements (993 miss, 3,706 branch, 510 partial), Ruff clean; weighted self-assessment 8.39/10 vs ≥9.4 target — not met.
+
 ### Added — broader normalized tokenizer control-delimiter hardening (2026-12-19)
 
 - Extended shared pre-send guard for judge and generator payloads: added Mistral/instruction/tool delimiters, sentencepiece/control tokens (EOT/BOS/EOS/PAD/UNK/MASK/FILL/FILL_ME/s tags) and reserved/unused placeholders; detection normalizes NFKC and strips Unicode format controls (zero-width/BOM) before matching. Rejects rather than strips and still fails closed before transport. Tests cover fullwidth/zero-width obfuscation, broader forms, nested fields, benign ASCII angle text and existing transport-free paths; docs state residual unseen-tokenizer risk without claiming universal proof. Registry RAG-EVAL-020 advanced to remediated for bounded known-family hardening.

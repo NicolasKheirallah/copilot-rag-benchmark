@@ -19,7 +19,13 @@ from copilot_rag_benchmark.models import (
     RelevanceJudgment,
 )
 from copilot_rag_benchmark.providers import default_provider_config
-from copilot_rag_benchmark.reporting import attach_evaluation_supplement, render_report, report_media_type
+from copilot_rag_benchmark.reporting import (
+    attach_evaluation_supplement,
+    iter_json_report,
+    render_json,
+    render_report,
+    report_media_type,
+)
 from copilot_rag_benchmark.runner import run_benchmark
 from copilot_rag_benchmark.store import RunStore
 from copilot_rag_benchmark.workspace import Workspace
@@ -598,3 +604,20 @@ def test_markdown_report_shows_auxiliary_threshold_sensitivity_only_when_request
     assert "Threshold sensitivity (auxiliary)" in html_report
     assert "completed-responses-only auxiliary recomputation" in html_report
     assert "Completed responses only; auxiliary analysis, not primary ITT metrics or a ranking." in html_report
+
+
+
+def test_iter_json_report_streams_same_bytes_in_bounded_chunks(workspace: Workspace, run_local) -> None:
+    run_id = run_local(name="streamed json report", bootstrap_samples=5)["run_id"]
+    detail = _completed_detail(workspace, run_id)
+    rendered = render_json(detail)
+    assert "".join(iter_json_report(detail)) == rendered
+    chunks = list(iter_json_report(detail, chunk_chars=256))
+    assert len(chunks) > 1
+    assert all(len(chunk) <= 256 for chunk in chunks[:-1])
+    assert "".join(chunks) == rendered
+    parsed = json.loads("".join(chunks))
+    assert parsed["format"] == "copilot-rag-benchmark-report-json-v1"
+    assert parsed["run_id"] == run_id
+    with pytest.raises(ValueError, match="chunk_chars"):
+        list(iter_json_report(detail, chunk_chars=0))

@@ -12,6 +12,7 @@ import html
 import io
 import json
 import math
+from collections.abc import Iterator
 from typing import Any
 
 from . import __version__
@@ -1168,7 +1169,7 @@ def render_csv(detail: dict[str, Any]) -> str:
     return buffer.getvalue()
 
 
-def render_json(detail: dict[str, Any]) -> str:
+def _json_report_export(detail: dict[str, Any]) -> dict[str, Any]:
     export = {
         "format": "copilot-rag-benchmark-report-json-v1",
         "generator": {"name": "copilot-rag-benchmark", "version": __version__},
@@ -1187,7 +1188,41 @@ def render_json(detail: dict[str, Any]) -> str:
     answer_records, judge_records = _supplementary_records(detail)
     if answer_records or judge_records:
         export["supplementary_evaluations"] = detail["supplementary_evaluations"]
-    return json.dumps(export, ensure_ascii=False, indent=2) + "\n"
+    return export
+
+
+def iter_json_report(detail: dict[str, Any], *, chunk_chars: int = 65_536) -> Iterator[str]:
+    """Yield the JSON report in bounded text chunks without materializing one output string."""
+    if chunk_chars < 1:
+        raise ValueError("chunk_chars must be at least 1")
+    encoder = json.JSONEncoder(ensure_ascii=False, indent=2, allow_nan=False)
+    parts: list[str] = []
+    size = 0
+    for part in encoder.iterencode(_json_report_export(detail)):
+        while len(part) > chunk_chars:
+            if parts:
+                yield "".join(parts)
+                parts.clear()
+                size = 0
+            yield part[:chunk_chars]
+            part = part[chunk_chars:]
+        if parts and size + len(part) > chunk_chars:
+            yield "".join(parts)
+            parts.clear()
+            size = 0
+        parts.append(part)
+        size += len(part)
+        if size >= chunk_chars:
+            yield "".join(parts)
+            parts.clear()
+            size = 0
+    if parts:
+        yield "".join(parts)
+    yield "\n"
+
+
+def render_json(detail: dict[str, Any]) -> str:
+    return "".join(iter_json_report(detail))
 
 
 SUPPORTED_REPORT_FORMATS = ("html", "md", "markdown", "json", "csv")

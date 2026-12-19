@@ -64,7 +64,12 @@ from .llm_judge import JudgeModelConfig, is_loopback_endpoint, judge_answers_for
 from .llm_requests import LLMRequestRegistry
 from .models import DatasetBundle, ProviderConfig, RunConfig
 from .providers import BUILTIN_PROVIDER_KEYS, provider_definitions
-from .reporting import SUPPORTED_REPORT_FORMATS, attach_evaluation_supplement, render_report
+from .reporting import (
+    SUPPORTED_REPORT_FORMATS,
+    attach_evaluation_supplement,
+    iter_json_report,
+    render_report,
+)
 from .reviews import build_review_queue, record_annotation_review, review_history
 from .runner import (
     cancel_run,
@@ -727,6 +732,24 @@ class LocalAPIHandler(BaseHTTPRequestHandler):
                 for chunk in _utf8_chunks(text):
                     self.wfile.write(chunk)
 
+    def _send_text_stream(
+        self,
+        status: int,
+        chunks: Iterator[str],
+        content_length: int,
+        content_type: str,
+        *,
+        headers: dict[str, str] | None = None,
+        cache_control: str = "no-store",
+    ) -> None:
+        self._send_response_headers(
+            status, content_type, content_length, headers=headers, cache_control=cache_control
+        )
+        if self.command != "HEAD":
+            with contextlib.suppress(BrokenPipeError, ConnectionResetError):
+                for text_chunk in chunks:
+                    self.wfile.write(text_chunk.encode("utf-8"))
+
     def _json(self, status: int, payload: Any, *, headers: dict[str, str] | None = None) -> None:
         self._last_json_response: tuple[int, dict[str, Any]] | None = (status, payload)
         body = json.dumps(payload, ensure_ascii=False, allow_nan=False).encode("utf-8")
@@ -1369,6 +1392,23 @@ class LocalAPIHandler(BaseHTTPRequestHandler):
                 answer_evaluations=store.list_answer_evaluations(run_id),
                 judge_evaluations=store.list_judge_evaluations(run_id),
             )
+        if format_name == "json":
+            content_length = sum(len(part.encode("utf-8")) for part in iter_json_report(detail))
+            if content_length > MAX_REPORT_BYTES:
+                raise Abort(
+                    413,
+                    "REPORT_TOO_LARGE",
+                    f"Rendered report is {content_length} bytes, above the HTTP download limit of {MAX_REPORT_BYTES} bytes. "
+                    "Use the CLI report command to write the export directly to disk.",
+                )
+            self._send_text_stream(
+                200,
+                iter_json_report(detail),
+                content_length,
+                "application/json; charset=utf-8",
+                headers={"Content-Disposition": f'inline; filename="{run_id}-report.json"'},
+            )
+            return
         content = render_report(detail, format_name)
         content_length = _utf8_length(content)
         if content_length > MAX_REPORT_BYTES:
