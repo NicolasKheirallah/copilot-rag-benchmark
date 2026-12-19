@@ -1038,14 +1038,6 @@ class RunStore:
                 (run_id,),
             )
 
-    def reset_failed_items(self, run_id: str) -> int:
-        with self.transaction() as connection:
-            cursor = connection.execute(
-                "UPDATE run_items SET status = 'pending', error_json = NULL, evaluation_json = NULL, response_json = NULL, finished_at = NULL, started_at = NULL WHERE run_id = ? AND status = 'failed'",
-                (run_id,),
-            )
-            return int(cursor.rowcount or 0)
-
     def delete_run(self, run_id: str) -> None:
         record = self.require_run(run_id)
         if record.status in {"running", "cancelling", "paused", "pending"}:

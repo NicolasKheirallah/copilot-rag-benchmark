@@ -293,13 +293,15 @@ def test_copilot_live_missing_token_and_http_errors(
 ) -> None:
     bundle = tiny_bundle()
     monkeypatch.delenv("COPILOT_RAG_GRAPH_TOKEN", raising=False)
-    monkeypatch.setattr(copilot_module, "resolve_token", lambda _: None)
+    monkeypatch.setattr(copilot_module, "resolve_token", lambda *_args, **_kwargs: None)
     provider = create_provider(default_provider_config("copilot-retrieval"), workspace=workspace, bundle=bundle)
     with pytest.raises(ProviderAuthError) as exc:
         provider.query(make_query(), limit=5, timeout_seconds=2.0)
     assert "COPILOT_RAG_GRAPH_TOKEN" in exc.value.message
 
-    monkeypatch.setattr(copilot_module, "resolve_token", lambda _: "synthetic-test-token")
+    monkeypatch.setattr(
+        copilot_module, "resolve_token", lambda *_args, **_kwargs: "synthetic-test-token"
+    )
     transport = StubTransport(
         HttpResponse(
             status=429,
@@ -451,7 +453,7 @@ def test_graph_live_request_uses_delegated_token_and_ordered_query(
     assert response.cost.basis == "unknown" and response.cost.amount is None
     assert response.diagnostics["execution_mode"] == "live"
 
-    monkeypatch.setattr(graph_module, "resolve_token", lambda _: None)
+    monkeypatch.setattr(graph_module, "resolve_token", lambda *_args, **_kwargs: None)
     provider = create_provider(default_provider_config("graph-search"), workspace=workspace, bundle=bundle)
     with pytest.raises(ProviderError) as exc:
         provider.query(make_query(), limit=5, timeout_seconds=2.0)
@@ -665,7 +667,7 @@ def test_workiq_capability_configuration_is_validated(workspace: Workspace) -> N
 
 def test_workiq_live_missing_token_is_auth_error(workspace: Workspace, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("COPILOT_RAG_WORKIQ_TOKEN", raising=False)
-    monkeypatch.setattr(workiq_module, "resolve_token", lambda _: None)
+    monkeypatch.setattr(workiq_module, "resolve_token", lambda *_args, **_kwargs: None)
     config = default_provider_config("workiq-retrieval")
     provider = create_provider(config, workspace=workspace, bundle=tiny_bundle())
     with pytest.raises(ProviderAuthError) as exc:

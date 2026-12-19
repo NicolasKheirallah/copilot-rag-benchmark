@@ -26,13 +26,13 @@ Ship database run leases/heartbeat, atomic finalization, orphan cancellation, co
 
 Completed: unranked/missing-score semantics, provider filter refusal, content-protection withholding, outbound policy/consent gates, loopback key omission, valid n/missing/ITT display, interim-run ranking withholding, safe URLs/CSV/redaction, privacy/provenance copy and responsive nav accessible names.
 
-Remaining: representative dataset, human calibration, semantic groundedness/completeness, power/MDE, cluster-aware resampling, Evaluation Lab async races/cancellation, expanded accessibility matrix.
+Remaining: representative dataset, human calibration, semantic groundedness/completeness, power/MDE, cluster-aware resampling, Evaluation Lab long-request progress/cancellation, expanded accessibility matrix.
 
 ## Phase 4 — Provider completeness (plans ready; live blockers)
 
 - Add Work IQ schema digest/type validation and live preview checks with a delegated enabled tenant.
-- Correct Graph pagination capability declaration or implement page traversal; validate trimming/throttling.
-- Complete total-deadline/cancellable HTTP, HTTP-date Retry-After and explicit endpoint credential binding.
+- Implement Graph cursor/page traversal (capability now honestly declares unsupported) and validate trimming/throttling.
+- Complete total connect/header-deadline and cooperative in-flight HTTP cancellation, plus explicit long Retry-After budget behavior.
 - Secure a tenant with Copilot Retrieval licence entitlement; capture sanitized live smoke evidence.
 
 ## Phase 5 — Data program and research validation

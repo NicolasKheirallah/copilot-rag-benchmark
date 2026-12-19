@@ -35,7 +35,7 @@ Every provider config/capability record should state: execution mode (`fixture`,
 
 ## Capability honesty obligations
 
-Capability text is not marketing copy. Where implementation lacks pagination or cancellation, the declaration must say so or be corrected before claiming the capability. Graph pagination is currently tracked as a known honesty gap. Work IQ and Copilot adapter normalization must be rechecked when vendor schemas change; the Work IQ schema digest/type validation gap is tracked in the registry.
+Capability text is not marketing copy. Where implementation lacks pagination or cancellation, the declaration must say so or be corrected before claiming the capability. Graph Search now declares `pagination=false`: it requests only the first page and records `moreResultsAvailable`; cursor traversal is unimplemented. Work IQ and Copilot adapter normalization must be rechecked when vendor schemas change; the Work IQ schema digest/type validation gap is tracked in the registry.
 
 ## Live verification evidence boundary
 

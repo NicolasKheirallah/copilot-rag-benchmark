@@ -8,16 +8,26 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from contextlib import suppress
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from email.utils import parsedate_to_datetime
 from typing import Any, Protocol
 
 from ..errors import ProviderError
 
 MAX_HTTP_RESPONSE_BYTES = 16 * 1024 * 1024
 
-_BEARER_PATTERN = re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._~+/=-]{8,}")
+_AUTH_SCHEME_PATTERN = re.compile(r"(?i)\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{8,}")
+_SECRET_KEYS = (
+    r"access[_-]?token|refresh[_-]?token|id[_-]?token|client[_-]?secret|"
+    r"api[_-]?key|x-api-key|password|passwd|secret|authorization|proxy-authorization"
+)
+_QUOTED_SECRET_PATTERN = re.compile(
+    rf"(?i)\b({_SECRET_KEYS})\b(\s*[:=]\s*)([\"'])([^\"']+)\3"
+)
 _LABELED_SECRET_PATTERN = re.compile(
-    r"(?i)\b(access_token|refresh_token|id_token|client_secret|api_key|password)\b"
+    rf"(?i)\b({_SECRET_KEYS})\b"
     r"(\s*[:=]\s*)([\"']?)([^\s\"',;}]+)"
 )
 
@@ -25,8 +35,14 @@ _LABELED_SECRET_PATTERN = re.compile(
 def redact_sensitive_text(value: str) -> str:
     """Remove bearer credentials and labeled secret values from free-form text."""
 
-    value = _BEARER_PATTERN.sub("Bearer [REDACTED]", value)
-    return _LABELED_SECRET_PATTERN.sub(lambda match: f"{match.group(1)}{match.group(2)}{match.group(3)}[REDACTED]", value)
+    value = _AUTH_SCHEME_PATTERN.sub(lambda match: f"{match.group(1)} [REDACTED]", value)
+    value = _QUOTED_SECRET_PATTERN.sub(
+        lambda match: f"{match.group(1)}{match.group(2)}{match.group(3)}[REDACTED]{match.group(3)}",
+        value,
+    )
+    return _LABELED_SECRET_PATTERN.sub(
+        lambda match: f"{match.group(1)}{match.group(2)}{match.group(3)}[REDACTED]", value
+    )
 
 
 @dataclass
@@ -86,12 +102,14 @@ def _read_bounded_response(
     chunks: list[bytes] = []
     total = 0
     while True:
-        if time.monotonic() > deadline:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
             raise ProviderError(
                 "Provider response exceeded the total request timeout while streaming its body.",
                 code="NETWORK_ERROR",
                 retryable=True,
             )
+        _set_stream_timeout(stream, remaining)
         chunk = stream.read(min(65_536, max_bytes - total + 1))
         if not chunk:
             break
@@ -104,6 +122,19 @@ def _read_bounded_response(
             )
         chunks.append(chunk)
     return b"".join(chunks)
+
+
+def _set_stream_timeout(stream: Any, remaining: float) -> None:
+    """Best-effort socket deadline so a slow body cannot outlive the request budget."""
+
+    fp = getattr(stream, "fp", None)
+    raw = getattr(fp, "raw", None)
+    for candidate in (stream, fp, raw):
+        sock = getattr(candidate, "_sock", None)
+        if sock is not None and hasattr(sock, "settimeout"):
+            with suppress(OSError):
+                sock.settimeout(max(0.001, remaining))
+            return
 
 
 class UrllibTransport:
@@ -171,7 +202,14 @@ def parse_retry_after(headers: dict[str, str]) -> float | None:
     try:
         return max(0.0, float(raw))
     except ValueError:
+        pass
+    try:
+        retry_at = parsedate_to_datetime(raw)
+    except (TypeError, ValueError, OverflowError):
         return None
+    if retry_at.tzinfo is None:
+        retry_at = retry_at.replace(tzinfo=UTC)
+    return max(0.0, (retry_at - datetime.now(UTC)).total_seconds())
 
 
 def safe_error_message(body: bytes) -> str:
@@ -186,10 +224,10 @@ def safe_error_message(body: bytes) -> str:
         if isinstance(error, dict):
             message = error.get("message")
             if isinstance(message, str):
-                return redact_sensitive_text(message[:300])
+                return redact_sensitive_text(message)[:300]
         message = parsed.get("message")
         if isinstance(message, str):
-            return redact_sensitive_text(message[:300])
+            return redact_sensitive_text(message)[:300]
     return ""
 
 

@@ -13,15 +13,31 @@ _HIGHLIGHT_TAG = re.compile(r"</?(?:b|strong|em|i|mark|span|u)\b[^>]*>", re.IGNO
 _CONTROL_CHARS = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 
 
-def resolve_token(env_name: str) -> str | None:
+_DEFAULT_TOKEN_ENVS = {
+    "graph": "COPILOT_RAG_GRAPH_TOKEN",
+    "workiq": "COPILOT_RAG_WORKIQ_TOKEN",
+}
+
+
+def resolve_token(env_name: str, *, provider: str) -> str | None:
+    """Resolve a delegated token without crossing provider credential scopes.
+
+    The OS-keyring fallback is bound to the provider's canonical environment
+    variable name. A custom ``token_env`` must be explicitly present in the
+    process environment; its absence never falls back to another provider's
+    keyring record.
+    """
+
     value = os.environ.get(env_name)
     if value and value.strip():
         return value.strip()
+    expected_env = _DEFAULT_TOKEN_ENVS.get(provider)
+    if expected_env is None or env_name != expected_env:
+        return None
     # Optional OS-keychain lookup. Never fall back to a plaintext file.
     try:
         from ..auth import load_tokens_from_keyring
 
-        provider = "workiq" if "WORKIQ" in env_name.upper() else "graph"
         tokens = load_tokens_from_keyring(provider)
         token = tokens.get("access_token") if tokens else None
         return token.strip() if isinstance(token, str) and token.strip() else None

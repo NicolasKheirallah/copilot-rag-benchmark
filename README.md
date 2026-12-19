@@ -4,7 +4,7 @@ Local-first, reproducible retrieval evaluation for **Microsoft 365 Copilot Retri
 
 > **Status: v0.1.0 foundation / early alpha.** Built and verified on this machine on 2026-12-18; an unreleased experimental deterministic answer-artifact evaluation slice, a deterministic extractive answer baseline and an uncalibrated LLM-judge CLI foundation were added on 2026-12-19. It is a working local benchmark engine, CLI, loopback API, and Fluent 2 browser application. It is **not** a finished commercial product. A **limited 2026-12-19 live tenant smoke** verified delegated PKCE sign-in and Graph Search returning real hits; Copilot Retrieval returned HTTP 403 `Authorization Failed - User does not have valid license` and Work IQ is not enabled in the tenant. There is no live quality evaluation or provider comparison; see [docs/LIVE_VALIDATION.md](docs/LIVE_VALIDATION.md). The Evaluation Lab's deterministic workflow reports structural/lexical metrics only; it separately displays stored, uncalibrated, single-judge LLM estimates and offers no calibrated semantic grounded-answer evaluation. The optional LLM-judge CLI produces uncalibrated model estimates, not ground truth, and has not been run against a live provider. Those boundaries are stated throughout the interface and reports.
 
-**Post-remediation audit snapshot (2026-12-19):** baseline commit `73fe863` was audited and hardened across metric/statistical semantics, failure-penalized ITT comparisons, three-outcome regression gating, cross-process run leases and atomic finalization, checkpoint error classification, frozen manifest provenance, portable export sidecars, Parquet ACL preservation, content-protection gating, outbound upload opt-in, redaction and evidence-first UI labeling. See the [product and MoSCoW program](docs/product/MOSCOW_PRIORITIZATION.md), [remediation tracker](docs/planning/REMEDIATION_TRACKER.md), [post-remediation quality scorecard](docs/planning/QUALITY_SCORECARD.md) and [221-item registry](docs/audit/program_registry.json). The weighted self-assessment is **7.76/10 against a ≥9.4 target — target not met** because representative datasets, human judge calibration, live Microsoft tenant validation, total transport cancellation/load evidence, SBOM/advisory checks and desktop packaging remain open.
+**Post-remediation audit snapshot (2026-12-19):** baseline commit `73fe863` was audited and hardened across metric/statistical semantics, failure-penalized ITT comparisons, three-outcome regression gating, cross-process run leases and atomic finalization, checkpoint error classification, frozen manifest provenance, portable export sidecars, Parquet ACL preservation, content-protection gating, outbound upload opt-in, redaction and evidence-first UI labeling. A follow-up round added 250 randomized independent metric-oracle cases, stronger free-form secret redaction, HTTP-date `Retry-After`, remaining-budget body socket timeouts, explicit provider credential binding, honest Graph pagination capability declaration and a guarded Evaluation Lab file-read race. See the [product and MoSCoW program](docs/product/MOSCOW_PRIORITIZATION.md), [remediation tracker](docs/planning/REMEDIATION_TRACKER.md), [post-remediation quality scorecard](docs/planning/QUALITY_SCORECARD.md) and [221-item registry](docs/audit/program_registry.json). The weighted self-assessment is **7.87/10 against a ≥9.4 target — target not met** because representative datasets, human judge calibration, live Microsoft tenant validation, total transport cancellation/load evidence, SBOM/advisory checks and desktop packaging remain open.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
@@ -34,7 +34,7 @@ It is deliberately local-first:
 | Local API/UI server | Bearer-protected loopback API, Host/Origin checks, CSP, path traversal protection, static SPA serving |
 | Fluent 2 UI | React 18 + Fluent UI React v9, twelve routes, command palette, Query Inspector, compare view, reports, settings |
 | Reports | Self-contained script-free HTML, Markdown, JSON, CSV; escaping and CSV formula mitigation |
-| Tests | 333 Python tests, 82 Vitest tests across 16 files, 4 Playwright flows with accessibility smoke checks; 85% Python statement/branch coverage |
+| Tests | 588 Python tests (including 250 randomized metric-oracle cases), 83 Vitest tests across 16 files, 4 Playwright flows with accessibility smoke checks; 86% Python statement/branch coverage |
 
 ### Deliberately not claimed
 
@@ -47,7 +47,7 @@ It is deliberately local-first:
 
 For the detailed capability matrix, evidence, and known gaps, read [docs/QUALITY_SCORECARD.md](docs/QUALITY_SCORECARD.md).
 
-The scorecard records that the objective’s overall **≥9.4/10 post-remediation quality target is not met** (weighted self-assessment **7.76/10**); the dimension tables name missing representative data, human calibration, live-provider validation, transport/load evidence, SBOM/advisory checks, cross-OS evidence and packaging rather than inflating the score.
+The scorecard records that the objective’s overall **≥9.4/10 post-remediation quality target is not met** (weighted self-assessment **7.87/10**); the dimension tables name missing representative data, human calibration, live-provider validation, remaining transport/load evidence, SBOM/advisory checks, cross-OS evidence and packaging rather than inflating the score.
 
 ## Quick start
 
@@ -230,9 +230,9 @@ Measured verification on 2026-12-18, updated for the **post-remediation snapshot
 
 | Check | Command | Result |
 |---|---|---|
-| Python suites | `uv run pytest -q` | 333 passed (289 baseline); 85% statement/branch coverage (83% baseline) |
+| Python suites | `uv run pytest -q` | 588 passed (289 baseline); 86% statement/branch coverage (83% baseline) |
 | Python static lint | `uv run ruff check . --no-cache` | All checks passed; zero findings (gate G12; CI runs `ruff check`) |
-| UI unit/component | `pnpm --dir apps/app test` | 82 passed across 16 files (81 baseline) |
+| UI unit/component | `pnpm --dir apps/app test` | 83 passed across 16 files (81 baseline) |
 | UI typecheck / production build | `pnpm --dir apps/app typecheck`; `pnpm --dir apps/app build` | both passed |
 | Browser E2E + axe smoke | `pnpm --dir apps/app exec playwright test` | 4 passed; axe smoke limited to desktop viewport |
 | CLI workflow | `node scripts/verify-cli-demo.mjs` | passed |

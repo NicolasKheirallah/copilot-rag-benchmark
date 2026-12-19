@@ -25,7 +25,7 @@ Code-level review of the React/Fluent UI application, API contracts, tests and P
 | UX-09 | Negative remaining ETA values could render | Looks broken/untrustworthy | **Fixed:** server/UI clamp non-negative duration |
 | UX-10 | Background refetch errors wiped rendered run/compare evidence | Users lose context during transient network/API failure | **Fixed for RunDashboard and Compare:** last data retained with warning; **partial elsewhere** (Inspector/Reports/Overview need same pattern) |
 | UX-11 | Wording said “right/left is better/worse” when rankings were withheld | Reintroduced ranking judgement blocked by comparability | **Fixed:** diagnostic wording “scored higher on this metric; rankings withheld” |
-| UX-12 | Evaluation Lab async file read/import race | Slow older read could replace newer selection | **Open:** track sequence/abort and disable conflicting actions; registry |
+| UX-12 | Evaluation Lab async file read/import race | Slow older read could replace newer selection | **Fixed:** monotonic generation guard discards stale completions/errors; regression test uses deferred slow read |
 | UX-13 | Long-running Lab generation/judge has no progress/cancel | UI appears frozen; navigation loses sense of activity | **Open:** request cancellation/job state and timeout guidance; registry |
 | UX-14 | Axe smoke lacks contrast/aria-prohibited checks and mobile widths | Accessibility defects may escape CI | **Open:** expand viewports/rules and manual keyboard/screen-reader audit; registry |
 | UX-15 | Interim Report preview/download labeling | Partial reports could be mistaken for terminal evidence | **Open/partial:** copy must consistently label interim and name downloads accordingly; registry |

@@ -8,23 +8,23 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 
 ## Executive assessment
 
-**Weighted quality score: 7.76 / 10. Target: ≥9.4. Gap: 1.64.** The product is a credible local-first Microsoft retrieval audit foundation with materially improved scientific and reliability integrity. It is **not yet** a fully validated enterprise evaluation platform because representative data, judge calibration, licensed live provider evidence, transport/load qualification and release packaging remain incomplete. No score is inflated to reach the target.
+**Weighted quality score: 7.87 / 10. Target: ≥9.4. Gap: 1.53.** The product is a credible local-first Microsoft retrieval audit foundation with materially improved scientific and reliability integrity. It is **not yet** a fully validated enterprise evaluation platform because representative data, judge calibration, licensed live provider evidence, transport/load qualification and release packaging remain incomplete. No score is inflated to reach the target.
 
 ## Weighted dimensions
 
 | Dimension | Score /10 | Weight | Contribution | Basis / gap |
 |---|---|---|---|---|
-| Scientific and mathematical correctness | 8.4 | 0.15 | 1.26 | Metric v2.0 ranks/duplicates/ordering corrected with worked tests; no independent randomized oracle or external differential suite yet. |
+| Scientific and mathematical correctness | 8.6 | 0.15 | 1.29 | Metric v2.0 ranks/duplicates/ordering corrected with worked tests plus 250 randomized independent slot-model oracle cases; external trec_eval/ir_measures differential and representative live data remain. |
 | Statistical validity | 7.2 | 0.12 | 0.86 | ITT/sign-flip/d_z/Holm/non-inferiority gate implemented; power/MDE, cluster resampling and equivalence testing missing. |
 | Reproducibility and provenance | 8.1 | 0.10 | 0.81 | Content+manifest digest, metric version, environment, deterministic seeds, locks; external state cannot be frozen and dataset versions are not archived. |
 | Runner reliability and lifecycle | 8.3 | 0.10 | 0.83 | Leases, atomic finalization, orphan recovery, checkpoint error handling tested; in-flight HTTP cancellation and load soak missing. |
-| Provider correctness and honesty | 6.6 | 0.10 | 0.66 | Fixture contracts/ranking/filter/content protection hardened; live Microsoft evidence limited, Copilot 403, Work IQ schema/pagination gaps. |
-| Security and privacy posture | 7.8 | 0.10 | 0.78 | Loopback auth, upload gate, consent, contentProtection, redaction/URL/CSV hardening; no fresh advisory scan/SBOM, encryption, or plugin sandbox. |
-| Test and verification quality | 8.2 | 0.10 | 0.82 | 333 Python tests, 82 UI tests, E2E, coverage 85%, ruff/typecheck/build; matrix breadth, mutation/fuzz and mobile axe missing. |
-| UX and accessibility | 7.4 | 0.08 | 0.59 | Trust-critical labeling/denominators/withholding/nav fixes; Lab races/cancel, stale-refetch consistency and full WCAG audit open. |
+| Provider correctness and honesty | 6.9 | 0.10 | 0.69 | Fixture contracts/ranking/filter/content protection hardened; Graph pagination now declared unsupported; provider-bound credential env and HTTP-date Retry-After. Live Microsoft evidence limited, Copilot 403, Work IQ schema drift/cursor pagination unimplemented. |
+| Security and privacy posture | 7.9 | 0.10 | 0.79 | Loopback auth, upload gate, consent, contentProtection, recursive/free-form redaction (schemes/camelCase/quoted), provider-bound credentials, URL/CSV hardening; no fresh advisory scan/SBOM, encryption, or plugin sandbox. |
+| Test and verification quality | 8.4 | 0.10 | 0.84 | 588 Python tests including 250 randomized oracle cases, 83 UI tests, 4 E2E flows, coverage 86% over 7,677 statements, ruff/typecheck/build; matrix breadth, mutation/fuzz and mobile axe missing. |
+| UX and accessibility | 7.5 | 0.08 | 0.60 | Trust-critical labeling/denominators/withholding/nav fixes and Lab stale-file-read race guard; long model-job progress/cancel, stale-refetch consistency and full WCAG audit open. |
 | Performance and scalability | 6.9 | 0.06 | 0.41 | Small deterministic probe shows no material regression; large corpus/concurrency/DB/API/frontend load unmeasured. |
-| Architecture and maintainability | 7.9 | 0.04 | 0.32 | Clear shared engine; dead metric/helper debt, transport design and plugin trust boundary remain; Tauri scaffold unverified. |
-| Documentation and traceability | 8.2 | 0.05 | 0.41 | 221-item registry and 36+ generated documents align with evidence; live/representative validation gaps remain disclosed. |
+| Architecture and maintainability | 8.0 | 0.04 | 0.32 | Clear shared engine; unused reset helper removed; persisted RunConfig.metrics compatibility question, transport design and plugin trust boundary remain; Tauri scaffold unverified. |
+| Documentation and traceability | 8.4 | 0.05 | 0.42 | 221-item registry and 33 generated required documents align with evidence; live/representative validation gaps remain disclosed. |
 
 ## Measured verification evidence
 
@@ -32,10 +32,10 @@ Measurements on this working tree (macOS arm64, local machine) unless marked bas
 
 | Check | Result | Evidence / boundary |
 |---|---|---|
-| Python test suite | **333 passed** (baseline 289), 42 warnings from Typer deprecations, ~10.7 s | `uv run pytest`; includes new statistical validity, content policy and hardening regression suites |
-| Python coverage | **85%** statements (`7654 stmts, 932 miss, 2688 branch, 397 partial`), baseline 83% | `uv run pytest --cov=copilot_rag_benchmark --cov-report=term-missing:skip-covered`; not all modules/branches exercised |
+| Python test suite | **588 passed** (baseline 289), 42 warnings from Typer deprecations, ~19.2 s with coverage | `uv run pytest`; includes statistical validity, content policy, hardening regressions and 250 randomized independent metric-oracle cases |
+| Python coverage | **86%** statements (`7677 stmts, 921 miss, 2696 branch, 395 partial`), baseline 83% | `uv run pytest --cov=copilot_rag_benchmark --cov-report=term-missing:skip-covered`; not all modules/branches exercised |
 | Python lint | **passed** | `uv run ruff check src tests --no-cache` |
-| UI component tests | **16 files / 82 tests passed** (baseline 81) | `pnpm --dir apps/app test` |
+| UI component tests | **16 files / 83 tests passed** (baseline 81) | `pnpm --dir apps/app test` |
 | UI typecheck | **passed** | `pnpm --dir apps/app typecheck` (`tsc --noEmit`) |
 | UI production build | **passed** | `pnpm --dir apps/app build`; production Vite bundle (baseline 20 chunks) |
 | Browser E2E + axe smoke | **4/4 passed** | `node scripts/verify-e2e.mjs`; updated 12 comparability checks; axe only desktop 1440×1000 |
@@ -49,19 +49,19 @@ Measurements on this working tree (macOS arm64, local machine) unless marked bas
 
 | Capability | Maturity | What is verified | What is missing |
 |---|---|---|---|
-| Retrieval metric mathematics | Strong / hardening | Rank-policy gating, duplicate zero-gain, precision/recall/hit/MRR/MAP/nDCG/coverage; worked edge tests | Independent randomized oracle, established library differential, sensitivity for nondefault threshold |
+| Retrieval metric mathematics | Strong / hardening | Rank-policy gating, duplicate zero-gain, precision/recall/hit/MRR/MAP/nDCG/coverage; worked edge tests + 250 randomized independent oracle cases | Established trec_eval/ir_measures differential, sensitivity reporting for nondefault threshold, larger adversarial corpora |
 | Paired statistics & regression gate | Credible / bounded | ITT penalties, paired bootstrap, sign-flip, d_z, Holm, three-outcome non-inferiority gate | Power/MDE, cluster/dependence-aware bootstrap, formal equivalence tests |
 | Runner and SQLite lifecycle | Strong locally | Leases/heartbeat, atomic finalization, cancel/orphan/checkpoint fault tests, schema migration | In-flight transport cancel, sustained contention, load/soak, idempotency |
 | Dataset integrity & interchange | Strong offline | Content/manifest digests, sidecars, ACL/empty-list preservation, typed errors, locked atomic save | Representative dataset, automatic version archive, annotation history, remote index snapshot |
-| Providers | Fixture-strong / live-limited | Graph/Copilot/Work IQ/local contracts, conservative ranking/filter/content policies | Licensed live Copilot/Work IQ pilot, Graph pagination/trimming/throttle evidence, Work IQ schema drift |
-| Security/privacy | Improved / bounded | Loopback auth/CSP, upload opt-in, per-call consent, contentProtection, loopback no-key, redaction/URL/CSV | Advisory scan/SBOM, free-form redaction, endpoint credential binding, plugin isolation (non-goal), encryption at rest |
+| Providers | Fixture-strong / live-limited | Graph/Copilot/Work IQ/local contracts, conservative ranking/filter/content policies; Graph pagination declared unsupported; provider-bound credentials | Licensed live Copilot/Work IQ pilot, Graph cursor pagination/trimming/throttle evidence, Work IQ schema drift |
+| Security/privacy | Improved / bounded | Loopback auth/CSP, upload opt-in, per-call consent, contentProtection, loopback no-key, recursive/free-form redaction, URL/CSV hardening, provider-bound credential env | Advisory scan/SBOM, Work IQ schema/runtime isolation limits, encryption at rest, best-effort text redaction |
 | Answer/grounding/judge | Experimental | Answer artifact contract, deterministic citation/lexical checks, extractive and consent-gated model workflow, strict JSON judge, calibration packet utilities | Semantic groundedness, completeness, human calibration, live model validation, bias testing, confidence |
-| UX and accessibility | Good / incomplete | Fluent 2 workbench, evidence-first screens, interim withholding, denominators, safe links, nav names, tested key fixes | Lab async race/cancel, stale-refetch consistency everywhere, broader WCAG/viewport test matrix, large tables |
+| UX and accessibility | Good / incomplete | Fluent 2 workbench, evidence-first screens, interim withholding, denominators, safe links, nav names, guarded async file reads, tested key fixes | Lab long-job progress/cancel, stale-refetch consistency everywhere, broader WCAG/viewport test matrix, large tables |
 | Packaging and operations | Scaffold only | Tauri/Rust scaffold and launcher tests; local CLI/API | Offline build qualification, signed installers, updater, clean-machine evidence, cross-OS CI |
 
 ## Target path to 9.4
 
-Closing the 1.64-point gap is not a documentation task. The dominant missing evidence is scientific validity of generation/grounding and representative data, plus live provider verification and release hardening. Required order: (1) representative consented dataset and human annotation; (2) judge calibration and validated semantic metrics; (3) licensed live provider pilots; (4) transport cancellation/load/idempotency; (5) SBOM/advisory/cross-OS CI; (6) packaging only if distribution claims are made.
+Closing the 1.53-point gap is not a documentation task. The dominant missing evidence is scientific validity of generation/grounding and representative data, plus live provider verification and release hardening. Required order: (1) representative consented dataset and human annotation; (2) judge calibration and validated semantic metrics; (3) licensed live provider pilots; (4) transport cancellation/load/idempotency; (5) SBOM/advisory/cross-OS CI; (6) packaging only if distribution claims are made.
 
 ## Residual limitations
 

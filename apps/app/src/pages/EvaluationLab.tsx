@@ -383,6 +383,7 @@ export function EvaluationLabPage() {
   const [judgeConsent, setJudgeConsent] = useState(false);
   const [judgePreferredId, setJudgePreferredId] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const fileReadGeneration = useRef(0);
 
   const runsQuery = useQuery({
     queryKey: ["runs"],
@@ -485,6 +486,7 @@ export function EvaluationLabPage() {
         allow_partial: variables.allowPartial,
       }),
     onSuccess: (response) => {
+      fileReadGeneration.current += 1;
       setAnswersDocument(response.document);
       setAnswersFileName("");
       setAnswersSource("extractive");
@@ -505,6 +507,7 @@ export function EvaluationLabPage() {
         max_tokens: llmMaxTokens,
       }),
     onSuccess: (response) => {
+      fileReadGeneration.current += 1;
       setAnswersDocument(response.document);
       setAnswersFileName("");
       setAnswersSource("llm");
@@ -545,12 +548,14 @@ export function EvaluationLabPage() {
   });
 
   useEffect(() => {
+    fileReadGeneration.current += 1;
     setJudgeConsent(false);
     judgeCreationMutation.reset();
     setJudgePreferredId("");
   }, [answersDocument]);
 
   useEffect(() => {
+    fileReadGeneration.current += 1;
     setAnswersDocument(null);
     setAnswersFileName("");
     setAnswersError("");
@@ -564,8 +569,17 @@ export function EvaluationLabPage() {
     evaluationMutation.reset();
   }, [selectedRunId]);
 
+  useEffect(
+    () => () => {
+      fileReadGeneration.current += 1;
+    },
+    [],
+  );
+
   async function handleFileChange(event: ChangeEvent<HTMLInputElement>): Promise<void> {
     const file = event.target.files?.[0];
+    const generation = fileReadGeneration.current + 1;
+    fileReadGeneration.current = generation;
     generationMutation.reset();
     llmGenerationMutation.reset();
     setLlmConsent(false);
@@ -591,6 +605,7 @@ export function EvaluationLabPage() {
     }
     try {
       const text = await readFileText(file);
+      if (generation !== fileReadGeneration.current) return;
       const parsed: unknown = JSON.parse(text);
       if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
         throw new Error("The file must contain a JSON object with an answers array.");
@@ -599,6 +614,7 @@ export function EvaluationLabPage() {
       setAnswersSource("file");
       setAnswersError("");
     } catch (error) {
+      if (generation !== fileReadGeneration.current) return;
       setAnswersDocument(null);
       setAnswersError(error instanceof Error ? error.message : "Could not read the JSON answer-artifact file.");
     }

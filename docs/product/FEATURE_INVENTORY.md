@@ -13,7 +13,7 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 | Total registry items | 221 |
 | By MoSCoW | Must: 94, Should: 90, Could: 31, Won't: 6 |
 | By baseline status | Broken: 42, Implemented; live verification blocked: 2, Missing: 56, Needs improvement: 36, Partial: 9, Verified: 76 |
-| By current status | Won't have for now: 6, Hardened and verified in this program: 2, Live verification blocked: 4, Missing: 41, Needs improvement: 27, Partial: 12, Remediated and verified in this program: 53, Verified: 76 |
+| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 41, Needs improvement: 20, Partial: 12, Remediated and verified in this program: 57, Verified: 76 |
 | By domain | Retrieval metrics: 24, Statistical analysis: 16, Generation, grounding and judging: 22, Provider adapters: 32, Datasets and provenance: 20, Benchmark execution: 16, Persistence and reproducibility: 13, Security and privacy: 23, CLI, API and automation: 12, Product experience: 24, Architecture, performance and engineering: 19 |
 
 The seed audit brief requires at least 150 non-fabricated items. This registry contains **221** distinct, evidence-linked entries, plus the separate defect ledger in [REMEDIATION_TRACKER.md](../planning/REMEDIATION_TRACKER.md). Entries are generated from one source to keep status, dependencies, acceptance and scores consistent.
@@ -48,7 +48,7 @@ The seed audit brief requires at least 150 non-fabricated items. This registry c
 | RAG-METRIC-018 | Duplicate-rate diagnostic | Verified | Verified | Should | 1 | S | 85.5 |
 | RAG-METRIC-019 | Missing-source-rate diagnostic | Verified | Verified | Should | 1 | S | 85.5 |
 | RAG-METRIC-020 | Stable tie handling for derived Copilot ranking | Broken | Remediated and verified in this program | Must | 1 | M | 82.5 |
-| RAG-METRIC-021 | Independent metric oracle and metamorphic suite | Needs improvement | Needs improvement | Should | 1 | M | 82.0 |
+| RAG-METRIC-021 | Independent metric oracle and metamorphic suite | Needs improvement | Hardened and verified in this program | Should | 1 | M | 82.0 |
 | RAG-METRIC-014 | Relevance-threshold consistency across metrics | Needs improvement | Needs improvement | Should | 3 | M | 76.5 |
 | RAG-METRIC-009 | Micro document coverage | Needs improvement | Needs improvement | Should | 3 | M | 74.0 |
 | RAG-METRIC-010 | Query-conditioned vs micro coverage labelling | Needs improvement | Needs improvement | Should | 3 | S | 72.5 |
@@ -122,19 +122,19 @@ The seed audit brief requires at least 150 non-fabricated items. This registry c
 | RAG-PROVIDER-007 | Copilot connector filter refusal | Broken | Remediated and verified in this program | Must | 2 | S | 82.5 |
 | RAG-PROVIDER-013 | Work IQ unranked ordering declaration | Broken | Remediated and verified in this program | Must | 2 | S | 82.5 |
 | RAG-PROVIDER-003 | Microsoft live-verification evidence boundary | Needs improvement | Live verification blocked | Must | 4 | L | 82.0 |
+| RAG-PROVIDER-027 | Provider-bound credential environment and keyring account | Needs improvement | Remediated and verified in this program | Must | 4 | M | 81.5 |
 | RAG-PROVIDER-017 | Local hashed-vector baseline | Verified | Verified | Should | 2 | M | 80.0 |
 | RAG-PROVIDER-019 | Local hybrid lexical rerank baseline | Verified | Verified | Should | 2 | M | 80.0 |
 | RAG-PROVIDER-025 | Bounded HTTP responses and total-deadline cancellation | Needs improvement | Partial | Must | 5 | L | 79.5 |
 | RAG-PROVIDER-012 | Work IQ retrieve adapter fixture contract | Verified | Verified | Must | 2 | L | 78.5 |
 | RAG-PROVIDER-021 | Trusted external provider plugin contract | Verified | Verified | Should | 2 | M | 78.0 |
-| RAG-PROVIDER-027 | Provider-bound credential environment and keyring account | Needs improvement | Needs improvement | Must | 4 | M | 78.0 |
 | RAG-PROVIDER-024 | Workspace-contained fixture paths | Broken | Remediated and verified in this program | Must | 2 | S | 77.0 |
 | RAG-PROVIDER-011 | Graph live smoke and throttling/ACL validation | Implemented; live verification blocked | Live verification blocked | Must | 4 | L | 76.0 |
 | RAG-PROVIDER-015 | Work IQ live tool-schema drift and preview validation | Missing | Missing | Should | 4 | M | 76.0 |
 | RAG-PROVIDER-006 | Copilot equal-score deterministic tie break | Broken | Remediated and verified in this program | Should | 2 | S | 75.5 |
-| RAG-PROVIDER-010 | Graph pagination capability honesty | Needs improvement | Needs improvement | Should | 4 | S | 75.5 |
+| RAG-PROVIDER-010 | Graph pagination capability honesty | Needs improvement | Remediated and verified in this program | Should | 4 | S | 75.5 |
 | RAG-PROVIDER-008 | Copilot live entitlement smoke | Implemented; live verification blocked | Live verification blocked | Must | 4 | M | 74.5 |
-| RAG-PROVIDER-026 | HTTP-date and long Retry-After handling | Needs improvement | Needs improvement | Should | 5 | M | 74.5 |
+| RAG-PROVIDER-026 | HTTP-date and long Retry-After handling | Needs improvement | Hardened and verified in this program | Should | 5 | M | 74.5 |
 | RAG-PROVIDER-028 | Generic custom REST/OpenAI-compatible retriever adapter | Partial | Partial | Could | 8 | L | 74.5 |
 | RAG-PROVIDER-029 | Azure AI Search adapter | Missing | Missing | Could | 8 | L | 72.5 |
 | RAG-PROVIDER-020 | Optional sentence-transformers embedding backend | Partial | Partial | Could | 6 | M | 69.5 |
@@ -219,8 +219,8 @@ The seed audit brief requires at least 150 non-fabricated items. This registry c
 | RAG-SEC-004 | Static path containment and CSP headers | Verified | Verified | Must | 0 | M | 87.0 |
 | RAG-SEC-005 | Delegated OAuth PKCE without client secret | Verified | Verified | Must | 0 | M | 86.0 |
 | RAG-SEC-008 | No server API keys sent to loopback model endpoints | Broken | Remediated and verified in this program | Must | 0 | S | 85.5 |
+| RAG-SEC-006 | Redaction of provider error text and credentials | Needs improvement | Hardened and verified in this program | Must | 0 | M | 83.5 |
 | RAG-SEC-010 | Explicit per-request outbound consent disclosure | Verified | Verified | Must | 0 | S | 81.5 |
-| RAG-SEC-006 | Redaction of provider error text and credentials | Needs improvement | Needs improvement | Must | 0 | M | 81.0 |
 | RAG-SEC-007 | Recursive provider-settings redaction in public payloads | Broken | Remediated and verified in this program | Must | 0 | M | 81.0 |
 | RAG-SEC-014 | Report HTML/Markdown escaping | Verified | Verified | Should | 4 | M | 80.0 |
 | RAG-SEC-012 | Unsafe source URL schemes withheld | Broken | Remediated and verified in this program | Must | 0 | S | 77.5 |
@@ -270,11 +270,11 @@ The seed audit brief requires at least 150 non-fabricated items. This registry c
 | RAG-UX-016 | Dataset manager, validation and generation workflow | Verified | Verified | Should | 3 | L | 77.0 |
 | RAG-UX-020 | Truthful provenance and privacy copy | Broken | Remediated and verified in this program | Should | 3 | M | 77.0 |
 | RAG-UX-002 | Application shell, sidebar and responsive navigation accessibility | Broken | Remediated and verified in this program | Must | 3 | M | 75.5 |
+| RAG-UX-012 | Async answer-file read sequencing | Needs improvement | Remediated and verified in this program | Should | 7 | M | 75.5 |
 | RAG-UX-015 | Interim report labeling and download guards | Needs improvement | Needs improvement | Should | 3 | S | 75.0 |
 | RAG-UX-013 | Long-running generation/judge progress and cancellation | Missing | Missing | Should | 7 | L | 74.5 |
 | RAG-UX-003 | Command palette and keyboard shortcuts | Verified | Verified | Should | 3 | M | 74.0 |
 | RAG-UX-017 | Provider manager backed by actual readiness fields | Needs improvement | Needs improvement | Should | 3 | M | 74.0 |
-| RAG-UX-012 | Async answer-file read sequencing | Needs improvement | Needs improvement | Should | 7 | M | 71.0 |
 | RAG-UX-021 | Retain loaded evidence across transient refetch errors | Needs improvement | Partial | Should | 6 | M | 71.0 |
 | RAG-UX-022 | Responsive WCAG 2.2 AA and assistive-technology audit | Missing | Missing | Should | 9 | L | 70.5 |
 | RAG-UX-004 | Route-level code splitting and loading fallback | Verified | Verified | Should | 3 | M | 67.5 |
@@ -296,12 +296,12 @@ The seed audit brief requires at least 150 non-fabricated items. This registry c
 | RAG-ARCH-003 | OpenAPI schema for the local HTTP API | Missing | Missing | Could | 8 | M | 65.0 |
 | RAG-ARCH-007 | Measured before/after performance comparison | Verified | Verified | Should | 6 | S | 64.0 |
 | RAG-ARCH-014 | Workspace backup/restore runbook and integrity audit command | Missing | Missing | Could | 9 | M | 64.0 |
+| RAG-ARCH-009 | Remove or integrate reset_failed_items helper | Needs improvement | Remediated and verified in this program | Should | 8 | S | 63.5 |
 | RAG-ARCH-008 | Remove dead RunConfig.metrics knob | Needs improvement | Needs improvement | Should | 8 | S | 62.5 |
 | RAG-ARCH-017 | Competitive research refresh and integration map | Needs improvement | Needs improvement | Could | 8 | M | 61.5 |
 | RAG-ARCH-015 | Third-party notices and build provenance | Missing | Missing | Should | 9 | M | 60.0 |
 | RAG-ARCH-004 | Tauri 2 desktop scaffold and launcher | Partial | Partial | Could | 8 | L | 59.5 |
 | RAG-ARCH-005 | Signed installers, bundled sidecar and clean-machine verification | Missing | Missing | Could | 9 | XL | 57.5 |
-| RAG-ARCH-009 | Remove or integrate reset_failed_items helper | Needs improvement | Needs improvement | Should | 8 | S | 57.5 |
 | RAG-ARCH-018 | Multi-tenant cloud SaaS backend and account system | Missing | Won't have for now | Won't | 9 | XL | 45.5 |
 | RAG-ARCH-019 | General-purpose agent orchestration platform | Missing | Won't have for now | Won't | 9 | XL | 41.0 |
 
@@ -773,25 +773,25 @@ Each record includes every evaluation field requested by the program: stable ID,
 ### RAG-METRIC-021 — Independent metric oracle and metamorphic suite
 
 - **Product domain:** Retrieval metrics (`metrics`)
-- **Baseline → current status:** Needs improvement → Needs improvement
+- **Baseline → current status:** Needs improvement → Hardened and verified in this program
 - **MoSCoW / phase:** Should · Phase 1
-- **Description:** Independent metric oracle and metamorphic suite. Hand-worked cases exist; a randomized independent reference evaluator and property tests for invariants such as irrelevant-after-K invariance and rank monotonicity should be expanded in CI.
+- **Description:** Independent metric oracle and metamorphic suite. Added 250 deterministic randomized cases comparing every retrieval metric against an independently written slot-model oracle across K, thresholds, graded judgments, duplicate/unmapped hits, source diagnostics and ranking policies. External trec_eval/ir_measures differential comparison remains optional future validation.
 - **User problem:** Evaluators need per-query retrieval scores whose denominators, cutoffs, duplicates and undefined states are unambiguous.
-- **Current implementation status:** Needs improvement. Hand-worked cases exist; a randomized independent reference evaluator and property tests for invariants such as irrelevant-after-K invariance and rank monotonicity should be expanded in CI.
-- **Repository evidence:** `tests/test_metrics.py; tests/test_statistical_validity.py`
-- **Proposed improvement / technical approach:** Hand-worked cases exist; a randomized independent reference evaluator and property tests for invariants such as irrelevant-after-K invariance and rank monotonicity should be expanded in CI. Pure functions over frozen qrels and returned rank slots; compare every rule with hand-computed and randomized independent reference calculations.
+- **Current implementation status:** Hardened and verified in this program. Added 250 deterministic randomized cases comparing every retrieval metric against an independently written slot-model oracle across K, thresholds, graded judgments, duplicate/unmapped hits, source diagnostics and ranking policies. External trec_eval/ir_measures differential comparison remains optional future validation.
+- **Repository evidence:** `tests/test_metric_randomized.py; tests/test_metrics.py; tests/test_statistical_validity.py`
+- **Proposed improvement / technical approach:** Added 250 deterministic randomized cases comparing every retrieval metric against an independently written slot-model oracle across K, thresholds, graded judgments, duplicate/unmapped hits, source diagnostics and ranking policies. External trec_eval/ir_measures differential comparison remains optional future validation. Pure functions over frozen qrels and returned rank slots; compare every rule with hand-computed and randomized independent reference calculations.
 - **Mathematical / scientific considerations:** Thresholded binary relevance for set metrics; exponential-gain graded nDCG from all positive grades; undefined values stay null. Duplicate/unmapped slots carry zero gain.
 - **Provider dependencies:** Pure functions over frozen qrels and returned rank slots; provider-specific constraints are tracked in the linked provider capabilities review.
 - **Data requirements:** Query-document relevance judgments, top-K response identities and provider-declared ranking policy.
 - **Security implications:** Local-first by default; no secret values enter reports. Outbound model calls require workspace opt-in for non-loopback endpoints, per-request consent and content-protection screening. Imported content and provider responses are untrusted.
 - **UI/UX requirements:** Show metric definition, valid n, missing count, CI and explicit unavailable states on run/compare surfaces.
 - **Dependencies:** RAG-METRIC-001
-- **Acceptance criteria:** Independent metric oracle and metamorphic suite meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide.
-- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `tests/test_metrics.py; tests/test_statistical_validity.py`.
+- **Acceptance criteria:** The shipped behavior for Independent metric oracle and metamorphic suite is exercised by its named tests and a full regression run; the documented undefined/failure/caveat states remain observable in API and report outputs.
+- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `tests/test_metric_randomized.py; tests/test_metrics.py; tests/test_statistical_validity.py`.
 - **Complexity:** M (3–7 days planning range).
-- **Value / feasibility / confidence:** scientific=9, user=6, reliability=9, feasibility=10, strategic=7, productivity=8, efficiency=8; implementation confidence 7/10.
+- **Value / feasibility / confidence:** scientific=9, user=6, reliability=9, feasibility=10, strategic=7, productivity=8, efficiency=8; implementation confidence 9/10.
 - **Priority rationale:** Weighted priority 82.0/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
-- **Supporting references:** Repository evidence `tests/test_metrics.py; tests/test_statistical_validity.py`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
+- **Supporting references:** Repository evidence `tests/test_metric_randomized.py; tests/test_metrics.py; tests/test_statistical_validity.py`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
 
 ### RAG-METRIC-022 — Large-result-set bounds and K-domain tests
 
@@ -1900,25 +1900,25 @@ Each record includes every evaluation field requested by the program: stable ID,
 ### RAG-PROVIDER-010 — Graph pagination capability honesty
 
 - **Product domain:** Provider adapters (`providers`)
-- **Baseline → current status:** Needs improvement → Needs improvement
+- **Baseline → current status:** Needs improvement → Remediated and verified in this program
 - **MoSCoW / phase:** Should · Phase 4
-- **Description:** Graph pagination capability honesty. Capability currently declares pagination although only first page/from=0 is implemented; either implement next-page handling or declare pagination false.
+- **Description:** Graph pagination capability honesty. Graph capability now declares pagination=false because the adapter intentionally sends only the first page (from=0) and records moreResultsAvailable. Cursor/page traversal remains unimplemented and is not overclaimed.
 - **User problem:** Heterogeneous retrieval services differ in result units, ranking guarantees, filters, permissions and response metadata.
-- **Current implementation status:** Needs improvement. Capability currently declares pagination although only first page/from=0 is implemented; either implement next-page handling or declare pagination false.
-- **Repository evidence:** `src/copilot_rag_benchmark/providers/graph_search.py capabilities/notes`
-- **Proposed improvement / technical approach:** Capability currently declares pagination although only first page/from=0 is implemented; either implement next-page handling or declare pagination false. Typed provider contract, declared capabilities, fail-closed normalization, fixture compatibility tests and honest live-verification labels.
+- **Current implementation status:** Remediated and verified in this program. Graph capability now declares pagination=false because the adapter intentionally sends only the first page (from=0) and records moreResultsAvailable. Cursor/page traversal remains unimplemented and is not overclaimed.
+- **Repository evidence:** `src/copilot_rag_benchmark/providers/graph_search.py capabilities/notes; tests/test_hardening_regressions.py`
+- **Proposed improvement / technical approach:** Graph capability now declares pagination=false because the adapter intentionally sends only the first page (from=0) and records moreResultsAvailable. Cursor/page traversal remains unimplemented and is not overclaimed. Typed provider contract, declared capabilities, fail-closed normalization, fixture compatibility tests and honest live-verification labels.
 - **Mathematical / scientific considerations:** Only rank-bearing policies permit MRR/MAP/nDCG; provider score magnitudes are never compared numerically across providers.
 - **Provider dependencies:** Typed provider contract, declared capabilities, fail-closed normalization, fixture compatibility tests and honest live-verification labels.; provider-specific constraints are tracked in the linked provider capabilities review.
 - **Data requirements:** Sanitized provider fixtures/live responses, document resolver context, delegated identity metadata and API contract snapshots.
 - **Security implications:** Local-first by default; no secret values enter reports. Outbound model calls require workspace opt-in for non-loopback endpoints, per-request consent and content-protection screening. Imported content and provider responses are untrusted.
 - **UI/UX requirements:** Expose execution mode, ranking policy, credential readiness, limits and comparability warnings beside provider selection.
 - **Dependencies:** RAG-PROVIDER-009
-- **Acceptance criteria:** Graph pagination capability honesty meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide.
-- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `src/copilot_rag_benchmark/providers/graph_search.py capabilities/notes`.
+- **Acceptance criteria:** The shipped behavior for Graph pagination capability honesty is exercised by its named tests and a full regression run; the documented undefined/failure/caveat states remain observable in API and report outputs.
+- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `src/copilot_rag_benchmark/providers/graph_search.py capabilities/notes; tests/test_hardening_regressions.py`.
 - **Complexity:** S (0.5–2 days planning range).
-- **Value / feasibility / confidence:** scientific=8, user=6, reliability=8, feasibility=10, strategic=6, productivity=6, efficiency=9; implementation confidence 7/10.
+- **Value / feasibility / confidence:** scientific=8, user=6, reliability=8, feasibility=10, strategic=6, productivity=6, efficiency=9; implementation confidence 9/10.
 - **Priority rationale:** Weighted priority 75.5/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
-- **Supporting references:** Repository evidence `src/copilot_rag_benchmark/providers/graph_search.py capabilities/notes`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
+- **Supporting references:** Repository evidence `src/copilot_rag_benchmark/providers/graph_search.py capabilities/notes; tests/test_hardening_regressions.py`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
 
 ### RAG-PROVIDER-011 — Graph live smoke and throttling/ACL validation
 
@@ -2247,11 +2247,11 @@ Each record includes every evaluation field requested by the program: stable ID,
 - **Product domain:** Provider adapters (`providers`)
 - **Baseline → current status:** Needs improvement → Partial
 - **MoSCoW / phase:** Must · Phase 5
-- **Description:** Bounded HTTP responses and total-deadline cancellation. 16 MiB response body cap and inter-chunk deadline exist; connect/header deadlines and cooperative cancellation of in-flight sockets remain incomplete.
+- **Description:** Bounded HTTP responses and total-deadline cancellation. 16 MiB body cap, inter-chunk deadline and best-effort remaining-budget socket timeout per body read are implemented and tested. Connect/header total-deadline enforcement and cooperative cancellation of in-flight calls remain incomplete.
 - **User problem:** Heterogeneous retrieval services differ in result units, ranking guarantees, filters, permissions and response metadata.
-- **Current implementation status:** Partial. 16 MiB response body cap and inter-chunk deadline exist; connect/header deadlines and cooperative cancellation of in-flight sockets remain incomplete.
+- **Current implementation status:** Partial. 16 MiB body cap, inter-chunk deadline and best-effort remaining-budget socket timeout per body read are implemented and tested. Connect/header total-deadline enforcement and cooperative cancellation of in-flight calls remain incomplete.
 - **Repository evidence:** `src/copilot_rag_benchmark/providers/http.py; src/copilot_rag_benchmark/runner.py`
-- **Proposed improvement / technical approach:** 16 MiB response body cap and inter-chunk deadline exist; connect/header deadlines and cooperative cancellation of in-flight sockets remain incomplete. Typed provider contract, declared capabilities, fail-closed normalization, fixture compatibility tests and honest live-verification labels.
+- **Proposed improvement / technical approach:** 16 MiB body cap, inter-chunk deadline and best-effort remaining-budget socket timeout per body read are implemented and tested. Connect/header total-deadline enforcement and cooperative cancellation of in-flight calls remain incomplete. Typed provider contract, declared capabilities, fail-closed normalization, fixture compatibility tests and honest live-verification labels.
 - **Mathematical / scientific considerations:** Only rank-bearing policies permit MRR/MAP/nDCG; provider score magnitudes are never compared numerically across providers.
 - **Provider dependencies:** Typed provider contract, declared capabilities, fail-closed normalization, fixture compatibility tests and honest live-verification labels.; provider-specific constraints are tracked in the linked provider capabilities review.
 - **Data requirements:** Sanitized provider fixtures/live responses, document resolver context, delegated identity metadata and API contract snapshots.
@@ -2268,48 +2268,48 @@ Each record includes every evaluation field requested by the program: stable ID,
 ### RAG-PROVIDER-026 — HTTP-date and long Retry-After handling
 
 - **Product domain:** Provider adapters (`providers`)
-- **Baseline → current status:** Needs improvement → Needs improvement
+- **Baseline → current status:** Needs improvement → Hardened and verified in this program
 - **MoSCoW / phase:** Should · Phase 5
-- **Description:** HTTP-date and long Retry-After handling. parse_retry_after handles numeric seconds only and delays are capped; support IMF-fixdate, stop/fail when required delay exceeds budget, and count final throttles.
+- **Description:** HTTP-date and long Retry-After handling. parse_retry_after now handles numeric seconds and IMF-fixdate/HTTP-date values (past dates clamp to zero; invalid values return null), with regression tests. Explicit long-delay budget behavior/final-throttle accounting still merits runner-level hardening.
 - **User problem:** Heterogeneous retrieval services differ in result units, ranking guarantees, filters, permissions and response metadata.
-- **Current implementation status:** Needs improvement. parse_retry_after handles numeric seconds only and delays are capped; support IMF-fixdate, stop/fail when required delay exceeds budget, and count final throttles.
-- **Repository evidence:** `src/copilot_rag_benchmark/providers/http.py:parse_retry_after; src/copilot_rag_benchmark/runner.py`
-- **Proposed improvement / technical approach:** parse_retry_after handles numeric seconds only and delays are capped; support IMF-fixdate, stop/fail when required delay exceeds budget, and count final throttles. Typed provider contract, declared capabilities, fail-closed normalization, fixture compatibility tests and honest live-verification labels.
+- **Current implementation status:** Hardened and verified in this program. parse_retry_after now handles numeric seconds and IMF-fixdate/HTTP-date values (past dates clamp to zero; invalid values return null), with regression tests. Explicit long-delay budget behavior/final-throttle accounting still merits runner-level hardening.
+- **Repository evidence:** `src/copilot_rag_benchmark/providers/http.py:parse_retry_after; tests/test_hardening_regressions.py`
+- **Proposed improvement / technical approach:** parse_retry_after now handles numeric seconds and IMF-fixdate/HTTP-date values (past dates clamp to zero; invalid values return null), with regression tests. Explicit long-delay budget behavior/final-throttle accounting still merits runner-level hardening. Typed provider contract, declared capabilities, fail-closed normalization, fixture compatibility tests and honest live-verification labels.
 - **Mathematical / scientific considerations:** Only rank-bearing policies permit MRR/MAP/nDCG; provider score magnitudes are never compared numerically across providers.
 - **Provider dependencies:** Typed provider contract, declared capabilities, fail-closed normalization, fixture compatibility tests and honest live-verification labels.; provider-specific constraints are tracked in the linked provider capabilities review.
 - **Data requirements:** Sanitized provider fixtures/live responses, document resolver context, delegated identity metadata and API contract snapshots.
 - **Security implications:** Local-first by default; no secret values enter reports. Outbound model calls require workspace opt-in for non-loopback endpoints, per-request consent and content-protection screening. Imported content and provider responses are untrusted.
 - **UI/UX requirements:** Expose execution mode, ranking policy, credential readiness, limits and comparability warnings beside provider selection.
 - **Dependencies:** RAG-RUNNER-002
-- **Acceptance criteria:** HTTP-date and long Retry-After handling meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide.
-- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `src/copilot_rag_benchmark/providers/http.py:parse_retry_after; src/copilot_rag_benchmark/runner.py`.
+- **Acceptance criteria:** The shipped behavior for HTTP-date and long Retry-After handling is exercised by its named tests and a full regression run; the documented undefined/failure/caveat states remain observable in API and report outputs.
+- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `src/copilot_rag_benchmark/providers/http.py:parse_retry_after; tests/test_hardening_regressions.py`.
 - **Complexity:** M (3–7 days planning range).
-- **Value / feasibility / confidence:** scientific=7, user=6, reliability=9, feasibility=10, strategic=6, productivity=6, efficiency=9; implementation confidence 7/10.
+- **Value / feasibility / confidence:** scientific=7, user=6, reliability=9, feasibility=10, strategic=6, productivity=6, efficiency=9; implementation confidence 9/10.
 - **Priority rationale:** Weighted priority 74.5/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
-- **Supporting references:** Repository evidence `src/copilot_rag_benchmark/providers/http.py:parse_retry_after; src/copilot_rag_benchmark/runner.py`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
+- **Supporting references:** Repository evidence `src/copilot_rag_benchmark/providers/http.py:parse_retry_after; tests/test_hardening_regressions.py`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
 
 ### RAG-PROVIDER-027 — Provider-bound credential environment and keyring account
 
 - **Product domain:** Provider adapters (`providers`)
-- **Baseline → current status:** Needs improvement → Needs improvement
+- **Baseline → current status:** Needs improvement → Remediated and verified in this program
 - **MoSCoW / phase:** Must · Phase 4
-- **Description:** Provider-bound credential environment and keyring account. token_env is user-configurable and keyring selection guesses by substring when the env var is absent; bind credentials explicitly per provider and reject unrelated env names.
+- **Description:** Provider-bound credential environment and keyring account. resolve_token now takes an explicit provider binding. The optional OS-keyring fallback is used only for that provider's canonical environment variable; a custom token_env absent from the environment returns null instead of borrowing another provider's keyring token.
 - **User problem:** Heterogeneous retrieval services differ in result units, ranking guarantees, filters, permissions and response metadata.
-- **Current implementation status:** Needs improvement. token_env is user-configurable and keyring selection guesses by substring when the env var is absent; bind credentials explicitly per provider and reject unrelated env names.
-- **Repository evidence:** `src/copilot_rag_benchmark/providers/microsoft_common.py:resolve_token; providers/registry.py`
-- **Proposed improvement / technical approach:** token_env is user-configurable and keyring selection guesses by substring when the env var is absent; bind credentials explicitly per provider and reject unrelated env names. Typed provider contract, declared capabilities, fail-closed normalization, fixture compatibility tests and honest live-verification labels.
+- **Current implementation status:** Remediated and verified in this program. resolve_token now takes an explicit provider binding. The optional OS-keyring fallback is used only for that provider's canonical environment variable; a custom token_env absent from the environment returns null instead of borrowing another provider's keyring token.
+- **Repository evidence:** `src/copilot_rag_benchmark/providers/microsoft_common.py:resolve_token; providers/*.py; tests/test_hardening_regressions.py`
+- **Proposed improvement / technical approach:** resolve_token now takes an explicit provider binding. The optional OS-keyring fallback is used only for that provider's canonical environment variable; a custom token_env absent from the environment returns null instead of borrowing another provider's keyring token. Typed provider contract, declared capabilities, fail-closed normalization, fixture compatibility tests and honest live-verification labels.
 - **Mathematical / scientific considerations:** Only rank-bearing policies permit MRR/MAP/nDCG; provider score magnitudes are never compared numerically across providers.
 - **Provider dependencies:** Typed provider contract, declared capabilities, fail-closed normalization, fixture compatibility tests and honest live-verification labels.; provider-specific constraints are tracked in the linked provider capabilities review.
 - **Data requirements:** Sanitized provider fixtures/live responses, document resolver context, delegated identity metadata and API contract snapshots.
 - **Security implications:** Local-first by default; no secret values enter reports. Outbound model calls require workspace opt-in for non-loopback endpoints, per-request consent and content-protection screening. Imported content and provider responses are untrusted.
 - **UI/UX requirements:** Expose execution mode, ranking policy, credential readiness, limits and comparability warnings beside provider selection.
 - **Dependencies:** RAG-PROVIDER-003
-- **Acceptance criteria:** Provider-bound credential environment and keyring account meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide.
-- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `src/copilot_rag_benchmark/providers/microsoft_common.py:resolve_token; providers/registry.py`.
+- **Acceptance criteria:** The shipped behavior for Provider-bound credential environment and keyring account is exercised by its named tests and a full regression run; the documented undefined/failure/caveat states remain observable in API and report outputs.
+- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `src/copilot_rag_benchmark/providers/microsoft_common.py:resolve_token; providers/*.py; tests/test_hardening_regressions.py`.
 - **Complexity:** M (3–7 days planning range).
-- **Value / feasibility / confidence:** scientific=8, user=6, reliability=9, feasibility=10, strategic=7, productivity=6, efficiency=9; implementation confidence 7/10.
-- **Priority rationale:** Weighted priority 78.0/100 under the declared 25/20/15/15/10/10/5 model. Mandatory correctness, privacy or release-integrity gate overrides numerical ordering.
-- **Supporting references:** Repository evidence `src/copilot_rag_benchmark/providers/microsoft_common.py:resolve_token; providers/registry.py`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
+- **Value / feasibility / confidence:** scientific=9, user=6, reliability=9, feasibility=10, strategic=8, productivity=6, efficiency=9; implementation confidence 9/10.
+- **Priority rationale:** Weighted priority 81.5/100 under the declared 25/20/15/15/10/10/5 model. Mandatory correctness, privacy or release-integrity gate overrides numerical ordering.
+- **Supporting references:** Repository evidence `src/copilot_rag_benchmark/providers/microsoft_common.py:resolve_token; providers/*.py; tests/test_hardening_regressions.py`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
 
 ### RAG-PROVIDER-028 — Generic custom REST/OpenAI-compatible retriever adapter
 
@@ -3625,25 +3625,25 @@ Each record includes every evaluation field requested by the program: stable ID,
 ### RAG-SEC-006 — Redaction of provider error text and credentials
 
 - **Product domain:** Security and privacy (`security`)
-- **Baseline → current status:** Needs improvement → Needs improvement
+- **Baseline → current status:** Needs improvement → Hardened and verified in this program
 - **MoSCoW / phase:** Must · Phase 0
-- **Description:** Redaction of provider error text and credentials. Bearer/labeled snake_case redaction exists and settings mapping redaction is recursive, but free-form camelCase/Basic/short-token patterns and truncate-before-redact ordering need tightening.
+- **Description:** Redaction of provider error text and credentials. Free-form redaction now covers Bearer/Basic schemes, camelCase/snake/kebab API keys/tokens/secrets/passwords and quoted values with spaces; provider messages are redacted before truncation to 300 characters. Best-effort redaction still cannot substitute for never logging credentials.
 - **User problem:** Enterprise queries, passages and credentials must not leak through logs, reports, browser links or unintended outbound model calls.
-- **Current implementation status:** Needs improvement. Bearer/labeled snake_case redaction exists and settings mapping redaction is recursive, but free-form camelCase/Basic/short-token patterns and truncate-before-redact ordering need tightening.
-- **Repository evidence:** `src/copilot_rag_benchmark/providers/http.py:redact_sensitive_text; src/copilot_rag_benchmark/util.py:redact_mapping`
-- **Proposed improvement / technical approach:** Bearer/labeled snake_case redaction exists and settings mapping redaction is recursive, but free-form camelCase/Basic/short-token patterns and truncate-before-redact ordering need tightening. Local-first loopback architecture, constant-time bearer auth, least-privilege credentials, redaction, explicit consent and fail-closed content policy.
+- **Current implementation status:** Hardened and verified in this program. Free-form redaction now covers Bearer/Basic schemes, camelCase/snake/kebab API keys/tokens/secrets/passwords and quoted values with spaces; provider messages are redacted before truncation to 300 characters. Best-effort redaction still cannot substitute for never logging credentials.
+- **Repository evidence:** `src/copilot_rag_benchmark/providers/http.py:redact_sensitive_text; tests/test_hardening_regressions.py`
+- **Proposed improvement / technical approach:** Free-form redaction now covers Bearer/Basic schemes, camelCase/snake/kebab API keys/tokens/secrets/passwords and quoted values with spaces; provider messages are redacted before truncation to 300 characters. Best-effort redaction still cannot substitute for never logging credentials. Local-first loopback architecture, constant-time bearer auth, least-privilege credentials, redaction, explicit consent and fail-closed content policy.
 - **Mathematical / scientific considerations:** Not applicable beyond deterministic classification of policy outcomes; no secret or protected content is used as a score input.
 - **Provider dependencies:** Local-first loopback architecture, constant-time bearer auth, least-privilege credentials, redaction, explicit consent and fail-closed content policy.; provider-specific constraints are tracked in the linked provider capabilities review.
 - **Data requirements:** Session tokens, Entra delegated tokens or API keys held outside reports, provider settings, retrieved content, raw responses and error messages.
 - **Security implications:** Local-first by default; no secret values enter reports. Outbound model calls require workspace opt-in for non-loopback endpoints, per-request consent and content-protection screening. Imported content and provider responses are untrusted.
 - **UI/UX requirements:** State actual privacy behavior, require clear consent, never promise 'nothing leaves' when an opt-in remote path exists, and withhold unsafe links.
 - **Dependencies:** RAG-SEC-002
-- **Acceptance criteria:** Redaction of provider error text and credentials meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide.
-- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `src/copilot_rag_benchmark/providers/http.py:redact_sensitive_text; src/copilot_rag_benchmark/util.py:redact_mapping`.
+- **Acceptance criteria:** The shipped behavior for Redaction of provider error text and credentials is exercised by its named tests and a full regression run; the documented undefined/failure/caveat states remain observable in API and report outputs.
+- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `src/copilot_rag_benchmark/providers/http.py:redact_sensitive_text; tests/test_hardening_regressions.py`.
 - **Complexity:** M (3–7 days planning range).
-- **Value / feasibility / confidence:** scientific=8, user=7, reliability=9, feasibility=10, strategic=8, productivity=6, efficiency=9; implementation confidence 7/10.
-- **Priority rationale:** Weighted priority 81.0/100 under the declared 25/20/15/15/10/10/5 model. Mandatory correctness, privacy or release-integrity gate overrides numerical ordering.
-- **Supporting references:** Repository evidence `src/copilot_rag_benchmark/providers/http.py:redact_sensitive_text; src/copilot_rag_benchmark/util.py:redact_mapping`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
+- **Value / feasibility / confidence:** scientific=9, user=7, reliability=9, feasibility=10, strategic=8, productivity=6, efficiency=9; implementation confidence 9/10.
+- **Priority rationale:** Weighted priority 83.5/100 under the declared 25/20/15/15/10/10/5 model. Mandatory correctness, privacy or release-integrity gate overrides numerical ordering.
+- **Supporting references:** Repository evidence `src/copilot_rag_benchmark/providers/http.py:redact_sensitive_text; tests/test_hardening_regressions.py`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
 
 ### RAG-SEC-007 — Recursive provider-settings redaction in public payloads
 
@@ -4568,25 +4568,25 @@ Each record includes every evaluation field requested by the program: stable ID,
 ### RAG-UX-012 — Async answer-file read sequencing
 
 - **Product domain:** Product experience (`ux`)
-- **Baseline → current status:** Needs improvement → Needs improvement
+- **Baseline → current status:** Needs improvement → Remediated and verified in this program
 - **MoSCoW / phase:** Should · Phase 7
-- **Description:** Async answer-file read sequencing. File read uses async browser methods without request sequence/abort protection; a slow earlier read can overwrite a newer run/provider/file selection.
+- **Description:** Async answer-file read sequencing. File reads carry a monotonic generation guard; a stale earlier read is discarded on completion or error after a newer selection, run reset, generated result or unmount. Regression test uses a deferred slow read followed by a fast file.
 - **User problem:** Users must be able to plan, run, inspect and compare benchmarks without misleading labels, inaccessible controls or lost context.
-- **Current implementation status:** Needs improvement. File read uses async browser methods without request sequence/abort protection; a slow earlier read can overwrite a newer run/provider/file selection.
-- **Repository evidence:** `apps/app/src/pages/EvaluationLab.tsx:file import`
-- **Proposed improvement / technical approach:** File read uses async browser methods without request sequence/abort protection; a slow earlier read can overwrite a newer run/provider/file selection. Fluent UI React v9 shell and panels, evidence-first hierarchy, progressive disclosure, accessible names/focus and honest uncertainty displays.
+- **Current implementation status:** Remediated and verified in this program. File reads carry a monotonic generation guard; a stale earlier read is discarded on completion or error after a newer selection, run reset, generated result or unmount. Regression test uses a deferred slow read followed by a fast file.
+- **Repository evidence:** `apps/app/src/pages/EvaluationLab.tsx:handleFileChange; apps/app/src/pages/EvaluationLab.test.tsx`
+- **Proposed improvement / technical approach:** File reads carry a monotonic generation guard; a stale earlier read is discarded on completion or error after a newer selection, run reset, generated result or unmount. Regression test uses a deferred slow read followed by a fast file. Fluent UI React v9 shell and panels, evidence-first hierarchy, progressive disclosure, accessible names/focus and honest uncertainty displays.
 - **Mathematical / scientific considerations:** Charts carry sample size and labels; no truncated axis or composite headline hides exclusions or uncertainty.
 - **Provider dependencies:** Fluent UI React v9 shell and panels, evidence-first hierarchy, progressive disclosure, accessible names/focus and honest uncertainty displays.; provider-specific constraints are tracked in the linked provider capabilities review.
 - **Data requirements:** Run detail, query/provider evidence, metrics definitions, comparability checks, trends and report previews.
 - **Security implications:** Local-first by default; no secret values enter reports. Outbound model calls require workspace opt-in for non-loopback endpoints, per-request consent and content-protection screening. Imported content and provider responses are untrusted.
 - **UI/UX requirements:** Every screen must expose what is measured, what is missing and what cannot be concluded.
 - **Dependencies:** RAG-UX-011
-- **Acceptance criteria:** Async answer-file read sequencing meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide.
-- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `apps/app/src/pages/EvaluationLab.tsx:file import`.
+- **Acceptance criteria:** The shipped behavior for Async answer-file read sequencing is exercised by its named tests and a full regression run; the documented undefined/failure/caveat states remain observable in API and report outputs.
+- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `apps/app/src/pages/EvaluationLab.tsx:handleFileChange; apps/app/src/pages/EvaluationLab.test.tsx`.
 - **Complexity:** M (3–7 days planning range).
-- **Value / feasibility / confidence:** scientific=5, user=7, reliability=8, feasibility=10, strategic=6, productivity=7, efficiency=9; implementation confidence 7/10.
-- **Priority rationale:** Weighted priority 71.0/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
-- **Supporting references:** Repository evidence `apps/app/src/pages/EvaluationLab.tsx:file import`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
+- **Value / feasibility / confidence:** scientific=6, user=8, reliability=8, feasibility=10, strategic=6, productivity=7, efficiency=9; implementation confidence 9/10.
+- **Priority rationale:** Weighted priority 75.5/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
+- **Supporting references:** Repository evidence `apps/app/src/pages/EvaluationLab.tsx:handleFileChange; apps/app/src/pages/EvaluationLab.test.tsx`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
 
 ### RAG-UX-013 — Long-running generation/judge progress and cancellation
 
@@ -5051,25 +5051,25 @@ Each record includes every evaluation field requested by the program: stable ID,
 ### RAG-ARCH-009 — Remove or integrate reset_failed_items helper
 
 - **Product domain:** Architecture, performance and engineering (`architecture`)
-- **Baseline → current status:** Needs improvement → Needs improvement
+- **Baseline → current status:** Needs improvement → Remediated and verified in this program
 - **MoSCoW / phase:** Should · Phase 8
-- **Description:** Remove or integrate reset_failed_items helper. Store helper resets failed items without changing terminal run status/attempt semantics; dead or dangerous API needs removal or typed retry integration.
+- **Description:** Remove or integrate reset_failed_items helper. Removed the unused reset_failed_items helper that could reset failed items without repairing terminal run state or attempt semantics. Retrying failed queries remains the immutable new-run workflow.
 - **User problem:** The platform needs maintainable boundaries, measurable performance and current documentation without unnecessary infrastructure.
-- **Current implementation status:** Needs improvement. Store helper resets failed items without changing terminal run status/attempt semantics; dead or dangerous API needs removal or typed retry integration.
-- **Repository evidence:** `src/copilot_rag_benchmark/store.py:reset_failed_items`
-- **Proposed improvement / technical approach:** Store helper resets failed items without changing terminal run status/attempt semantics; dead or dangerous API needs removal or typed retry integration. Incremental module boundaries, shared engine, deterministic probes, explicit debt tracking and evidence-backed release gates.
+- **Current implementation status:** Remediated and verified in this program. Removed the unused reset_failed_items helper that could reset failed items without repairing terminal run state or attempt semantics. Retrying failed queries remains the immutable new-run workflow.
+- **Repository evidence:** `src/copilot_rag_benchmark/store.py; tests/test_hardening_regressions.py`
+- **Proposed improvement / technical approach:** Removed the unused reset_failed_items helper that could reset failed items without repairing terminal run state or attempt semantics. Retrying failed queries remains the immutable new-run workflow. Incremental module boundaries, shared engine, deterministic probes, explicit debt tracking and evidence-backed release gates.
 - **Mathematical / scientific considerations:** Performance changes are reported only through repeated measured runs; complexity claims are labelled asymptotic or measured.
 - **Provider dependencies:** Incremental module boundaries, shared engine, deterministic probes, explicit debt tracking and evidence-backed release gates.; provider-specific constraints are tracked in the linked provider capabilities review.
 - **Data requirements:** Source modules, tests, locks, CI workflows, probe results and documentation evidence.
 - **Security implications:** Local-first by default; no secret values enter reports. Outbound model calls require workspace opt-in for non-loopback endpoints, per-request consent and content-protection screening. Imported content and provider responses are untrusted.
 - **UI/UX requirements:** Documentation and diagnostics should reflect actual shipped behavior and limitations.
 - **Dependencies:** RAG-ARCH-002
-- **Acceptance criteria:** Remove or integrate reset_failed_items helper meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide.
-- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `src/copilot_rag_benchmark/store.py:reset_failed_items`.
+- **Acceptance criteria:** The shipped behavior for Remove or integrate reset_failed_items helper is exercised by its named tests and a full regression run; the documented undefined/failure/caveat states remain observable in API and report outputs.
+- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `src/copilot_rag_benchmark/store.py; tests/test_hardening_regressions.py`.
 - **Complexity:** S (0.5–2 days planning range).
-- **Value / feasibility / confidence:** scientific=4, user=4, reliability=8, feasibility=10, strategic=3, productivity=5, efficiency=9; implementation confidence 7/10.
-- **Priority rationale:** Weighted priority 57.5/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
-- **Supporting references:** Repository evidence `src/copilot_rag_benchmark/store.py:reset_failed_items`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
+- **Value / feasibility / confidence:** scientific=6, user=4, reliability=8, feasibility=10, strategic=4, productivity=5, efficiency=9; implementation confidence 9/10.
+- **Priority rationale:** Weighted priority 63.5/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
+- **Supporting references:** Repository evidence `src/copilot_rag_benchmark/store.py; tests/test_hardening_regressions.py`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
 
 ### RAG-ARCH-010 — Current-truth documentation and generated audit traceability
 
@@ -5122,11 +5122,11 @@ Each record includes every evaluation field requested by the program: stable ID,
 - **Product domain:** Architecture, performance and engineering (`architecture`)
 - **Baseline → current status:** Needs improvement → Needs improvement
 - **MoSCoW / phase:** Should · Phase 6
-- **Description:** Raise and sustain automated test coverage. Measured Python coverage is 85% statement/branch after hardening; continue with fuzzing, persistence fault-injection and UI async race tests.
+- **Description:** Raise and sustain automated test coverage. Measured Python coverage is 86% statement/branch after hardening and randomized metric-oracle tests; continue with fuzzing, persistence fault-injection and UI long-request/cancellation tests.
 - **User problem:** The platform needs maintainable boundaries, measurable performance and current documentation without unnecessary infrastructure.
-- **Current implementation status:** Needs improvement. Measured Python coverage is 85% statement/branch after hardening; continue with fuzzing, persistence fault-injection and UI async race tests.
+- **Current implementation status:** Needs improvement. Measured Python coverage is 86% statement/branch after hardening and randomized metric-oracle tests; continue with fuzzing, persistence fault-injection and UI long-request/cancellation tests.
 - **Repository evidence:** `tests/; docs/planning/QUALITY_SCORECARD.md`
-- **Proposed improvement / technical approach:** Measured Python coverage is 85% statement/branch after hardening; continue with fuzzing, persistence fault-injection and UI async race tests. Incremental module boundaries, shared engine, deterministic probes, explicit debt tracking and evidence-backed release gates.
+- **Proposed improvement / technical approach:** Measured Python coverage is 86% statement/branch after hardening and randomized metric-oracle tests; continue with fuzzing, persistence fault-injection and UI long-request/cancellation tests. Incremental module boundaries, shared engine, deterministic probes, explicit debt tracking and evidence-backed release gates.
 - **Mathematical / scientific considerations:** Performance changes are reported only through repeated measured runs; complexity claims are labelled asymptotic or measured.
 - **Provider dependencies:** Incremental module boundaries, shared engine, deterministic probes, explicit debt tracking and evidence-backed release gates.; provider-specific constraints are tracked in the linked provider capabilities review.
 - **Data requirements:** Source modules, tests, locks, CI workflows, probe results and documentation evidence.

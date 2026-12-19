@@ -8,9 +8,9 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 
 ## Summary
 
-- **25 defects fixed and verified** with regression tests.
+- **30 defects fixed and verified** with regression tests.
 - **1 partially fixed / broader hardening open.**
-- **2 open delivery items** recorded below.
+- **1 open delivery items** recorded below.
 - Product opportunity/task registry: **221 items** in [program_registry.json](../audit/program_registry.json).
 
 ## Defect ledger
@@ -43,8 +43,12 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 | RAG-DEF-024 | CSV formula injection with leading whitespace/newline | High | reporting.py | Neutralize formula prefixes after whitespace | Fixed / verified | tests/test_hardening_regressions.py |
 | RAG-DEF-025 | Comparability/trend UI mixed partial/synthetic/snapshot evidence | High | analysis.py Overview.tsx charts.tsx | Run completeness gate; dataset/synthetic/sample identity | Fixed / verified | apps/app/src/components/charts.test.tsx; tests/test_api.py |
 | RAG-DEF-026 | Misleading privacy/provenance copy; ETA negative; lost data on refetch error | Medium | Settings/SessionGate/Lab/RunDashboard/Compare/format | Accurate copy, clamp, retain data + warning (run/compare) | Fixed core / partial elsewhere | tests/test_hardening_regressions.py; UI tests |
-| RAG-DEF-027 | Lab async file read race and no long-job cancellation | Medium | EvaluationLab.tsx | Not remediated in this pass | Open | Registry RAG-UX-012/013 |
+| RAG-DEF-027 | Lab async answer-file read race allowed stale file/error to overwrite newer selection | Medium | EvaluationLab.tsx | Generation guard invalidates stale completions/errors | Fixed / verified | apps/app/src/pages/EvaluationLab.test.tsx |
 | RAG-DEF-028 | Rust/Tauri build and release hardening unverified | Medium | apps/desktop, release | Offline Cargo cache blocked; no installers/SBOM | Open external/tooling | Scorecard evidence gaps |
+| RAG-DEF-029 | Free-form secret redaction missed Basic/camelCase/quoted values and could truncate before redaction | High | providers/http.py | Expanded schemes/secret keys/quoted pass; redact full message before 300-char slice | Fixed / verified | tests/test_hardening_regressions.py |
+| RAG-DEF-030 | Credential keyring fallback could borrow graph token for a custom/unrelated env name | High | microsoft_common.py + adapters | Explicit provider binding; keyring only for canonical env variable | Fixed / verified | tests/test_hardening_regressions.py |
+| RAG-DEF-031 | Graph capability over-declared pagination while adapter fetched only first page | Medium | graph_search.py | Declared pagination=false and corrected capability note | Fixed / verified | tests/test_hardening_regressions.py |
+| RAG-DEF-032 | Retry-After parser ignored HTTP-date values; slow body could outlive per-attempt budget | Medium | providers/http.py | HTTP-date parse with past/invalid handling; per-read remaining socket timeout | Fixed / verified | tests/test_hardening_regressions.py |
 
 ## Verification protocol
 
@@ -52,4 +56,4 @@ Every fixed defect was represented by targeted tests added/updated in this worki
 
 ## Residual defects/gaps not closed
 
-The tracker must not be read as “all issues closed.” Open items include Evaluation Lab async race and cancellation, consistent stale-data retention on every screen, mobile/contrast accessibility matrix, HTTP total-deadline/cancellation, HTTP-date Retry-After, endpoint-specific credential binding, Work IQ schema drift validation, Graph pagination capability honesty, API idempotency, load/soak testing, backup/restore, SBOM/advisory scan, cross-OS CI and Tauri packaging. Representative enterprise data and human judge calibration remain the dominant scientific blockers.
+The tracker must not be read as “all issues closed.” Open items include long-running Evaluation Lab generation/judge progress and cancellation, consistent stale-data retention on every screen, mobile/contrast accessibility matrix, total connect/header deadline and cooperative in-flight HTTP cancellation, explicit long Retry-After budget enforcement, Work IQ schema drift validation, Graph cursor pagination implementation, API idempotency, load/soak testing, backup/restore, SBOM/advisory scan, cross-OS CI and Tauri packaging. Representative enterprise data and human judge calibration remain the dominant scientific blockers.

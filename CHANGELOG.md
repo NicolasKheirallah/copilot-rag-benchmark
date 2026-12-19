@@ -4,6 +4,16 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Changed — follow-up hardening from audit residuals (2026-12-19)
+
+- **Independent metric validation:** added `tests/test_metric_randomized.py` with 250 deterministic randomized cases against a separately written slot-model oracle covering K, thresholds, graded qrels, duplicates/unmapped hits, rate diagnostics and all ranking policies.
+- **Credential and error hygiene:** free-form provider-message redaction now covers Basic/Bearer schemes, camelCase/snake/kebab token/secret/API-key/password forms and quoted values; messages are redacted before truncating to 300 characters. `resolve_token` now binds explicitly to the provider and uses OS-keyring fallback only for its canonical environment variable, so a custom missing `token_env` cannot borrow another provider's keyring token.
+- **HTTP hardening:** `parse_retry_after` accepts HTTP-date values with past-date clamping and invalid-date handling; bounded response reads set the remaining deadline as the socket timeout for each body read. Total connect/header deadline and cooperative in-flight cancellation remain open.
+- **Provider honesty:** Graph Search now declares `pagination=false` because the adapter intentionally fetches only the first page and reports `moreResultsAvailable`; cursor traversal remains unimplemented. Removed unused `RunStore.reset_failed_items`.
+- **UI race fix:** Evaluation Lab answer-file reads use a monotonic generation guard so stale completions/errors cannot overwrite a newer selection, reset, generated result or unmounted view; deferred-read regression test added.
+- **Registry/scorecard/docs:** 221-item registry now records five remediations and three hardened items from this round (`57 remediated`, `5 hardened`); weighted quality assessment **7.87/10 vs ≥9.4 target — not met**. Measured: Python **588 passed**, coverage **86%** over 7,677 statements (baseline 83%), Ruff clean; UI **16 files / 83 tests**, typecheck/build pass. E2E remains 4 flows (run separately after doc refresh if app code unchanged). See generated audit docs and `docs/QUALITY_SCORECARD.md`.
+
+
 ### Changed — autonomous audit and remediation program (2026-12-19)
 
 - **Metrics v2.0:** unranked responses withhold MRR/MAP/nDCG; duplicate/unmapped hits keep zero-gain rank slots instead of promoting later results; ranked policy and observed-policy checks added; Copilot missing scores yield unranked and externalItem connector filters are refused; Work IQ array order is declared unranked and only explicit allowed `contentProtection` results become hits.

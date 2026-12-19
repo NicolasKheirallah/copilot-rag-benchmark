@@ -226,7 +226,7 @@ class CopilotRetrievalProvider(Provider):
             if not isinstance(raw, dict):
                 raise ProviderError("Fixture response must be a JSON object.", code="FIXTURE_INVALID")
             return raw, request_diagnostics, "fixture"
-        token = resolve_token(self.token_env)
+        token = resolve_token(self.token_env, provider="graph")
         if not token:
             raise ProviderAuthError(
                 f"No delegated access token found in ${self.token_env}. Set a token with delegated "

@@ -40,7 +40,7 @@ The Python package is the single behavioral authority. CLI and API delegate to t
 | AR-07 | Outbound content protections and workspace upload policy bypassable | Critical | Fail-closed contentProtection before storage/export; workspace opt-in for remote endpoints; consent tests |
 | AR-08 | Provider config/error redaction incomplete; unsafe source URLs/CSV formulas | High | Recursive redaction; URL allowlist; CSV neutralization; regression tests |
 | AR-09 | UI/trends mixed snapshots and synthetic runs; interim rankings looked comparable | High | Dataset identity/sample fields; run completeness blocker; trend labels; copy/tests |
-| AR-10 | Dead config/helper (`RunConfig.metrics`, `reset_failed_items`) and unbounded request semantics | Medium | Still open, tracked in technical debt and registry |
+| AR-10 | Dead configuration/helper and unbounded request semantics | Medium | `reset_failed_items` removed; `RunConfig.metrics` remains persisted legacy debt and API idempotency is still open, both tracked in the registry |
 
 ## Strengths worth preserving
 
@@ -63,6 +63,6 @@ The Python package is the single behavioral authority. CLI and API delegate to t
 
 - Add cooperative cancellation/transport deadline budget and cancellation tests at the HTTP socket layer.
 - Add idempotency-key persistence around run-creation/retry routes; make retry semantics explicit in API schema.
-- Remove or implement dead `RunConfig.metrics` and `reset_failed_items`; add OpenAPI generation only after route contracts stabilize.
+- Resolve the persisted `RunConfig.metrics` compatibility question (validate/implement or versioned removal); add OpenAPI generation only after route contracts stabilize.
 - Add backup/restore verification and total-deadline/load tests before packaging claims.
 - Keep deterministic answer checks separate from judge estimate schema; version judge/rubric contracts and calibration datasets.

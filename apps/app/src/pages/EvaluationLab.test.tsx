@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -633,6 +633,40 @@ describe("EvaluationLabPage", () => {
         expect.objectContaining({ provider_id: "local-bm25" }),
       ),
     );
+  });
+
+  it("ignores a stale answer-file read when a newer file is selected", async () => {
+    vi.mocked(api.runs).mockResolvedValue({ ok: true, runs: [makeRunListItem()] });
+    vi.mocked(api.run).mockResolvedValue(makeRunDetail());
+    vi.mocked(api.answerEvaluations).mockResolvedValue({ ok: true, run_id: "run_1", evaluations: [] });
+    renderLab();
+    const fileInput = await screen.findByLabelText("Answer-artifact JSON");
+    let resolveSlow: (text: string) => void = () => undefined;
+    const slow = new File(["{}"], "slow-answers.json", { type: "application/json" });
+    Object.defineProperty(slow, "text", {
+      configurable: true,
+      value: () =>
+        new Promise<string>((resolve) => {
+          resolveSlow = resolve;
+        }),
+    });
+    const faster = new File([JSON.stringify(makeAnswerDocument())], "fresh-answers.json", {
+      type: "application/json",
+    });
+    Object.defineProperty(fileInput, "files", { configurable: true, value: [slow] });
+    fireEvent.change(fileInput);
+    await waitFor(() => expect(resolveSlow).toBeDefined());
+    Object.defineProperty(fileInput, "files", { configurable: true, value: [faster] });
+    fireEvent.change(fileInput);
+    await screen.findByText(/fresh-answers\.json/);
+    await act(async () => {
+      resolveSlow(JSON.stringify(makeAnswerDocument()));
+      await Promise.resolve();
+    });
+    expect(screen.queryByText(/slow-answers\.json/)).not.toBeInTheDocument();
+    expect(screen.getAllByText(/fresh-answers\.json/).length).toBeGreaterThan(0);
+    expect(screen.queryByText("Check the answer-artifact file")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Evaluate answers" })).toBeEnabled();
   });
 
   it("reopens a stored partial evaluation and exposes its coverage details", async () => {

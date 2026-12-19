@@ -299,7 +299,7 @@ class WorkIQRetrievalProvider(Provider):
         return arguments
 
     def _call_live(self, arguments: dict[str, Any], *, timeout_seconds: float) -> dict[str, Any]:
-        token = resolve_token(self.token_env)
+        token = resolve_token(self.token_env, provider="workiq")
         if not token:
             raise ProviderAuthError(
                 f"No Work IQ delegated token found in ${self.token_env}. The app needs delegated "

@@ -4,7 +4,10 @@ from __future__ import annotations
 
 import sqlite3
 import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime, timedelta
+from email.utils import format_datetime
 from pathlib import Path
 from typing import Any
 
@@ -32,8 +35,15 @@ from copilot_rag_benchmark.models import (
     Query,
     RelevanceJudgment,
 )
+from copilot_rag_benchmark.providers.graph_search import graph_capabilities
+from copilot_rag_benchmark.providers.http import (
+    _read_bounded_response,
+    parse_retry_after,
+    redact_sensitive_text,
+    safe_error_message,
+)
 from copilot_rag_benchmark.providers.local_rag import LocalRetrievalProvider
-from copilot_rag_benchmark.providers.microsoft_common import clean_display_text
+from copilot_rag_benchmark.providers.microsoft_common import clean_display_text, resolve_token
 from copilot_rag_benchmark.providers.registry import default_provider_config
 from copilot_rag_benchmark.reporting import _csv_safe_cell
 from copilot_rag_benchmark.runner import cancel_run, create_run, execute_run, run_benchmark
@@ -423,3 +433,91 @@ def test_workspace_upload_policy_defaults_deny_remote_and_requires_opt_in(tmp_pa
         encoding="utf-8",
     )
     require_external_content_upload(workspace.root)
+
+
+def test_free_form_redaction_covers_auth_schemes_camel_case_and_quoted_secrets() -> None:
+    bearer = "eyJhbGciOiJSUzI1NiJ9.c2VjcmV0LXRva2Vu.LONG_SIGNATURE"
+    basic = "dXNlcjpwYXNzd29yZA=="
+    text = (
+        f"Authorization: Bearer {bearer}; retry with Basic {basic}; "
+        'clientSecret: "a quoted client secret", accessToken=access-value apiKey: api-value '
+        "token_env=COPILOT_RAG_GRAPH_TOKEN"
+    )
+    redacted = redact_sensitive_text(text)
+    for secret in (bearer, basic, "a quoted client secret", "access-value", "api-value"):
+        assert secret not in redacted
+    assert "token_env=COPILOT_RAG_GRAPH_TOKEN" in redacted
+    assert redacted.count("[REDACTED]") >= 5
+
+    long_message = "x" * 280 + " Bearer " + bearer
+    body = ('{"error":{"message":' + repr(long_message).replace("'", '"') + "}}").encode()
+    safe = safe_error_message(body)
+    assert len(safe) <= 300
+    assert bearer not in safe
+    assert "Bearer [REDACTED]" in safe
+
+
+def test_retry_after_supports_seconds_http_dates_and_past_dates() -> None:
+    assert parse_retry_after({"Retry-After": "3.5"}) == 3.5
+    future = format_datetime(datetime.now(UTC) + timedelta(seconds=10), usegmt=True)
+    delay = parse_retry_after({"retry-after": future})
+    assert delay is not None
+    assert 8.0 <= delay <= 10.5
+    past = format_datetime(datetime.now(UTC) - timedelta(seconds=10), usegmt=True)
+    assert parse_retry_after({"retry-after": past}) == 0.0
+    assert parse_retry_after({"retry-after": "not-a-date"}) is None
+    assert parse_retry_after({}) is None
+
+
+def test_bounded_response_sets_remaining_socket_timeout_for_each_read() -> None:
+    timeouts: list[float] = []
+
+    class Sock:
+        def settimeout(self, value: float) -> None:
+            timeouts.append(value)
+
+    class Raw:
+        _sock = Sock()
+
+    class Fp:
+        raw = Raw()
+
+    class Stream:
+        fp = Fp()
+        chunks = [b"hello", b""]
+
+        def read(self, _size: int) -> bytes:
+            return self.chunks.pop(0)
+
+    assert _read_bounded_response(Stream(), deadline=time.monotonic() + 0.5) == b"hello"
+    assert len(timeouts) == 2
+    assert all(0 < value <= 0.5 for value in timeouts)
+
+
+def test_token_resolution_binds_keyring_fallback_to_the_default_provider_environment(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from copilot_rag_benchmark import auth
+
+    monkeypatch.delenv("CUSTOM_GRAPH_TOKEN", raising=False)
+    monkeypatch.delenv("COPILOT_RAG_GRAPH_TOKEN", raising=False)
+    monkeypatch.delenv("COPILOT_RAG_WORKIQ_TOKEN", raising=False)
+    requests: list[str] = []
+
+    def fake_keyring(provider: str) -> dict[str, str] | None:
+        requests.append(provider)
+        if provider == "graph":
+            return {"access_token": "keyring-graph-token"}
+        return None
+
+    monkeypatch.setattr(auth, "load_tokens_from_keyring", fake_keyring)
+    assert resolve_token("CUSTOM_GRAPH_TOKEN", provider="graph") is None
+    assert requests == []
+    assert resolve_token("COPILOT_RAG_WORKIQ_TOKEN", provider="workiq") is None
+    assert resolve_token("COPILOT_RAG_GRAPH_TOKEN", provider="graph") == "keyring-graph-token"
+    assert requests == ["workiq", "graph"]
+
+
+def test_declared_unsupported_capabilities_match_implementation() -> None:
+    assert graph_capabilities(provider_id="graph-search").pagination is False
+    assert not hasattr(RunStore, "reset_failed_items")

@@ -280,9 +280,9 @@ A("metrics", "Missing-source-rate diagnostic", "verified", "verified", "Should",
 A("metrics", "Stable tie handling for derived Copilot ranking", "broken", "remediated", "Must", 1,
   "Equal relevance scores use a canonical hit key rather than unstable API response order; all-scored responses sort deterministically.",
   "src/copilot_rag_benchmark/providers/copilot_retrieval.py; tests/test_microsoft_adapters.py", "M", (9, 7, 9, 10, 7, 6, 9), deps=("RAG-PROVIDER-006",))
-A("metrics", "Independent metric oracle and metamorphic suite", "needs", "needs", "Should", 1,
-  "Hand-worked cases exist; a randomized independent reference evaluator and property tests for invariants such as irrelevant-after-K invariance and rank monotonicity should be expanded in CI.",
-  "tests/test_metrics.py; tests/test_statistical_validity.py", "M", (9, 6, 9, 10, 7, 8, 8), deps=("RAG-METRIC-001",))
+A("metrics", "Independent metric oracle and metamorphic suite", "needs", "hardened", "Should", 1,
+  "Added 250 deterministic randomized cases comparing every retrieval metric against an independently written slot-model oracle across K, thresholds, graded judgments, duplicate/unmapped hits, source diagnostics and ranking policies. External trec_eval/ir_measures differential comparison remains optional future validation.",
+  "tests/test_metric_randomized.py; tests/test_metrics.py; tests/test_statistical_validity.py", "M", (9, 6, 9, 10, 7, 8, 8), deps=("RAG-METRIC-001",))
 A("metrics", "Large-result-set bounds and K-domain tests", "needs", "needs", "Should", 6,
   "Top-K truncation is covered at small K; add explicit large-K, K>returned hits, and provider-result-cap boundary tests.",
   "tests/test_metrics.py; src/copilot_rag_benchmark/metrics.py", "S", (7, 6, 8, 10, 5, 7, 8), deps=("RAG-METRIC-001",))
@@ -433,9 +433,9 @@ A("providers", "Copilot live entitlement smoke", "live_blocked", "live_blocked",
 A("providers", "Graph Search adapter fixture contract", "verified", "verified", "Must", 2,
   "POST search/query with driveItem/listItem entities, provider-order ranking, optional score, total/moreResultsAvailable and native rank mapping.",
   "src/copilot_rag_benchmark/providers/graph_search.py; tests/test_microsoft_adapters.py", "L", (9, 8, 9, 9, 8, 8, 8), deps=("RAG-PROVIDER-001",))
-A("providers", "Graph pagination capability honesty", "needs", "needs", "Should", 4,
-  "Capability currently declares pagination although only first page/from=0 is implemented; either implement next-page handling or declare pagination false.",
-  "src/copilot_rag_benchmark/providers/graph_search.py capabilities/notes", "S", (8, 6, 8, 10, 6, 6, 9), deps=("RAG-PROVIDER-009",))
+A("providers", "Graph pagination capability honesty", "needs", "remediated", "Should", 4,
+  "Graph capability now declares pagination=false because the adapter intentionally sends only the first page (from=0) and records moreResultsAvailable. Cursor/page traversal remains unimplemented and is not overclaimed.",
+  "src/copilot_rag_benchmark/providers/graph_search.py capabilities/notes; tests/test_hardening_regressions.py", "S", (8, 6, 8, 10, 6, 6, 9), deps=("RAG-PROVIDER-009",))
 A("providers", "Graph live smoke and throttling/ACL validation", "live_blocked", "live_blocked", "Must", 4,
   "Three unfiltered queries returned hits in a limited tenant probe; filters, paging, permission trimming, throttling and errors remain live-unverified.",
   "docs/LIVE_VALIDATION.md", "L", (8, 8, 8, 7, 8, 6, 7), deps=("RAG-PROVIDER-009",))
@@ -479,14 +479,14 @@ A("providers", "Workspace-contained fixture paths", "broken", "remediated", "Mus
   "Absolute and traversal fixture paths were accepted; fixture_path now resolves within the workspace and fails closed.",
   "src/copilot_rag_benchmark/providers/registry.py:_load_fixture_responses", "S", (8, 6, 9, 10, 6, 6, 9), deps=())
 A("providers", "Bounded HTTP responses and total-deadline cancellation", "needs", "partial", "Must", 5,
-  "16 MiB response body cap and inter-chunk deadline exist; connect/header deadlines and cooperative cancellation of in-flight sockets remain incomplete.",
+  "16 MiB body cap, inter-chunk deadline and best-effort remaining-budget socket timeout per body read are implemented and tested. Connect/header total-deadline enforcement and cooperative cancellation of in-flight calls remain incomplete.",
   "src/copilot_rag_benchmark/providers/http.py; src/copilot_rag_benchmark/runner.py", "L", (8, 7, 10, 8, 8, 7, 7), deps=("RAG-PROVIDER-001",))
-A("providers", "HTTP-date and long Retry-After handling", "needs", "needs", "Should", 5,
-  "parse_retry_after handles numeric seconds only and delays are capped; support IMF-fixdate, stop/fail when required delay exceeds budget, and count final throttles.",
-  "src/copilot_rag_benchmark/providers/http.py:parse_retry_after; src/copilot_rag_benchmark/runner.py", "M", (7, 6, 9, 10, 6, 6, 9), deps=("RAG-RUNNER-002",))
-A("providers", "Provider-bound credential environment and keyring account", "needs", "needs", "Must", 4,
-  "token_env is user-configurable and keyring selection guesses by substring when the env var is absent; bind credentials explicitly per provider and reject unrelated env names.",
-  "src/copilot_rag_benchmark/providers/microsoft_common.py:resolve_token; providers/registry.py", "M", (8, 6, 9, 10, 7, 6, 9), deps=("RAG-PROVIDER-003",))
+A("providers", "HTTP-date and long Retry-After handling", "needs", "hardened", "Should", 5,
+  "parse_retry_after now handles numeric seconds and IMF-fixdate/HTTP-date values (past dates clamp to zero; invalid values return null), with regression tests. Explicit long-delay budget behavior/final-throttle accounting still merits runner-level hardening.",
+  "src/copilot_rag_benchmark/providers/http.py:parse_retry_after; tests/test_hardening_regressions.py", "M", (7, 6, 9, 10, 6, 6, 9), deps=("RAG-RUNNER-002",))
+A("providers", "Provider-bound credential environment and keyring account", "needs", "remediated", "Must", 4,
+  "resolve_token now takes an explicit provider binding. The optional OS-keyring fallback is used only for that provider's canonical environment variable; a custom token_env absent from the environment returns null instead of borrowing another provider's keyring token.",
+  "src/copilot_rag_benchmark/providers/microsoft_common.py:resolve_token; providers/*.py; tests/test_hardening_regressions.py", "M", (9, 6, 9, 10, 8, 6, 9), deps=("RAG-PROVIDER-003",))
 A("providers", "Generic custom REST/OpenAI-compatible retriever adapter", "partial", "partial", "Could", 8,
   "Custom providers require a Python plugin; no declarative HTTP adapter exists. Add only with explicit schema mapping, SSRF controls and fixture conformance.",
   "src/copilot_rag_benchmark/providers/base.py; docs/PROVIDER_PLUGINS.md", "L", (7, 8, 7, 8, 7, 8, 7), deps=("RAG-PROVIDER-021",))
@@ -666,9 +666,9 @@ A("security", "Static path containment and CSP headers", "verified", "verified",
 A("security", "Delegated OAuth PKCE without client secret", "verified", "verified", "Must", 0,
   "S256 PKCE, random state/verifier, loopback redirect and keyring-backed tokens; never stores provider access tokens in benchmark records.",
   "src/copilot_rag_benchmark/auth.py; tests/test_security.py", "M", (9, 8, 10, 9, 9, 6, 8), deps=())
-A("security", "Redaction of provider error text and credentials", "needs", "needs", "Must", 0,
-  "Bearer/labeled snake_case redaction exists and settings mapping redaction is recursive, but free-form camelCase/Basic/short-token patterns and truncate-before-redact ordering need tightening.",
-  "src/copilot_rag_benchmark/providers/http.py:redact_sensitive_text; src/copilot_rag_benchmark/util.py:redact_mapping", "M", (8, 7, 9, 10, 8, 6, 9), deps=("RAG-SEC-002",))
+A("security", "Redaction of provider error text and credentials", "needs", "hardened", "Must", 0,
+  "Free-form redaction now covers Bearer/Basic schemes, camelCase/snake/kebab API keys/tokens/secrets/passwords and quoted values with spaces; provider messages are redacted before truncation to 300 characters. Best-effort redaction still cannot substitute for never logging credentials.",
+  "src/copilot_rag_benchmark/providers/http.py:redact_sensitive_text; tests/test_hardening_regressions.py", "M", (9, 7, 9, 10, 8, 6, 9), deps=("RAG-SEC-002",))
 A("security", "Recursive provider-settings redaction in public payloads", "broken", "remediated", "Must", 0,
   "Public provider config now recursively redacts secret/accessToken/refreshToken/clientSecret/apiKey forms in nested mappings and lists while preserving token_env names.",
   "src/copilot_rag_benchmark/util.py:redact_mapping; src/copilot_rag_benchmark/analysis.py:_public_provider_config; tests/test_hardening_regressions.py", "M", (8, 7, 9, 10, 8, 6, 9), deps=("RAG-SEC-006",))
@@ -793,9 +793,9 @@ A("ux", "Regression gate panel with three outcomes", "broken", "remediated", "Sh
 A("ux", "Evaluation Lab for answer artifacts and opt-in models", "verified", "verified", "Should", 4,
   "Imports answer artifacts, runs deterministic citation/lexical evaluation, generates extractive/LLM answers and runs consent-gated LLM judging with stored results.",
   "apps/app/src/pages/EvaluationLab.tsx; apps/app/src/pages/EvaluationLab.test.tsx", "XL", (8, 9, 8, 9, 8, 8, 7), deps=("RAG-EVAL-007", "RAG-EVAL-008"))
-A("ux", "Async answer-file read sequencing", "needs", "needs", "Should", 7,
-  "File read uses async browser methods without request sequence/abort protection; a slow earlier read can overwrite a newer run/provider/file selection.",
-  "apps/app/src/pages/EvaluationLab.tsx:file import", "M", (5, 7, 8, 10, 6, 7, 9), deps=("RAG-UX-011",))
+A("ux", "Async answer-file read sequencing", "needs", "remediated", "Should", 7,
+  "File reads carry a monotonic generation guard; a stale earlier read is discarded on completion or error after a newer selection, run reset, generated result or unmount. Regression test uses a deferred slow read followed by a fast file.",
+  "apps/app/src/pages/EvaluationLab.tsx:handleFileChange; apps/app/src/pages/EvaluationLab.test.tsx", "M", (6, 8, 8, 10, 6, 7, 9), deps=("RAG-UX-011",))
 A("ux", "Long-running generation/judge progress and cancellation", "missing", "missing", "Should", 7,
   "Lab calls can block controls for minutes with no progress or cancel path; add cancellable jobs or at minimum elapsed-time/cancel controls and navigation safety.",
   "apps/app/src/pages/EvaluationLab.tsx; apps/app/src/api/client.ts", "L", (6, 8, 8, 9, 7, 7, 8), deps=("RAG-UX-011",))
@@ -858,9 +858,9 @@ A("architecture", "Measured before/after performance comparison", "verified", "v
 A("architecture", "Remove dead RunConfig.metrics knob", "needs", "needs", "Should", 8,
   "metrics is accepted in config but never changes computation; either validate/implement metric selection or remove it with migration notes.",
   "src/copilot_rag_benchmark/models.py:RunConfig.metrics", "S", (5, 5, 7, 10, 4, 6, 9), deps=("RAG-ARCH-002",))
-A("architecture", "Remove or integrate reset_failed_items helper", "needs", "needs", "Should", 8,
-  "Store helper resets failed items without changing terminal run status/attempt semantics; dead or dangerous API needs removal or typed retry integration.",
-  "src/copilot_rag_benchmark/store.py:reset_failed_items", "S", (4, 4, 8, 10, 3, 5, 9), deps=("RAG-ARCH-002",))
+A("architecture", "Remove or integrate reset_failed_items helper", "needs", "remediated", "Should", 8,
+  "Removed the unused reset_failed_items helper that could reset failed items without repairing terminal run state or attempt semantics. Retrying failed queries remains the immutable new-run workflow.",
+  "src/copilot_rag_benchmark/store.py; tests/test_hardening_regressions.py", "S", (6, 4, 8, 10, 4, 5, 9), deps=("RAG-ARCH-002",))
 A("architecture", "Current-truth documentation and generated audit traceability", "needs", "hardened", "Must", 0,
   "Required audit documents, MoSCoW registry, architecture/security/performance reviews and remediation tracker are generated from one traceable source, replacing contradictory counts/capability copy.",
   "docs/product/; docs/benchmark/; docs/engineering/; docs/design/; docs/planning/; scripts/generate_audit_docs.py", "M", (6, 6, 8, 10, 6, 8, 9), deps=("RAG-ARCH-001",))
@@ -868,7 +868,7 @@ A("architecture", "150+ item traceable opportunity/defect/technical-debt registr
   "A single registry now records scope, status, evidence, dependencies, acceptance, tests, effort and weighted scores for every candidate.",
   "scripts/generate_audit_docs.py; docs/product/FEATURE_INVENTORY.md; docs/audit/program_registry.json", "M", (7, 8, 8, 10, 8, 9, 9), deps=("RAG-ARCH-010",))
 A("architecture", "Raise and sustain automated test coverage", "needs", "needs", "Should", 6,
-  "Measured Python coverage is 85% statement/branch after hardening; continue with fuzzing, persistence fault-injection and UI async race tests.",
+  "Measured Python coverage is 86% statement/branch after hardening and randomized metric-oracle tests; continue with fuzzing, persistence fault-injection and UI long-request/cancellation tests.",
   "tests/; docs/planning/QUALITY_SCORECARD.md", "L", (7, 6, 8, 9, 6, 8, 8), deps=("RAG-ARCH-002",))
 A("architecture", "Mutation testing and coverage-guided fuzzing", "missing", "missing", "Should", 9,
   "No mutation score or fuzz campaign exists; malformed-import tests are hand-built and should be extended around parsers/auth/API boundaries.",
@@ -1889,7 +1889,7 @@ The Python package is the single behavioral authority. CLI and API delegate to t
 | AR-07 | Outbound content protections and workspace upload policy bypassable | Critical | Fail-closed contentProtection before storage/export; workspace opt-in for remote endpoints; consent tests |
 | AR-08 | Provider config/error redaction incomplete; unsafe source URLs/CSV formulas | High | Recursive redaction; URL allowlist; CSV neutralization; regression tests |
 | AR-09 | UI/trends mixed snapshots and synthetic runs; interim rankings looked comparable | High | Dataset identity/sample fields; run completeness blocker; trend labels; copy/tests |
-| AR-10 | Dead config/helper (`RunConfig.metrics`, `reset_failed_items`) and unbounded request semantics | Medium | Still open, tracked in technical debt and registry |
+| AR-10 | Dead configuration/helper and unbounded request semantics | Medium | `reset_failed_items` removed; `RunConfig.metrics` remains persisted legacy debt and API idempotency is still open, both tracked in the registry |
 
 ## Strengths worth preserving
 
@@ -1912,7 +1912,7 @@ The Python package is the single behavioral authority. CLI and API delegate to t
 
 - Add cooperative cancellation/transport deadline budget and cancellation tests at the HTTP socket layer.
 - Add idempotency-key persistence around run-creation/retry routes; make retry semantics explicit in API schema.
-- Remove or implement dead `RunConfig.metrics` and `reset_failed_items`; add OpenAPI generation only after route contracts stabilize.
+- Resolve the persisted `RunConfig.metrics` compatibility question (validate/implement or versioned removal); add OpenAPI generation only after route contracts stabilize.
 - Add backup/restore verification and total-deadline/load tests before packaging claims.
 - Keep deterministic answer checks separate from judge estimate schema; version judge/rubric contracts and calibration datasets.
 """,
@@ -1954,7 +1954,7 @@ Every provider config/capability record should state: execution mode (`fixture`,
 
 ## Capability honesty obligations
 
-Capability text is not marketing copy. Where implementation lacks pagination or cancellation, the declaration must say so or be corrected before claiming the capability. Graph pagination is currently tracked as a known honesty gap. Work IQ and Copilot adapter normalization must be rechecked when vendor schemas change; the Work IQ schema digest/type validation gap is tracked in the registry.
+Capability text is not marketing copy. Where implementation lacks pagination or cancellation, the declaration must say so or be corrected before claiming the capability. Graph Search now declares `pagination=false`: it requests only the first page and records `moreResultsAvailable`; cursor traversal is unimplemented. Work IQ and Copilot adapter normalization must be rechecked when vendor schemas change; the Work IQ schema digest/type validation gap is tracked in the registry.
 
 ## Live verification evidence boundary
 
@@ -2025,7 +2025,7 @@ write(
 | Area | Risk at baseline | Remediation in working tree | Residual / test evidence |
 |---|---|---|---|
 | Loopback API | Binding/CSRF/traversal/auth design already strong | Verified mounted auth, constant-time bearer compare, Origin/Host checks, path containment, CSP/no sniff/no-store | Load/DoS and dependency advisories not freshly scanned |
-| Provider settings | Nested/camelCase secret patterns could leak through shallow redaction | Recursive key-normalized `redact_mapping`, secret markers, lists; safe `token_env` preserved | Free-form error-string redaction patterns still need hardening |
+| Provider settings and errors | Nested/camelCase secrets could leak; Basic/camelCase/quoted free-form secrets and truncate-before-redact ordering were weak | Recursive mapping redaction; free-form redaction covers Bearer/Basic, token/API/password/secret forms and quoted values, then truncates provider messages | Best-effort text redaction is not a substitute for never logging credentials; tests cover representative forms |
 | Loopback model keys | Server API key could be sent to localhost model endpoint | Omit Authorization for loopback in generation/judge, report `api_key_used=false` | Tested in LLM answer generation; ensure both paths remain aligned |
 | Workspace upload policy | Setting existed but remote calls not gated in code | Shared `require_external_content_upload` before remote transport; loopback allowed; consent retained | Unit/API tests; live remote provider validation absent |
 | Work IQ content | Non-allow `contentProtection` normalized/hit exposed | Withhold before hit storage and top-K budget; legacy unsafe rows refused before outbound calls | Defense-in-depth tests both provider and model boundary |
@@ -2121,8 +2121,8 @@ The registry carries **{len(ITEMS)}** candidates; **{len(debt)}** are not fully 
 
 ## Highest-leverage paydown order
 
-1. **Dead configuration/helpers:** remove or implement `RunConfig.metrics` and `reset_failed_items` before they mislead future contributors.
-2. **Transport correctness:** total deadline/cancel, HTTP-date Retry-After, endpoint-specific credential binding, Graph pagination honesty.
+1. **Legacy configuration debt:** resolve or version the persisted `RunConfig.metrics` compatibility question before it misleads future contributors.
+2. **Transport correctness:** total connect/header deadline and cooperative in-flight cancellation, explicit long Retry-After budget enforcement, Work IQ preview schema drift, Graph cursor pagination implementation.
 3. **Data/evaluation validity:** representative consented dataset, human calibration workflow, power/MDE, dependence-aware resampling.
 4. **Reliability evidence:** API idempotency, load/contention tests, backup/restore.
 5. **Release hardening:** SBOM/notices, dependency audit evidence, Tauri build/packaging and Linux/Windows CI observation.
@@ -2204,7 +2204,7 @@ Code-level review of the React/Fluent UI application, API contracts, tests and P
 | UX-09 | Negative remaining ETA values could render | Looks broken/untrustworthy | **Fixed:** server/UI clamp non-negative duration |
 | UX-10 | Background refetch errors wiped rendered run/compare evidence | Users lose context during transient network/API failure | **Fixed for RunDashboard and Compare:** last data retained with warning; **partial elsewhere** (Inspector/Reports/Overview need same pattern) |
 | UX-11 | Wording said “right/left is better/worse” when rankings were withheld | Reintroduced ranking judgement blocked by comparability | **Fixed:** diagnostic wording “scored higher on this metric; rankings withheld” |
-| UX-12 | Evaluation Lab async file read/import race | Slow older read could replace newer selection | **Open:** track sequence/abort and disable conflicting actions; registry |
+| UX-12 | Evaluation Lab async file read/import race | Slow older read could replace newer selection | **Fixed:** monotonic generation guard discards stale completions/errors; regression test uses deferred slow read |
 | UX-13 | Long-running Lab generation/judge has no progress/cancel | UI appears frozen; navigation loses sense of activity | **Open:** request cancellation/job state and timeout guidance; registry |
 | UX-14 | Axe smoke lacks contrast/aria-prohibited checks and mobile widths | Accessibility defects may escape CI | **Open:** expand viewports/rules and manual keyboard/screen-reader audit; registry |
 | UX-15 | Interim Report preview/download labeling | Partial reports could be mistaken for terminal evidence | **Open/partial:** copy must consistently label interim and name downloads accordingly; registry |
@@ -2308,7 +2308,7 @@ Trust-critical copy and meaning fixes (provenance labels, privacy/consent disclo
 
 | Priority | Improvement | Acceptance |
 |---|---|---|
-| P1 | Evaluation Lab async file-read sequencing and abort | Stale read can never overwrite a newer selection; test delayed promise resolution |
+| P1 | Evaluation Lab long-request progress and stop-waiting control | Show elapsed/stage state and let the user abort browser waiting while stating server/remote work may continue |
 | P1 | Progress/cancel for long generation/judge jobs | User sees elapsed stage and can cancel without losing completed artifact; no unhandled update after unmount |
 | P1 | Consistent stale-data retention on background refetch failure | Inspector, Overview, Runs, Reports keep last loaded content and show retry banner; tests |
 | P1 | Interim report labels/download names | Active/nonterminal run exports visibly marked interim in preview, filename and metadata |
@@ -2364,13 +2364,13 @@ Ship database run leases/heartbeat, atomic finalization, orphan cancellation, co
 
 Completed: unranked/missing-score semantics, provider filter refusal, content-protection withholding, outbound policy/consent gates, loopback key omission, valid n/missing/ITT display, interim-run ranking withholding, safe URLs/CSV/redaction, privacy/provenance copy and responsive nav accessible names.
 
-Remaining: representative dataset, human calibration, semantic groundedness/completeness, power/MDE, cluster-aware resampling, Evaluation Lab async races/cancellation, expanded accessibility matrix.
+Remaining: representative dataset, human calibration, semantic groundedness/completeness, power/MDE, cluster-aware resampling, Evaluation Lab long-request progress/cancellation, expanded accessibility matrix.
 
 ## Phase 4 — Provider completeness (plans ready; live blockers)
 
 - Add Work IQ schema digest/type validation and live preview checks with a delegated enabled tenant.
-- Correct Graph pagination capability declaration or implement page traversal; validate trimming/throttling.
-- Complete total-deadline/cancellable HTTP, HTTP-date Retry-After and explicit endpoint credential binding.
+- Implement Graph cursor/page traversal (capability now honestly declares unsupported) and validate trimming/throttling.
+- Complete total connect/header-deadline and cooperative in-flight HTTP cancellation, plus explicit long Retry-After budget behavior.
 - Secure a tenant with Copilot Retrieval licence entitlement; capture sanitized live smoke evidence.
 
 ## Phase 5 — Data program and research validation
@@ -2401,10 +2401,10 @@ write(
 | Phase | Scope | Key deliverables | Acceptance / evidence | Status |
 |---|---|---|---|---|
 | 0 | Baseline & audit | Commit, environment/source manifest, test/coverage/E2E/perf baseline, defect catalog | Reproducible commit; artifacts saved; baseline numbers recorded | Complete |
-| 1 | Metrics & statistics | Metric v2.0, ITT/eligibility, three-outcome gate, sign-flip/d_z/Holm, tests/docs | 333 Python tests incl. worked hardening/statistical tests; formulas documented | Complete for found defects; external oracle/power open |
+| 1 | Metrics & statistics | Metric v2.0, ITT/eligibility, three-outcome gate, sign-flip/d_z/Holm, tests/docs | 588 Python tests incl. worked hardening/statistical tests and 250 randomized metric-oracle cases; formulas documented | Complete for found defects; external library differential/power open |
 | 2 | Runner/store reliability | Lease/heartbeat, atomic finalization, orphan cancel, checkpoint error recovery, v2 schema migration | Race/fault-injection tests pass; migration tests pass | Complete for tested paths |
 | 3 | Provenance/data integrity | Manifest digest freeze, sidecars, empty ACL, typed errors, concurrent saves | Roundtrip/concurrency/rewrite rejection tests pass | Complete for offline interchange; representative data open |
-| 4 | Privacy/provider safety | Content-protection gate, workspace upload opt-in, loopback key omission, redaction, path containment | Security/policy tests; content withheld before model call | Largely complete; free-form redaction/transport hardening open |
+| 4 | Privacy/provider safety | Content-protection gate, workspace upload opt-in, loopback key omission, recursive/free-form redaction, provider-bound credentials, path containment | Security/policy tests; content withheld before model call; redaction and credential tests | Largely complete; total transport cancellation and Work IQ schema/probing gaps open |
 | 5 | UX trust | Withholding, sample/ITT labels, synthetic trend identity, safe links, copy, accessible nav | UI tests/typecheck; E2E + axe smoke; docs screen review | Core fixes complete; async Lab/WCAG matrix open |
 | 6 | Documentation & traceability | Required product/benchmark/engineering/design/planning docs; 221-item registry; scorecard/tracker | Generated docs + existing verifier scripts + link checks | Complete for this program snapshot |
 | 7 | Representative data & calibration | Consented enterprise dataset, annotation protocol, human/rubric calibration, semantic measures | Datasheet, inter-annotator & judge-human agreement CIs, frozen held-out set | Not started; blocker for quality claims |
@@ -2434,8 +2434,8 @@ The registry spans {len(ITEMS)} candidates, including completed baseline capabil
 
 | Workstream | Estimate | Confidence | Assumption / dependency |
 |---|---|---|---|
-| Transport cancellation, deadline budget, HTTP-date Retry-After, credential binding | 5–10 days | Medium | Local HTTP server tests; provider contracts unchanged |
-| Lab async race/cancel, refetch retention, wider accessibility tests | 5–10 days | Medium-High | UI test harness; no major redesign |
+| Total transport deadline/cancellation and long Retry-After budget enforcement | 5–10 days | Medium | Local HTTP server tests; provider contracts unchanged |
+| Lab long-job progress/cancel, stale-refetch retention, wider accessibility tests | 5–10 days | Medium-High | UI test harness; no major redesign |
 | Statistical power/MDE simulation and cluster bootstrap | 5–10 days | Medium | Defined target effects and dataset structure |
 | Work IQ schema checks + Graph pagination honesty/live checks | 5–15 days | Low-Medium | Delegated, enabled Microsoft 365 tenant and stable preview access |
 | Representative consented dataset + annotation + adjudication | 15–60+ days | Low | Legal/privacy approval, annotator availability, representative tenant corpus |
@@ -2446,22 +2446,22 @@ The registry spans {len(ITEMS)} candidates, including completed baseline capabil
 
 ## Completed in this remediation snapshot
 
-The changes span 50+ files (~2,300 lines added/450 removed at the pre-documentation snapshot), including metric/statistics corrections, runner/store lease/finalization, data provenance, privacy normalization, UI trust fixes, 44 additional Python tests versus the 289 baseline (333 total) and one additional UI test (82 versus 81). This is a factual diff summary, not an estimate of effort or productivity.
+The changes span 50+ files, including metric/statistics corrections, runner/store lease/finalization, data provenance, privacy normalization, UI trust fixes, randomized independent metric-oracle checks, and additional Python/UI regression tests. At the latest measured snapshot Python had 588 passing tests versus 289 at baseline, UI had 83 passing tests versus 81, and Playwright had 4 passing flows. This is a factual summary, not an estimate of effort or productivity.
 """,
 )
 
 score_dims = [
-    ("Scientific and mathematical correctness", 8.4, 0.15, "Metric v2.0 ranks/duplicates/ordering corrected with worked tests; no independent randomized oracle or external differential suite yet."),
+    ("Scientific and mathematical correctness", 8.6, 0.15, "Metric v2.0 ranks/duplicates/ordering corrected with worked tests plus 250 randomized independent slot-model oracle cases; external trec_eval/ir_measures differential and representative live data remain."),
     ("Statistical validity", 7.2, 0.12, "ITT/sign-flip/d_z/Holm/non-inferiority gate implemented; power/MDE, cluster resampling and equivalence testing missing."),
     ("Reproducibility and provenance", 8.1, 0.10, "Content+manifest digest, metric version, environment, deterministic seeds, locks; external state cannot be frozen and dataset versions are not archived."),
     ("Runner reliability and lifecycle", 8.3, 0.10, "Leases, atomic finalization, orphan recovery, checkpoint error handling tested; in-flight HTTP cancellation and load soak missing."),
-    ("Provider correctness and honesty", 6.6, 0.10, "Fixture contracts/ranking/filter/content protection hardened; live Microsoft evidence limited, Copilot 403, Work IQ schema/pagination gaps."),
-    ("Security and privacy posture", 7.8, 0.10, "Loopback auth, upload gate, consent, contentProtection, redaction/URL/CSV hardening; no fresh advisory scan/SBOM, encryption, or plugin sandbox."),
-    ("Test and verification quality", 8.2, 0.10, "333 Python tests, 82 UI tests, E2E, coverage 85%, ruff/typecheck/build; matrix breadth, mutation/fuzz and mobile axe missing."),
-    ("UX and accessibility", 7.4, 0.08, "Trust-critical labeling/denominators/withholding/nav fixes; Lab races/cancel, stale-refetch consistency and full WCAG audit open."),
+    ("Provider correctness and honesty", 6.9, 0.10, "Fixture contracts/ranking/filter/content protection hardened; Graph pagination now declared unsupported; provider-bound credential env and HTTP-date Retry-After. Live Microsoft evidence limited, Copilot 403, Work IQ schema drift/cursor pagination unimplemented."),
+    ("Security and privacy posture", 7.9, 0.10, "Loopback auth, upload gate, consent, contentProtection, recursive/free-form redaction (schemes/camelCase/quoted), provider-bound credentials, URL/CSV hardening; no fresh advisory scan/SBOM, encryption, or plugin sandbox."),
+    ("Test and verification quality", 8.4, 0.10, "588 Python tests including 250 randomized oracle cases, 83 UI tests, 4 E2E flows, coverage 86% over 7,677 statements, ruff/typecheck/build; matrix breadth, mutation/fuzz and mobile axe missing."),
+    ("UX and accessibility", 7.5, 0.08, "Trust-critical labeling/denominators/withholding/nav fixes and Lab stale-file-read race guard; long model-job progress/cancel, stale-refetch consistency and full WCAG audit open."),
     ("Performance and scalability", 6.9, 0.06, "Small deterministic probe shows no material regression; large corpus/concurrency/DB/API/frontend load unmeasured."),
-    ("Architecture and maintainability", 7.9, 0.04, "Clear shared engine; dead metric/helper debt, transport design and plugin trust boundary remain; Tauri scaffold unverified."),
-    ("Documentation and traceability", 8.2, 0.05, "221-item registry and 36+ generated documents align with evidence; live/representative validation gaps remain disclosed."),
+    ("Architecture and maintainability", 8.0, 0.04, "Clear shared engine; unused reset helper removed; persisted RunConfig.metrics compatibility question, transport design and plugin trust boundary remain; Tauri scaffold unverified."),
+    ("Documentation and traceability", 8.4, 0.05, "221-item registry and 33 generated required documents align with evidence; live/representative validation gaps remain disclosed."),
 ]
 weighted_score = round(sum(score * weight for _, score, weight, _ in score_dims), 2)
 score_rows = [[name, f"{score:.1f}", f"{weight:.2f}", f"{score * weight:.2f}", note] for name, score, weight, note in score_dims]
@@ -2486,10 +2486,10 @@ Measurements on this working tree (macOS arm64, local machine) unless marked bas
 
 | Check | Result | Evidence / boundary |
 |---|---|---|
-| Python test suite | **333 passed** (baseline 289), 42 warnings from Typer deprecations, ~10.7 s | `uv run pytest`; includes new statistical validity, content policy and hardening regression suites |
-| Python coverage | **85%** statements (`7654 stmts, 932 miss, 2688 branch, 397 partial`), baseline 83% | `uv run pytest --cov=copilot_rag_benchmark --cov-report=term-missing:skip-covered`; not all modules/branches exercised |
+| Python test suite | **588 passed** (baseline 289), 42 warnings from Typer deprecations, ~19.2 s with coverage | `uv run pytest`; includes statistical validity, content policy, hardening regressions and 250 randomized independent metric-oracle cases |
+| Python coverage | **86%** statements (`7677 stmts, 921 miss, 2696 branch, 395 partial`), baseline 83% | `uv run pytest --cov=copilot_rag_benchmark --cov-report=term-missing:skip-covered`; not all modules/branches exercised |
 | Python lint | **passed** | `uv run ruff check src tests --no-cache` |
-| UI component tests | **16 files / 82 tests passed** (baseline 81) | `pnpm --dir apps/app test` |
+| UI component tests | **16 files / 83 tests passed** (baseline 81) | `pnpm --dir apps/app test` |
 | UI typecheck | **passed** | `pnpm --dir apps/app typecheck` (`tsc --noEmit`) |
 | UI production build | **passed** | `pnpm --dir apps/app build`; production Vite bundle (baseline 20 chunks) |
 | Browser E2E + axe smoke | **4/4 passed** | `node scripts/verify-e2e.mjs`; updated 12 comparability checks; axe only desktop 1440×1000 |
@@ -2502,14 +2502,14 @@ Measurements on this working tree (macOS arm64, local machine) unless marked bas
 ## Capability maturity matrix
 
 {table(["Capability", "Maturity", "What is verified", "What is missing"], [
-    ["Retrieval metric mathematics", "Strong / hardening", "Rank-policy gating, duplicate zero-gain, precision/recall/hit/MRR/MAP/nDCG/coverage; worked edge tests", "Independent randomized oracle, established library differential, sensitivity for nondefault threshold"],
+    ["Retrieval metric mathematics", "Strong / hardening", "Rank-policy gating, duplicate zero-gain, precision/recall/hit/MRR/MAP/nDCG/coverage; worked edge tests + 250 randomized independent oracle cases", "Established trec_eval/ir_measures differential, sensitivity reporting for nondefault threshold, larger adversarial corpora"],
     ["Paired statistics & regression gate", "Credible / bounded", "ITT penalties, paired bootstrap, sign-flip, d_z, Holm, three-outcome non-inferiority gate", "Power/MDE, cluster/dependence-aware bootstrap, formal equivalence tests"],
     ["Runner and SQLite lifecycle", "Strong locally", "Leases/heartbeat, atomic finalization, cancel/orphan/checkpoint fault tests, schema migration", "In-flight transport cancel, sustained contention, load/soak, idempotency"],
     ["Dataset integrity & interchange", "Strong offline", "Content/manifest digests, sidecars, ACL/empty-list preservation, typed errors, locked atomic save", "Representative dataset, automatic version archive, annotation history, remote index snapshot"],
-    ["Providers", "Fixture-strong / live-limited", "Graph/Copilot/Work IQ/local contracts, conservative ranking/filter/content policies", "Licensed live Copilot/Work IQ pilot, Graph pagination/trimming/throttle evidence, Work IQ schema drift"],
-    ["Security/privacy", "Improved / bounded", "Loopback auth/CSP, upload opt-in, per-call consent, contentProtection, loopback no-key, redaction/URL/CSV", "Advisory scan/SBOM, free-form redaction, endpoint credential binding, plugin isolation (non-goal), encryption at rest"],
+    ["Providers", "Fixture-strong / live-limited", "Graph/Copilot/Work IQ/local contracts, conservative ranking/filter/content policies; Graph pagination declared unsupported; provider-bound credentials", "Licensed live Copilot/Work IQ pilot, Graph cursor pagination/trimming/throttle evidence, Work IQ schema drift"],
+    ["Security/privacy", "Improved / bounded", "Loopback auth/CSP, upload opt-in, per-call consent, contentProtection, loopback no-key, recursive/free-form redaction, URL/CSV hardening, provider-bound credential env", "Advisory scan/SBOM, Work IQ schema/runtime isolation limits, encryption at rest, best-effort text redaction"],
     ["Answer/grounding/judge", "Experimental", "Answer artifact contract, deterministic citation/lexical checks, extractive and consent-gated model workflow, strict JSON judge, calibration packet utilities", "Semantic groundedness, completeness, human calibration, live model validation, bias testing, confidence"],
-    ["UX and accessibility", "Good / incomplete", "Fluent 2 workbench, evidence-first screens, interim withholding, denominators, safe links, nav names, tested key fixes", "Lab async race/cancel, stale-refetch consistency everywhere, broader WCAG/viewport test matrix, large tables"],
+    ["UX and accessibility", "Good / incomplete", "Fluent 2 workbench, evidence-first screens, interim withholding, denominators, safe links, nav names, guarded async file reads, tested key fixes", "Lab long-job progress/cancel, stale-refetch consistency everywhere, broader WCAG/viewport test matrix, large tables"],
     ["Packaging and operations", "Scaffold only", "Tauri/Rust scaffold and launcher tests; local CLI/API", "Offline build qualification, signed installers, updater, clean-machine evidence, cross-OS CI"],
 ])}
 
@@ -2547,7 +2547,7 @@ write(
 | R-10 | Outbound enterprise content leaves workspace unintentionally | Low | Critical | Non-loopback call without opt-in/consent or contentProtection allowed | Workspace opt-in + per-request consent + contentProtection gate + loopback no-key; tests; clear UI disclosure; egress review | Security engineering |
 | R-11 | Prompt injection/control token escapes structured boundary | Medium | Medium | Judge/generator follows passage instructions or returns malformed JSON | Fixed prompt, single JSON payload, strict parsing, untrusted text role, output validation; endpoint tokenizer hardening; human review | Evaluation/security |
 | R-12 | Run duplication, stale finalization or lost evidence during crash/cancel | Low | High | Lease conflict; paused while provider call succeeded; duplicate charges | Lease+heartbeat, atomic finalize, checkpoints, fault/race tests; idempotency keys still needed | Runtime engineering |
-| R-13 | Transport hangs/retries past budget | Medium | Medium | Cancel takes timeout; stalled body; Retry-After far future | Per-attempt timeouts/body cap/inter-chunk deadline; add total deadline/cancellation/HTTP-date handling; load tests | Runtime engineering |
+| R-13 | Transport hangs/retries past budget | Medium | Medium | Cancel takes timeout; stalled header body; Retry-After far future | Per-attempt timeouts, 16 MiB body cap, inter-chunk deadline, remaining-budget body socket timeout and HTTP-date Retry-After parse; still add total header deadline/cooperative cancellation and long-delay budget tests | Runtime engineering |
 | R-14 | SQLite/file corruption or unreadable backup | Low–Medium | High | Integrity errors; replace during reads; lost directory | WAL, locked atomic replacement, migration guards; add backup/restore + integrity audit; stop processes before copy | Data engineering |
 | R-15 | Dataset manifest/provenance mutation invalidates old run | Low | High | Analysis/resume raises manifest mismatch | Fail closed; export version/run manifest; archive dataset versions rather than replace | Data engineering |
 | R-16 | Non-allowlisted content or unsafe link/formula harms reviewer | Low | Medium | Clickable javascript URL; spreadsheet formula; raw HTML | URL allowlist, CSV neutralization, HTML/Markdown escaping, contentProtection withholding; tests | Frontend + security |
@@ -2617,7 +2617,9 @@ write(
 | ADR-015 | No composite RAG score and no hidden-reasoning reverse engineering | Layers answer distinct questions; composite/guesswork claims are scientifically indefensible | Users see separate retrieval/answer/judge/end-to-end evidence; product positioning focuses on fair comparison |
 | ADR-016 | Desktop remains a scaffold until build/signing/clean-install evidence exists | Offline cargo failure and absence of installers do not support distribution claims | README/docs/roadmap label desktop boundary; packaging is Phase 9 |
 | ADR-017 | Single structured item registry generates documentation counts, MoSCoW and graph | Prevents contradictory counts/stale claims across 33 required deliverable files | Regenerate docs when status/evidence changes; generated docs supersede isolated stale numbers |
-| ADR-018 | Overall quality score stays below 9.4 until calibration/data/live/packaging evidence exists | Integrity of the self-assessment matters more than hitting an arbitrary target | Scorecard reports weighted 7.76/10 and explicit path to improvement |
+| ADR-018 | Overall quality score stays below 9.4 until calibration/data/live/packaging evidence exists | Integrity of the self-assessment matters more than hitting an arbitrary target | Scorecard reports the weighted score from measured dimensions and an explicit path to improvement |
+| ADR-019 | Free-form redaction is defense-in-depth and provider credentials bind explicitly to their canonical environment/keyring scope | Guessing a keyring token by env-name substring can mix credential scopes; logging credentials must remain prohibited | Custom `token_env` absent from environment returns null; redaction covers schemes/camelCase/quoted values before truncation but is not taint tracking |
+| ADR-020 | Graph Search declares pagination unsupported while only `from=0` is implemented | A capability flag must describe shipped behavior; cursor traversal is not needed for the current top-K first-page contract | Provider selection shows no pagination capability for Graph until page traversal is implemented and live-tested |
 """,
 )
 
@@ -2648,8 +2650,12 @@ DEFECTS = [
     ("RAG-DEF-024", "CSV formula injection with leading whitespace/newline", "High", "reporting.py", "Neutralize formula prefixes after whitespace", "Fixed / verified", "tests/test_hardening_regressions.py"),
     ("RAG-DEF-025", "Comparability/trend UI mixed partial/synthetic/snapshot evidence", "High", "analysis.py Overview.tsx charts.tsx", "Run completeness gate; dataset/synthetic/sample identity", "Fixed / verified", "apps/app/src/components/charts.test.tsx; tests/test_api.py"),
     ("RAG-DEF-026", "Misleading privacy/provenance copy; ETA negative; lost data on refetch error", "Medium", "Settings/SessionGate/Lab/RunDashboard/Compare/format", "Accurate copy, clamp, retain data + warning (run/compare)", "Fixed core / partial elsewhere", "tests/test_hardening_regressions.py; UI tests"),
-    ("RAG-DEF-027", "Lab async file read race and no long-job cancellation", "Medium", "EvaluationLab.tsx", "Not remediated in this pass", "Open", "Registry RAG-UX-012/013"),
+    ("RAG-DEF-027", "Lab async answer-file read race allowed stale file/error to overwrite newer selection", "Medium", "EvaluationLab.tsx", "Generation guard invalidates stale completions/errors", "Fixed / verified", "apps/app/src/pages/EvaluationLab.test.tsx"),
     ("RAG-DEF-028", "Rust/Tauri build and release hardening unverified", "Medium", "apps/desktop, release", "Offline Cargo cache blocked; no installers/SBOM", "Open external/tooling", "Scorecard evidence gaps"),
+    ("RAG-DEF-029", "Free-form secret redaction missed Basic/camelCase/quoted values and could truncate before redaction", "High", "providers/http.py", "Expanded schemes/secret keys/quoted pass; redact full message before 300-char slice", "Fixed / verified", "tests/test_hardening_regressions.py"),
+    ("RAG-DEF-030", "Credential keyring fallback could borrow graph token for a custom/unrelated env name", "High", "microsoft_common.py + adapters", "Explicit provider binding; keyring only for canonical env variable", "Fixed / verified", "tests/test_hardening_regressions.py"),
+    ("RAG-DEF-031", "Graph capability over-declared pagination while adapter fetched only first page", "Medium", "graph_search.py", "Declared pagination=false and corrected capability note", "Fixed / verified", "tests/test_hardening_regressions.py"),
+    ("RAG-DEF-032", "Retry-After parser ignored HTTP-date values; slow body could outlive per-attempt budget", "Medium", "providers/http.py", "HTTP-date parse with past/invalid handling; per-read remaining socket timeout", "Fixed / verified", "tests/test_hardening_regressions.py"),
 ]
 write(
     "planning/REMEDIATION_TRACKER.md",
@@ -2675,7 +2681,7 @@ Every fixed defect was represented by targeted tests added/updated in this worki
 
 ## Residual defects/gaps not closed
 
-The tracker must not be read as “all issues closed.” Open items include Evaluation Lab async race and cancellation, consistent stale-data retention on every screen, mobile/contrast accessibility matrix, HTTP total-deadline/cancellation, HTTP-date Retry-After, endpoint-specific credential binding, Work IQ schema drift validation, Graph pagination capability honesty, API idempotency, load/soak testing, backup/restore, SBOM/advisory scan, cross-OS CI and Tauri packaging. Representative enterprise data and human judge calibration remain the dominant scientific blockers.
+The tracker must not be read as “all issues closed.” Open items include long-running Evaluation Lab generation/judge progress and cancellation, consistent stale-data retention on every screen, mobile/contrast accessibility matrix, total connect/header deadline and cooperative in-flight HTTP cancellation, explicit long Retry-After budget enforcement, Work IQ schema drift validation, Graph cursor pagination implementation, API idempotency, load/soak testing, backup/restore, SBOM/advisory scan, cross-OS CI and Tauri packaging. Representative enterprise data and human judge calibration remain the dominant scientific blockers.
 """,
 )
 

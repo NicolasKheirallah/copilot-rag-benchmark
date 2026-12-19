@@ -41,12 +41,12 @@
     },
     "by_current_status": {
       "verified": 76,
-      "remediated": 53,
-      "needs": 27,
+      "remediated": 57,
+      "needs": 20,
       "missing": 41,
+      "hardened": 5,
       "live_blocked": 4,
       "partial": 12,
-      "hardened": 2,
       "deferred": 6
     },
     "by_moscow": {
@@ -644,13 +644,13 @@
       "name": "Independent metric oracle and metamorphic suite",
       "domain": "metrics",
       "baseline": "needs",
-      "current": "needs",
+      "current": "hardened",
       "baseline_label": "Needs improvement",
-      "current_label": "Needs improvement",
+      "current_label": "Hardened and verified in this program",
       "moscow": "Should",
       "phase": 1,
-      "change": "Hand-worked cases exist; a randomized independent reference evaluator and property tests for invariants such as irrelevant-after-K invariance and rank monotonicity should be expanded in CI.",
-      "evidence": "tests/test_metrics.py; tests/test_statistical_validity.py",
+      "change": "Added 250 deterministic randomized cases comparing every retrieval metric against an independently written slot-model oracle across K, thresholds, graded judgments, duplicate/unmapped hits, source diagnostics and ranking policies. External trec_eval/ir_measures differential comparison remains optional future validation.",
+      "evidence": "tests/test_metric_randomized.py; tests/test_metrics.py; tests/test_statistical_validity.py",
       "effort": "M",
       "effort_days": "3–7 days",
       "scores": {
@@ -666,8 +666,8 @@
       "deps": [
         "RAG-METRIC-001"
       ],
-      "confidence": 7,
-      "acceptance": "Independent metric oracle and metamorphic suite meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
+      "confidence": 9,
+      "acceptance": "The shipped behavior for Independent metric oracle and metamorphic suite is exercised by its named tests and a full regression run; the documented undefined/failure/caveat states remain observable in API and report outputs."
     },
     {
       "id": "RAG-METRIC-022",
@@ -2107,13 +2107,13 @@
       "name": "Graph pagination capability honesty",
       "domain": "providers",
       "baseline": "needs",
-      "current": "needs",
+      "current": "remediated",
       "baseline_label": "Needs improvement",
-      "current_label": "Needs improvement",
+      "current_label": "Remediated and verified in this program",
       "moscow": "Should",
       "phase": 4,
-      "change": "Capability currently declares pagination although only first page/from=0 is implemented; either implement next-page handling or declare pagination false.",
-      "evidence": "src/copilot_rag_benchmark/providers/graph_search.py capabilities/notes",
+      "change": "Graph capability now declares pagination=false because the adapter intentionally sends only the first page (from=0) and records moreResultsAvailable. Cursor/page traversal remains unimplemented and is not overclaimed.",
+      "evidence": "src/copilot_rag_benchmark/providers/graph_search.py capabilities/notes; tests/test_hardening_regressions.py",
       "effort": "S",
       "effort_days": "0.5–2 days",
       "scores": {
@@ -2129,8 +2129,8 @@
       "deps": [
         "RAG-PROVIDER-009"
       ],
-      "confidence": 7,
-      "acceptance": "Graph pagination capability honesty meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
+      "confidence": 9,
+      "acceptance": "The shipped behavior for Graph pagination capability honesty is exercised by its named tests and a full regression run; the documented undefined/failure/caveat states remain observable in API and report outputs."
     },
     {
       "id": "RAG-PROVIDER-011",
@@ -2560,7 +2560,7 @@
       "current_label": "Partial",
       "moscow": "Must",
       "phase": 5,
-      "change": "16 MiB response body cap and inter-chunk deadline exist; connect/header deadlines and cooperative cancellation of in-flight sockets remain incomplete.",
+      "change": "16 MiB body cap, inter-chunk deadline and best-effort remaining-budget socket timeout per body read are implemented and tested. Connect/header total-deadline enforcement and cooperative cancellation of in-flight calls remain incomplete.",
       "evidence": "src/copilot_rag_benchmark/providers/http.py; src/copilot_rag_benchmark/runner.py",
       "effort": "L",
       "effort_days": "8–20 days",
@@ -2585,13 +2585,13 @@
       "name": "HTTP-date and long Retry-After handling",
       "domain": "providers",
       "baseline": "needs",
-      "current": "needs",
+      "current": "hardened",
       "baseline_label": "Needs improvement",
-      "current_label": "Needs improvement",
+      "current_label": "Hardened and verified in this program",
       "moscow": "Should",
       "phase": 5,
-      "change": "parse_retry_after handles numeric seconds only and delays are capped; support IMF-fixdate, stop/fail when required delay exceeds budget, and count final throttles.",
-      "evidence": "src/copilot_rag_benchmark/providers/http.py:parse_retry_after; src/copilot_rag_benchmark/runner.py",
+      "change": "parse_retry_after now handles numeric seconds and IMF-fixdate/HTTP-date values (past dates clamp to zero; invalid values return null), with regression tests. Explicit long-delay budget behavior/final-throttle accounting still merits runner-level hardening.",
+      "evidence": "src/copilot_rag_benchmark/providers/http.py:parse_retry_after; tests/test_hardening_regressions.py",
       "effort": "M",
       "effort_days": "3–7 days",
       "scores": {
@@ -2607,38 +2607,38 @@
       "deps": [
         "RAG-RUNNER-002"
       ],
-      "confidence": 7,
-      "acceptance": "HTTP-date and long Retry-After handling meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
+      "confidence": 9,
+      "acceptance": "The shipped behavior for HTTP-date and long Retry-After handling is exercised by its named tests and a full regression run; the documented undefined/failure/caveat states remain observable in API and report outputs."
     },
     {
       "id": "RAG-PROVIDER-027",
       "name": "Provider-bound credential environment and keyring account",
       "domain": "providers",
       "baseline": "needs",
-      "current": "needs",
+      "current": "remediated",
       "baseline_label": "Needs improvement",
-      "current_label": "Needs improvement",
+      "current_label": "Remediated and verified in this program",
       "moscow": "Must",
       "phase": 4,
-      "change": "token_env is user-configurable and keyring selection guesses by substring when the env var is absent; bind credentials explicitly per provider and reject unrelated env names.",
-      "evidence": "src/copilot_rag_benchmark/providers/microsoft_common.py:resolve_token; providers/registry.py",
+      "change": "resolve_token now takes an explicit provider binding. The optional OS-keyring fallback is used only for that provider's canonical environment variable; a custom token_env absent from the environment returns null instead of borrowing another provider's keyring token.",
+      "evidence": "src/copilot_rag_benchmark/providers/microsoft_common.py:resolve_token; providers/*.py; tests/test_hardening_regressions.py",
       "effort": "M",
       "effort_days": "3–7 days",
       "scores": {
-        "scientific": 8,
+        "scientific": 9,
         "user": 6,
         "reliability": 9,
         "feasibility": 10,
-        "strategic": 7,
+        "strategic": 8,
         "productivity": 6,
         "efficiency": 9
       },
-      "weighted": 78.0,
+      "weighted": 81.5,
       "deps": [
         "RAG-PROVIDER-003"
       ],
-      "confidence": 7,
-      "acceptance": "Provider-bound credential environment and keyring account meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
+      "confidence": 9,
+      "acceptance": "The shipped behavior for Provider-bound credential environment and keyring account is exercised by its named tests and a full regression run; the documented undefined/failure/caveat states remain observable in API and report outputs."
     },
     {
       "id": "RAG-PROVIDER-028",
@@ -4348,17 +4348,17 @@
       "name": "Redaction of provider error text and credentials",
       "domain": "security",
       "baseline": "needs",
-      "current": "needs",
+      "current": "hardened",
       "baseline_label": "Needs improvement",
-      "current_label": "Needs improvement",
+      "current_label": "Hardened and verified in this program",
       "moscow": "Must",
       "phase": 0,
-      "change": "Bearer/labeled snake_case redaction exists and settings mapping redaction is recursive, but free-form camelCase/Basic/short-token patterns and truncate-before-redact ordering need tightening.",
-      "evidence": "src/copilot_rag_benchmark/providers/http.py:redact_sensitive_text; src/copilot_rag_benchmark/util.py:redact_mapping",
+      "change": "Free-form redaction now covers Bearer/Basic schemes, camelCase/snake/kebab API keys/tokens/secrets/passwords and quoted values with spaces; provider messages are redacted before truncation to 300 characters. Best-effort redaction still cannot substitute for never logging credentials.",
+      "evidence": "src/copilot_rag_benchmark/providers/http.py:redact_sensitive_text; tests/test_hardening_regressions.py",
       "effort": "M",
       "effort_days": "3–7 days",
       "scores": {
-        "scientific": 8,
+        "scientific": 9,
         "user": 7,
         "reliability": 9,
         "feasibility": 10,
@@ -4366,12 +4366,12 @@
         "productivity": 6,
         "efficiency": 9
       },
-      "weighted": 81.0,
+      "weighted": 83.5,
       "deps": [
         "RAG-SEC-002"
       ],
-      "confidence": 7,
-      "acceptance": "Redaction of provider error text and credentials meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
+      "confidence": 9,
+      "acceptance": "The shipped behavior for Redaction of provider error text and credentials is exercised by its named tests and a full regression run; the documented undefined/failure/caveat states remain observable in API and report outputs."
     },
     {
       "id": "RAG-SEC-007",
@@ -5572,30 +5572,30 @@
       "name": "Async answer-file read sequencing",
       "domain": "ux",
       "baseline": "needs",
-      "current": "needs",
+      "current": "remediated",
       "baseline_label": "Needs improvement",
-      "current_label": "Needs improvement",
+      "current_label": "Remediated and verified in this program",
       "moscow": "Should",
       "phase": 7,
-      "change": "File read uses async browser methods without request sequence/abort protection; a slow earlier read can overwrite a newer run/provider/file selection.",
-      "evidence": "apps/app/src/pages/EvaluationLab.tsx:file import",
+      "change": "File reads carry a monotonic generation guard; a stale earlier read is discarded on completion or error after a newer selection, run reset, generated result or unmount. Regression test uses a deferred slow read followed by a fast file.",
+      "evidence": "apps/app/src/pages/EvaluationLab.tsx:handleFileChange; apps/app/src/pages/EvaluationLab.test.tsx",
       "effort": "M",
       "effort_days": "3–7 days",
       "scores": {
-        "scientific": 5,
-        "user": 7,
+        "scientific": 6,
+        "user": 8,
         "reliability": 8,
         "feasibility": 10,
         "strategic": 6,
         "productivity": 7,
         "efficiency": 9
       },
-      "weighted": 71.0,
+      "weighted": 75.5,
       "deps": [
         "RAG-UX-011"
       ],
-      "confidence": 7,
-      "acceptance": "Async answer-file read sequencing meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
+      "confidence": 9,
+      "acceptance": "The shipped behavior for Async answer-file read sequencing is exercised by its named tests and a full regression run; the documented undefined/failure/caveat states remain observable in API and report outputs."
     },
     {
       "id": "RAG-UX-013",
@@ -6201,30 +6201,30 @@
       "name": "Remove or integrate reset_failed_items helper",
       "domain": "architecture",
       "baseline": "needs",
-      "current": "needs",
+      "current": "remediated",
       "baseline_label": "Needs improvement",
-      "current_label": "Needs improvement",
+      "current_label": "Remediated and verified in this program",
       "moscow": "Should",
       "phase": 8,
-      "change": "Store helper resets failed items without changing terminal run status/attempt semantics; dead or dangerous API needs removal or typed retry integration.",
-      "evidence": "src/copilot_rag_benchmark/store.py:reset_failed_items",
+      "change": "Removed the unused reset_failed_items helper that could reset failed items without repairing terminal run state or attempt semantics. Retrying failed queries remains the immutable new-run workflow.",
+      "evidence": "src/copilot_rag_benchmark/store.py; tests/test_hardening_regressions.py",
       "effort": "S",
       "effort_days": "0.5–2 days",
       "scores": {
-        "scientific": 4,
+        "scientific": 6,
         "user": 4,
         "reliability": 8,
         "feasibility": 10,
-        "strategic": 3,
+        "strategic": 4,
         "productivity": 5,
         "efficiency": 9
       },
-      "weighted": 57.5,
+      "weighted": 63.5,
       "deps": [
         "RAG-ARCH-002"
       ],
-      "confidence": 7,
-      "acceptance": "Remove or integrate reset_failed_items helper meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
+      "confidence": 9,
+      "acceptance": "The shipped behavior for Remove or integrate reset_failed_items helper is exercised by its named tests and a full regression run; the documented undefined/failure/caveat states remain observable in API and report outputs."
     },
     {
       "id": "RAG-ARCH-010",
@@ -6296,7 +6296,7 @@
       "current_label": "Needs improvement",
       "moscow": "Should",
       "phase": 6,
-      "change": "Measured Python coverage is 85% statement/branch after hardening; continue with fuzzing, persistence fault-injection and UI async race tests.",
+      "change": "Measured Python coverage is 86% statement/branch after hardening and randomized metric-oracle tests; continue with fuzzing, persistence fault-injection and UI long-request/cancellation tests.",
       "evidence": "tests/; docs/planning/QUALITY_SCORECARD.md",
       "effort": "L",
       "effort_days": "8–20 days",

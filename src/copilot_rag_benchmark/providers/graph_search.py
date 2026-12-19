@@ -218,7 +218,7 @@ class GraphSearchProvider(Provider):
             if not isinstance(raw, dict):
                 raise ProviderError("Fixture response must be a JSON object.", code="FIXTURE_INVALID")
         else:
-            token = resolve_token(self.token_env)
+            token = resolve_token(self.token_env, provider="graph")
             if not token:
                 raise ProviderError(
                     f"No delegated access token found in ${self.token_env}. Graph Search requires delegated "
@@ -293,7 +293,7 @@ def graph_capabilities(*, provider_id: str, execution_mode: str = "live") -> Pro
         passage_retrieval=False,
         metadata_filters=True,
         filter_description="KQL scoping embedded in queryString for SharePoint file properties (path, file extension, filename, file type, title, author, modified time). Unsupported fields fail closed; filtered query text containing KQL operators or grouping punctuation is refused because Graph embeds filters in free text.",
-        pagination=True,
+        pagination=False,
         relevance_scores=False,
         score_semantics="No numeric relevance score documented. SharePoint/OneDrive results are relevance-ordered by default; Graph rank is an ordinal diagnostic.",
         citations=True,
@@ -309,7 +309,7 @@ def graph_capabilities(*, provider_id: str, execution_mode: str = "live") -> Pro
         live_verified=False,
         notes=[
             "This adapter searches driveItem/listItem content for SharePoint and OneDrive only; it is not Microsoft 365 Copilot semantic retrieval.",
-            "API supports `from`/`size` paging; this benchmark adapter requests one page large enough for top-K and records moreResultsAvailable. It does not silently paginate past failures.",
+            "The API supports `from`/`size` paging, but this benchmark adapter requests only the first page (`from=0`) large enough for top-K and records `moreResultsAvailable`. Pagination is declared unsupported rather than overclaimed; implement and verify page traversal before changing this capability.",
             "Graph Search's `rank` is ordinal. Do not compare it numerically with relevance scores from other providers.",
             "A `listItem` hit and a `driveItem` hit can describe the same file; the adapter preserves the provider response and evaluation deduplicates mapped doc ids for ranking metrics while reporting duplicate rate.",
         ],

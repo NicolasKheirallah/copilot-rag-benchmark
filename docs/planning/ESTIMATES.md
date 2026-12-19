@@ -19,8 +19,8 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 
 | Effort | Item count | Open/partial/deferred count |
 |---|---|---|
-| S | 57 | 17 |
-| M | 113 | 39 |
+| S | 57 | 15 |
+| M | 113 | 34 |
 | L | 44 | 28 |
 | XL | 7 | 6 |
 
@@ -30,8 +30,8 @@ The registry spans 221 candidates, including completed baseline capabilities and
 
 | Workstream | Estimate | Confidence | Assumption / dependency |
 |---|---|---|---|
-| Transport cancellation, deadline budget, HTTP-date Retry-After, credential binding | 5–10 days | Medium | Local HTTP server tests; provider contracts unchanged |
-| Lab async race/cancel, refetch retention, wider accessibility tests | 5–10 days | Medium-High | UI test harness; no major redesign |
+| Total transport deadline/cancellation and long Retry-After budget enforcement | 5–10 days | Medium | Local HTTP server tests; provider contracts unchanged |
+| Lab long-job progress/cancel, stale-refetch retention, wider accessibility tests | 5–10 days | Medium-High | UI test harness; no major redesign |
 | Statistical power/MDE simulation and cluster bootstrap | 5–10 days | Medium | Defined target effects and dataset structure |
 | Work IQ schema checks + Graph pagination honesty/live checks | 5–15 days | Low-Medium | Delegated, enabled Microsoft 365 tenant and stable preview access |
 | Representative consented dataset + annotation + adjudication | 15–60+ days | Low | Legal/privacy approval, annotator availability, representative tenant corpus |
@@ -42,4 +42,4 @@ The registry spans 221 candidates, including completed baseline capabilities and
 
 ## Completed in this remediation snapshot
 
-The changes span 50+ files (~2,300 lines added/450 removed at the pre-documentation snapshot), including metric/statistics corrections, runner/store lease/finalization, data provenance, privacy normalization, UI trust fixes, 44 additional Python tests versus the 289 baseline (333 total) and one additional UI test (82 versus 81). This is a factual diff summary, not an estimate of effort or productivity.
+The changes span 50+ files, including metric/statistics corrections, runner/store lease/finalization, data provenance, privacy normalization, UI trust fixes, randomized independent metric-oracle checks, and additional Python/UI regression tests. At the latest measured snapshot Python had 588 passing tests versus 289 at baseline, UI had 83 passing tests versus 81, and Playwright had 4 passing flows. This is a factual summary, not an estimate of effort or productivity.

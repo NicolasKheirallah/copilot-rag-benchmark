@@ -14,7 +14,7 @@ Trust-critical copy and meaning fixes (provenance labels, privacy/consent disclo
 
 | Priority | Improvement | Acceptance |
 |---|---|---|
-| P1 | Evaluation Lab async file-read sequencing and abort | Stale read can never overwrite a newer selection; test delayed promise resolution |
+| P1 | Evaluation Lab long-request progress and stop-waiting control | Show elapsed/stage state and let the user abort browser waiting while stating server/remote work may continue |
 | P1 | Progress/cancel for long generation/judge jobs | User sees elapsed stage and can cancel without losing completed artifact; no unhandled update after unmount |
 | P1 | Consistent stale-data retention on background refetch failure | Inspector, Overview, Runs, Reports keep last loaded content and show retry banner; tests |
 | P1 | Interim report labels/download names | Active/nonterminal run exports visibly marked interim in preview, filename and metadata |
