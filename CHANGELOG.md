@@ -4,6 +4,11 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — approximate paired power/MDE planning helper (2026-12-19)
+
+- statistics.paired_power_guidance reports normal-approximation MDE at observed n, required pairs for observed mean effect, observed d_z and implied power, with explicit assumptions and degenerate-input handling; documented; RAG-STATS-013 Missing→Needs improvement.
+- Python 598 passed, 86% over 7,861 statements (miss908, branch2774, partial410); UI84; 4 Playwright; 31 gates. See Phase4.89.
+
 ### Changed — atomic durable Idempotency-Key claims and in-progress semantics (2026-12-19)
 
 - RunStore.claim_idempotency_request now uses BEGIN IMMEDIATE to atomically reserve keys across server processes; concurrent same-payload request gets 409 IDEMPOTENCY_IN_PROGRESS, changed payload 409 CONFLICT, successful dispatch completes the row, failed dispatch releases it. Added queue-full release and two-connection state-machine tests. Stale pending claims after abrupt crash still require manual cleanup; RAG-RUNNER-014 stays Partial.

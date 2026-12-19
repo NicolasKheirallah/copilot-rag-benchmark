@@ -13,7 +13,7 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 | Total registry items | 221 |
 | By MoSCoW | Must: 94, Should: 90, Could: 31, Won't: 6 |
 | By baseline status | Broken: 42, Implemented; live verification blocked: 2, Missing: 56, Needs improvement: 35, Partial: 9, Verified: 77 |
-| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 39, Needs improvement: 16, Partial: 13, Remediated and verified in this program: 57, Verified: 81 |
+| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 38, Needs improvement: 17, Partial: 13, Remediated and verified in this program: 57, Verified: 81 |
 | By domain | Retrieval metrics: 24, Statistical analysis: 16, Generation, grounding and judging: 22, Provider adapters: 32, Datasets and provenance: 20, Benchmark execution: 16, Persistence and reproducibility: 13, Security and privacy: 23, CLI, API and automation: 12, Product experience: 24, Architecture, performance and engineering: 19 |
 
 The seed audit brief requires at least 150 non-fabricated items. This registry contains **221** distinct, evidence-linked entries, plus the separate defect ledger in [REMEDIATION_TRACKER.md](../planning/REMEDIATION_TRACKER.md). Entries are generated from one source to keep status, dependencies, acceptance and scores consistent.
@@ -72,7 +72,7 @@ The seed audit brief requires at least 150 non-fabricated items. This registry c
 | RAG-STATS-006 | Holm-Bonferroni multiplicity correction | Missing | Remediated and verified in this program | Should | 3 | S | 82.0 |
 | RAG-STATS-007 | Small-sample warning and minimum-n disclosure | Missing | Remediated and verified in this program | Should | 3 | S | 80.5 |
 | RAG-STATS-005 | Cohen's d_z paired effect size | Missing | Remediated and verified in this program | Should | 3 | S | 78.5 |
-| RAG-STATS-013 | Statistical power and minimum detectable effect guidance | Missing | Missing | Should | 6 | M | 78.0 |
+| RAG-STATS-013 | Statistical power and minimum detectable effect guidance | Missing | Needs improvement | Should | 6 | M | 78.0 |
 | RAG-STATS-008 | Probability-improved terminology and documentation | Needs improvement | Remediated and verified in this program | Should | 3 | S | 77.5 |
 | RAG-STATS-012 | Order-invariant comparison seed and draw selection | Needs improvement | Remediated and verified in this program | Should | 3 | S | 73.5 |
 | RAG-STATS-014 | Dependence-aware / clustered bootstrap | Missing | Missing | Could | 6 | L | 69.0 |
@@ -1095,13 +1095,13 @@ Each record includes every evaluation field requested by the program: stable ID,
 ### RAG-STATS-013 — Statistical power and minimum detectable effect guidance
 
 - **Product domain:** Statistical analysis (`stats`)
-- **Baseline → current status:** Missing → Missing
+- **Baseline → current status:** Missing → Needs improvement
 - **MoSCoW / phase:** Should · Phase 6
-- **Description:** Statistical power and minimum detectable effect guidance. Add simulation-based power/MDE tables conditioned on observed paired variance and declared tolerance so teams can size benchmark datasets.
+- **Description:** Statistical power and minimum detectable effect guidance. Added paired_power_guidance: normal-approximation two-sided planning over observed per-query differences (MDE at observed n, required pairs for the observed effect, implied power, explicit assumptions/degenerate cases) and documented its limits. Simulation-based power/MDE tables conditioned on observed paired variance and declared tolerance, and UI/report integration, remain open.
 - **User problem:** Users need to distinguish observed differences from sampling noise without overstating small paired samples.
-- **Current implementation status:** Missing. Add simulation-based power/MDE tables conditioned on observed paired variance and declared tolerance so teams can size benchmark datasets.
-- **Repository evidence:** `No power module in src/copilot_rag_benchmark; EVALUATION_METHODOLOGY.md limitations`
-- **Proposed improvement / technical approach:** Add simulation-based power/MDE tables conditioned on observed paired variance and declared tolerance so teams can size benchmark datasets. Seeded paired resampling over queries with explicit estimands, uncertainty intervals, effect size, randomization p-values and multiplicity control.
+- **Current implementation status:** Needs improvement. Added paired_power_guidance: normal-approximation two-sided planning over observed per-query differences (MDE at observed n, required pairs for the observed effect, implied power, explicit assumptions/degenerate cases) and documented its limits. Simulation-based power/MDE tables conditioned on observed paired variance and declared tolerance, and UI/report integration, remain open.
+- **Repository evidence:** `src/copilot_rag_benchmark/statistics.py; tests/test_statistical_validity.py; docs/benchmark/STATISTICAL_METHODS.md`
+- **Proposed improvement / technical approach:** Added paired_power_guidance: normal-approximation two-sided planning over observed per-query differences (MDE at observed n, required pairs for the observed effect, implied power, explicit assumptions/degenerate cases) and documented its limits. Simulation-based power/MDE tables conditioned on observed paired variance and declared tolerance, and UI/report integration, remain open. Seeded paired resampling over queries with explicit estimands, uncertainty intervals, effect size, randomization p-values and multiplicity control.
 - **Mathematical / scientific considerations:** Paired right-minus-left differences over the same query set; percentile bootstrap CI, two-sided sign-flip test, Cohen's d_z and Holm adjustment.
 - **Provider dependencies:** Seeded paired resampling over queries with explicit estimands, uncertainty intervals, effect size, randomization p-values and multiplicity control.; provider-specific constraints are tracked in the linked provider capabilities review.
 - **Data requirements:** Paired per-query metric series for the same dataset snapshot, selected attempt set, cutoff and metric version.
@@ -1109,11 +1109,11 @@ Each record includes every evaluation field requested by the program: stable ID,
 - **UI/UX requirements:** Show n, CI, adjusted p-value, effect size and small-sample warnings; never render uncertainty as a guarantee.
 - **Dependencies:** RAG-STATS-003, RAG-STATS-011
 - **Acceptance criteria:** Statistical power and minimum detectable effect guidance meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide.
-- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `No power module in src/copilot_rag_benchmark; EVALUATION_METHODOLOGY.md limitations`.
+- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `src/copilot_rag_benchmark/statistics.py; tests/test_statistical_validity.py; docs/benchmark/STATISTICAL_METHODS.md`.
 - **Complexity:** M (3–7 days planning range).
-- **Value / feasibility / confidence:** scientific=8, user=8, reliability=7, feasibility=9, strategic=7, productivity=7, efficiency=8; implementation confidence 5/10.
+- **Value / feasibility / confidence:** scientific=8, user=8, reliability=7, feasibility=9, strategic=7, productivity=7, efficiency=8; implementation confidence 7/10.
 - **Priority rationale:** Weighted priority 78.0/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
-- **Supporting references:** Repository evidence `No power module in src/copilot_rag_benchmark; EVALUATION_METHODOLOGY.md limitations`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
+- **Supporting references:** Repository evidence `src/copilot_rag_benchmark/statistics.py; tests/test_statistical_validity.py; docs/benchmark/STATISTICAL_METHODS.md`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
 
 ### RAG-STATS-014 — Dependence-aware / clustered bootstrap
 
@@ -5007,11 +5007,11 @@ Each record includes every evaluation field requested by the program: stable ID,
 - **Product domain:** Architecture, performance and engineering (`architecture`)
 - **Baseline → current status:** Verified → Verified
 - **MoSCoW / phase:** Should · Phase 6
-- **Description:** Measured before/after performance comparison. Baseline 54-pair local median 0.0615 s and post-fix 0.0597 s (single-machine probe; difference within noise, no speedup claim).
+- **Description:** Measured before/after performance comparison. Baseline 54-pair local median 0.0615 s and post-fix 0.0598 s (single-machine probe; difference within noise, no speedup claim).
 - **User problem:** The platform needs maintainable boundaries, measurable performance and current documentation without unnecessary infrastructure.
-- **Current implementation status:** Verified. Baseline 54-pair local median 0.0615 s and post-fix 0.0597 s (single-machine probe; difference within noise, no speedup claim).
+- **Current implementation status:** Verified. Baseline 54-pair local median 0.0615 s and post-fix 0.0598 s (single-machine probe; difference within noise, no speedup claim).
 - **Repository evidence:** `docs/engineering/PERFORMANCE_REVIEW.md; /tmp/copilot-rag-audit-baseline-20261219/perf-52.json`
-- **Proposed improvement / technical approach:** Baseline 54-pair local median 0.0615 s and post-fix 0.0597 s (single-machine probe; difference within noise, no speedup claim). Incremental module boundaries, shared engine, deterministic probes, explicit debt tracking and evidence-backed release gates.
+- **Proposed improvement / technical approach:** Baseline 54-pair local median 0.0615 s and post-fix 0.0598 s (single-machine probe; difference within noise, no speedup claim). Incremental module boundaries, shared engine, deterministic probes, explicit debt tracking and evidence-backed release gates.
 - **Mathematical / scientific considerations:** Performance changes are reported only through repeated measured runs; complexity claims are labelled asymptotic or measured.
 - **Provider dependencies:** Incremental module boundaries, shared engine, deterministic probes, explicit debt tracking and evidence-backed release gates.; provider-specific constraints are tracked in the linked provider capabilities review.
 - **Data requirements:** Source modules, tests, locks, CI workflows, probe results and documentation evidence.

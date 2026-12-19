@@ -11,6 +11,7 @@ from __future__ import annotations
 import math
 import random
 from collections.abc import Iterable, Mapping, Sequence
+from statistics import NormalDist
 from typing import Any
 
 from .metrics import (
@@ -179,6 +180,68 @@ def paired_effect_size_cohens_dz(differences: Sequence[float]) -> float | None:
     if variance <= 1e-24:
         return None
     return mean / math.sqrt(variance)
+
+
+def paired_power_guidance(
+    differences: Sequence[float], *, alpha: float = 0.05, target_power: float = 0.80
+) -> dict[str, Any]:
+    """Approximate two-sided paired mean-difference MDE / sample-size planning.
+
+    This is a normal-approximation planning aid, not a significance test or a
+    guarantee. It treats the observed per-query differences as a plausible
+    effect/variance model, ignores multiplicity, clustering and non-normality,
+    and uses the two-sided z critical value with the standard normal quantile
+    for the requested power. For a true mean difference delta, sd sigma and n
+    pairs: MDE = (z_(1-alpha/2) + z_target_power) * sigma / sqrt(n).
+    """
+
+    if not 0.0 < alpha < 1.0:
+        raise ValueError("alpha must be strictly between 0 and 1")
+    if not 0.0 < target_power < 1.0:
+        raise ValueError("target_power must be strictly between 0 and 1")
+    cleaned = [_finite_float(value) for value in differences]
+    n = len(cleaned)
+    base: dict[str, Any] = {
+        "method": "normal-approximation paired mean-difference planning (two-sided)",
+        "alpha": alpha,
+        "target_power": target_power,
+        "observed_n": n,
+        "assumptions": (
+            "Treats observed per-query differences as the effect/variance model; ignores "
+            "multiplicity, clustering and non-normality. Planning aid only; not a significance test."
+        ),
+    }
+    if n < 2:
+        return {**base, "available": False, "reason": "At least two paired differences are required."}
+    mean = sum(cleaned) / n
+    variance = sum((value - mean) ** 2 for value in cleaned) / (n - 1)
+    sd = math.sqrt(variance)
+    if sd <= 1e-15:
+        return {
+            **base,
+            "available": False,
+            "reason": "Observed paired differences have zero variance; the normal approximation is undefined.",
+            "observed_mean_difference": mean,
+            "observed_sd_difference": 0.0,
+        }
+    normal = NormalDist()
+    z_alpha = normal.inv_cdf(1.0 - alpha / 2.0)
+    z_power = normal.inv_cdf(target_power)
+    shift = abs(mean) * math.sqrt(n) / sd
+    power_at_observed = 1.0 - normal.cdf(z_alpha - shift) + normal.cdf(-z_alpha - shift)
+    required: int | None = None
+    if abs(mean) > 1e-15:
+        required = max(2, math.ceil(((z_alpha + z_power) * sd / abs(mean)) ** 2))
+    return {
+        **base,
+        "available": True,
+        "observed_mean_difference": mean,
+        "observed_sd_difference": sd,
+        "observed_effect_dz": mean / sd,
+        "mde_at_observed_n": (z_alpha + z_power) * sd / math.sqrt(n),
+        "required_pairs_for_observed_effect": required,
+        "achievable_power_at_observed_n": power_at_observed,
+    }
 
 
 def holm_adjust_p_values(p_values: Mapping[str, float | None]) -> dict[str, float | None]:

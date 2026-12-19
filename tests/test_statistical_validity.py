@@ -26,6 +26,7 @@ from copilot_rag_benchmark.statistics import (
     holm_adjust_p_values,
     paired_bootstrap_difference,
     paired_effect_size_cohens_dz,
+    paired_power_guidance,
     paired_sign_flip_test,
     summarize_provider,
 )
@@ -257,3 +258,34 @@ def test_partial_overlapping_runs_are_limited_and_do_not_allow_gate() -> None:
     )
     assert gate["decision"] == "not_evaluated"
     assert bundle.queries[0].id == "q0"
+
+
+def test_paired_power_guidance_formula_and_degenerate_cases() -> None:
+    from statistics import NormalDist
+
+    result = paired_power_guidance([0.0, 0.1, 0.2], alpha=0.05, target_power=0.80)
+    normal = NormalDist()
+    z_alpha = normal.inv_cdf(0.975)
+    z_power = normal.inv_cdf(0.80)
+    assert result["available"] is True
+    assert result["observed_n"] == 3
+    assert result["observed_mean_difference"] == pytest.approx(0.1)
+    assert result["observed_sd_difference"] == pytest.approx(0.1)
+    assert result["observed_effect_dz"] == pytest.approx(1.0)
+    assert result["mde_at_observed_n"] == pytest.approx((z_alpha + z_power) * 0.1 / 3**0.5)
+    assert result["required_pairs_for_observed_effect"] == 8
+    shift = 0.1 * 3**0.5 / 0.1
+    assert result["achievable_power_at_observed_n"] == pytest.approx(
+        1.0 - normal.cdf(z_alpha - shift) + normal.cdf(-z_alpha - shift)
+    )
+
+    too_short = paired_power_guidance([0.2])
+    assert too_short["available"] is False and too_short["observed_n"] == 1
+    constant = paired_power_guidance([0.1, 0.1])
+    assert constant["available"] is False and "zero variance" in constant["reason"]
+    zero_mean = paired_power_guidance([-0.1, 0.1])
+    assert zero_mean["available"] is True and zero_mean["required_pairs_for_observed_effect"] is None
+    with pytest.raises(ValueError, match="alpha"):
+        paired_power_guidance([0.1, 0.2], alpha=0.0)
+    with pytest.raises(ValueError, match="target_power"):
+        paired_power_guidance([0.1, 0.2], target_power=1.0)
