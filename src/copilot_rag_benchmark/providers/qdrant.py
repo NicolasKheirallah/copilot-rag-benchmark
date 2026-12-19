@@ -75,8 +75,8 @@ class QdrantProvider(Provider):
         if not self.collection and config.execution_mode == "fixture":
             self.collection = "fixture-collection"
         dimensions = settings.get("embedding_dimensions", 512)
-        if isinstance(dimensions, bool) or not isinstance(dimensions, int) or not 1 <= dimensions <= 4096:
-            raise ProviderInputError("embedding_dimensions must be an integer from 1 to 4096.")
+        if isinstance(dimensions, bool) or not isinstance(dimensions, int) or not 32 <= dimensions <= 8192:
+            raise ProviderInputError("embedding_dimensions must be an integer from 32 to 8192.")
         self.embedder = HashingEmbedder(dimensions)
         self.id_field = str(settings.get("id_field", "id")).strip()
         self.title_field = str(settings.get("title_field", "title")).strip()

@@ -4,6 +4,11 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — Chroma v2 REST retrieval adapter (2026-12-19)
+
+- Added providers/chroma.py registered as built-in chroma-rest (custom-rag family): public HTTPS validation, tenant/database/collection identifiers, deterministic local hashing query embedding dimensions, live lookup of collection id then POST query to UUID endpoint, fixture/injected transport, documents+metadatas+distances normalization→1-distance provider score, env bearer token, fail-closed malformed/config/auth contracts; no filters/pagination or live Chroma verified. Fixture and injected live-transport tests cover collection lookup/query URL, dimensions, secret non-disclosure and config validation; provider-definition/count fixtures updated to 13 built-ins. Registry RAG-PROVIDER-030 remains partial: OpenSearch/Elasticsearch, Qdrant, Weaviate and Chroma covered; only pgvector remains absent.
+- Full verification: 777 Python tests passed, 87.82% exact coverage over 10,739 statements (1,051 miss, 3,954 branch, 556 partial), Ruff clean; weighted self-assessment 8.45/10 vs ≥9.4 target — not met.
+
 ### Added — expanded encrypted-backup malformed/config/CLI verification (2026-12-19)
 
 - Added encrypted-archive refusal tests for destination inside existing/source, active WAL/SHM files, symlinks, bad header, trailing data and truncated final records, plus CLI backup-encrypt/restore-decrypt JSON roundtrip and missing-key failures. No production-code change; workspace_encryption coverage increased and overall exact coverage remains safely above enforced floor. Registry RAG-SEC-017 remains partial only for in-place/live encryption.

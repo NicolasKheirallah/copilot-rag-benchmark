@@ -19,6 +19,7 @@ from ..util import ensure_within
 from ..workspace import Workspace
 from .azure_search import AzureSearchProvider, azure_search_capabilities
 from .base import Provider
+from .chroma import ChromaProvider, chroma_capabilities
 from .copilot_retrieval import (
     COPILOT_RETRIEVAL_DOCS_URL,
     CopilotRetrievalProvider,
@@ -48,6 +49,7 @@ BUILTIN_PROVIDER_KEYS = (
     "opensearch-rest",
     "qdrant-rest",
     "weaviate-rest",
+    "chroma-rest",
 )
 
 PLUGIN_MODULES_ENV = "COPILOT_RAG_PROVIDER_PLUGINS"
@@ -433,6 +435,22 @@ _DEFINITIONS: dict[str, dict[str, Any]] = {
         "docs_url": "https://weaviate.io/developers/weaviate",
         "credential_env": "COPILOT_RAG_WEAVIATE_KEY",
     },
+    "chroma-rest": {
+        "name": "Chroma REST",
+        "short_description": "Minimal Chroma v2 REST collection query adapter using deterministic local hashing query embeddings.",
+        "family": "custom-rag",
+        "default_settings": {
+            "endpoint": "", "tenant": "default_tenant", "database": "default_database",
+            "collection": "", "embedding_dimensions": 512,
+            "title_field": "title", "url_field": "url", "auth_env": "COPILOT_RAG_CHROMA_KEY",
+        },
+        "execution_modes": ["live", "fixture"],
+        "requires": "Public HTTPS Chroma endpoint, tenant/database/collection and bearer token in named env variable.",
+        "cost_summary": "Depends on self-managed or managed Chroma deployment; unknown and never estimated.",
+        "limits": ["Collection resolved by name then queried by returned id.", "Query vectors use deterministic hashing dimensions; collection vectors must match.", "No filter/pagination mapping; no live Chroma verified."],
+        "docs_url": "https://docs.trychroma.com/",
+        "credential_env": "COPILOT_RAG_CHROMA_KEY",
+    },
     "custom-rest": {
         "name": "Custom REST (JSON)",
         "short_description": "Declarative HTTPS JSON retrieval adapter with explicit request/response field mapping; no Python plugin required.",
@@ -495,6 +513,8 @@ def _capabilities(key: str, *, provider_id: str, execution_mode: str) -> Provide
         return qdrant_capabilities(provider_id=provider_id, execution_mode=execution_mode)
     if key == "weaviate-rest":
         return weaviate_capabilities(provider_id=provider_id, execution_mode=execution_mode)
+    if key == "chroma-rest":
+        return chroma_capabilities(provider_id=provider_id, execution_mode=execution_mode)
     raise ConfigError(f"Unknown provider key: {key}")
 
 
@@ -544,7 +564,7 @@ def provider_definitions() -> list[dict[str, Any]]:
         credential_env = definition.get("credential_env")
         family = definition.get(
             "family",
-            "custom-rag" if (is_plugin or local or key in {"azure-ai-search", "custom-rest", "opensearch-rest", "qdrant-rest", "weaviate-rest"}) else "microsoft-365",
+            "custom-rag" if (is_plugin or local or key in {"azure-ai-search", "custom-rest", "opensearch-rest", "qdrant-rest", "weaviate-rest", "chroma-rest"}) else "microsoft-365",
         )
         item: dict[str, Any] = {
             "key": key,
@@ -720,6 +740,14 @@ def create_provider(
         )
     if key == "weaviate-rest":
         return WeaviateProvider(
+            config,
+            capabilities,
+            resolver=doc_resolver,
+            transport=transport,
+            fixture_responses=fixture_responses,
+        )
+    if key == "chroma-rest":
+        return ChromaProvider(
             config,
             capabilities,
             resolver=doc_resolver,
