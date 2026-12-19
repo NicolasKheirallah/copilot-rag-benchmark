@@ -646,9 +646,9 @@ A("store", "Deterministic local execution reproducibility level", "verified", "v
 A("store", "External-provider reproducibility limitation labels", "needs", "verified", "Should", 4,
   "Docs/readiness distinguish configuration reproducibility from best-effort external indexes; the Overview Provider readiness card now explicitly warns that external Microsoft365 index state, freshness, service versions and permission trimming cannot be frozen, and tells users to treat reruns as new observations and review comparability warnings. This label-scope item is Verified; no claim of live snapshot/freshness attestation is made, and an actual pilot remains separately unverified.",
   "docs/benchmark/REPRODUCIBILITY.md; docs/LIVE_VALIDATION.md; src/copilot_rag_benchmark/comparability.py; apps/app/src/pages/Overview.tsx", "M", (8, 7, 7, 9, 7, 6, 8), deps=("RAG-PROVIDER-003",), acceptance="Docs and the Overview Provider readiness caveat state configuration reproducibility is distinct from best-effort external indexes and name index state, freshness, service versions and permission trimming as unfrozen; an existing UI test asserts the caveat. No live snapshot attestation is claimed.")
-A("store", "Experiment lineage and cross-run manifest export", "missing", "missing", "Could", 8,
-  "A run manifest is available in run detail, but no signed/portable experiment bundle linking dataset, code, judge, provider settings and report digest exists.",
-  "src/copilot_rag_benchmark/analysis.py; src/copilot_rag_benchmark/reporting.py", "L", (7, 7, 8, 9, 7, 7, 7), deps=("RAG-STORE-005", "RAG-STORE-009"))
+A("store", "Experiment lineage and cross-run manifest export", "missing", "partial", "Could", 8,
+  "Added unsigned portable experiment manifest builder and CLI experiment-export RUN_ID... --output: schema v1 links multiple runs by dataset content/manifest digests, environment/app version/git commit, redacted provider settings (notes omitted), comparability status/totals, answer/judge evaluation ids and evaluator metadata/answers SHA, report_snapshot_sha256 over canonical reduced run detail and manifest_sha256 over canonical content excluding timestamp; dataset_groups group runs sharing id/version/content; raw responses/answers/secrets/notes excluded and explicitly unsigned. Two-run tests cover stable digest/dedup/links/no raw keys; CLI export receipt test. No signature/trusted attestation exists, so partial.",
+  "src/copilot_rag_benchmark/experiment_manifest.py; src/copilot_rag_benchmark/cli.py; tests/test_experiment_manifest.py; docs/benchmark/EXPERIMENT_MANIFEST.md", "L", (7, 7, 8, 9, 7, 7, 7), deps=("RAG-STORE-005", "RAG-STORE-009"))
 
 # --- Security and privacy: 22 candidates -----------------------------------
 A("security", "Loopback-only local API binding", "verified", "verified", "Must", 0,
@@ -2415,7 +2415,7 @@ write(
 | Phase | Scope | Key deliverables | Acceptance / evidence | Status |
 |---|---|---|---|---|
 | 0 | Baseline & audit | Commit, environment/source manifest, test/coverage/E2E/perf baseline, defect catalog | Reproducible commit; artifacts saved; baseline numbers recorded | Complete |
-| 1 | Metrics & statistics | Metric v2.0, ITT/eligibility, three-outcome gate, sign-flip/d_z/Holm, tests/docs | 653 Python tests incl. worked hardening/statistical tests and 250 randomized metric-oracle cases; formulas documented | Complete for found defects; external library differential/power open |
+| 1 | Metrics & statistics | Metric v2.0, ITT/eligibility, three-outcome gate, sign-flip/d_z/Holm, tests/docs | 655 Python tests incl. worked hardening/statistical tests and 250 randomized metric-oracle cases; formulas documented | Complete for found defects; external library differential/power open |
 | 2 | Runner/store reliability | Lease/heartbeat, atomic finalization, orphan cancel, checkpoint error recovery, v2 schema migration | Race/fault-injection tests pass; migration tests pass | Complete for tested paths |
 | 3 | Provenance/data integrity | Manifest digest freeze, sidecars, empty ACL, typed errors, concurrent saves | Roundtrip/concurrency/rewrite rejection tests pass | Complete for offline interchange; representative data open |
 | 4 | Privacy/provider safety | Content-protection gate, workspace upload opt-in, loopback key omission, recursive/free-form redaction, provider-bound credentials, path containment | Security/policy tests; content withheld before model call; redaction and credential tests | Largely complete; total transport cancellation and Work IQ schema/probing gaps open |
@@ -2471,7 +2471,7 @@ score_dims = [
     ("Runner reliability and lifecycle", 8.3, 0.10, "Leases, atomic finalization, orphan recovery, checkpoint error handling tested; in-flight HTTP cancellation and load soak missing."),
     ("Provider correctness and honesty", 6.9, 0.10, "Fixture contracts/ranking/filter/content protection hardened; Graph pagination now declared unsupported; provider-bound credential env and HTTP-date Retry-After. Live Microsoft evidence limited, Copilot 403, Work IQ schema drift/cursor pagination unimplemented."),
     ("Security and privacy posture", 7.9, 0.10, "Loopback auth, upload gate, consent, contentProtection, recursive/free-form redaction (schemes/camelCase/quoted), provider-bound credentials, URL/CSV hardening; no fresh advisory scan/SBOM, encryption, or plugin sandbox."),
-    ("Test and verification quality", 8.4, 0.10, "653 Python tests including 250 randomized oracle cases, 113 UI tests across 17 files, 4 E2E flows, coverage 87% over 8,377 statements, ruff/typecheck/build; matrix breadth, mutation/fuzz and mobile axe missing."),
+    ("Test and verification quality", 8.4, 0.10, "655 Python tests including 250 randomized oracle cases, 113 UI tests across 17 files, 4 E2E flows, coverage 87% over 8,428 statements, ruff/typecheck/build; matrix breadth, mutation/fuzz and mobile axe missing."),
     ("UX and accessibility", 7.5, 0.08, "Trust-critical labeling/denominators/withholding/nav fixes and Lab stale-file-read race guard; long model-job progress/cancel, stale-refetch consistency closed with invalidate/reject tests and fail-closed WorkspaceGate exception; full WCAG audit open."),
     ("Performance and scalability", 6.9, 0.06, "Small deterministic probe shows no material regression; large corpus/concurrency/DB/API/frontend load unmeasured."),
     ("Architecture and maintainability", 8.0, 0.04, "Clear shared engine; unused reset helper removed; persisted RunConfig.metrics compatibility question, transport design and plugin trust boundary remain; Tauri scaffold unverified."),
@@ -2500,8 +2500,8 @@ Measurements on this working tree (macOS arm64, local machine) unless marked bas
 
 | Check | Result | Evidence / boundary |
 |---|---|---|
-| Python test suite | **653 passed** (baseline 289), 42 warnings from Typer deprecations, ~19.2 s with coverage | `uv run pytest`; includes statistical validity, content policy, hardening regressions and 250 randomized independent metric-oracle cases |
-| Python coverage | **87%** statements (`8377 stmts, 876 miss, 3012 branch, 418 partial`), baseline 83% | `uv run pytest --cov=copilot_rag_benchmark --cov-report=term-missing:skip-covered`; not all modules/branches exercised |
+| Python test suite | **655 passed** (baseline 289), 42 warnings from Typer deprecations, ~19.2 s with coverage | `uv run pytest`; includes statistical validity, content policy, hardening regressions and 250 randomized independent metric-oracle cases |
+| Python coverage | **87%** statements (`8428 stmts, 882 miss, 3020 branch, 421 partial`), baseline 83% | `uv run pytest --cov=copilot_rag_benchmark --cov-report=term-missing:skip-covered`; not all modules/branches exercised |
 | Python lint | **passed** | `uv run ruff check src tests --no-cache` |
 | UI component tests | **17 files / 113 tests passed** (baseline 16 files / 81) | `pnpm --dir apps/app test` |
 | UI typecheck | **passed** | `pnpm --dir apps/app typecheck` (`tsc --noEmit`) |

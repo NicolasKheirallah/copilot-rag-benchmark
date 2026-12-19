@@ -40,6 +40,7 @@ from .errors import (
     NotFoundError,
     RunStateError,
 )
+from .experiment_manifest import build_experiment_manifest
 from .extractive_answers import generate_extractive_answers_for_run
 from .judge_calibration import (
     build_calibration_template,
@@ -1148,6 +1149,38 @@ def integrity_command(
         )
     if not report.get("ok"):
         raise typer.Exit(code=EXIT_INVALID_DATA)
+
+
+@app.command("experiment-export")
+def experiment_export_command(
+    ctx: typer.Context,
+    run_ids: list[str] = typer.Argument(..., help="One or more run ids to link in the experiment manifest."),
+    output: Path = typer.Option(..., "--output", "-o", help="Destination JSON path for the unsigned lineage manifest."),
+    json_output: bool = typer.Option(False, "--json", is_flag=True, help="Emit a machine-readable receipt."),
+) -> None:
+    """Export an unsigned portable lineage manifest linking settings, dataset digests and evaluator references."""
+
+    with _errors(json_output):
+        workspace = _open_workspace(ctx)
+        with RunStore(workspace) as store:
+            manifest = build_experiment_manifest(store, workspace, run_ids)
+        destination = output.expanduser().resolve()
+        text = json.dumps(manifest, indent=2, ensure_ascii=False) + "\n"
+        atomic_write_text(destination, text)
+        receipt = {
+            "ok": True,
+            "output": str(destination),
+            "run_ids": [run["run_id"] for run in manifest["runs"]],
+            "manifest_sha256": manifest["manifest_sha256"],
+            "bytes": len(text.encode("utf-8")),
+            "signed": False,
+        }
+        if json_output:
+            _json_out(receipt)
+        else:
+            typer.echo(f"Wrote unsigned experiment manifest: {destination}")
+            typer.echo(f"Runs: {', '.join(receipt['run_ids'])}")
+            typer.echo(f"Manifest digest: {receipt['manifest_sha256']}")
 
 
 @app.command("doctor")

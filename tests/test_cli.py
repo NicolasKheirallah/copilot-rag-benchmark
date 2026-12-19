@@ -567,3 +567,24 @@ def test_workspace_integrity_reports_clean_workspace_and_restored_copy(tmp_path)
         handle.write(b"not-a-sqlite-database")
     corrupt = invoke_json("-w", str(restored), "integrity", "--json", expect=3)
     assert corrupt["ok"] is False and "SQLite audit failed" in corrupt["error"]
+
+
+def test_experiment_export_writes_unsigned_lineage_manifest(tmp_path: Path) -> None:
+    ws = tmp_path / "lineage-workspace"
+    invoke("-w", str(ws), "init", "--json")
+    run_result = invoke_json(
+        "-w", str(ws), "run", "--provider", "local-bm25", "--k", "5",
+        "--name", "CLI lineage run", "--json",
+    )
+    target = tmp_path / "lineage.json"
+    receipt = invoke_json(
+        "-w", str(ws), "experiment-export", run_result["run_id"], run_result["run_id"],
+        "--output", str(target), "--json",
+    )
+    assert receipt["ok"] is True and receipt["signed"] is False
+    assert receipt["run_ids"] == [run_result["run_id"]]
+    manifest = json.loads(target.read_text(encoding="utf-8"))
+    assert manifest["manifest_sha256"] == receipt["manifest_sha256"]
+    assert manifest["runs"][0]["run_id"] == run_result["run_id"]
+    assert manifest["signature"]["signed"] is False
+    assert manifest["excluded"] and target.stat().st_size == receipt["bytes"]

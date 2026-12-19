@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — portable unsigned experiment lineage manifest and CLI export (2026-12-19)
+
+- experiment_manifest.py + experiment-export; links runs/dataset/provider/evaluator digests, report snapshot, dataset groups; unsigned/no raw. RAG-STORE-013 partial. Python655. See Phase4.186.
+
 ### Docs — RAG-SEC-019 corrected to verified for known control-token rejection (2026-12-19)
 
 - Known ChatML/Llama/Gemma delimiters recursively rejected pre-send in judge/generator fields; model-specific unknown tokens remain RAG-EVAL-020. missing→verified. See Phase4.185.
