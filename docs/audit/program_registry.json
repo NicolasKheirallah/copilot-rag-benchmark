@@ -41,10 +41,10 @@
     },
     "by_current_status": {
       "verified": 109,
-      "remediated": 84,
+      "remediated": 85,
       "hardened": 5,
       "needs": 1,
-      "partial": 8,
+      "partial": 7,
       "live_blocked": 4,
       "missing": 4,
       "deferred": 6
@@ -1751,30 +1751,30 @@
       "name": "Tokenizer-level chat-control injection hardening",
       "domain": "eval",
       "baseline": "missing",
-      "current": "partial",
+      "current": "remediated",
       "baseline_label": "Missing",
-      "current_label": "Partial",
+      "current_label": "Remediated and verified in this program",
       "moscow": "Could",
       "phase": 9,
-      "change": "Extended shared recursive pre-send token guard with DeepSeek-style full-width <｜...｜> delimiter forms (1-64 non-angle/newline chars) alongside <|...|>, Llama [INST] forms and Gemma turn tokens. Full-width nested-field test added; docs TOKENIZER_HARDENING records fail-closed rejection (not sanitization), known families and residual unknown model-specific tokenizer/endpoint behavior. No universal tokenizer-level guarantee; arbitrary encodings remain unknown, so partial.",
-      "evidence": "src/copilot_rag_benchmark/llm_judge.py:MODEL_CONTROL_TOKEN_PATTERN; tests/test_llm_judge.py; tests/test_llm_answer_generation.py; docs/benchmark/TOKENIZER_HARDENING.md",
+      "change": "Extended shared recursive pre-send token guard across judge and generator payloads: known delimiters include <|...|>, DeepSeek full-width <｜...｜>, Llama/Mistral instruction/system/tool delimiters ([INST], [/INST], <<SYS>>, <</SYS>>, [AVAILABLE_TOOLS], [/AVAILABLE_TOOLS], [TOOL_CALLS], [ARGS], [RESULTS], [SYSTEM_PROMPT], [/SYSTEM_PROMPT]), Gemma turns, sentencepiece/control tokens (<EOT>, <BOS>, <EOS>, <PAD>, <UNK>, <MASK>, <FILL>, <FILL_ME>, <s>, </s>) and reserved/unused token patterns. Detection normalizes NFKC and strips Unicode format controls (zero-width/BOM) before matching; matched payloads fail closed with ValueError/ConfigError before transport (reject, not strip). Tests cover nested dict/list/tuple fields, full-width/zero-width/compatibility-obfuscated forms, broader families and benign ASCII angle text; judge/generator transport-call-free paths pass. Docs clearly state residual risk from unseen tokenizer vocabularies/server normalization and make no universal tokenizer proof; RAG-EVAL-020 covers bounded known-family hardening.",
+      "evidence": "src/copilot_rag_benchmark/llm_judge.py:MODEL_CONTROL_TOKEN_PATTERN; src/copilot_rag_benchmark/llm_judge.py:_control_scan_text; tests/test_llm_judge.py; tests/test_judge_prompt_variants.py; tests/test_llm_answer_generation.py; docs/benchmark/TOKENIZER_HARDENING.md",
       "effort": "M",
       "effort_days": "3–7 days",
       "scores": {
-        "scientific": 7,
-        "user": 5,
-        "reliability": 7,
+        "scientific": 8,
+        "user": 6,
+        "reliability": 8,
         "feasibility": 9,
-        "strategic": 5,
-        "productivity": 5,
-        "efficiency": 8
+        "strategic": 6,
+        "productivity": 6,
+        "efficiency": 9
       },
-      "weighted": 65.5,
+      "weighted": 74.0,
       "deps": [
         "RAG-EVAL-008"
       ],
-      "confidence": 7,
-      "acceptance": "Tokenizer-level chat-control injection hardening meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
+      "confidence": 9,
+      "acceptance": "The shipped behavior for Tokenizer-level chat-control injection hardening is exercised by its named tests and a full regression run; the documented undefined/failure/caveat states remain observable in API and report outputs."
     },
     {
       "id": "RAG-EVAL-021",

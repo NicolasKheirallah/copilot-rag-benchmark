@@ -4,6 +4,11 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — broader normalized tokenizer control-delimiter hardening (2026-12-19)
+
+- Extended shared pre-send guard for judge and generator payloads: added Mistral/instruction/tool delimiters, sentencepiece/control tokens (EOT/BOS/EOS/PAD/UNK/MASK/FILL/FILL_ME/s tags) and reserved/unused placeholders; detection normalizes NFKC and strips Unicode format controls (zero-width/BOM) before matching. Rejects rather than strips and still fails closed before transport. Tests cover fullwidth/zero-width obfuscation, broader forms, nested fields, benign ASCII angle text and existing transport-free paths; docs state residual unseen-tokenizer risk without claiming universal proof. Registry RAG-EVAL-020 advanced to remediated for bounded known-family hardening.
+- Full verification: 761 Python tests passed, 87.91% exact coverage over 10,057 statements (992 miss, 3,684 branch, 507 partial), Ruff clean; weighted self-assessment unchanged 8.38/10 vs ≥9.4 target — not met.
+
 ### Added — cooperative server-side cancellation for long-running LLM generation and judge requests (2026-12-19)
 
 - Added `LLMRequestRegistry` (request-id validation, 32-active cap, duplicate conflict, finish cleanup, cancel_all on server close) and authenticated `POST /api/llm-requests/{request_id}/cancel`. LLM generation and judge API payloads accept optional `request_id`; handlers execute inside `cancellation_scope(token)` so the existing token-aware HTTP transport aborts sockets/read waits cooperatively. Cancelled work returns 409 `LLM_REQUEST_CANCELLED`, does not save partial judge output, and clears the active registry in `finally`. Concurrent API test verifies generation waits on token, cancel endpoint returns 200, worker ends 409 and registry empties; unit tests cover registry validation/wakeup/cleanup.

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import re
+import unicodedata
 from collections import Counter
 from collections.abc import Mapping, Sequence
 from typing import Any, Literal
@@ -313,18 +314,27 @@ def _prepare_evidence(
 
 
 MODEL_CONTROL_TOKEN_PATTERN = re.compile(
-    r"<\|[A-Za-z0-9_]{1,64}\|>|<｜[^<>\r\n]{1,64}｜>|\[INST\]|\[/INST\]|<<SYS>>|<</SYS>>|<start_of_turn>|<end_of_turn>"
+    r"<\|[A-Za-z0-9_]{1,64}\|>|<｜[^<>\r\n]{1,64}｜>|\[INST\]|\[/INST\]|<<SYS>>|<</SYS>>"
+    r"|<start_of_turn>|<end_of_turn>|\[AVAILABLE_TOOLS\]|\[/AVAILABLE_TOOLS\]|\[TOOL_CALLS\]"
+    r"|\[ARGS\]|\[RESULTS\]|\[SYSTEM_PROMPT\]|\[/SYSTEM_PROMPT\]"
+    r"|<(?:EOT|BOS|EOS|PAD|UNK|MASK|FILL|FILL_ME)>|</?s>|<reserved_special_token_\d+>|<unused\d+>"
 )
+
+
+def _control_scan_text(value: str) -> str:
+    """NFKC + remove Unicode format controls (zero-width joiners/BOM) for detection only."""
+    normalized = unicodedata.normalize("NFKC", value)
+    return "".join(character for character in normalized if unicodedata.category(character) != "Cf")
 
 
 def _assert_no_model_control_tokens(value: Any, *, path: str = "payload") -> None:
     """Fail closed on model-specific delimiter tokens in untrusted fields."""
     if isinstance(value, str):
-        match = MODEL_CONTROL_TOKEN_PATTERN.search(value)
+        match = MODEL_CONTROL_TOKEN_PATTERN.search(_control_scan_text(value))
         if match:
             raise ValueError(
-                f"{path} contains an unsupported model control-token delimiter {match.group(0)!r}; "
-                "remove or transform it before sending content to an LLM judge."
+                f"{path} contains an unsupported model control-token delimiter {match.group(0)!r} "
+                "(after NFKC/format-control normalization); remove or transform it before sending content to an LLM judge."
             )
     elif isinstance(value, dict):
         for key, child in value.items():

@@ -68,3 +68,21 @@ def test_reverse_answer_order_sends_claims_reversed_with_identical_ids_and_text(
         reversed_payload["claims"], key=lambda item: item["claim_id"]
     )
     assert original["question"] == reversed_payload["question"] == "Question?"
+
+
+def test_control_token_guard_normalizes_compatibility_and_zero_width_forms() -> None:
+    from copilot_rag_benchmark.llm_judge import _assert_no_model_control_tokens
+
+    unsafe = [
+        "prefix ＜｜im_start｜＞ suffix",  # fullwidth angle/pipe NFKC
+        "prefix <|im\u200b_start|> suffix",  # zero-width inside delimiter
+        "[AVAILABLE_TOOLS] call", "[/AVAILABLE_TOOLS]", "[TOOL_CALLS]", "[ARGS]", "[RESULTS]",
+        "<EOT>", "<BOS>", "<EOS>", "<PAD>", "<UNK>", "<MASK>", "<FILL>", "<FILL_ME>",
+        "<s>", "</s>", "<reserved_special_token_42>", "<unused12>", "\ufeff<|im_start|>",
+    ]
+    for value in unsafe:
+        with pytest.raises(ValueError, match="control-token delimiter"):
+            _assert_no_model_control_tokens({"nested": [{"text": value}]})
+    _assert_no_model_control_tokens(
+        {"text": "Use [NOTE] and compare a < b; ordinary ASCII angles are allowed."}
+    )
