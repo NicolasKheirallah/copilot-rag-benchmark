@@ -13,7 +13,7 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 | Total registry items | 221 |
 | By MoSCoW | Must: 94, Should: 90, Could: 31, Won't: 6 |
 | By baseline status | Broken: 42, Implemented; live verification blocked: 2, Missing: 56, Needs improvement: 35, Partial: 9, Verified: 77 |
-| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 37, Needs improvement: 13, Partial: 10, Remediated and verified in this program: 57, Verified: 89 |
+| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 37, Needs improvement: 12, Partial: 10, Remediated and verified in this program: 57, Verified: 90 |
 | By domain | Retrieval metrics: 24, Statistical analysis: 16, Generation, grounding and judging: 22, Provider adapters: 32, Datasets and provenance: 20, Benchmark execution: 16, Persistence and reproducibility: 13, Security and privacy: 23, CLI, API and automation: 12, Product experience: 24, Architecture, performance and engineering: 19 |
 
 The seed audit brief requires at least 150 non-fabricated items. This registry contains **221** distinct, evidence-linked entries, plus the separate defect ledger in [REMEDIATION_TRACKER.md](../planning/REMEDIATION_TRACKER.md). Entries are generated from one source to keep status, dependencies, acceptance and scores consistent.
@@ -50,7 +50,7 @@ The seed audit brief requires at least 150 non-fabricated items. This registry c
 | RAG-METRIC-020 | Stable tie handling for derived Copilot ranking | Broken | Remediated and verified in this program | Must | 1 | M | 82.5 |
 | RAG-METRIC-021 | Independent metric oracle and metamorphic suite | Needs improvement | Hardened and verified in this program | Should | 1 | M | 82.0 |
 | RAG-METRIC-014 | Relevance-threshold consistency across metrics | Needs improvement | Verified | Should | 3 | M | 76.5 |
-| RAG-METRIC-009 | Micro document coverage | Needs improvement | Needs improvement | Should | 3 | M | 74.0 |
+| RAG-METRIC-009 | Micro document coverage | Needs improvement | Verified | Should | 3 | M | 74.0 |
 | RAG-METRIC-010 | Query-conditioned vs micro coverage labelling | Needs improvement | Needs improvement | Should | 3 | S | 72.5 |
 | RAG-METRIC-022 | Large-result-set bounds and K-domain tests | Needs improvement | Verified | Should | 6 | S | 72.5 |
 | RAG-METRIC-015 | R-Precision | Missing | Missing | Could | 8 | S | 69.5 |
@@ -497,11 +497,11 @@ Each record includes every evaluation field requested by the program: stable ID,
 ### RAG-METRIC-009 — Micro document coverage
 
 - **Product domain:** Retrieval metrics (`metrics`)
-- **Baseline → current status:** Needs improvement → Needs improvement
+- **Baseline → current status:** Needs improvement → Verified
 - **MoSCoW / phase:** Should · Phase 3
 - **Description:** Micro document coverage. Cross-query union coverage is retained as a labelled micro metric; failure-penalized coverage includes failed-query relevant documents.
 - **User problem:** Evaluators need per-query retrieval scores whose denominators, cutoffs, duplicates and undefined states are unambiguous.
-- **Current implementation status:** Needs improvement. Cross-query union coverage is retained as a labelled micro metric; failure-penalized coverage includes failed-query relevant documents.
+- **Current implementation status:** Verified. Cross-query union coverage is retained as a labelled micro metric; failure-penalized coverage includes failed-query relevant documents.
 - **Repository evidence:** `src/copilot_rag_benchmark/metrics.py:micro_coverage; src/copilot_rag_benchmark/statistics.py`
 - **Proposed improvement / technical approach:** Cross-query union coverage is retained as a labelled micro metric; failure-penalized coverage includes failed-query relevant documents. Pure functions over frozen qrels and returned rank slots; compare every rule with hand-computed and randomized independent reference calculations.
 - **Mathematical / scientific considerations:** Thresholded binary relevance for set metrics; exponential-gain graded nDCG from all positive grades; undefined values stay null. Duplicate/unmapped slots carry zero gain.
@@ -510,10 +510,10 @@ Each record includes every evaluation field requested by the program: stable ID,
 - **Security implications:** Local-first by default; no secret values enter reports. Outbound model calls require workspace opt-in for non-loopback endpoints, per-request consent and content-protection screening. Imported content and provider responses are untrusted.
 - **UI/UX requirements:** Show metric definition, valid n, missing count, CI and explicit unavailable states on run/compare surfaces.
 - **Dependencies:** RAG-METRIC-011
-- **Acceptance criteria:** Micro document coverage meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide.
+- **Acceptance criteria:** Tests cover cross-query union over completed queries, duplicate/None retrieval handling, None when no relevant union exists, and failure-penalized coverage using the all-query relevant union including failed-query relevant documents; summary labels coverage as micro with null CI and docs/UI disclose set-union micro coverage with no bootstrap interval.
 - **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `src/copilot_rag_benchmark/metrics.py:micro_coverage; src/copilot_rag_benchmark/statistics.py`.
 - **Complexity:** M (3–7 days planning range).
-- **Value / feasibility / confidence:** scientific=7, user=7, reliability=8, feasibility=9, strategic=6, productivity=7, efficiency=8; implementation confidence 7/10.
+- **Value / feasibility / confidence:** scientific=7, user=7, reliability=8, feasibility=9, strategic=6, productivity=7, efficiency=8; implementation confidence 9/10.
 - **Priority rationale:** Weighted priority 74.0/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
 - **Supporting references:** Repository evidence `src/copilot_rag_benchmark/metrics.py:micro_coverage; src/copilot_rag_benchmark/statistics.py`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
 

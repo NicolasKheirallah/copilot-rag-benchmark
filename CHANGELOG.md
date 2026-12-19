@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Verified — RAG-METRIC-009 micro document coverage closure (2026-12-19)
+
+- Verified union micro coverage, failure-penalized coverage, labelling and empty-union undefined behavior from existing tests. No code change. See Phase4.134.
+
 ### Verified — RAG-METRIC-012 undefined-versus-zero representation closure (2026-12-19)
 
 - RAG-METRIC-012 Verified via null/zero audit and latency-chart regression; no outstanding numeric-coercion defect. No code change. See Phase4.133.

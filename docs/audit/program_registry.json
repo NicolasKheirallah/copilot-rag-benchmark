@@ -40,9 +40,9 @@
       "partial": 9
     },
     "by_current_status": {
-      "verified": 89,
+      "verified": 90,
       "remediated": 57,
-      "needs": 13,
+      "needs": 12,
       "missing": 37,
       "hardened": 5,
       "live_blocked": 4,
@@ -294,9 +294,9 @@
       "name": "Micro document coverage",
       "domain": "metrics",
       "baseline": "needs",
-      "current": "needs",
+      "current": "verified",
       "baseline_label": "Needs improvement",
-      "current_label": "Needs improvement",
+      "current_label": "Verified",
       "moscow": "Should",
       "phase": 3,
       "change": "Cross-query union coverage is retained as a labelled micro metric; failure-penalized coverage includes failed-query relevant documents.",
@@ -316,8 +316,8 @@
       "deps": [
         "RAG-METRIC-011"
       ],
-      "confidence": 7,
-      "acceptance": "Micro document coverage meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
+      "confidence": 9,
+      "acceptance": "Tests cover cross-query union over completed queries, duplicate/None retrieval handling, None when no relevant union exists, and failure-penalized coverage using the all-query relevant union including failed-query relevant documents; summary labels coverage as micro with null CI and docs/UI disclose set-union micro coverage with no bootstrap interval."
     },
     {
       "id": "RAG-METRIC-010",

@@ -244,9 +244,9 @@ A("metrics", "Duplicate mapped-hit slot semantics", "broken", "remediated", "Mus
 A("metrics", "Unjudged documents treated as non-relevant", "verified", "verified", "Must", 1,
   "Documents absent from qrels contribute zero gain; positive unjudged relevance is rejected rather than assumed.",
   "src/copilot_rag_benchmark/metrics.py; src/copilot_rag_benchmark/models.py; EVALUATION_METHODOLOGY.md", "S", (10, 8, 9, 10, 8, 6, 8), deps=())
-A("metrics", "Micro document coverage", "needs", "needs", "Should", 3,
+A("metrics", "Micro document coverage", "needs", "verified", "Should", 3,
   "Cross-query union coverage is retained as a labelled micro metric; failure-penalized coverage includes failed-query relevant documents.",
-  "src/copilot_rag_benchmark/metrics.py:micro_coverage; src/copilot_rag_benchmark/statistics.py", "M", (7, 7, 8, 9, 6, 7, 8), deps=("RAG-METRIC-011",))
+  "src/copilot_rag_benchmark/metrics.py:micro_coverage; src/copilot_rag_benchmark/statistics.py", "M", (7, 7, 8, 9, 6, 7, 8), deps=("RAG-METRIC-011",), acceptance="Tests cover cross-query union over completed queries, duplicate/None retrieval handling, None when no relevant union exists, and failure-penalized coverage using the all-query relevant union including failed-query relevant documents; summary labels coverage as micro with null CI and docs/UI disclose set-union micro coverage with no bootstrap interval.")
 A("metrics", "Query-conditioned vs micro coverage labelling", "needs", "needs", "Should", 3,
   "Recall already exposes per-query conditioning; coverage must remain explicitly labelled as set-union micro coverage so a swapped-retrieval example cannot look like perfection.",
   "src/copilot_rag_benchmark/metrics.py; EVALUATION_METHODOLOGY.md", "S", (7, 7, 7, 10, 5, 6, 9), deps=("RAG-METRIC-009",))

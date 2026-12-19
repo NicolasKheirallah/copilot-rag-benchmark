@@ -39,11 +39,11 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 | RAG-PROVIDER-008 | Copilot live entitlement smoke | Must | Adapter reached service but tenant returned HTTP 403 missing Copilot licence; a licensed delegated pilot with recorded evidence remains required. |
 | RAG-RUNNER-013 | Adaptive provider throttling and rate budgets | Should | Retries and per-call timeouts exist, but concurrency is global and not lowered per provider on throttling; add per-provider budgets/backoff with deterministic tests. |
 | RAG-UX-013 | Long-running generation/judge progress and cancellation | Should | Lab calls can block controls for minutes with no progress or cancel path; add cancellable jobs or at minimum elapsed-time/cancel controls and navigation safety. |
-| RAG-METRIC-009 | Micro document coverage | Should | Cross-query union coverage is retained as a labelled micro metric; failure-penalized coverage includes failed-query relevant documents. |
 | RAG-STORE-008 | Atomic report generation and exports | Should | Report renderers are deterministic and raw responses excluded, but HTTP download generation/report size bounds and large-export streaming have not been load-tested. |
 | RAG-ARCH-012 | Raise and sustain automated test coverage | Should | Measured Python coverage is 86% statement/branch after hardening and randomized metric-oracle tests; continue with fuzzing, persistence fault-injection and UI long-request/cancellation tests. |
 | RAG-DATASET-019 | Structured datasheet, licence and consent metadata | Should | Manifest has name, description, source, licence, tags and synthetic flag, but no enforced datasheet sections for collection, consent, annotation protocol or limitations. |
 | RAG-METRIC-010 | Query-conditioned vs micro coverage labelling | Should | Recall already exposes per-query conditioning; coverage must remain explicitly labelled as set-union micro coverage so a swapped-retrieval example cannot look like perfection. |
+| RAG-SEC-015 | Dependency advisory scanning in CI | Must | Pinned OSV/pip-audit and pnpm audit scripts are defined; a fresh online advisory scan was not completed in this local baseline. |
 
 ## Capability maturity reasoning
 

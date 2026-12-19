@@ -1233,6 +1233,14 @@ Registry RAG-METRIC-012 is now Verified with explicit acceptance covering null/z
 
 **Scope:** RAG-METRIC-012 registry status/acceptance closure.
 
+## Phase 4.134 progress — RAG-METRIC-009 verified: micro document coverage and failure-penalized union (2026-12-19)
+
+Confirmed micro_coverage (completed-query union, duplicate/None handling, None when relevant union empty), summarize_provider coverage labels (micro=true, null CI), and the failure-penalized all-query relevant union includes failed queries. Existing tests cover the 1/3 failure-penalized coverage case and union diagnostics; docs/UI disclose set-union micro coverage with no bootstrap interval. Registry RAG-METRIC-009 is now Verified with explicit acceptance; no code change.
+
+**Evidence for Phase 4.134:** docs verifiers and full31 gates reverified. Counts unchanged: Python607, coverage86% over8,082 statements (miss922, branch2880, partial421); UI107/17. Entry bundle unchanged530.34 kB raw /160.29 kB gate gzip (Vite reports160.58).
+
+**Scope:** RAG-METRIC-009 registry status/acceptance closure.
+
 ## Frontend bundle splitting and G15 — 2026-12-19
 
 The production UI previously shipped one JS entry chunk of 1,181.78 kB raw (328.24 kB Vite gzip). All twelve page routes are now loaded through `React.lazy` named-export adapters in `App.tsx`; a Suspense boundary around `AppShell`'s `Outlet` keeps the sidebar/command chrome mounted and shows the existing accessible `LoadingBlock` while a route chunk loads. Shared chart and UI dependencies remain in shared chunks (the `charts` chunk is 416.30 kB raw) and are loaded only by routes that import them; the first route's full network cost is not the entry alone.
