@@ -4,6 +4,11 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — SQLite schema v3 durable Idempotency-Key store (2026-12-19)
+
+- New api_idempotency table stores scope/key/request SHA-256/status/response JSON/created_at; API replay reads it after restart instead of memory. Explicit additive v1→v3 and v2→v3 migrations preserve runs and stamp3; tests cover both paths and persistence. SCHEMA_COMPATIBILITY, ARCHITECTURE, DATA_INTEGRITY updated.
+- Python 596 passed, 86% over 7,812 statements (miss897, branch2758, partial410); UI84 across17; 4 Playwright; 31 gates. RAG-RUNNER-014 stays Partial (same-process serialization; cross-process concurrent race not claimed). See Phase4.87.
+
 ### Added — optional process-local Idempotency-Key for benchmark and retry-failed submissions (2026-12-19)
 
 - POST /api/benchmarks and POST /api/runs/{id}/retry-failed replay the same 202 run_id/job_id response with Idempotency-Replayed:true for repeated key+canonical payload; changed payload with the same key returns 409 CONFLICT; blank/oversize keys 400. Registry is process-local, not restart-persistent. Documented in ARCHITECTURE; RAG-RUNNER-014 Partial.

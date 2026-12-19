@@ -614,10 +614,9 @@ class RAGBenchmarkHTTPServer(ThreadingHTTPServer):
         self.jobs = jobs or JobManager(workspace)
         self._owns_jobs = jobs is None
         self._setup_lock = threading.Lock()
-        # Optional Idempotency-Key replay memory for the two run-creating POST
-        # routes. This is intentionally process-local; a restart forgets keys.
+        # Serialize Idempotency-Key lookup/create/save for this server while
+        # the records themselves are stored durably in SQLite.
         self.idempotency_lock = threading.Lock()
-        self.idempotency_results: dict[tuple[str, str], tuple[str, int, dict[str, Any]]] = {}
         super().__init__(server_address, LocalAPIHandler)
 
     def server_close(self) -> None:
@@ -827,7 +826,10 @@ class LocalAPIHandler(BaseHTTPRequestHandler):
             else:
                 scope, key, fingerprint = idempotency
                 with self.server.idempotency_lock:
-                    cached = self.server.idempotency_results.get((scope, key))
+                    cached = None
+                    if self.server.workspace.database_path.exists():
+                        with RunStore(self.server.workspace) as store:
+                            cached = store.get_idempotency_response(scope, key)
                     if cached is not None:
                         previous_fingerprint, previous_status, previous_payload = cached
                         if previous_fingerprint != fingerprint:
@@ -843,11 +845,10 @@ class LocalAPIHandler(BaseHTTPRequestHandler):
                         self._dispatch_post(path, payload)
                         response = self._last_json_response
                         if response is not None and response[0] == 202:
-                            self.server.idempotency_results[(scope, key)] = (
-                                fingerprint,
-                                response[0],
-                                response[1],
-                            )
+                            with RunStore(self.server.workspace) as store:
+                                store.save_idempotency_response(
+                                    scope, key, fingerprint, response[0], response[1]
+                                )
         except Abort as exc:
             self._error(exc.status, exc.code, exc.message)
         except BenchmarkError as exc:

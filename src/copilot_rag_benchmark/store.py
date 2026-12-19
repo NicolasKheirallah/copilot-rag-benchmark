@@ -95,6 +95,15 @@ CREATE TABLE IF NOT EXISTS judge_evaluations (
     result_json TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_judge_evaluations_run ON judge_evaluations(run_id, created_at DESC);
+CREATE TABLE IF NOT EXISTS api_idempotency (
+    scope TEXT NOT NULL,
+    idempotency_key TEXT NOT NULL,
+    request_sha256 TEXT NOT NULL,
+    response_status INTEGER NOT NULL,
+    response_json TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (scope, idempotency_key)
+);
 """
 
 
@@ -150,21 +159,36 @@ def _prepare_store_schema(connection: sqlite3.Connection) -> None:
             )
         _execute_schema_script(connection, stamp_version=True)
         return
-    if version == 1:
-        # Explicit v1 -> v2 migration: add cross-process execution leases.
-        # Runs and checkpointed evidence are untouched; the version stamp is
-        # updated in the same transaction as the additive table.
-        script = (
-            "BEGIN IMMEDIATE;\n"
-            "CREATE TABLE IF NOT EXISTS run_leases (\n"
-            "    run_id TEXT PRIMARY KEY REFERENCES runs(id) ON DELETE CASCADE,\n"
-            "    owner_id TEXT NOT NULL,\n"
-            "    acquired_at TEXT NOT NULL,\n"
-            "    heartbeat_at TEXT NOT NULL,\n"
-            "    expires_at TEXT NOT NULL\n"
+    if version in {1, 2}:
+        # Explicit additive migration chain. v1 adds cross-process leases; both
+        # v1 and v2 add the durable optional Idempotency-Key registry. Runs,
+        # items and evaluations are untouched; the version stamp changes in the
+        # same transaction as the additive tables.
+        additions = ""
+        if version == 1:
+            additions += (
+                "CREATE TABLE IF NOT EXISTS run_leases (\n"
+                "    run_id TEXT PRIMARY KEY REFERENCES runs(id) ON DELETE CASCADE,\n"
+                "    owner_id TEXT NOT NULL,\n"
+                "    acquired_at TEXT NOT NULL,\n"
+                "    heartbeat_at TEXT NOT NULL,\n"
+                "    expires_at TEXT NOT NULL\n"
+                ");\n"
+            )
+        additions += (
+            "CREATE TABLE IF NOT EXISTS api_idempotency (\n"
+            "    scope TEXT NOT NULL,\n"
+            "    idempotency_key TEXT NOT NULL,\n"
+            "    request_sha256 TEXT NOT NULL,\n"
+            "    response_status INTEGER NOT NULL,\n"
+            "    response_json TEXT NOT NULL,\n"
+            "    created_at TEXT NOT NULL,\n"
+            "    PRIMARY KEY (scope, idempotency_key)\n"
             ");\n"
-            f"PRAGMA user_version = {SQLITE_SCHEMA_VERSION};\n"
-            "COMMIT;\n"
+        )
+        script = (
+            "BEGIN IMMEDIATE;\n" + additions
+            + f"PRAGMA user_version = {SQLITE_SCHEMA_VERSION};\nCOMMIT;\n"
         )
         try:
             connection.executescript(script)
@@ -317,6 +341,38 @@ class RunStore:
         if record is None:
             raise NotFoundError(f"Benchmark run not found: {run_id}")
         return record
+
+    def get_idempotency_response(self, scope: str, key: str) -> tuple[str, int, dict[str, Any]] | None:
+        """Return (request_sha256, response_status, response) for a stored key."""
+
+        with self._lock:
+            row = self._connection.execute(
+                "SELECT request_sha256, response_status, response_json FROM api_idempotency "
+                "WHERE scope = ? AND idempotency_key = ?",
+                (scope, key),
+            ).fetchone()
+        if row is None:
+            return None
+        return str(row["request_sha256"]), int(row["response_status"]), json.loads(row["response_json"])
+
+    def save_idempotency_response(
+        self, scope: str, key: str, request_sha256: str, response_status: int, response: dict[str, Any]
+    ) -> None:
+        """Persist a successful run-creation response for replay after restart."""
+
+        with self.transaction() as connection:
+            connection.execute(
+                "INSERT INTO api_idempotency(scope, idempotency_key, request_sha256, response_status, "
+                "response_json, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+                (
+                    scope,
+                    key,
+                    request_sha256,
+                    response_status,
+                    json.dumps(response, ensure_ascii=False, allow_nan=False),
+                    utc_now_iso(),
+                ),
+            )
 
     def list_runs(self) -> list[dict[str, Any]]:
         with self._lock:

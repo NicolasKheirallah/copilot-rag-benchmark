@@ -3727,7 +3727,7 @@
       "current_label": "Partial",
       "moscow": "Should",
       "phase": 8,
-      "change": "Optional Idempotency-Key on POST /api/benchmarks and retry-failed replays the stored 202 response for the same canonical payload (Idempotency-Replayed: true), rejects a reused key with changed payload as 409 CONFLICT, and validates blank/oversize keys. Registry is process-local only and resets on server restart; persistent keys/restart-safe replay remain open.",
+      "change": "Optional Idempotency-Key on POST /api/benchmarks and retry-failed replays the stored 202 response for the same canonical payload (Idempotency-Replayed: true), rejects a reused key with changed payload as 409 CONFLICT, validates blank/oversize keys, and stores responses in the SQLite api_idempotency table (schema v3) so replay survives server restart. Same-process requests are serialized; a concurrent race by two separate server processes sharing one workspace is not yet claimed.",
       "evidence": "src/copilot_rag_benchmark/api.py; tests/test_api.py; apps/app/src/api/client.ts",
       "effort": "M",
       "effort_days": "3–7 days",

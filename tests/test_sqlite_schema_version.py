@@ -18,6 +18,7 @@ EXPECTED_TABLES = {
     "run_leases",
     "answer_evaluations",
     "judge_evaluations",
+    "api_idempotency",
 }
 
 
@@ -150,16 +151,36 @@ def test_failed_current_version_ddl_rolls_back_partial_table_and_keeps_version(
         pass
 
 
-def test_v1_database_migrates_additively_to_v2_without_losing_runs(tmp_path: Path) -> None:
+def test_v1_database_migrates_additively_to_current_without_losing_runs(tmp_path: Path) -> None:
     workspace = Workspace(tmp_path / "v1-migration")
     with RunStore(workspace):
         pass
     # Recreate the v1 shape by dropping the v2-only lease table and stamping 1.
     with _connect(workspace.database_path) as connection:
         connection.execute("DROP TABLE run_leases")
+        connection.execute("DROP TABLE api_idempotency")
         connection.execute("PRAGMA user_version = 1")
     with RunStore(workspace):
         pass
     with _connect(workspace.database_path) as connection:
-        assert connection.execute("PRAGMA user_version").fetchone()[0] == 2
+        assert connection.execute("PRAGMA user_version").fetchone()[0] == SQLITE_SCHEMA_VERSION
+    assert _objects(workspace.database_path) == EXPECTED_TABLES
+
+
+def test_v2_database_migrates_additively_to_v3_preserving_a_run(tmp_path: Path) -> None:
+    workspace = Workspace(tmp_path / "v2-migration")
+    with RunStore(workspace):
+        pass
+    with _connect(workspace.database_path) as connection:
+        connection.execute(
+            "INSERT INTO runs(id, name, config_json, environment_json, status, created_at, updated_at) "
+            "VALUES ('kept-run', 'Kept run', '{}', '{}', 'pending', '2026-12-19', '2026-12-19')"
+        )
+        connection.execute("DROP TABLE api_idempotency")
+        connection.execute("PRAGMA user_version = 2")
+    with RunStore(workspace):
+        pass
+    with _connect(workspace.database_path) as connection:
+        assert connection.execute("PRAGMA user_version").fetchone()[0] == SQLITE_SCHEMA_VERSION
+        assert connection.execute("SELECT id FROM runs WHERE id = 'kept-run'").fetchone()[0] == "kept-run"
     assert _objects(workspace.database_path) == EXPECTED_TABLES

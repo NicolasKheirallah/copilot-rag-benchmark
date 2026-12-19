@@ -12,7 +12,7 @@ from .config import DEFAULT_CONFIG_TOML, WorkspaceConfig, load_workspace_config
 from .errors import ConfigError
 from .util import atomic_write_text, ensure_within, utc_now_iso
 
-SQLITE_SCHEMA_VERSION = 2
+SQLITE_SCHEMA_VERSION = 3
 
 
 class Workspace:

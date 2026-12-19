@@ -1549,6 +1549,9 @@ def test_benchmark_idempotency_key_replays_same_run_and_rejects_payload_reuse(ap
     assert status == 202
     assert json.loads(replay_raw) == first
     assert replay_headers.get("idempotency-replayed") == "true"
+    with RunStore(api["workspace"]) as reopened_store:
+        persisted = reopened_store.get_idempotency_response("benchmarks", "submit-retry-001")
+    assert persisted is not None and persisted[1:] == (202, first)
 
     changed = benchmark_payload()
     changed["k"] = 6
