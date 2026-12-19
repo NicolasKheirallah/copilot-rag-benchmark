@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — CLI dataset history inspection (2026-12-19)
+
+- `datasets history <id> [--version] [--json]` prints archived manifests oldest-first and current/revision digests, matching the API payload. CLI lifecycle test extended for replace/history/404. 602 Python tests; RAG-DATASET-014 remains Partial. See Phase4.115.
+
 ### Added — read-only dataset history API (2026-12-19)
 
 - GET /api/datasets/{id}/history?version=... returns current_sha256 plus archived manifests oldest-first; auth/version errors covered by extended dataset API test. 602 tests; RAG-DATASET-014 remains Partial. See Phase4.114.

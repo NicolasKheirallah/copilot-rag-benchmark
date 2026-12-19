@@ -122,6 +122,24 @@ def test_dataset_generate_validate_export_import_and_failures(tmp_path: Path) ->
     # Generating an existing version requires an explicit replace flag.
     generate_conflict = invoke_json("-w", str(ws), "datasets", "generate", "--json", expect=2)
     assert generate_conflict["ok"] is False
+    replaced = invoke_json(
+        "-w", str(ws), "datasets", "generate", "--seed", "4321", "--replace", "--json"
+    )
+    assert replaced["ok"] is True and replaced["content_sha256"] != generated["content_sha256"]
+    history = invoke_json(
+        "-w", str(ws), "datasets", "history", "synthetic-enterprise", "--version", "1.0.0", "--json"
+    )
+    assert history["ok"] is True
+    assert history["current_sha256"] == replaced["content_sha256"]
+    assert [item["content_sha256"] for item in history["revisions"]] == [generated["content_sha256"]]
+    human_history = invoke(
+        "-w", str(ws), "datasets", "history", "synthetic-enterprise", "--version", "1.0.0"
+    )
+    assert generated["content_sha256"] in human_history.output
+    missing_history = invoke_json(
+        "-w", str(ws), "datasets", "history", "not-a-dataset", "--json", expect=2
+    )
+    assert missing_history["ok"] is False
 
 
 def _report_evaluation_results() -> tuple[dict[str, Any], dict[str, Any]]:

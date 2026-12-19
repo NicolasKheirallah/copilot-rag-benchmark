@@ -271,6 +271,41 @@ def datasets_list(
             )
 
 
+@datasets_app.command("history")
+def datasets_history(
+    ctx: typer.Context,
+    dataset_id: str = typer.Argument(..., help="Dataset identifier."),
+    version: str | None = typer.Option(None, "--version", help="Dataset version (defaults to current)."),
+    json_output: bool = typer.Option(False, "--json", is_flag=True, help="Emit machine-readable JSON."),
+) -> None:
+    """List archived prior revisions for a dataset version."""
+
+    with _errors(json_output):
+        workspace = _open_workspace(ctx)
+        store = DatasetStore(workspace)
+        current = store.resolve_manifest(dataset_id, version)
+        revisions = store.list_history(dataset_id, current.version)
+        payload = {
+            "ok": True,
+            "dataset_id": current.id,
+            "version": current.version,
+            "current_sha256": current.content_sha256,
+            "revisions": [item.model_dump(mode="json") for item in revisions],
+        }
+        if json_output:
+            _json_out(payload)
+            return
+        if not revisions:
+            typer.echo(
+                f"No archived revisions for {current.id}@{current.version}. "
+                f"Current content: {current.content_sha256 or 'unknown'}"
+            )
+            return
+        typer.echo(f"Archived revisions for {current.id}@{current.version} (oldest first):")
+        for revision in revisions:
+            typer.echo(f"  {revision.content_sha256}  created {revision.created_at}")
+
+
 @datasets_app.command("generate")
 def datasets_generate(
     ctx: typer.Context,
