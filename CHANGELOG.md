@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — opt-in threshold sensitivity in JSON reports (2026-12-19)
+
+- build_run_detail include_threshold_sensitivity flag False by default; API/CLI report builders enable; render_json exports when present; normal run detail unchanged. Test asserts report field and absence from polling. 602 Python. RAG-METRIC-014 Needs improvement. See Phase4.122.
+
 ### Added — threshold sensitivity endpoint for completed run responses (2026-12-19)
 
 - GET /api/runs/{id}/threshold-sensitivity?thresholds=1,2 returns completed-only per-provider threshold recomputation with CIs, primary flag and ITT caveat; invalid values400. 602 Python, coverage8014; RAG-METRIC-014 remains Needs improvement. See Phase4.121.

@@ -321,6 +321,7 @@ def test_completed_run_reads_query_detail_compare_and_reports(api, completed_run
     assert detail["run"]["name"] == "API test benchmark"
     assert detail["run"]["status"] == "completed"
     assert detail["totals"]["calls_completed"] == 54
+    assert "threshold_sensitivity" not in detail
     assert detail["progress"]["completed_fraction"] == 1.0
     assert detail["comparability"]["status"] == "comparable"
     assert len(detail["query_results"]) == 27
@@ -446,6 +447,8 @@ def test_completed_run_reads_query_detail_compare_and_reports(api, completed_run
             assert supplement["judge_evaluations"][0]["evaluation_id"] == report_judge["evaluation_id"]
             assert "result" not in supplement["answer_evaluations"][0]
             assert "result" not in supplement["judge_evaluations"][0]
+            assert parsed["threshold_sensitivity"]["method"] == "completed-responses-only auxiliary recomputation"
+            assert parsed["threshold_sensitivity"]["thresholds"]
         elif format_name == "html":
             assert "<script" not in text.lower()
             assert "Synthetic" in text

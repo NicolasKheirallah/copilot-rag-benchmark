@@ -1199,6 +1199,7 @@ class LocalAPIHandler(BaseHTTPRequestHandler):
                 include_queries=True,
                 include_query_hits=True,
                 include_raw=False,
+                include_threshold_sensitivity=True,
             )
             attach_evaluation_supplement(
                 detail,

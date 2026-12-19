@@ -525,6 +525,7 @@ def build_run_detail(
     include_queries: bool = True,
     include_query_hits: bool = True,
     include_raw: bool = False,
+    include_threshold_sensitivity: bool = False,
 ) -> dict[str, Any]:
     record, bundle = get_run_context(store, workspace, run_id)
     items = store.items(run_id)
@@ -554,7 +555,7 @@ def build_run_detail(
     run_payload["config"]["providers"] = [
         _public_provider_config(provider) for provider in record.config.providers
     ]
-    return {
+    result = {
         "run": run_payload,
         "progress": store.progress(run_id),
         "dataset": {
@@ -570,6 +571,9 @@ def build_run_detail(
         "events": store.events(run_id),
         "run_artifacts_note": "Raw provider responses are retained in the local SQLite database when store_raw_responses=true and are omitted from exported reports by default.",
     }
+    if include_threshold_sensitivity:
+        result["threshold_sensitivity"] = build_threshold_sensitivity(store, workspace, run_id)
+    return result
 
 
 def _metric_names(summary_metrics: dict[str, Any]) -> set[str]:

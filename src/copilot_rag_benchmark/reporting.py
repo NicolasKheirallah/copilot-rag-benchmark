@@ -1117,6 +1117,8 @@ def render_json(detail: dict[str, Any]) -> str:
         "limitations": detail.get("limitations", []),
         "events": detail.get("events", []),
     }
+    if detail.get("threshold_sensitivity") is not None:
+        export["threshold_sensitivity"] = detail["threshold_sensitivity"]
     answer_records, judge_records = _supplementary_records(detail)
     if answer_records or judge_records:
         export["supplementary_evaluations"] = detail["supplementary_evaluations"]
