@@ -6296,7 +6296,7 @@
       "current_label": "Needs improvement",
       "moscow": "Should",
       "phase": 6,
-      "change": "Measured Python coverage is 87% statement/branch after hardening, randomized metric-oracle tests, utility branch tests and no-live auth contracts (unknown provider scope, malformed/missing access-token exchange, loopback bind/timeout/state/error/missing-code, optional keyring fallbacks); continue with fuzzing, persistence fault-injection and UI long-request/cancellation tests.",
+      "change": "Measured Python coverage is 87% statement/branch after hardening, randomized metric-oracle tests, utility branch tests, no-live auth contracts and HTTP transport boundary tests (pre-read oversized Content-Length refusal, body deadline, stream oversize, network-error wrapping, form encoding, non-object JSON, naive retry-after date, redacted top-level error message, require_success delegation); continue with fuzzing, persistence fault-injection and UI long-request/cancellation tests.",
       "evidence": "tests/; docs/planning/QUALITY_SCORECARD.md",
       "effort": "L",
       "effort_days": "8–20 days",

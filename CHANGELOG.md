@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Tests — HTTP transport boundary contracts without network (2026-12-19)
+
+- tests/test_http_contracts.py: pre-read size refusal, deadline/oversize, network wrap, form encoding, non-object JSON, naive retry-after, redacted message, require_success. Python641; coverage87% miss874 partial416. See Phase4.173.
+
 ### Tests — no-live auth failure-path contracts and coverage hardening (2026-12-19)
 
 - tests/test_auth_contracts.py covers scope/provider rejection, malformed/missing token exchange, loopback bind/timeout/state/error/missing-code, keyring fallback/malformed values. Python635; coverage87% miss894 partial420. See Phase4.172.

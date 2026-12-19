@@ -868,7 +868,7 @@ A("architecture", "150+ item traceable opportunity/defect/technical-debt registr
   "A single registry now records scope, status, evidence, dependencies, acceptance, tests, effort and weighted scores for every candidate.",
   "scripts/generate_audit_docs.py; docs/product/FEATURE_INVENTORY.md; docs/audit/program_registry.json", "M", (7, 8, 8, 10, 8, 9, 9), deps=("RAG-ARCH-010",))
 A("architecture", "Raise and sustain automated test coverage", "needs", "needs", "Should", 6,
-  "Measured Python coverage is 87% statement/branch after hardening, randomized metric-oracle tests, utility branch tests and no-live auth contracts (unknown provider scope, malformed/missing access-token exchange, loopback bind/timeout/state/error/missing-code, optional keyring fallbacks); continue with fuzzing, persistence fault-injection and UI long-request/cancellation tests.",
+  "Measured Python coverage is 87% statement/branch after hardening, randomized metric-oracle tests, utility branch tests, no-live auth contracts and HTTP transport boundary tests (pre-read oversized Content-Length refusal, body deadline, stream oversize, network-error wrapping, form encoding, non-object JSON, naive retry-after date, redacted top-level error message, require_success delegation); continue with fuzzing, persistence fault-injection and UI long-request/cancellation tests.",
   "tests/; docs/planning/QUALITY_SCORECARD.md", "L", (7, 6, 8, 9, 6, 8, 8), deps=("RAG-ARCH-002",))
 A("architecture", "Mutation testing and coverage-guided fuzzing", "missing", "missing", "Should", 9,
   "No mutation score or fuzz campaign exists; malformed-import tests are hand-built and should be extended around parsers/auth/API boundaries.",
@@ -2415,7 +2415,7 @@ write(
 | Phase | Scope | Key deliverables | Acceptance / evidence | Status |
 |---|---|---|---|---|
 | 0 | Baseline & audit | Commit, environment/source manifest, test/coverage/E2E/perf baseline, defect catalog | Reproducible commit; artifacts saved; baseline numbers recorded | Complete |
-| 1 | Metrics & statistics | Metric v2.0, ITT/eligibility, three-outcome gate, sign-flip/d_z/Holm, tests/docs | 635 Python tests incl. worked hardening/statistical tests and 250 randomized metric-oracle cases; formulas documented | Complete for found defects; external library differential/power open |
+| 1 | Metrics & statistics | Metric v2.0, ITT/eligibility, three-outcome gate, sign-flip/d_z/Holm, tests/docs | 641 Python tests incl. worked hardening/statistical tests and 250 randomized metric-oracle cases; formulas documented | Complete for found defects; external library differential/power open |
 | 2 | Runner/store reliability | Lease/heartbeat, atomic finalization, orphan cancel, checkpoint error recovery, v2 schema migration | Race/fault-injection tests pass; migration tests pass | Complete for tested paths |
 | 3 | Provenance/data integrity | Manifest digest freeze, sidecars, empty ACL, typed errors, concurrent saves | Roundtrip/concurrency/rewrite rejection tests pass | Complete for offline interchange; representative data open |
 | 4 | Privacy/provider safety | Content-protection gate, workspace upload opt-in, loopback key omission, recursive/free-form redaction, provider-bound credentials, path containment | Security/policy tests; content withheld before model call; redaction and credential tests | Largely complete; total transport cancellation and Work IQ schema/probing gaps open |
@@ -2471,7 +2471,7 @@ score_dims = [
     ("Runner reliability and lifecycle", 8.3, 0.10, "Leases, atomic finalization, orphan recovery, checkpoint error handling tested; in-flight HTTP cancellation and load soak missing."),
     ("Provider correctness and honesty", 6.9, 0.10, "Fixture contracts/ranking/filter/content protection hardened; Graph pagination now declared unsupported; provider-bound credential env and HTTP-date Retry-After. Live Microsoft evidence limited, Copilot 403, Work IQ schema drift/cursor pagination unimplemented."),
     ("Security and privacy posture", 7.9, 0.10, "Loopback auth, upload gate, consent, contentProtection, recursive/free-form redaction (schemes/camelCase/quoted), provider-bound credentials, URL/CSV hardening; no fresh advisory scan/SBOM, encryption, or plugin sandbox."),
-    ("Test and verification quality", 8.4, 0.10, "635 Python tests including 250 randomized oracle cases, 113 UI tests across 17 files, 4 E2E flows, coverage 87% over 8,303 statements, ruff/typecheck/build; matrix breadth, mutation/fuzz and mobile axe missing."),
+    ("Test and verification quality", 8.4, 0.10, "641 Python tests including 250 randomized oracle cases, 113 UI tests across 17 files, 4 E2E flows, coverage 87% over 8,303 statements, ruff/typecheck/build; matrix breadth, mutation/fuzz and mobile axe missing."),
     ("UX and accessibility", 7.5, 0.08, "Trust-critical labeling/denominators/withholding/nav fixes and Lab stale-file-read race guard; long model-job progress/cancel, stale-refetch consistency closed with invalidate/reject tests and fail-closed WorkspaceGate exception; full WCAG audit open."),
     ("Performance and scalability", 6.9, 0.06, "Small deterministic probe shows no material regression; large corpus/concurrency/DB/API/frontend load unmeasured."),
     ("Architecture and maintainability", 8.0, 0.04, "Clear shared engine; unused reset helper removed; persisted RunConfig.metrics compatibility question, transport design and plugin trust boundary remain; Tauri scaffold unverified."),
@@ -2500,8 +2500,8 @@ Measurements on this working tree (macOS arm64, local machine) unless marked bas
 
 | Check | Result | Evidence / boundary |
 |---|---|---|
-| Python test suite | **635 passed** (baseline 289), 42 warnings from Typer deprecations, ~19.2 s with coverage | `uv run pytest`; includes statistical validity, content policy, hardening regressions and 250 randomized independent metric-oracle cases |
-| Python coverage | **87%** statements (`8303 stmts, 894 miss, 2978 branch, 420 partial`), baseline 83% | `uv run pytest --cov=copilot_rag_benchmark --cov-report=term-missing:skip-covered`; not all modules/branches exercised |
+| Python test suite | **641 passed** (baseline 289), 42 warnings from Typer deprecations, ~19.2 s with coverage | `uv run pytest`; includes statistical validity, content policy, hardening regressions and 250 randomized independent metric-oracle cases |
+| Python coverage | **87%** statements (`8303 stmts, 874 miss, 2978 branch, 416 partial`), baseline 83% | `uv run pytest --cov=copilot_rag_benchmark --cov-report=term-missing:skip-covered`; not all modules/branches exercised |
 | Python lint | **passed** | `uv run ruff check src tests --no-cache` |
 | UI component tests | **17 files / 113 tests passed** (baseline 16 files / 81) | `pnpm --dir apps/app test` |
 | UI typecheck | **passed** | `pnpm --dir apps/app typecheck` (`tsc --noEmit`) |
