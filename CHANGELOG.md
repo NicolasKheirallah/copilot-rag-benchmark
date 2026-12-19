@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — CLI compare --power-simulation flag (2026-12-19)
+
+- compare_command exposes --power-simulation and forwards to compare_runs; JSON output includes per-metric summary; default output unchanged. CLI test confirms opt-in and equal difference. Compare page/report remain unwired. See Phase4.130.
+
 ### Added — opt-in Compare API power simulation summary (2026-12-19)
 
 - compare_runs power_simulation=False; ?power_simulation=1 adds per-metric deterministic paired_power_simulation summary without changing defaults/differences. API test confirms additive/repeatable. Not UI/CLI/report wired. Python607; coverage8082. See Phase4.129.

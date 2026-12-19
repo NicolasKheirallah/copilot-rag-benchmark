@@ -241,6 +241,14 @@ def test_full_run_show_compare_report_and_control_commands(tmp_path: Path) -> No
     assert comparison["rankings_allowed"] is True
     assert comparison["metrics"]["ndcg@5"]["n"] == 27
     assert "left_mean" in comparison["metrics"]["ndcg@5"]
+    assert "power_simulation" not in comparison["metrics"]["ndcg@5"]
+    simulated = invoke_json(
+        "-w", str(ws), "compare", run_id, "local-bm25", run_id, "local-hybrid",
+        "--metric", "ndcg@5", "--gate-metric", "ndcg@5", "--power-simulation", "--json",
+    )
+    simulation = simulated["metrics"]["ndcg@5"]["power_simulation"]
+    assert simulation["available"] is True and simulation["effect_rows"]
+    assert simulated["metrics"]["ndcg@5"]["difference"] == comparison["metrics"]["ndcg@5"]["difference"]
     assert comparison["regression_gate"]["metric"] == "ndcg@5"
     assert comparison["regression_gate"]["decision"] in {
         "no_regression_detected",

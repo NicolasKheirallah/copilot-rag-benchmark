@@ -1201,6 +1201,14 @@ compare_runs now accepts power_simulation=False; only API ?power_simulation=1 (o
 
 **Scope:** opt-in compare_runs/API simulation flag + API test; no UI/CLI/report wiring.
 
+## Phase 4.130 progress — compare CLI exposes --power-simulation opt-in (2026-12-19)
+
+Added compare_command --power-simulation flag and passed power_simulation through to compare_runs. Existing CLI compare test now asserts default ndcg@5 payload has no power_simulation field, then reruns with the flag and checks available effect rows while difference matches baseline. Compare page rendering/reports remain unwired; RAG-STATS-013 remains Needs improvement. Counts unchanged.
+
+**Evidence for Phase 4.130:** Python607 passed, 86% over8,082 statements (miss922, branch2880, partial421); ruff; docs/changelog. UI snapshot unchanged106/17; all31 gates reverified. Entry bundle unchanged530.29 kB raw /160.27 kB gate gzip (Vite reports160.57).
+
+**Scope:** CLI compare flag, pass-through and existing CLI test extension.
+
 ## Frontend bundle splitting and G15 — 2026-12-19
 
 The production UI previously shipped one JS entry chunk of 1,181.78 kB raw (328.24 kB Vite gzip). All twelve page routes are now loaded through `React.lazy` named-export adapters in `App.tsx`; a Suspense boundary around `AppShell`'s `Outlet` keeps the sidebar/command chrome mounted and shows the existing accessible `LoadingBlock` while a route chunk loads. Shared chart and UI dependencies remain in shared chunks (the `charts` chunk is 416.30 kB raw) and are loaded only by routes that import them; the first route's full network cost is not the entry alone.

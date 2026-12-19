@@ -965,6 +965,12 @@ def compare_command(
         is_flag=True,
         help="Exit 5 unless the gate decision is no_regression_detected (not-evaluated and insufficient evidence fail closed).",
     ),
+    power_simulation: bool = typer.Option(
+        False,
+        "--power-simulation",
+        is_flag=True,
+        help="Add an opt-in deterministic Monte Carlo power summary per paired metric.",
+    ),
     json_output: bool = typer.Option(False, "--json", is_flag=True, help="Emit machine-readable JSON."),
 ) -> None:
     """Paired provider comparison on the same frozen dataset; exits 5 on gated regression."""
@@ -979,6 +985,7 @@ def compare_command(
                 left_provider_id=left_provider,
                 right_run_id=right_run,
                 right_provider_id=right_provider,
+                power_simulation=power_simulation,
             )
         regression = regression_gate(comparison, gate_metric, max_drop)
         comparison["regression_gate"] = regression

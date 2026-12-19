@@ -218,6 +218,7 @@ try {
   assert(scorecard.includes("## Phase 4.127 progress — Run Dashboard threshold-sensitivity query loads only when the disclosure is opened (2026-12-19)"), "scorecard is missing the lazy threshold-sensitivity panel section");
   assert(scorecard.includes("## Phase 4.128 progress — deterministic simulation-based paired power planning helper (2026-12-19)"), "scorecard is missing the paired power simulation helper section");
   assert(scorecard.includes("## Phase 4.129 progress — opt-in Compare API power simulation summary (2026-12-19)"), "scorecard is missing the opt-in Compare API power simulation section");
+  assert(scorecard.includes("## Phase 4.130 progress — compare CLI exposes --power-simulation opt-in (2026-12-19)"), "scorecard is missing the compare CLI power-simulation section");
   assert(scorecard.includes("the dev launcher starts/stops a source-checkout engine"), "scorecard must distinguish the development launcher from packaged desktop distribution");
   assert(!scorecard.includes("no Python sidecar/runtime, signing, installer, updater, or clean-VM run"), "scorecard must not retain the stale Tauri runtime limitation");
   assert(scorecard.includes("## Limited live tenant smoke — 2026-12-19"), "scorecard is missing the limited live-tenant smoke section");
