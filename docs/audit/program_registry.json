@@ -43,10 +43,10 @@
       "verified": 81,
       "remediated": 57,
       "needs": 16,
-      "missing": 40,
+      "missing": 39,
       "hardened": 5,
       "live_blocked": 4,
-      "partial": 12,
+      "partial": 13,
       "deferred": 6
     },
     "by_moscow": {
@@ -3722,13 +3722,13 @@
       "name": "Idempotent benchmark submission keys",
       "domain": "runner",
       "baseline": "missing",
-      "current": "missing",
+      "current": "partial",
       "baseline_label": "Missing",
-      "current_label": "Missing",
+      "current_label": "Partial",
       "moscow": "Should",
       "phase": 8,
-      "change": "POST /api/benchmarks and retry-failed always create a new run; add client idempotency key and replay-safe response semantics.",
-      "evidence": "src/copilot_rag_benchmark/api.py; apps/app/src/api/client.ts",
+      "change": "Optional Idempotency-Key on POST /api/benchmarks and retry-failed replays the stored 202 response for the same canonical payload (Idempotency-Replayed: true), rejects a reused key with changed payload as 409 CONFLICT, and validates blank/oversize keys. Registry is process-local only and resets on server restart; persistent keys/restart-safe replay remain open.",
+      "evidence": "src/copilot_rag_benchmark/api.py; tests/test_api.py; apps/app/src/api/client.ts",
       "effort": "M",
       "effort_days": "3–7 days",
       "scores": {
@@ -3744,7 +3744,7 @@
       "deps": [
         "RAG-CLI-007"
       ],
-      "confidence": 5,
+      "confidence": 7,
       "acceptance": "Idempotent benchmark submission keys meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
     },
     {

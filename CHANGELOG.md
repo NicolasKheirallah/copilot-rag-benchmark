@@ -4,6 +4,11 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Added — optional process-local Idempotency-Key for benchmark and retry-failed submissions (2026-12-19)
+
+- POST /api/benchmarks and POST /api/runs/{id}/retry-failed replay the same 202 run_id/job_id response with Idempotency-Replayed:true for repeated key+canonical payload; changed payload with the same key returns 409 CONFLICT; blank/oversize keys 400. Registry is process-local, not restart-persistent. Documented in ARCHITECTURE; RAG-RUNNER-014 Partial.
+- Python 595 passed, 86% over 7,796 statements (miss904, branch2752, partial408); UI84; 4 Playwright; 31 gates. See Phase 4.86.
+
 ### Added — E2E checks of Provider Manager readiness labels from real API data (2026-12-19)
 
 - First Playwright flow now asserts Runnable now and Setup required alongside Live tenant unverified/Fixture mode available. Counts unchanged; docs Phase4.85.

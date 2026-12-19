@@ -657,7 +657,9 @@ def test_retry_failed_creates_a_new_subset_run_and_keeps_the_source(
     status, invalid_name, _ = client.json("POST", path, body={"name": 4})
     assert status == 400 and invalid_name["ok"] is False
 
-    status, retried, _ = client.json("POST", path, body={"name": "Retry only the failed query"})
+    retry_body = {"name": "Retry only the failed query"}
+    retry_key = {"Idempotency-Key": "retry-failed-key-001"}
+    status, retried, _ = client.json("POST", path, body=retry_body, headers=retry_key)
     assert status == 202 and retried["ok"] is True
     assert retried["source_run_id"] == source_run and retried["run_id"] != source_run
     assert retried["query_ids"] == [query_a]
@@ -673,6 +675,12 @@ def test_retry_failed_creates_a_new_subset_run_and_keeps_the_source(
     assert after["run"]["name"] == "Retry only the failed query"
     assert "original note" in after["run"]["config"]["notes"]
     assert f"Retry failed queries from run {source_run}." in after["run"]["config"]["notes"]
+    status, replayed, _ = client.json("POST", path, body=retry_body, headers=retry_key)
+    assert status == 202 and replayed == retried
+    status, conflict, _ = client.json(
+        "POST", path, body={"name": "A different retry name"}, headers=retry_key
+    )
+    assert status == 409 and conflict["error"]["code"] == "CONFLICT"
     assert [row["query_id"] for row in after["query_results"]] == [query_a]
 
     status, still, _ = client.json("GET", f"/api/runs/{source_run}")
@@ -1522,3 +1530,40 @@ def test_judge_evaluation_api_is_consented_typed_persisted_and_readable(
     assert len(listed_after["evaluations"]) == 1
     status, missing_run, _ = client.json("POST", "/api/runs/run_missing/judge-evaluations", body=body)
     assert status == 404 and missing_run["ok"] is False
+
+
+def test_benchmark_idempotency_key_replays_same_run_and_rejects_payload_reuse(api) -> None:
+    client: APIClient = api["client"]
+    payload = benchmark_payload()
+    key_headers = {"Idempotency-Key": "submit-retry-001"}
+    status, response_headers, raw = client.request(
+        "POST", "/api/benchmarks", body=payload, headers=key_headers
+    )
+    assert status == 202
+    first = json.loads(raw)
+    assert first["ok"] is True
+
+    status, replay_headers, replay_raw = client.request(
+        "POST", "/api/benchmarks", body=payload, headers=key_headers
+    )
+    assert status == 202
+    assert json.loads(replay_raw) == first
+    assert replay_headers.get("idempotency-replayed") == "true"
+
+    changed = benchmark_payload()
+    changed["k"] = 6
+    status, payload_object, _ = client.json(
+        "POST", "/api/benchmarks", body=changed, headers=key_headers
+    )
+    assert status == 409 and payload_object["ok"] is False
+    assert payload_object["error"]["code"] == "CONFLICT"
+    assert "different request payload" in payload_object["error"]["message"]
+
+    status, payload_object, _ = client.json(
+        "POST", "/api/benchmarks", body=benchmark_payload(), headers={"Idempotency-Key": "   "}
+    )
+    assert status == 400 and payload_object["error"]["code"] == "CONFIG_ERROR"
+    assert "Idempotency-Key" in payload_object["error"]["message"]
+
+    job = wait_for_job(client, first["job_id"])
+    assert job["status"] == "settled"

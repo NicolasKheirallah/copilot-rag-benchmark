@@ -13,7 +13,7 @@ Registry authority: [program_registry.json](../audit/program_registry.json) gene
 | Total registry items | 221 |
 | By MoSCoW | Must: 94, Should: 90, Could: 31, Won't: 6 |
 | By baseline status | Broken: 42, Implemented; live verification blocked: 2, Missing: 56, Needs improvement: 35, Partial: 9, Verified: 77 |
-| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 40, Needs improvement: 16, Partial: 12, Remediated and verified in this program: 57, Verified: 81 |
+| By current status | Won't have for now: 6, Hardened and verified in this program: 5, Live verification blocked: 4, Missing: 39, Needs improvement: 16, Partial: 13, Remediated and verified in this program: 57, Verified: 81 |
 | By domain | Retrieval metrics: 24, Statistical analysis: 16, Generation, grounding and judging: 22, Provider adapters: 32, Datasets and provenance: 20, Benchmark execution: 16, Persistence and reproducibility: 13, Security and privacy: 23, CLI, API and automation: 12, Product experience: 24, Architecture, performance and engineering: 19 |
 
 The seed audit brief requires at least 150 non-fabricated items. This registry contains **221** distinct, evidence-linked entries, plus the separate defect ledger in [REMEDIATION_TRACKER.md](../planning/REMEDIATION_TRACKER.md). Entries are generated from one source to keep status, dependencies, acceptance and scores consistent.
@@ -186,7 +186,7 @@ The seed audit brief requires at least 150 non-fabricated items. This registry c
 | RAG-RUNNER-015 | Raw response storage toggle and omission | Verified | Verified | Should | 2 | S | 82.0 |
 | RAG-RUNNER-012 | Cooperative cancellation of in-flight HTTP calls | Missing | Missing | Should | 5 | L | 76.5 |
 | RAG-RUNNER-013 | Adaptive provider throttling and rate budgets | Needs improvement | Needs improvement | Should | 5 | L | 74.5 |
-| RAG-RUNNER-014 | Idempotent benchmark submission keys | Missing | Missing | Should | 8 | M | 73.5 |
+| RAG-RUNNER-014 | Idempotent benchmark submission keys | Missing | Partial | Should | 8 | M | 73.5 |
 | RAG-RUNNER-016 | Paused/idle clock and non-negative ETA handling | Broken | Remediated and verified in this program | Should | 2 | S | 70.5 |
 
 ### Persistence and reproducibility (13)
@@ -3142,13 +3142,13 @@ Each record includes every evaluation field requested by the program: stable ID,
 ### RAG-RUNNER-014 — Idempotent benchmark submission keys
 
 - **Product domain:** Benchmark execution (`runner`)
-- **Baseline → current status:** Missing → Missing
+- **Baseline → current status:** Missing → Partial
 - **MoSCoW / phase:** Should · Phase 8
-- **Description:** Idempotent benchmark submission keys. POST /api/benchmarks and retry-failed always create a new run; add client idempotency key and replay-safe response semantics.
+- **Description:** Idempotent benchmark submission keys. Optional Idempotency-Key on POST /api/benchmarks and retry-failed replays the stored 202 response for the same canonical payload (Idempotency-Replayed: true), rejects a reused key with changed payload as 409 CONFLICT, and validates blank/oversize keys. Registry is process-local only and resets on server restart; persistent keys/restart-safe replay remain open.
 - **User problem:** Long-running provider calls fail, throttle, pause and race with controls; losing completed evidence or duplicating paid calls is unacceptable.
-- **Current implementation status:** Missing. POST /api/benchmarks and retry-failed always create a new run; add client idempotency key and replay-safe response semantics.
-- **Repository evidence:** `src/copilot_rag_benchmark/api.py; apps/app/src/api/client.ts`
-- **Proposed improvement / technical approach:** POST /api/benchmarks and retry-failed always create a new run; add client idempotency key and replay-safe response semantics. Durable per-item checkpoints, bounded retries/concurrency, cross-process leases, atomic finalization and failure-penalized reporting.
+- **Current implementation status:** Partial. Optional Idempotency-Key on POST /api/benchmarks and retry-failed replays the stored 202 response for the same canonical payload (Idempotency-Replayed: true), rejects a reused key with changed payload as 409 CONFLICT, and validates blank/oversize keys. Registry is process-local only and resets on server restart; persistent keys/restart-safe replay remain open.
+- **Repository evidence:** `src/copilot_rag_benchmark/api.py; tests/test_api.py; apps/app/src/api/client.ts`
+- **Proposed improvement / technical approach:** Optional Idempotency-Key on POST /api/benchmarks and retry-failed replays the stored 202 response for the same canonical payload (Idempotency-Replayed: true), rejects a reused key with changed payload as 409 CONFLICT, and validates blank/oversize keys. Registry is process-local only and resets on server restart; persistent keys/restart-safe replay remain open. Durable per-item checkpoints, bounded retries/concurrency, cross-process leases, atomic finalization and failure-penalized reporting.
 - **Mathematical / scientific considerations:** Intent-to-treat failure penalty is the worst bounded value (0 higher-is-better, 1 lower-is-better) only when the metric is structurally eligible.
 - **Provider dependencies:** Durable per-item checkpoints, bounded retries/concurrency, cross-process leases, atomic finalization and failure-penalized reporting.; provider-specific constraints are tracked in the linked provider capabilities review.
 - **Data requirements:** Run configuration, run items, attempt counters, provider errors, progress events and lease ownership.
@@ -3156,11 +3156,11 @@ Each record includes every evaluation field requested by the program: stable ID,
 - **UI/UX requirements:** Show live progress/failures/cancel controls, preserve partial evidence as diagnostic, and withhold rankings until terminal completion.
 - **Dependencies:** RAG-CLI-007
 - **Acceptance criteria:** Idempotent benchmark submission keys meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide.
-- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `src/copilot_rag_benchmark/api.py; apps/app/src/api/client.ts`.
+- **Test strategy:** Automated domain tests plus full Python/UI regression and a report/API assertion where the behavior is user-visible; evidence path: `src/copilot_rag_benchmark/api.py; tests/test_api.py; apps/app/src/api/client.ts`.
 - **Complexity:** M (3–7 days planning range).
-- **Value / feasibility / confidence:** scientific=6, user=7, reliability=8, feasibility=10, strategic=6, productivity=7, efficiency=9; implementation confidence 5/10.
+- **Value / feasibility / confidence:** scientific=6, user=7, reliability=8, feasibility=10, strategic=6, productivity=7, efficiency=9; implementation confidence 7/10.
 - **Priority rationale:** Weighted priority 73.5/100 under the declared 25/20/15/15/10/10/5 model. Ordered by scientific/user value after mandatory gates.
-- **Supporting references:** Repository evidence `src/copilot_rag_benchmark/api.py; apps/app/src/api/client.ts`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
+- **Supporting references:** Repository evidence `src/copilot_rag_benchmark/api.py; tests/test_api.py; apps/app/src/api/client.ts`; [architecture review](../engineering/ARCHITECTURE_REVIEW.md); [security review](../engineering/SECURITY_REVIEW.md); [methodology register](../benchmark/EVALUATION_METHODOLOGY.md).
 
 ### RAG-RUNNER-015 — Raw response storage toggle and omission
 

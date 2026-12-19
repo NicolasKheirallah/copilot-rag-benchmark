@@ -8,6 +8,7 @@ cross-origin request risk. There is no cloud backend.
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import hmac
 import json
 import mimetypes
@@ -613,6 +614,10 @@ class RAGBenchmarkHTTPServer(ThreadingHTTPServer):
         self.jobs = jobs or JobManager(workspace)
         self._owns_jobs = jobs is None
         self._setup_lock = threading.Lock()
+        # Optional Idempotency-Key replay memory for the two run-creating POST
+        # routes. This is intentionally process-local; a restart forgets keys.
+        self.idempotency_lock = threading.Lock()
+        self.idempotency_results: dict[tuple[str, str], tuple[str, int, dict[str, Any]]] = {}
         super().__init__(server_address, LocalAPIHandler)
 
     def server_close(self) -> None:
@@ -659,8 +664,32 @@ class LocalAPIHandler(BaseHTTPRequestHandler):
                 self.wfile.write(body)
 
     def _json(self, status: int, payload: Any, *, headers: dict[str, str] | None = None) -> None:
+        self._last_json_response: tuple[int, dict[str, Any]] | None = (status, payload)
         body = json.dumps(payload, ensure_ascii=False, allow_nan=False).encode("utf-8")
         self._send_bytes(status, body, "application/json; charset=utf-8", headers=headers)
+
+    def _idempotency_identity(
+        self, path: str, payload: dict[str, Any]
+    ) -> tuple[str, str, str] | None:
+        """Return (scope, key, canonical request digest) for supported POST routes."""
+        raw_key = self.headers.get("Idempotency-Key")
+        if raw_key is None:
+            return None
+        key = raw_key.strip()
+        if not key or len(key) > 200 or any(ord(char) < 33 or ord(char) > 126 for char in key):
+            raise ConfigError(
+                "Idempotency-Key must be 1-200 visible ASCII characters without spaces."
+            )
+        segments = [unquote(segment) for segment in path.rstrip("/").split("/") if segment]
+        if segments == ["api", "benchmarks"]:
+            scope = "benchmarks"
+        elif len(segments) == 4 and segments[:2] == ["api", "runs"] and segments[3] == "retry-failed":
+            scope = f"retry-failed:{segments[2]}"
+        else:
+            return None
+        canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+        fingerprint = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+        return scope, key, fingerprint
 
     def _error(self, status: int, code: str, message: str, *, headers: dict[str, str] | None = None) -> None:
         self._json(status, {"ok": False, "error": {"code": code, "message": message}}, headers=headers)
@@ -790,8 +819,35 @@ class LocalAPIHandler(BaseHTTPRequestHandler):
         if not self._authorized():
             return
         try:
+            self._last_json_response = None
             payload = self._read_json()
-            self._dispatch_post(path, payload)
+            idempotency = self._idempotency_identity(path, payload)
+            if idempotency is None:
+                self._dispatch_post(path, payload)
+            else:
+                scope, key, fingerprint = idempotency
+                with self.server.idempotency_lock:
+                    cached = self.server.idempotency_results.get((scope, key))
+                    if cached is not None:
+                        previous_fingerprint, previous_status, previous_payload = cached
+                        if previous_fingerprint != fingerprint:
+                            raise ConflictError(
+                                "Idempotency-Key was already used for a different request payload on this route."
+                            )
+                        self._json(
+                            previous_status,
+                            previous_payload,
+                            headers={"Idempotency-Replayed": "true"},
+                        )
+                    else:
+                        self._dispatch_post(path, payload)
+                        response = self._last_json_response
+                        if response is not None and response[0] == 202:
+                            self.server.idempotency_results[(scope, key)] = (
+                                fingerprint,
+                                response[0],
+                                response[1],
+                            )
         except Abort as exc:
             self._error(exc.status, exc.code, exc.message)
         except BenchmarkError as exc:
