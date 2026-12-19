@@ -1385,6 +1385,14 @@ Registry RAG-SEC-015 is now Verified with scoped acceptance: CI ci.yml dependenc
 
 **Scope:** RAG-SEC-015 registry status/acceptance closure; no code or workflow change.
 
+## Phase 4.153 progress — RAG-CLI-008 verified: CI workflow definition validated; hosted execution remains tracked under RAG-CLI-009 (2026-12-19)
+
+Registry RAG-CLI-008 is now Verified for the workflow-definition scope: ci.yml declares Python OS matrix, Fluent UI/Playwright, desktop scaffold matrix, dependency audit and docs jobs, and actionlint1.7.12 exited0. Acceptance explicitly does not claim hosted-run evidence; actual GitHub-hosted matrix execution remains unobserved and separately under RAG-CLI-009.
+
+**Evidence for Phase 4.153:** docs verifiers and full31 gates reverified. Counts unchanged: Python614, coverage86% over8,158 statements (miss926, branch2920, partial425); UI109/17. Entry bundle unchanged530.34 kB raw /160.30 kB gate gzip (Vite reports160.59).
+
+**Scope:** RAG-CLI-008 registry status/acceptance closure.
+
 ## Frontend bundle splitting and G15 — 2026-12-19
 
 The production UI previously shipped one JS entry chunk of 1,181.78 kB raw (328.24 kB Vite gzip). All twelve page routes are now loaded through `React.lazy` named-export adapters in `App.tsx`; a Suspense boundary around `AppShell`'s `Outlet` keeps the sidebar/command chrome mounted and shows the existing accessible `LoadingBlock` while a route chunk loads. Shared chart and UI dependencies remain in shared chunks (the `charts` chunk is 416.30 kB raw) and are loaded only by routes that import them; the first route's full network cost is not the entry alone.

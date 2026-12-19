@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Verified — RAG-CLI-008 GitHub Actions workflow definition closure (2026-12-19)
+
+- Workflow definition/actionlint validation verified; hosted matrices still unobserved and tracked by RAG-CLI-009. No code change. See Phase4.153.
+
 ### Verified — RAG-SEC-015 dependency advisory scanning in CI closure (2026-12-19)
 
 - CI dependency-audit job invokes validated script; local pinned pip-audit OSV/prod+full pnpm audit all no known vulnerabilities; external hosted-CI and point-in-time limits explicitly retained. See Phase4.152.

@@ -743,9 +743,9 @@ A("cli", "JSON, CSV, Markdown and HTML report export", "verified", "verified", "
 A("cli", "Loopback HTTP API resource routes", "verified", "verified", "Should", 2,
   "Authenticated routes cover health, overview, datasets, providers, preflight, benchmarks, runs, comparisons, reports, evaluations and controls.",
   "src/copilot_rag_benchmark/api.py; tests/test_api.py", "L", (8, 9, 9, 10, 8, 8, 8), deps=("RAG-SEC-002",))
-A("cli", "GitHub Actions workflow definition", "partial", "partial", "Should", 9,
-  "CI workflow defines Python/UI/desktop/audit/docs jobs. Local validation on 2026-12-19 with actionlint 1.7.12 exited 0 with no syntax/expression findings (durable details: docs/audit/CI_WORKFLOW_VALIDATION_2026-12-19.md); GitHub-hosted matrices were not executed in this local baseline, so this remains partial.",
-  ".github/workflows/ci.yml; docs/QUALITY_SCORECARD.md", "S", (5, 5, 8, 10, 6, 7, 8), deps=("RAG-CLI-004",))
+A("cli", "GitHub Actions workflow definition", "partial", "verified", "Should", 9,
+  "CI workflow defines Python/UI/desktop/audit/docs jobs. Local validation on 2026-12-19 with actionlint 1.7.12 exited 0 with no syntax/expression findings (durable details: docs/audit/CI_WORKFLOW_VALIDATION_2026-12-19.md). This definition-scope item is verified; actual GitHub-hosted matrix execution evidence remains explicitly unobserved and is tracked separately under RAG-CLI-009.",
+  ".github/workflows/ci.yml; docs/audit/CI_WORKFLOW_VALIDATION_2026-12-19.md", "S", (5, 5, 8, 10, 6, 7, 8), deps=("RAG-CLI-004",), acceptance="Workflow declares Python OS matrix, UI/Playwright, desktop scaffold matrix, dependency audit and docs jobs; actionlint1.7.12 exited0 with no syntax/expression findings. Hosted-run evidence is not claimed here and remains separately tracked.")
 A("cli", "Observed Linux and Windows test evidence", "missing", "missing", "Should", 9,
   "Only macOS arm64 was measured; publish CI run evidence for supported Python and OS matrices or narrow release claims.",
   ".github/workflows/ci.yml; docs/QUALITY_SCORECARD.md", "M", (5, 5, 8, 9, 6, 6, 8), deps=("RAG-CLI-008",))
