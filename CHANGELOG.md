@@ -4,6 +4,10 @@ All notable changes are documented here. This project follows a human-readable c
 
 ## [Unreleased]
 
+### Fixed — Evaluation Lab keeps run providers on failed run-detail refresh (2026-12-19)
+
+- runQuery.isError with cached data now shows InlineNotice with Retry over retained provider selector; no-data error gets Retry too. Test invalidates/rejects and asserts option retained. UI97; sweep found remaining Compare runsQuery, ResultsRedirect runsQuery, WorkspaceGate statusQuery branches; RAG-UX-021 remains Partial. See Phase4.109.
+
 ### Fixed — Stored judge list and detail survive failed background refreshes (2026-12-19)
 
 - StoredJudgeEstimates listQuery/detailQuery isError with cached data now shows InlineNotice with Retry over retained judge selector/metrics; no-data errors unchanged. Two direct tests invalidate/reject and assert warnings plus prior content. UI96; RAG-UX-021 remains Partial. See Phase4.108.

@@ -1253,6 +1253,25 @@ describe("EvaluationLabPage", () => {
     expect(screen.getByText("Faithfulness (claim support)")).toBeInTheDocument();
   });
 
+  it("keeps loaded run providers and warns when the run-detail refresh fails", async () => {
+    vi.mocked(api.runs).mockResolvedValue({ ok: true, runs: [makeRunListItem()] });
+    vi.mocked(api.run)
+      .mockResolvedValueOnce(makeRunDetail())
+      .mockRejectedValueOnce(new Error("run detail refresh failed"));
+    vi.mocked(api.answerEvaluations).mockResolvedValue({ ok: true, run_id: "run_1", evaluations: [] });
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    renderLab(queryClient);
+    expect(await screen.findByLabelText("Provider")).toBeInTheDocument();
+    await waitFor(() => expect(api.run).toHaveBeenCalledTimes(1));
+    await act(async () => {
+      await queryClient.invalidateQueries({ queryKey: ["run", "run_1"] });
+    });
+    await waitFor(() => expect(api.run).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText("Run providers refresh interrupted")).toBeInTheDocument();
+    expect(screen.getByLabelText("Provider")).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: /BM25 baseline/ })).toBeInTheDocument();
+  });
+
   it("displays stored uncalibrated judge estimates and per-query detail read-only", async () => {
     const detail = makeJudgeDetail();
     vi.mocked(api.runs).mockResolvedValue({ ok: true, runs: [makeRunListItem()] });

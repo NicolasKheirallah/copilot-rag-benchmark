@@ -5848,7 +5848,7 @@
       "current_label": "Partial",
       "moscow": "Should",
       "phase": 6,
-      "change": "RunDashboard, Compare, Overview, Runs, both Reports queries and Query Inspector now keep last loaded data and show a warning with Retry on background refresh failure (Overview also preserves its dataset-empty branch; Reports keeps exports disabled after a failed preview refresh; Query Inspector retains detail only for the same run/query id). Evaluation Lab's top-level runs-query, stored-evaluations list, stored answer-evaluation detail and stored judge list/detail now retain too; its run-detail query still has an older inline error notice without a distinct retained-state branch.",
+      "change": "RunDashboard, Compare query, Overview, Runs, both Reports queries, Query Inspector and all Evaluation Lab data queries now keep last loaded data and show a warning with Retry on background refresh failure (Overview also preserves its dataset-empty branch; Reports keeps exports disabled after a failed preview refresh; Query Inspector retains detail only for the same run/query id). A fresh sweep still found fatal isError branches for Compare runsQuery, ResultsRedirect runsQuery and WorkspaceGate statusQuery.",
       "evidence": "apps/app/src/pages/RunDashboard.tsx; Compare.tsx; QueryInspector.tsx; Reports.tsx",
       "effort": "M",
       "effort_days": "3–7 days",

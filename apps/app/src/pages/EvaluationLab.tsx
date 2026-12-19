@@ -889,9 +889,27 @@ export function EvaluationLabPage() {
                   </div>
                 </div>
 
-                {runQuery.isError ? (
+                {runQuery.isError && runQuery.data ? (
+                  <InlineNotice intent="warning" title="Run providers refresh interrupted">
+                    Showing the last loaded run providers; a background refresh failed.{" "}
+                    <Button
+                      appearance="secondary"
+                      size="small"
+                      onClick={() => void runQuery.refetch()}
+                    >
+                      Retry
+                    </Button>
+                  </InlineNotice>
+                ) : runQuery.isError ? (
                   <InlineNotice intent="error" title="Could not load this run's providers">
-                    {formatApiError(runQuery.error)}
+                    {formatApiError(runQuery.error)}{" "}
+                    <Button
+                      appearance="secondary"
+                      size="small"
+                      onClick={() => void runQuery.refetch()}
+                    >
+                      Retry
+                    </Button>
                   </InlineNotice>
                 ) : null}
 
