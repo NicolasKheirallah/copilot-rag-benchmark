@@ -754,6 +754,16 @@ def summarize_judge_evaluations(
         if result.get("agreement", {}).get("claim_verdict_agreement") is not None
         or result.get("agreement", {}).get("answer_relevance_ordinal_agreement") is not None
     )
+    def agreement_ci(values: list[float], key: str) -> dict[str, Any]:
+        return bootstrap_mean_ci(
+            values,
+            samples=bootstrap_samples,
+            seed=seed + sum(ord(character) for character in f"judge:agreement:{key}") + 104729,
+        )
+
+    claim_agreement_ci = agreement_ci(claim_agreements, "claim_verdict_agreement")
+    relevance_agreement_ci = agreement_ci(relevance_agreements, "answer_relevance_ordinal_agreement")
+    kappa_ci = agreement_ci(claim_kappas, "claim_verdict_fleiss_kappa")
     return {
         "answers_evaluated": len(results),
         "answers_with_valid_judgments": sum(1 for result in results if result.get("repeats_valid", 0) > 0),
@@ -772,6 +782,25 @@ def summarize_judge_evaluations(
             "answer_relevance_ordinal_agreement_mean": _mean_or_none(relevance_agreements),
             "claim_verdict_fleiss_kappa_mean": _mean_or_none(claim_kappas),
             "claim_verdict_fleiss_kappa_n": len(claim_kappas),
+            "claim_verdict_agreement_ci": claim_agreement_ci,
+            "answer_relevance_ordinal_agreement_ci": relevance_agreement_ci,
+            "claim_verdict_fleiss_kappa_ci": kappa_ci,
+            "uncertainty": {
+                "method": (
+                    "Seeded nonparametric bootstrap CI over evaluated-answer means, 95% percentile interval; "
+                    "agreement CIs resample answers (not repeats) and require at least two defined answers."
+                ),
+                "bootstrap_samples": bootstrap_samples,
+                "ci_level": 0.95,
+                "calibrated_confidence_or_probability": False,
+                "human_calibration_performed": False,
+                "small_sample_warning": len(results) < 5,
+                "note": (
+                    "Intervals describe finite-answer sampling variability of uncalibrated judge estimates, "
+                    "not probability of truth, predictive confidence or inter-human agreement. Repeats of one "
+                    "prompt/model are correlated consistency checks, not independent calibration samples."
+                ),
+            },
             "note": (
                 "Raw modal agreement is not chance-corrected and is not human calibration. "
                 "claim_verdict_fleiss_kappa is Fleiss' kappa for claim verdicts across valid repeats; it "

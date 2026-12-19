@@ -41,10 +41,10 @@
     },
     "by_current_status": {
       "verified": 109,
-      "remediated": 80,
+      "remediated": 81,
       "hardened": 5,
       "needs": 1,
-      "partial": 10,
+      "partial": 9,
       "live_blocked": 4,
       "missing": 6,
       "deferred": 6
@@ -1602,31 +1602,31 @@
       "name": "Judge confidence and uncertainty",
       "domain": "eval",
       "baseline": "missing",
-      "current": "partial",
+      "current": "remediated",
       "baseline_label": "Missing",
-      "current_label": "Partial",
+      "current_label": "Remediated and verified in this program",
       "moscow": "Could",
       "phase": 7,
-      "change": "LLM judge records each repeat outcome, valid/failed repeat counts, raw modal claim-verdict and answer-relevance agreement, and Fleiss kappa for claim verdicts when repeats support it; aggregate summaries expose mean agreement with n. Limitations explicitly say repeats measure consistency not truth and raw agreement is not chance-corrected. No calibrated confidence interval/probability or human-calibrated uncertainty exists; calibration remains RAG-EVAL-010, so partial.",
-      "evidence": "src/copilot_rag_benchmark/llm_judge.py:_agreement; tests/test_llm_judge.py; docs/benchmark/EVALUATION_METHODOLOGY.md",
+      "change": "LLM judge records repeat outcomes, valid/failed counts, raw modal claim-verdict/answer-relevance agreement and Fleiss kappa when defined. summarize_judge_evaluations now adds seeded nonparametric 95% bootstrap intervals over evaluated-answer means for metric values and for agreement statistics (actual agreement means, relevance agreement and kappa; resampling answers, not correlated repeats), deterministic by seed; single/empty answers leave CIs null rather than fabricated. Adds explicit uncalibrated uncertainty metadata: method, samples, 95% level, calibrated_confidence_or_probability=false, human_calibration_performed=false, small_sample_warning and note intervals measure sampling variability not probability of truth/predictive confidence/inter-human agreement. Tests cover deterministic intervals, n=1 undefined and small-sample labels. This is empirical uncalibrated uncertainty only; human-calibrated confidence/probability remains RAG-EVAL-010 external and is not claimed.",
+      "evidence": "src/copilot_rag_benchmark/llm_judge.py:summarize_judge_evaluations; tests/test_judge_uncertainty.py; tests/test_llm_judge.py; docs/benchmark/EVALUATION_METHODOLOGY.md",
       "effort": "M",
       "effort_days": "3–7 days",
       "scores": {
-        "scientific": 8,
-        "user": 6,
-        "reliability": 7,
+        "scientific": 9,
+        "user": 7,
+        "reliability": 8,
         "feasibility": 8,
-        "strategic": 5,
-        "productivity": 6,
+        "strategic": 6,
+        "productivity": 7,
         "efficiency": 8
       },
-      "weighted": 69.5,
+      "weighted": 77.5,
       "deps": [
         "RAG-EVAL-010",
         "RAG-EVAL-013"
       ],
-      "confidence": 7,
-      "acceptance": "Judge confidence and uncertainty meets the stated improvement with automated tests for the success path, boundary inputs and regressions, and its limitation is disclosed in the relevant guide."
+      "confidence": 9,
+      "acceptance": "The shipped behavior for Judge confidence and uncertainty is exercised by its named tests and a full regression run; the documented undefined/failure/caveat states remain observable in API and report outputs."
     },
     {
       "id": "RAG-EVAL-016",
