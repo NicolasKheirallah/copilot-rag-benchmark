@@ -15,14 +15,18 @@ from typing import Any
 
 from . import __version__
 from .comparability import collect_filter_errors, evaluate_comparability
-from .datasets import content_sha256
+from .datasets import content_sha256, dataset_manifest_sha256
 from .errors import (
     BenchmarkError,
     ConfigError,
     ProviderRateLimitError,
     RunStateError,
 )
-from .metrics import evaluate_retrieval, failed_query_evaluation
+from .metrics import (
+    METRIC_IMPLEMENTATION_VERSION,
+    evaluate_retrieval,
+    failed_query_evaluation,
+)
 from .models import (
     BenchmarkRunRecord,
     DatasetBundle,
@@ -109,6 +113,11 @@ def preflight_config(
     dataset_sha = content_sha256(bundle)
     if config.dataset_sha256 != dataset_sha:
         raise ConfigError("Run config dataset_sha256 does not match the frozen dataset snapshot.")
+    manifest_sha = dataset_manifest_sha256(bundle)
+    if config.dataset_manifest_sha256 is not None and config.dataset_manifest_sha256 != manifest_sha:
+        raise ConfigError(
+            "Dataset manifest/provenance changed after the run was created; refusing to reuse the run."
+        )
     query_ids = selected_queries(bundle, config)
     selected_ids = set(query_ids)
     if providers is None:
@@ -193,6 +202,17 @@ def create_run(
     identifier = run_id or new_id("run")
     if store.get_run(identifier) is not None:
         raise ConfigError(f"Run id already exists: {identifier}")
+    if config.dataset_manifest_sha256 is None:
+        config = config.model_copy(update={"dataset_manifest_sha256": dataset_manifest_sha256(bundle)})
+    elif config.dataset_manifest_sha256 != dataset_manifest_sha256(bundle):
+        raise ConfigError("Run config dataset_manifest_sha256 does not match the frozen dataset manifest.")
+    if config.metric_version is None:
+        config = config.model_copy(update={"metric_version": METRIC_IMPLEMENTATION_VERSION})
+    elif config.metric_version != METRIC_IMPLEMENTATION_VERSION:
+        raise ConfigError(
+            f"Run config metric_version {config.metric_version!r} is not supported by this build "
+            f"({METRIC_IMPLEMENTATION_VERSION!r}); create a new run with current metric semantics."
+        )
     return store.create_run(
         identifier,
         config,
@@ -280,42 +300,6 @@ def _execute_item(
                 limit=config.k,
                 timeout_seconds=config.timeout_seconds,
             )
-            latency_ms = (time.perf_counter() - started) * 1000.0
-            response = response.model_copy(
-                update={
-                    "retry_count": retries,
-                    "throttled_count": throttled,
-                    "latency_ms": round(latency_ms, 4),
-                }
-            )
-            if throttled:
-                with throttle_lock:
-                    throttle_events[0] += throttled
-            evaluation = evaluate_retrieval(
-                query_id=query.id,
-                provider_id=provider.config.id,
-                response=response,
-                judgments=judgments,
-                k=config.k,
-                relevance_threshold=config.relevance_threshold,
-            ).model_copy(
-                update={
-                    "latency_ms": round(latency_ms, 4),
-                    "retry_count": retries,
-                    "throttled_count": throttled,
-                }
-            )
-            stored = store.complete_item(
-                run_id,
-                query.id,
-                provider.config.id,
-                response,
-                evaluation,
-                latency_ms=round(latency_ms, 4),
-                store_raw=config.store_raw_responses,
-                attempt=claim_attempt,
-            )
-            return "completed" if stored else "cancelled"
         except BenchmarkError as exc:
             last_error = exc
             if getattr(exc, "retryable", False) and retry_attempt < config.max_retries:
@@ -368,6 +352,46 @@ def _execute_item(
                 attempt=claim_attempt,
             )
             return "failed" if stored else "cancelled"
+        # The provider call has returned. Evaluation and checkpoint persistence
+        # are engine responsibilities; their failures propagate to the worker
+        # supervisor so the run pauses and the successful response is not
+        # discarded as a misclassified provider failure.
+        latency_ms = (time.perf_counter() - started) * 1000.0
+        response = response.model_copy(
+            update={
+                "retry_count": retries,
+                "throttled_count": throttled,
+                "latency_ms": round(latency_ms, 4),
+            }
+        )
+        if throttled:
+            with throttle_lock:
+                throttle_events[0] += throttled
+        evaluation = evaluate_retrieval(
+            query_id=query.id,
+            provider_id=provider.config.id,
+            response=response,
+            judgments=judgments,
+            k=config.k,
+            relevance_threshold=config.relevance_threshold,
+        ).model_copy(
+            update={
+                "latency_ms": round(latency_ms, 4),
+                "retry_count": retries,
+                "throttled_count": throttled,
+            }
+        )
+        stored = store.complete_item(
+            run_id,
+            query.id,
+            provider.config.id,
+            response,
+            evaluation,
+            latency_ms=round(latency_ms, 4),
+            store_raw=config.store_raw_responses,
+            attempt=claim_attempt,
+        )
+        return "completed" if stored else "cancelled"
     if last_error is None:
         from .errors import ProviderError
 
@@ -448,168 +472,201 @@ def execute_run(
 ) -> dict[str, Any]:
     """Execute pending work for a run, checkpointing after every item.
 
-    Exclusive ownership of a run is assumed per process. The local API enforces
-    this with a job registry; CLI resume is intended for paused or recovered runs.
+    Execution requires a SQLite-backed cross-process lease. A second runner is
+    refused while the lease is live; an expired lease can be recovered safely.
     """
 
     run = store.require_run(run_id)
     if run.status in TERMINAL_STATUSES:
         raise RunStateError(f"Run {run_id} is already terminal ({run.status}).")
-    config = run.config
-    from .datasets import DatasetStore
+    owner_id = new_id("owner")
+    lease_ttl = 60.0
+    if not store.acquire_run_lease(run_id, owner_id, ttl_seconds=lease_ttl):
+        raise RunStateError(
+            f"Run {run_id} already has an active execution owner; refusing duplicate execution."
+        )
+    heartbeat_stop = threading.Event()
+    lease_lost = threading.Event()
 
-    bundle = DatasetStore(workspace).load(config.dataset_id, config.dataset_version)
-    if content_sha256(bundle) != config.dataset_sha256:
-        raise ConfigError("Dataset content changed after the run was created; refusing to resume.")
-    providers = build_providers(config, workspace=workspace, bundle=bundle, transport=transport)
-    queries_by_id = {query.id: query for query in bundle.queries}
-    items = store.items(run_id)
-    missing_queries = {item["query_id"] for item in items} - set(queries_by_id)
-    if missing_queries:
-        raise ConfigError(f"Run references queries missing from the dataset: {', '.join(sorted(missing_queries)[:5])}")
-    if any(item["provider_id"] not in providers for item in items):
-        raise ConfigError("Run references a provider that is no longer built in or could not be constructed.")
+    def _heartbeat() -> None:
+        while not heartbeat_stop.wait(lease_ttl / 3.0):
+            try:
+                if not store.renew_run_lease(run_id, owner_id, ttl_seconds=lease_ttl):
+                    lease_lost.set()
+                    return
+            except Exception:
+                lease_lost.set()
+                return
 
-    preflight = preflight_config(
-        config, workspace=workspace, bundle=bundle, transport=None, providers=providers
+    heartbeat = threading.Thread(
+        target=_heartbeat, name=f"rab-lease-{run_id}", daemon=True
     )
-    if not preflight["can_run"]:
-        raise ConfigError("Run configuration fails provider request validation: " + " ".join(preflight["blocking_reasons"]))
+    heartbeat.start()
+    try:
+        run = store.require_run(run_id)
+        if run.status in TERMINAL_STATUSES:
+            return {
+                "run_id": run_id,
+                "status": run.status,
+                "counts": store.counts(run_id),
+                "worker_errors": [],
+            }
+        if run.status == "cancelling":
+            final_status = store.finalize_run(run_id, owner_id=owner_id)
+            return {
+                "run_id": run_id,
+                "status": final_status,
+                "counts": store.counts(run_id),
+                "worker_errors": [],
+            }
+        config = run.config
+        from .datasets import DatasetStore
 
-    if run.status == "running":
+        bundle = DatasetStore(workspace).load(config.dataset_id, config.dataset_version)
+        if content_sha256(bundle) != config.dataset_sha256:
+            raise ConfigError("Dataset content changed after the run was created; refusing to resume.")
+        if (
+            config.dataset_manifest_sha256 is not None
+            and dataset_manifest_sha256(bundle) != config.dataset_manifest_sha256
+        ):
+            raise ConfigError(
+                "Dataset manifest/provenance changed after the run was created; refusing to resume."
+            )
+        providers = build_providers(config, workspace=workspace, bundle=bundle, transport=transport)
+        queries_by_id = {query.id: query for query in bundle.queries}
+        items = store.items(run_id)
+        missing_queries = {item["query_id"] for item in items} - set(queries_by_id)
+        if missing_queries:
+            raise ConfigError(
+                f"Run references queries missing from the dataset: {', '.join(sorted(missing_queries)[:5])}"
+            )
+        if any(item["provider_id"] not in providers for item in items):
+            raise ConfigError("Run references a provider that is no longer built in or could not be constructed.")
+
+        preflight = preflight_config(
+            config, workspace=workspace, bundle=bundle, transport=None, providers=providers
+        )
+        if not preflight["can_run"]:
+            raise ConfigError(
+                "Run configuration fails provider request validation: "
+                + " ".join(preflight["blocking_reasons"])
+            )
+
         recovered = store.requeue_running(run_id)
-        store.add_event(run_id, "recovered_running_items", {"count": recovered})
-    else:
-        store.requeue_running(run_id)
-    store.set_run_status(run_id, "running", allowed_from={"pending", "paused", "running"}, event="execution_started")
+        if recovered:
+            store.add_event(run_id, "recovered_running_items", {"count": recovered})
+        store.set_run_status(
+            run_id,
+            "running",
+            allowed_from={"pending", "paused", "running"},
+            event="execution_started",
+        )
 
-    stop_event = threading.Event()
-    pause_requested = threading.Event()
-    throttle_events = [0]
-    throttle_lock = threading.Lock()
-    worker_exceptions: list[str] = []
-    previous_handler: Any = None
+        stop_event = threading.Event()
+        pause_requested = threading.Event()
+        throttle_events = [0]
+        throttle_lock = threading.Lock()
+        worker_exceptions: list[str] = []
+        previous_handler: Any = None
 
-    if interrupt_pauses:
-        def _handle_sigint(_signum: int, _frame: Any) -> None:
-            pause_requested.set()
-            stop_event.set()
+        if interrupt_pauses:
+            def _handle_sigint(_signum: int, _frame: Any) -> None:
+                pause_requested.set()
+                stop_event.set()
+
+            try:
+                previous_handler = signal.getsignal(signal.SIGINT)
+                signal.signal(signal.SIGINT, _handle_sigint)
+            except (ValueError, OSError):
+                previous_handler = None
 
         try:
-            previous_handler = signal.getsignal(signal.SIGINT)
-            signal.signal(signal.SIGINT, _handle_sigint)
-        except (ValueError, OSError):
-            previous_handler = None
-
-    try:
-        with ThreadPoolExecutor(max_workers=config.concurrency, thread_name_prefix="rab-query") as pool:
-            active: dict[Future[str], dict[str, Any]] = {}
-            while True:
-                current = store.require_run(run_id)
-                if current.status in {"paused", "cancelling"} or current.status in TERMINAL_STATUSES:
-                    stop_event.set()
-                    break
-                if pause_requested.is_set():
-                    stop_event.set()
-                    break
-                free_slots = config.concurrency - len(active)
-                if free_slots > 0:
-                    claimed = store.claim_items(run_id, free_slots)
-                    for item in claimed:
-                        provider = providers[item["provider_id"]]
-                        query = queries_by_id[item["query_id"]]
-                        future = pool.submit(
-                            _run_worker,
-                            run_id=run_id,
-                            store=store,
-                            config=config,
-                            query=query,
-                            provider=provider,
-                            judgments=bundle.judgments,
-                            stop_event=stop_event,
-                            throttle_events=throttle_events,
-                            throttle_lock=throttle_lock,
-                            claim_attempt=item.get("attempts"),
+            with ThreadPoolExecutor(max_workers=config.concurrency, thread_name_prefix="rab-query") as pool:
+                active: dict[Future[str], dict[str, Any]] = {}
+                while True:
+                    if lease_lost.is_set():
+                        worker_exceptions.append(
+                            "Run execution lease was lost; stopping before claiming more work."
                         )
-                        active[future] = item
-                if not active:
-                    if store.pending_count(run_id) == 0:
-                        break
-                    # A state transition may have arrived between claim attempts.
-                    time.sleep(0.05)
-                    continue
-                done, _ = wait(active.keys(), timeout=0.2, return_when=FIRST_COMPLETED)
-                for future in done:
-                    active.pop(future, None)
-                    try:
-                        future.result()
-                    except Exception as exc:  # persistence/worker infrastructure failure
-                        worker_exceptions.append(f"{type(exc).__name__}: {str(exc)[:300]}")
-                        store.add_event(run_id, "worker_error", {"message": worker_exceptions[-1]})
                         stop_event.set()
-                if on_progress is not None:
-                    on_progress(store.progress(run_id))
-                if worker_exceptions:
-                    break
-            # Drain already-claimed in-flight work. Pending items are not started.
-            if active:
-                wait(active.keys())
-                for future in active:
-                    try:
-                        future.result()
-                    except Exception as exc:
-                        worker_exceptions.append(f"{type(exc).__name__}: {str(exc)[:300]}")
-                        store.add_event(run_id, "worker_error", {"message": worker_exceptions[-1]})
-    finally:
-        if interrupt_pauses and previous_handler is not None:
-            with contextlib.suppress(ValueError, OSError):
-                signal.signal(signal.SIGINT, previous_handler)
+                        break
+                    current = store.require_run(run_id)
+                    if current.status in {"paused", "cancelling"} or current.status in TERMINAL_STATUSES:
+                        stop_event.set()
+                        break
+                    if pause_requested.is_set():
+                        stop_event.set()
+                        break
+                    free_slots = config.concurrency - len(active)
+                    if free_slots > 0:
+                        claimed = store.claim_items(run_id, free_slots)
+                        for item in claimed:
+                            provider = providers[item["provider_id"]]
+                            query = queries_by_id[item["query_id"]]
+                            future = pool.submit(
+                                _run_worker,
+                                run_id=run_id,
+                                store=store,
+                                config=config,
+                                query=query,
+                                provider=provider,
+                                judgments=bundle.judgments,
+                                stop_event=stop_event,
+                                throttle_events=throttle_events,
+                                throttle_lock=throttle_lock,
+                                claim_attempt=item.get("attempts"),
+                            )
+                            active[future] = item
+                    if not active:
+                        if store.pending_count(run_id) == 0:
+                            break
+                        # A state transition may have arrived between claim attempts.
+                        time.sleep(0.05)
+                        continue
+                    done, _ = wait(active.keys(), timeout=0.2, return_when=FIRST_COMPLETED)
+                    for future in done:
+                        active.pop(future, None)
+                        try:
+                            future.result()
+                        except Exception as exc:  # persistence/worker infrastructure failure
+                            worker_exceptions.append(f"{type(exc).__name__}: {str(exc)[:300]}")
+                            store.add_event(run_id, "worker_error", {"message": worker_exceptions[-1]})
+                            stop_event.set()
+                    if on_progress is not None:
+                        on_progress(store.progress(run_id))
+                    if worker_exceptions:
+                        break
+                # Drain already-claimed in-flight work. Pending items are not started.
+                if active:
+                    wait(active.keys())
+                    for future in active:
+                        try:
+                            future.result()
+                        except Exception as exc:
+                            worker_exceptions.append(f"{type(exc).__name__}: {str(exc)[:300]}")
+                            store.add_event(run_id, "worker_error", {"message": worker_exceptions[-1]})
+        finally:
+            if interrupt_pauses and previous_handler is not None:
+                with contextlib.suppress(ValueError, OSError):
+                    signal.signal(signal.SIGINT, previous_handler)
 
-    latest = store.require_run(run_id)
-    counts = store.counts(run_id)
-    if latest.status in TERMINAL_STATUSES:
+        final_status = store.finalize_run(
+            run_id,
+            owner_id=owner_id,
+            request_pause=pause_requested.is_set() or bool(worker_exceptions),
+            pause_event="paused_after_worker_error" if worker_exceptions else "paused",
+            worker_errors=worker_exceptions,
+        )
         return {
             "run_id": run_id,
-            "status": latest.status,
-            "counts": counts,
+            "status": final_status,
+            "counts": store.counts(run_id),
             "worker_errors": worker_exceptions,
         }
-    if latest.status == "cancelling":
-        store.cancel_unfinished_items(run_id)
-        store.set_run_status(run_id, "cancelled", allowed_from={"cancelling", "running"}, event="cancelled")
-        final_status = "cancelled"
-    elif latest.status == "paused" or pause_requested.is_set() or worker_exceptions:
-        store.set_run_status(
-            run_id,
-            "paused",
-            allowed_from={"running", "paused"},
-            event="paused" if not worker_exceptions else "paused_after_worker_error",
-            payload={"counts": counts, "worker_errors": worker_exceptions},
-        )
-        final_status = "paused"
-    elif counts["pending"] > 0:
-        store.set_run_status(run_id, "paused", allowed_from={"running"}, event="paused_with_pending")
-        final_status = "paused"
-    else:
-        if counts["failed"] == counts["total"] and counts["total"] > 0:
-            final_status = "failed"
-        elif counts["failed"] > 0:
-            final_status = "completed_with_errors"
-        else:
-            final_status = "completed"
-        store.set_run_status(
-            run_id,
-            final_status,
-            allowed_from={"running"},
-            event="finished",
-            payload={"counts": counts, "worker_errors": worker_exceptions},
-        )
-    return {
-        "run_id": run_id,
-        "status": final_status,
-        "counts": store.counts(run_id),
-        "worker_errors": worker_exceptions,
-    }
+    finally:
+        heartbeat_stop.set()
+        heartbeat.join(timeout=2.0)
+        store.release_run_lease(run_id, owner_id)
 
 
 def run_benchmark(
@@ -654,6 +711,12 @@ def cancel_run(store: RunStore, run_id: str) -> BenchmarkRunRecord:
         store.set_run_status(run_id, "cancelling", allowed_from={run.status}, event="cancel_requested")
         store.cancel_unfinished_items(run_id)
         store.set_run_status(run_id, "cancelled", allowed_from={"cancelling"}, event="cancelled")
-    else:  # running
+    elif store.lease_owner(run_id) is None:
+        # No live owner can observe the cancellation request (for example a
+        # process crashed while running). Settle the run atomically.
+        store.set_run_status(run_id, "cancelling", allowed_from={"running"}, event="cancel_requested")
+        store.cancel_unfinished_items(run_id)
+        store.set_run_status(run_id, "cancelled", allowed_from={"cancelling"}, event="cancelled")
+    else:  # running under an active lease; its owner will finalize cancellation
         store.set_run_status(run_id, "cancelling", allowed_from={"running"}, event="cancel_requested")
     return store.require_run(run_id)

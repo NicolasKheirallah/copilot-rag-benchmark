@@ -48,13 +48,15 @@ def test_comparability_gate_with_real_providers(workspace: Workspace, config_fac
     assert report["rankings_allowed"] is True
     assert report["cross_provider"] is True
     by_id = _checks(report)
-    assert len(by_id) == 10
+    assert len(by_id) == 12
     assert all(check["passed"] for check in by_id.values())
     assert by_id["result_unit"]["detail"] == "All providers return document-level results."
     assert by_id["filter_support"]["passed"] is True
     assert by_id["filter_support"]["detail"].startswith("All 2 filtered query filter sets")
     assert by_id["synthetic_data"]["passed"] is True
     assert "synthetic" in by_id["synthetic_data"]["detail"].lower()
+    assert by_id["ranking_semantics"]["passed"] is True
+    assert by_id["ranking_semantics"]["severity"] == "pass"
     assert by_id["score_semantics"]["impact"] == "informational"
     assert "synthetic" in report["summary"].lower()
 
@@ -203,7 +205,8 @@ def test_comparability_report_shape_is_json_serializable(config_factory, workspa
     serialized = json.dumps(report)
     assert '"rankings_allowed": true' in serialized
     assert '"checks"' in serialized
-    assert report["limit_interpretation"].endswith("Unmapped hits occupy rank slots.")
+    assert "Duplicate and unmapped hits occupy zero-gain rank slots" in report["limit_interpretation"]
+    assert "undefined for unranked responses" in report["limit_interpretation"]
 
 
 def _tiny_bundle(
@@ -293,8 +296,13 @@ def test_equal_remote_freshness_values_are_comparable_and_differences_block(
     caps = [create_provider(p, workspace=workspace, bundle=bundle).capabilities for p in config.providers]
     equal = _evaluate(config, bundle, caps)
     assert _checks(equal)["index_freshness"]["passed"] is True
-    assert equal["status"] == "comparable"
-    assert equal["rankings_allowed"] is True
+    assert equal["status"] == "limited"
+    assert equal["rankings_allowed"] is False
+    ranking_check = _checks(equal)["ranking_semantics"]
+    assert ranking_check["passed"] is False
+    assert ranking_check["impact"] == "blocks_ranking"
+    assert "score_desc_derived" in ranking_check["detail"]
+    assert "provider_order" in ranking_check["detail"]
 
     differing_config = config.model_copy(
         update={"providers": [left, right.model_copy(update={"index_freshness": "2026-12-19 snapshot"})]}
@@ -304,6 +312,41 @@ def test_equal_remote_freshness_values_are_comparable_and_differences_block(
     assert check["passed"] is False
     assert "Declared values are missing or differ" in check["detail"]
     assert differing["rankings_allowed"] is False
+
+
+def test_local_only_corpus_acl_without_query_context_blocks_access_gate(
+    workspace: Workspace, config_factory
+) -> None:
+    bundle = _tiny_bundle(
+        documents=[
+            Document(id="secret", text="restricted policy", allowed_principals=["bob"]),
+            Document(id="public", text="public policy"),
+        ],
+        queries=[Query(id="q0", text="restricted policy")],
+        judgments=[RelevanceJudgment(query_id="q0", document_id="secret", grade=1)],
+    )
+    bundle = bundle.model_copy(
+        update={
+            "manifest": bundle.manifest.model_copy(
+                update={"id": "acl-local", "content_sha256": content_sha256(bundle)}
+            )
+        }
+    )
+    config = config_factory(keys=("local-bm25",), k=2)
+    config = config.model_copy(
+        update={
+            "dataset_id": bundle.manifest.id,
+            "dataset_sha256": content_sha256(bundle),
+            "query_ids": ["q0"],
+        }
+    )
+    caps = [create_provider(config.providers[0], workspace=workspace, bundle=bundle).capabilities]
+    report = _evaluate(config, bundle, caps)
+    check = _checks(report)["access_context"]
+    assert check["passed"] is False
+    assert "no access_context" in check["detail"]
+    assert report["rankings_allowed"] is False
+    assert report["status"] == "limited"
 
 
 def test_preflight_filter_and_access_checks_use_only_selected_queries(

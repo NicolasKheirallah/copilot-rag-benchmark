@@ -9,6 +9,7 @@ recorded in every response and must be disclosed in comparisons.
 
 from __future__ import annotations
 
+import json
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -64,7 +65,8 @@ def _best_extract(extracts: Any) -> tuple[str, float | None, list[dict[str, Any]
         if score is not None:
             scored.append((index, score, text))
     if not scored:
-        return "", None, normalized
+        text = next((item["text"] for item in normalized if item["text"]), "")
+        return text, None, normalized
     scored.sort(key=lambda item: (-item[1], item[0]))
     return scored[0][2], scored[0][1], normalized
 
@@ -86,18 +88,35 @@ def normalize_copilot_response(
         raise ProviderError(
             "Malformed Copilot Retrieval response: retrievalHits must be an array.", code="MALFORMED_PROVIDER_RESPONSE"
         )
-    provisional: list[tuple[int, float | None, dict[str, Any]]] = []
+    provisional: list[tuple[int, float | None, dict[str, Any], str]] = []
     for index, raw_hit in enumerate(raw_hits):
         if not isinstance(raw_hit, dict):
             raise ProviderError("Malformed Copilot Retrieval response: each retrieval hit must be an object.", code="MALFORMED_PROVIDER_RESPONSE")
         text, score, extracts = _best_extract(raw_hit.get("extracts"))
-        provisional.append((index, score, {"raw": raw_hit, "text": text, "extracts": extracts}))
+        tie_key = json.dumps(
+            {
+                "webUrl": raw_hit.get("webUrl"),
+                "resourceMetadata": raw_hit.get("resourceMetadata"),
+                "resourceId": raw_hit.get("resourceId"),
+                "itemId": raw_hit.get("itemId"),
+                "entityUrl": raw_hit.get("entityUrl"),
+            },
+            sort_keys=True,
+            separators=(",", ":"),
+            ensure_ascii=False,
+            default=str,
+        )
+        provisional.append((index, score, {"raw": raw_hit, "text": text, "extracts": extracts}, tie_key))
 
-    # The API documents results and extracts as unordered. Rank is therefore a
-    # benchmark-derived score-descending order; ties retain response order.
-    provisional.sort(key=lambda item: (item[1] is None, -(item[1] or 0.0), item[0]))
+    # The API documents results and extracts as unordered. A benchmark-derived
+    # score-descending order is valid only when every returned hit has a score.
+    # With any missing score, preserve response order and declare unranked so
+    # rank-sensitive metrics are withheld rather than sorted on missing data.
+    all_scored = bool(provisional) and all(score is not None for _, score, _, _ in provisional)
+    if all_scored:
+        provisional.sort(key=lambda item: (-(item[1] or 0.0), item[3]))
     hits: list[RetrievedHit] = []
-    for rank, (source_index, score, info) in enumerate(provisional[:limit], start=1):
+    for rank, (source_index, score, info, _tie_key) in enumerate(provisional[:limit], start=1):
         raw_hit = info["raw"]
         web_url = raw_hit.get("webUrl")
         source_url = web_url.strip() if isinstance(web_url, str) and web_url.strip() else None
@@ -115,7 +134,7 @@ def normalize_copilot_response(
                 text=str(info["text"]),
                 source_url=source_url,
                 score=score,
-                score_kind="copilot_relevance_score",
+                score_kind="copilot_relevance_score" if score is not None else "none",
                 metadata={
                     "resource_type": resource_type if isinstance(resource_type, str) else None,
                     "resource_metadata": metadata,
@@ -169,7 +188,7 @@ class CopilotRetrievalProvider(Provider):
 
     def validate_filters(self, filters: dict[str, Any]) -> None:
         if filters:
-            build_copilot_filter(filters)
+            build_copilot_filter(filters, data_source=self.data_source)
 
     def _request(
         self,
@@ -237,7 +256,7 @@ class CopilotRetrievalProvider(Provider):
             )
         filter_expression: str | None = None
         if query.filters:
-            filter_expression = build_copilot_filter(query.filters)
+            filter_expression = build_copilot_filter(query.filters, data_source=self.data_source)
         raw, request_diagnostics, mode = self._request(
             query,
             limit=limit,
@@ -248,6 +267,9 @@ class CopilotRetrievalProvider(Provider):
         hits = normalize_copilot_response(
             raw, provider_id=self.config.id, query_id=query.id, limit=limit, resolver=resolver
         )
+        all_hits_scored = bool(hits) and all(hit.score is not None for hit in hits)
+        ranking_policy = "score_desc_derived" if all_hits_scored else "unranked"
+        scored_hits = sum(1 for hit in hits if hit.score is not None)
         request_id = raw.get("requestId") if isinstance(raw.get("requestId"), str) else None
         if mode == "fixture":
             cost = CostObservation(
@@ -287,8 +309,12 @@ class CopilotRetrievalProvider(Provider):
             provider_id=self.config.id,
             query_id=query.id,
             hits=hits,
-            ranking_policy="score_desc_derived",
-            score_semantics="Maximum extract relevanceScore (cosine similarity, provider-normalized 0–1); used to derive rank.",
+            ranking_policy=ranking_policy,
+            score_semantics=(
+                "Maximum extract relevanceScore (cosine similarity, provider-normalized 0–1); used to derive rank only when every returned hit is scored."
+                if ranking_policy == "score_desc_derived"
+                else "API results are unordered and at least one returned hit lacks a numeric relevanceScore; no derived rank is valid (unranked)."
+            ),
             source_unit="document",
             raw_response=raw,
             usage=UsageObservation(api_calls=1 if mode == "live" else None),
@@ -297,9 +323,15 @@ class CopilotRetrievalProvider(Provider):
                 "execution_mode": mode,
                 "request": request_diagnostics,
                 "returned_hits": len(hits),
+                "scored_hits": scored_hits,
+                "missing_score_hits": len(hits) - scored_hits,
                 "raw_retrieval_hits": len(raw.get("retrievalHits", [])) if isinstance(raw.get("retrievalHits"), list) else None,
                 "results_are_documented_unordered": True,
-                "ranking_policy": "derived score-descending from best extract relevanceScore; ties keep response order",
+                "ranking_policy": (
+                    "derived score-descending from best extract relevanceScore; ties use a canonical stable key, not unstable API response order"
+                    if ranking_policy == "score_desc_derived"
+                    else "unranked: response order preserved because one or more hits lacked a score"
+                ),
             },
             request_id=request_id,
         )
@@ -315,10 +347,10 @@ def copilot_capabilities(*, provider_id: str, execution_mode: str = "live") -> P
         document_retrieval=True,
         passage_retrieval=True,
         metadata_filters=True,
-        filter_description="KQL over documented SharePoint properties (path, file extension, filename, file type, title, author, site, modified time, sensitivity label) or connector queryable fields. Unsupported canonical filters fail closed.",
+        filter_description="KQL over documented SharePoint/OneDrive properties (path, file extension, filename, file type, title, author, site, modified time, sensitivity label). Connector externalItem filters and unsupported canonical filters are refused rather than run unfiltered.",
         pagination=False,
         relevance_scores=True,
-        score_semantics="Extract relevanceScore is documented as cosine similarity normalized 0–1. It is used to derive document rank because the API returns results/extracts unordered.",
+        score_semantics="Extract relevanceScore is documented as cosine similarity normalized 0–1. A derived score-descending rank is reported only when every returned hit has a numeric score; any missing score makes the response unranked.",
         citations=True,
         permission_trimming="provider",
         cost_metadata=True,
@@ -331,7 +363,8 @@ def copilot_capabilities(*, provider_id: str, execution_mode: str = "live") -> P
         maturity="fixture" if fixture else "preview",
         live_verified=False,
         notes=[
-            "Results and extracts are documented as unordered; document rank is benchmark-derived by relevanceScore.",
+            "Results and extracts are documented as unordered; document rank is benchmark-derived only when every returned hit has a relevanceScore, otherwise ranking_policy=unranked.",
+            "externalItem data sources are accepted without filters, but canonical filters are refused because connector queryable fields are deployment-specific and invalid KQL may run unfiltered.",
             "At most 25 documents per request; 200 requests/user/hour documented. Query string limit 1,500 characters.",
             "One dataSource per request. Sensitivity labels and resourceMetadata are preserved locally.",
             "Invalid KQL can silently run unfiltered, so this adapter only emits allowlisted KQL and fails closed on unsupported filters.",

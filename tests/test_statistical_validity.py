@@ -1,0 +1,259 @@
+"""Regression tests for paired uncertainty, intent-to-treat failures, and gates."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from copilot_rag_benchmark.analysis import build_run_detail, compare_runs, regression_gate
+from copilot_rag_benchmark.datasets import DatasetStore, content_sha256
+from copilot_rag_benchmark.errors import ProviderRateLimitError
+from copilot_rag_benchmark.models import (
+    DatasetBundle,
+    DatasetManifest,
+    Document,
+    Query,
+    QueryEvaluation,
+    RelevanceJudgment,
+    RunConfig,
+)
+from copilot_rag_benchmark.providers.local_rag import LocalRetrievalProvider
+from copilot_rag_benchmark.providers.registry import default_provider_config
+from copilot_rag_benchmark.runner import run_benchmark
+from copilot_rag_benchmark.statistics import (
+    failure_penalized_metric_series,
+    holm_adjust_p_values,
+    paired_bootstrap_difference,
+    paired_effect_size_cohens_dz,
+    paired_sign_flip_test,
+    summarize_provider,
+)
+from copilot_rag_benchmark.store import RunStore
+from copilot_rag_benchmark.workspace import Workspace
+
+
+def test_paired_sign_flip_exact_small_sample_values() -> None:
+    positive = paired_sign_flip_test([0.1, 0.2, 0.3], samples=10, seed=7)
+    assert positive["p_value"] == pytest.approx(0.25)
+    assert positive["effective_n"] == 3
+    assert "exact" in str(positive["method"])
+    symmetric = paired_sign_flip_test([0.1, -0.1], samples=10, seed=7)
+    assert symmetric["p_value"] == pytest.approx(1.0)
+    all_zero = paired_sign_flip_test([0.0, 0.0], samples=10, seed=7)
+    assert all_zero["p_value"] == 1.0 and all_zero["effective_n"] == 0
+    monte_carlo = paired_sign_flip_test([0.1] * 20, samples=200, seed=7)
+    assert 0.0 < monte_carlo["p_value"] < 0.01
+    assert "Monte Carlo" in str(monte_carlo["method"])
+
+
+def test_cohens_dz_is_undefined_for_zero_variance_and_reports_signed_effect() -> None:
+    assert paired_effect_size_cohens_dz([1.0, 2.0, 3.0]) == pytest.approx(2.0)
+    assert paired_effect_size_cohens_dz([0.2, 0.2, 0.2]) is None
+    assert paired_effect_size_cohens_dz([0.2]) is None
+
+
+def test_holm_adjustment_is_monotone_and_ignores_undefined_p_values() -> None:
+    adjusted = holm_adjust_p_values(
+        {"a": 0.01, "b": 0.02, "c": 0.04, "missing": None}
+    )
+    assert adjusted == {
+        "a": pytest.approx(0.03),
+        "b": pytest.approx(0.04),
+        "c": pytest.approx(0.04),
+        "missing": None,
+    }
+    assert holm_adjust_p_values({"one": 0.03})["one"] == pytest.approx(0.03)
+    with pytest.raises(ValueError, match="between 0 and 1"):
+        holm_adjust_p_values({"bad": 1.2})
+
+
+def test_paired_bootstrap_reports_tests_and_effect_without_claiming_posterior_probability() -> None:
+    result = paired_bootstrap_difference(
+        {"q1": 0.1, "q2": 0.2, "q3": 0.3},
+        {"q1": 0.2, "q2": 0.4, "q3": 0.5},
+        samples=500,
+        seed=11,
+    )
+    assert result["n"] == 3
+    assert result["difference"] == pytest.approx(0.5 / 3)
+    assert result["p_value"] == pytest.approx(0.25)
+    assert result["effect_size_cohens_dz"] is not None
+    assert result["ci_low"] <= result["difference"] <= result["ci_high"]
+    assert result["probability_improved"] == 1.0
+    assert "not a posterior probability" in str(result["probability_improved_definition"])
+    assert result["small_sample_warning"]
+
+
+def test_failure_penalized_series_and_summary_treat_failures_as_worst_bounded_score() -> None:
+    completed = QueryEvaluation(
+        query_id="q1",
+        provider_id="p",
+        status="completed",
+        metrics={"ndcg@5": 0.8, "duplicate_rate@5": 0.0, "recall@5": None},
+        relevant_ids=["a", "b"],
+        retrieved_ids=["a"],
+    )
+    failed = QueryEvaluation(
+        query_id="q2",
+        provider_id="p",
+        status="failed",
+        relevant_ids=["a", "b", "c"],
+        retrieved_ids=[],
+    )
+    no_positive_qrels = QueryEvaluation(
+        query_id="q3",
+        provider_id="p",
+        status="failed",
+        relevant_ids=[],
+        graded_count=0,
+        retrieved_ids=[],
+    )
+    assert failure_penalized_metric_series(
+        [completed, failed], provider_id="p", metric_key="ndcg@5"
+    ) == {"q1": 0.8, "q2": 0.0}
+    assert failure_penalized_metric_series(
+        [completed, failed], provider_id="p", metric_key="duplicate_rate@5"
+    ) == {"q1": 0.0, "q2": 1.0}
+    assert failure_penalized_metric_series(
+        [completed, failed], provider_id="p", metric_key="recall@5"
+    ) == {"q1": None, "q2": 0.0}
+    assert failure_penalized_metric_series(
+        [completed, failed, no_positive_qrels], provider_id="p", metric_key="ndcg@5"
+    ) == {"q1": 0.8, "q2": 0.0, "q3": None}
+    summary = summarize_provider(
+        [completed, failed], provider_id="p", k=5, bootstrap_samples=20, seed=3
+    )
+    ndcg = summary["metrics"]["ndcg@5"]
+    assert ndcg["value"] == pytest.approx(0.8)
+    assert ndcg["n"] == 1
+    assert ndcg["failure_penalized_mean"] == pytest.approx(0.4)
+    assert ndcg["failure_penalized_n"] == 2
+    assert ndcg["failure_penalized_failed_queries"] == 1
+    duplicate = summary["metrics"]["duplicate_rate@5"]
+    assert duplicate["failure_penalized_mean"] == pytest.approx(0.5)
+    coverage = summary["metrics"]["coverage@5"]
+    assert coverage["value"] == pytest.approx(0.5)
+    assert coverage["failure_penalized_mean"] == pytest.approx(1 / 3)
+    assert summary["queries_failed"] == 1 and summary["error_rate"] == pytest.approx(0.5)
+
+
+def _tiny_bundle() -> DatasetBundle:
+    return DatasetBundle(
+        manifest=DatasetManifest(id="stat-tiny", version="1.0.0", name="Stats tiny"),
+        documents=[
+            Document(id="d0", title="Travel", text="travel expense policy reimbursement"),
+            Document(id="d1", title="Security", text="security badge and visitor policy"),
+        ],
+        queries=[
+            Query(id="q0", text="travel expense policy"),
+            Query(id="q1", text="security visitor policy"),
+        ],
+        judgments=[
+            RelevanceJudgment(query_id="q0", document_id="d0", grade=2),
+            RelevanceJudgment(query_id="q1", document_id="d1", grade=2),
+        ],
+    )
+
+
+def _config(bundle: DatasetBundle, name: str) -> RunConfig:
+    return RunConfig(
+        name=name,
+        dataset_id=bundle.manifest.id,
+        dataset_version=bundle.manifest.version,
+        dataset_sha256=content_sha256(bundle),
+        providers=[default_provider_config("local-bm25")],
+        k=5,
+        concurrency=1,
+        max_retries=0,
+        backoff_seconds=0.0,
+        timeout_seconds=2.0,
+        bootstrap_samples=50,
+        seed=20260717,
+    )
+
+
+def test_compare_penalizes_one_sided_failure_and_gate_is_inconclusive(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    bundle = _tiny_bundle()
+    workspace = Workspace(tmp_path / "workspace")
+    workspace.initialize()
+    DatasetStore(workspace).save(bundle)
+    original_execute = LocalRetrievalProvider.execute
+
+    with RunStore(workspace) as store:
+        baseline = run_benchmark(
+            store=store,
+            workspace=workspace,
+            bundle=bundle,
+            config=_config(bundle, "Baseline"),
+        )
+        assert baseline["status"] == "completed"
+
+        def fail_q1(self, query, *, limit, timeout_seconds):
+            if query.id == "q1":
+                raise ProviderRateLimitError("synthetic failure for ITT test", retry_after_seconds=0.0)
+            return original_execute(self, query, limit=limit, timeout_seconds=timeout_seconds)
+
+        monkeypatch.setattr(LocalRetrievalProvider, "execute", fail_q1)
+        candidate = run_benchmark(
+            store=store,
+            workspace=workspace,
+            bundle=bundle,
+            config=_config(bundle, "Candidate with failure"),
+        )
+        assert candidate["status"] == "completed_with_errors"
+        candidate_detail = build_run_detail(store, workspace, candidate["run_id"], include_queries=False)
+        candidate_ndcg = candidate_detail["providers"][0]["metrics"]["ndcg@5"]
+        assert candidate_ndcg["failure_penalized_mean"] == pytest.approx(0.5)
+        assert candidate_ndcg["value"] == pytest.approx(1.0)
+
+        comparison = compare_runs(
+            store,
+            workspace,
+            left_run_id=baseline["run_id"],
+            left_provider_id="local-bm25",
+            right_run_id=candidate["run_id"],
+            right_provider_id="local-bm25",
+        )
+        assert comparison["rankings_allowed"] is True
+        assert comparison["status"] == "limited"
+        checks = {check["id"]: check for check in comparison["checks"]}
+        assert checks["same_query_set"]["passed"] is True
+        assert checks["paired_failure_parity"]["passed"] is False
+        assert checks["paired_failure_parity"]["impact"] == "discloses_paired_failures"
+        ndcg = comparison["metrics"]["ndcg@5"]
+        assert ndcg["n"] == 2  # failed q1 remains in the paired ITT series
+        assert ndcg["left_mean"] == pytest.approx(1.0)
+        assert ndcg["right_mean"] == pytest.approx(0.5)
+        assert ndcg["difference"] == pytest.approx(-0.5)
+        assert ndcg["failed_calls_penalized_right"] == 1
+        assert ndcg["failed_calls_penalized_left"] == 0
+        assert ndcg["p_value"] == pytest.approx(1.0)
+        assert ndcg["p_value_holm"] is not None
+        gate = regression_gate(comparison, "ndcg@5", 0.02)
+        assert gate["decision"] == "inconclusive"
+        assert gate["regressed"] is False
+        assert gate["non_inferior"] is False
+
+
+def test_partial_overlapping_runs_are_limited_and_do_not_allow_gate() -> None:
+    bundle = _tiny_bundle()
+    left = {"q0": 1.0}
+    right = {"q0": 0.0, "q1": 0.0}
+    # paired_bootstrap_difference only consumes the shared q0; compare_runs adds
+    # the explicit same-query-set blocker that prevents gating on this subset.
+    shared = paired_bootstrap_difference(left, right, samples=100, seed=1)
+    assert shared["n"] == 1
+    gate = regression_gate(
+        {
+            "status": "limited",
+            "rankings_allowed": False,
+            "metrics": {"ndcg@5": {**shared, "n": 1}},
+        },
+        "ndcg@5",
+        0.02,
+    )
+    assert gate["decision"] == "not_evaluated"
+    assert bundle.queries[0].id == "q0"

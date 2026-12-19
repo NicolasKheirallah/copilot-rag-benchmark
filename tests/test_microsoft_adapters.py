@@ -145,6 +145,76 @@ def test_copilot_malformed_shapes_fail_loudly(raw: dict[str, Any]) -> None:
     assert exc.value.code == "MALFORMED_PROVIDER_RESPONSE"
 
 
+def test_copilot_missing_scores_preserve_order_and_become_unranked(workspace: Workspace) -> None:
+    bundle = tiny_bundle()
+    resolver = DocumentResolver(bundle.documents)
+    raw = {
+        "retrievalHits": [
+            {
+                "webUrl": bundle.documents[0].uri,
+                "extracts": [{"text": "unscored first"}],
+            },
+            {
+                "webUrl": bundle.documents[1].uri,
+                "extracts": [{"text": "scored second", "relevanceScore": 0.9}],
+            },
+        ]
+    }
+    hits = normalize_copilot_response(raw, provider_id="copilot", query_id="q", limit=5, resolver=resolver)
+    assert [hit.text for hit in hits] == ["unscored first", "scored second"]
+    assert [hit.score_kind for hit in hits] == ["none", "copilot_relevance_score"]
+    # Exercise the execute-level policy through a real fixture provider.
+    config = configure_fixture(workspace, "copilot-retrieval", "missing-scores.json", {"q": raw})
+    provider = create_provider(config, workspace=workspace, bundle=bundle)
+    response = provider.query(Query(id="q", text="policy"), limit=5, timeout_seconds=2.0)
+    assert response.ranking_policy == "unranked"
+    assert response.diagnostics["scored_hits"] == 1
+    assert response.diagnostics["missing_score_hits"] == 1
+    assert "unranked" in response.score_semantics
+
+
+def test_copilot_equal_scores_use_stable_tie_break_independent_of_response_order() -> None:
+    bundle = tiny_bundle()
+    resolver = DocumentResolver(bundle.documents[:2])
+    hits = [
+        {
+            "webUrl": bundle.documents[0].uri,
+            "extracts": [{"text": "first", "relevanceScore": 0.75}],
+        },
+        {
+            "webUrl": bundle.documents[1].uri,
+            "extracts": [{"text": "second", "relevanceScore": 0.75}],
+        },
+    ]
+    first = normalize_copilot_response(
+        {"retrievalHits": hits}, provider_id="copilot", query_id="q", limit=5, resolver=resolver
+    )
+    second = normalize_copilot_response(
+        {"retrievalHits": list(reversed(hits))},
+        provider_id="copilot",
+        query_id="q",
+        limit=5,
+        resolver=resolver,
+    )
+    assert [hit.document_id for hit in first] == [hit.document_id for hit in second]
+    assert [hit.score for hit in first] == [hit.score for hit in second] == [0.75, 0.75]
+
+
+def test_copilot_external_item_filters_fail_closed(
+    workspace: Workspace,
+) -> None:
+    bundle = tiny_bundle()
+    config = default_provider_config("copilot-retrieval")
+    settings = dict(config.settings)
+    settings["data_source"] = "externalItem"
+    provider = create_provider(config.model_copy(update={"settings": settings}), workspace=workspace, bundle=bundle)
+
+    with pytest.raises(InvalidFilterError, match="externalItem"):
+        provider.validate_filters({"title": "Policy"})
+    with pytest.raises(InvalidFilterError, match="externalItem"):
+        provider.query(Query(id="q", text="policy", filters={"title": "Policy"}), limit=5, timeout_seconds=2.0)
+
+
 def test_copilot_fixture_execution_is_explicitly_not_live(workspace: Workspace) -> None:
     bundle = tiny_bundle()
     raw = copilot_raw(bundle.documents[0].uri, bundle.documents[1].uri)
@@ -422,6 +492,7 @@ def workiq_tool_result(expense_url: str) -> dict[str, Any]:
                         "webUrl": "https://contoso.sharepoint.com/sites/Policy/Unmapped.docx",
                         "markdown": "Unmapped passage",
                         "resourceMetadata": {"name": "Unmapped"},
+                        "contentProtection": {"status": "allowed"},
                     },
                 ],
             }
@@ -451,6 +522,47 @@ def test_workiq_normalization_reads_structured_content_and_preserves_passage_ide
     assert diagnostics["results_are_grounding_passages"] is True
     assert diagnostics["conversation_id"] == "conv-1"
     assert len(normalize_workiq_tool_result(tool_result, provider_id="workiq", query_id="q", limit=1, resolver=resolver)[0]) == 1
+
+
+def test_workiq_withholds_non_allow_content_protection_before_model_context() -> None:
+    bundle = tiny_bundle()
+    resolver = DocumentResolver(bundle.documents)
+    payload = workiq_tool_result(bundle.documents[0].uri)
+    results = payload["structuredContent"][WORKIQ_PAYLOAD_KEY]["results"]
+    results.extend(
+        [
+            {"id": "missing", "markdown": "WITHHELD-MISSING"},
+            {"id": "blocked", "markdown": "WITHHELD-BLOCKED", "contentProtection": {"status": "blocked"}},
+            {"id": "unknown", "markdown": "WITHHELD-UNKNOWN", "contentProtection": {"status": "needs-review"}},
+        ]
+    )
+    hits, diagnostics = normalize_workiq_tool_result(
+        payload, provider_id="workiq", query_id="q", limit=10, resolver=resolver
+    )
+    assert [hit.passage_id for hit in hits] == ["q:result-1", "q:result-2"]
+    assert [hit.rank for hit in hits] == [1, 2]
+    assert diagnostics["withheld_content_protection_count"] == 3
+    assert diagnostics["withheld_content_protection_statuses"] == ["missing", "blocked", "needs-review"]
+    assert all("WITHHELD" not in hit.text for hit in hits)
+
+    limited, limited_diag = normalize_workiq_tool_result(
+        payload, provider_id="workiq", query_id="q", limit=3, resolver=resolver
+    )
+    assert [hit.passage_id for hit in limited] == ["q:result-1", "q:result-2"]
+    assert limited_diag["withheld_content_protection_count"] == 3
+
+    # Withholding is a policy filter before the client-side K cap: a blocked
+    # first result must not consume the only allowed slot.
+    blocked_first = workiq_tool_result(bundle.documents[0].uri)
+    first, second = blocked_first["structuredContent"][WORKIQ_PAYLOAD_KEY]["results"]
+    first["contentProtection"] = {"status": "blocked"}
+    only_allowed, diag = normalize_workiq_tool_result(
+        blocked_first, provider_id="workiq", query_id="q", limit=1, resolver=resolver
+    )
+    assert [hit.passage_id for hit in only_allowed] == ["q:result-2"]
+    assert diag["withheld_content_protection_count"] == 1
+    assert only_allowed[0].title == "Unmapped"
+    assert second["id"] == "result-2"
 
 
 def test_workiq_malformed_and_stopped_results_are_not_retried() -> None:
@@ -497,7 +609,7 @@ def test_workiq_fixture_execution_is_server_side_limited_and_not_billed(workspac
     assert len(response.hits) == 1
     assert response.hits[0].document_id == "expense-policy"
     assert response.source_unit == "passage"
-    assert response.ranking_policy == "provider_order"
+    assert response.ranking_policy == "unranked"
     assert "not compared numerically" in response.score_semantics
     assert response.raw_response == tool_result
     assert response.usage.api_calls is None

@@ -17,6 +17,8 @@ from urllib.parse import urlsplit
 
 from pydantic import Field, ValidationError, field_validator, model_validator
 
+from .config import require_external_content_upload
+from .content_policy import ensure_outbound_evidence_allowed
 from .errors import ConfigError, ProviderError
 from .models import AnswerArtifact, Contract, Query, RetrievedHit
 from .providers.http import HttpTransport, UrllibTransport, redact_sensitive_text
@@ -329,7 +331,7 @@ def _call_judge(
     api_key: str | None,
 ) -> tuple[str, str | None, dict[str, Any] | None]:
     headers = {"Content-Type": "application/json", "Accept": "application/json"}
-    if api_key:
+    if api_key and not is_loopback_endpoint(config.endpoint):
         headers["Authorization"] = f"Bearer {api_key}"
     response = transport.request(
         "POST",
@@ -506,6 +508,7 @@ def judge_answer_artifact(
             "An API key is required for a non-loopback judge endpoint. Set the configured API-key "
             "environment variable or use a loopback endpoint."
         )
+    ensure_outbound_evidence_allowed(hits)
     active_transport: HttpTransport = transport if transport is not None else UrllibTransport()
     evidence_payload, evidence_metadata, omitted = _prepare_evidence(hits, config)
     messages = _judge_messages(query, artifact, evidence_payload)
@@ -725,6 +728,8 @@ def judge_answers_for_run(
             "An API key is required for a non-loopback judge endpoint. Set the configured API-key "
             "environment variable or use a loopback endpoint."
         )
+    if not is_loopback_endpoint(config.endpoint):
+        require_external_content_upload(workspace.root)
     started_at = utc_now_iso()
     record, bundle = get_run_context(store, workspace, run_id)
     provider = next((item for item in record.config.providers if item.id == provider_id), None)
@@ -813,7 +818,7 @@ def judge_answers_for_run(
         },
         "judge": {
             **config.model_dump(mode="json"),
-            "api_key_used": bool(api_key),
+            "api_key_used": bool(api_key and not is_loopback_endpoint(config.endpoint)),
             "seed_note": "A configured seed is sent in the request; endpoints may ignore it.",
             "context_policy": (
                 "Recorded top-K hits in ranked order; each text truncated to max_chars_per_evidence; "

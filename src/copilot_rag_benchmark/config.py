@@ -77,6 +77,18 @@ def load_workspace_config(workspace: Path) -> WorkspaceConfig:
         raise ConfigError(f"Invalid workspace config at {path}: {exc}") from exc
 
 
+def require_external_content_upload(root: str | Path) -> None:
+    """Enforce the workspace-level opt-in before any outbound model call."""
+
+    config = load_workspace_config(Path(root))
+    if not config.privacy.allow_external_content_upload:
+        raise ConfigError(
+            "External content upload is disabled by workspace privacy policy. Set "
+            "privacy.allow_external_content_upload=true in config.toml only after reviewing "
+            "the destination endpoint's data handling; per-request consent is still required."
+        )
+
+
 def load_toml(path: str | Path) -> dict[str, Any]:
     target = Path(path)
     try:
@@ -85,4 +97,3 @@ def load_toml(path: str | Path) -> dict[str, Any]:
         raise ConfigError(f"Configuration file not found: {target}") from exc
     except (tomllib.TOMLDecodeError, OSError) as exc:
         raise ConfigError(f"Could not read configuration file {target}: {exc}") from exc
-

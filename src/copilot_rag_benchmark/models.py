@@ -213,6 +213,10 @@ class QueryEvaluation(Contract):
     duplicate_count: int = 0
     missing_source_count: int = 0
     unjudged_count: int = 0
+    # Number of documents with grade > 0 for this query (the eligibility set
+    # for graded nDCG). None marks an older checkpoint row without this field;
+    # failure-penalized aggregation then falls back to thresholded relevant_count.
+    graded_count: int | None = None
     # De-duplicated top-K mapped document ids (None = an unmapped hit) and the
     # judged relevant document ids for this query. These make run-level
     # coverage, overlap, and paired comparisons reproducible from persisted
@@ -304,6 +308,8 @@ class RunConfig(Contract):
     dataset_id: str
     dataset_version: str
     dataset_sha256: str
+    dataset_manifest_sha256: str | None = None
+    metric_version: str | None = None
     providers: list[ProviderConfig] = Field(min_length=1)
     k: int = Field(default=10, ge=1, le=1000)
     metrics: list[str] = Field(

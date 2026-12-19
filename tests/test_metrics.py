@@ -15,6 +15,7 @@ from copilot_rag_benchmark.metrics import (
     micro_coverage,
     ndcg_at_k,
     precision_at_k,
+    ranking_slot_ids,
     recall_at_k,
     reciprocal_rank_at_k,
 )
@@ -92,7 +93,7 @@ def test_k_truncation_divides_precision_by_k_and_caps_ideal_dcg() -> None:
     assert ndcg_at_k(ids, grades, 2) == pytest.approx(3 / ideal)
 
 
-def test_mapped_duplicates_are_removed_after_first_occurrence() -> None:
+def test_mapped_duplicates_keep_a_zero_gain_slot_and_do_not_promote_later_hits() -> None:
     judgments = [
         RelevanceJudgment(query_id="q", document_id="a", grade=1),
         RelevanceJudgment(query_id="q", document_id="b", grade=1),
@@ -103,13 +104,54 @@ def test_mapped_duplicates_are_removed_after_first_occurrence() -> None:
     assert result.metrics["precision@3"] == pytest.approx(2 / 3)
     assert result.metrics["recall@3"] == pytest.approx(1.0)
     assert result.metrics["mrr@3"] == pytest.approx(1.0)
-    assert result.metrics["map@3"] == pytest.approx(1.0)
-    assert result.metrics["ndcg@3"] == pytest.approx(1.0)
+    assert result.metrics["map@3"] == pytest.approx((1.0 + 2.0 / 3.0) / 2.0)
+    assert result.metrics["ndcg@3"] == pytest.approx(
+        (1.0 / math.log2(2) + 1.0 / math.log2(4)) / (1.0 + 1.0 / math.log2(3))
+    )
     assert result.metrics["duplicate_rate@3"] == pytest.approx(1 / 3)
     assert result.duplicate_count == 1
     assert result.unique_count == 2
     assert result.retrieved_count == 3
     assert dedupe_retrieved_ids(["a", "a", "b", "a", "c"], 3) == ["a", "b", "c"]
+    assert ranking_slot_ids(["a", "a", "b", "a", "c"], 3) == ["a", None, "b"]
+
+
+def test_unranked_responses_withhold_rank_sensitive_metrics_only() -> None:
+    judgments = [RelevanceJudgment(query_id="q", document_id="a", grade=1)]
+    response = _response([_hit(1, "a"), _hit(2, "x")]).model_copy(
+        update={"ranking_policy": "unranked"}
+    )
+    result = evaluate_retrieval(
+        query_id="q", provider_id="p", response=response, judgments=judgments, k=2
+    )
+    assert result.metrics["precision@2"] == pytest.approx(0.5)
+    assert result.metrics["recall@2"] == pytest.approx(1.0)
+    assert result.metrics["hit_rate@2"] == pytest.approx(1.0)
+    assert result.metrics["mrr@2"] is None
+    assert result.metrics["map@2"] is None
+    assert result.metrics["ndcg@2"] is None
+
+
+def test_duplicate_after_cutoff_does_not_change_k_metrics_or_slots() -> None:
+    judgments = [
+        RelevanceJudgment(query_id="q", document_id="a", grade=1),
+        RelevanceJudgment(query_id="q", document_id="b", grade=1),
+    ]
+    clean = evaluate_retrieval(
+        query_id="q",
+        provider_id="p",
+        response=_response([_hit(1, "a"), _hit(2, "b")]),
+        judgments=judgments,
+        k=2,
+    )
+    duplicated_later = evaluate_retrieval(
+        query_id="q",
+        provider_id="p",
+        response=_response([_hit(1, "a"), _hit(2, "b"), _hit(3, "a")]),
+        judgments=judgments,
+        k=2,
+    )
+    assert duplicated_later.metrics == clean.metrics
 
 
 def test_unmapped_hits_keep_their_rank_slot() -> None:

@@ -162,6 +162,7 @@ try {
   assert(scorecard.includes("## Phase 4.71 progress — zero-judgment relevance coverage test (2026-12-19)"), "scorecard is missing the zero-judgment relevance test section");
   assert(scorecard.includes("## Phase 4.72 progress — real-browser theme-switch and persistence axe coverage (2026-12-19)"), "scorecard is missing the theme E2E coverage section");
   assert(scorecard.includes("## Phase 4.73 progress — Overview summary contract assertions for selected_query_count and dataset_query_count (2026-12-19)"), "scorecard is missing the overview summary contract assertions section");
+  assert(scorecard.includes("## Phase 4.74 progress — relevance-threshold prefilter avoids unusable automatic baseline comparisons (2026-12-19)"), "scorecard is missing the threshold prefilter section");
   assert(scorecard.includes("the dev launcher starts/stops a source-checkout engine"), "scorecard must distinguish the development launcher from packaged desktop distribution");
   assert(!scorecard.includes("no Python sidecar/runtime, signing, installer, updater, or clean-VM run"), "scorecard must not retain the stale Tauri runtime limitation");
   assert(scorecard.includes("## Limited live tenant smoke — 2026-12-19"), "scorecard is missing the limited live-tenant smoke section");
@@ -189,7 +190,7 @@ try {
   assert(/289 passed/.test(evidence), "scorecard must record the observed Python test count");
   assert(/81 tests passed|81 passed/.test(evidence), "scorecard must record the observed Vitest count");
   assert(/3 passed/.test(evidence), "scorecard must record the observed Playwright pass count");
-  assert(/85%/.test(evidence), "scorecard must record the measured Python coverage");
+  assert(/86%/.test(evidence), "scorecard must record the measured Python coverage");
   assert(/not.*observed/i.test(evidence), "scorecard must state CI was not observed");
   assert(/cargo check/.test(scorecard) && /cargo test/.test(scorecard), "scorecard must record desktop compile/test commands");
 

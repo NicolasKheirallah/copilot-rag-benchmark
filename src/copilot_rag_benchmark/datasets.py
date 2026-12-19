@@ -5,12 +5,14 @@ from __future__ import annotations
 import csv
 import json
 import math
-import os
 import re
 import shutil
 import tempfile
+import threading
+import uuid
 from collections import Counter
 from collections.abc import Iterable
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Literal
 
@@ -31,6 +33,40 @@ from .workspace import Workspace
 
 DatasetFormat = Literal["json", "jsonl", "beir", "csv", "parquet"]
 _SAFE_DATASET_COMPONENT = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._+-]{0,127}$")
+try:  # POSIX advisory lock; also works across threads with separate descriptors.
+    import fcntl
+except ImportError:  # pragma: no cover - Windows fallback below
+    fcntl = None  # type: ignore[assignment]
+try:  # Windows advisory lock fallback.
+    import msvcrt
+except ImportError:  # pragma: no cover - POSIX
+    msvcrt = None  # type: ignore[assignment]
+_PROCESS_LOCK_GUARD = threading.Lock()
+_PROCESS_LOCKS: dict[str, threading.RLock] = {}
+
+
+@contextmanager
+def _dataset_lock(path: Path, *, exclusive: bool) -> Iterable[None]:
+    """Serialize dataset replacement with readers across threads/processes."""
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    key = str(path.resolve())
+    with _PROCESS_LOCK_GUARD:
+        process_lock = _PROCESS_LOCKS.setdefault(key, threading.RLock())
+    with process_lock, path.open("a+", encoding="utf-8") as handle:
+        if fcntl is not None:
+            fcntl.flock(handle.fileno(), fcntl.LOCK_EX if exclusive else fcntl.LOCK_SH)
+        elif msvcrt is not None:  # pragma: no cover - Windows
+            handle.seek(0)
+            msvcrt.locking(handle.fileno(), msvcrt.LK_LOCK, 1)
+        try:
+            yield
+        finally:
+            if fcntl is not None:
+                fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+            elif msvcrt is not None:  # pragma: no cover - Windows
+                handle.seek(0)
+                msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
 
 
 class ValidationIssue(BaseModel):
@@ -52,6 +88,15 @@ def content_sha256(bundle: DatasetBundle) -> str:
         "queries": [item.model_dump(mode="json") for item in bundle.queries],
         "judgments": [item.model_dump(mode="json") for item in bundle.judgments],
     }
+    return sha256_text(canonical_json(payload))
+
+
+def dataset_manifest_sha256(bundle: DatasetBundle) -> str:
+    """Digest provenance-bearing manifest metadata (synthetic flag, source, licence)."""
+
+    # content_sha256 covers records and languages is derived on store; neither
+    # is provenance metadata, and both may be filled in by DatasetStore.save.
+    payload = bundle.manifest.model_dump(mode="json", exclude={"content_sha256", "languages"})
     return sha256_text(canonical_json(payload))
 
 
@@ -299,7 +344,7 @@ def _choose_manifest(
         data["id"] = dataset_id
         data["version"] = version
         data["name"] = name or data.get("name") or dataset_id
-        data["source"] = source
+        data["source"] = data.get("source") or source
         try:
             return DatasetManifest.model_validate(data)
         except ValidationError as exc:
@@ -311,6 +356,33 @@ def _choose_manifest(
         source=source,
         synthetic=default_synthetic,
     )
+
+
+_EXPORT_MANIFEST_FILE = "dataset-manifest.json"
+_BEIR_EXTENSION_FILE = "copilot-rag-extensions.json"
+
+
+def _export_manifest(bundle: DatasetBundle) -> dict[str, Any]:
+    manifest = bundle.manifest.model_copy(update={"content_sha256": content_sha256(bundle)})
+    return manifest.model_dump(mode="json")
+
+
+def _read_export_manifest(path: Path) -> dict[str, Any] | None:
+    sidecar = path / _EXPORT_MANIFEST_FILE
+    if not sidecar.exists():
+        return None
+    try:
+        raw = json.loads(sidecar.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError, UnicodeError) as exc:
+        raise DatasetValidationError(f"Invalid dataset export manifest: {exc}") from exc
+    if not isinstance(raw, dict):
+        raise DatasetValidationError("Dataset export manifest must be a JSON object.")
+    return raw
+
+
+def _verify_export_checksum(bundle: DatasetBundle) -> None:
+    if bundle.manifest.content_sha256 and bundle.manifest.content_sha256 != content_sha256(bundle):
+        raise DatasetValidationError("Exported dataset content does not match its manifest checksum.")
 
 
 def load_canonical_dir(path: Path) -> DatasetBundle:
@@ -409,7 +481,42 @@ def _load_beir(path: Path, *, dataset_id: str, version: str, name: str | None) -
         name=name,
         source=f"beir:{path}",
     )
-    return DatasetBundle(manifest=manifest, documents=documents, queries=queries, judgments=judgments)
+    standard = DatasetBundle(manifest=manifest, documents=documents, queries=queries, judgments=judgments)
+    extension_path = path / _BEIR_EXTENSION_FILE
+    if not extension_path.exists():
+        return standard
+    try:
+        extended = DatasetBundle.model_validate_json(extension_path.read_text(encoding="utf-8"))
+    except (OSError, ValidationError) as exc:
+        raise DatasetValidationError(f"Invalid BEIR extension sidecar: {exc}") from exc
+    standard_docs = {doc.id: (doc.title, doc.text) for doc in standard.documents}
+    extended_docs = {doc.id: (doc.title, doc.text) for doc in extended.documents}
+    standard_queries = {query.id: query.text for query in standard.queries}
+    extended_queries = {query.id: query.text for query in extended.queries}
+    standard_qrels = [
+        (judgment.query_id, judgment.document_id, judgment.grade)
+        for judgment in standard.judgments
+    ]
+    extended_qrels = [
+        (judgment.query_id, judgment.document_id, judgment.grade)
+        for judgment in extended.judgments
+    ]
+    if (
+        standard_docs != extended_docs
+        or standard_queries != extended_queries
+        or sorted(standard_qrels) != sorted(extended_qrels)
+    ):
+        raise DatasetValidationError("Standard BEIR files do not match the preserved extension sidecar.")
+    extended_manifest = extended.manifest.model_copy(
+        update={
+            "id": dataset_id,
+            "version": version,
+            "name": name or extended.manifest.name,
+        }
+    )
+    bundle = extended.model_copy(update={"manifest": extended_manifest})
+    _verify_export_checksum(bundle)
+    return bundle
 
 
 def _parse_relevant_documents(value: Any) -> list[RelevanceJudgment]:
@@ -438,6 +545,7 @@ def _parse_relevant_documents(value: Any) -> list[RelevanceJudgment]:
 
 
 def _load_csv(path: Path, *, dataset_id: str, version: str, name: str | None) -> DatasetBundle:
+    manifest_data = _read_export_manifest(path)
     doc_path = path / "documents.csv"
     query_path = path / "queries.csv"
     if not doc_path.exists() or not query_path.exists():
@@ -477,6 +585,10 @@ def _load_csv(path: Path, *, dataset_id: str, version: str, name: str | None) ->
                 else None
             )
             evidence = _parse_json_field(row.get("supporting_evidence_json"), [])
+            if not isinstance(evidence, list):
+                raise DatasetValidationError(
+                    "CSV query supporting_evidence_json must decode to a JSON array."
+                )
             difficulty = row.get("difficulty") or "unspecified"
             if difficulty not in {"easy", "medium", "hard", "unspecified"}:
                 difficulty = "unspecified"
@@ -516,11 +628,37 @@ def _load_csv(path: Path, *, dataset_id: str, version: str, name: str | None) ->
                 )
             except ValidationError as exc:
                 raise DatasetValidationError(f"Invalid CSV qrel row: {exc}") from exc
-    manifest = _choose_manifest(data=None, dataset_id=dataset_id, version=version, name=name, source=f"csv:{path}")
-    return DatasetBundle(manifest=manifest, documents=documents, queries=queries, judgments=judgments)
+    manifest = _choose_manifest(
+        data=manifest_data,
+        dataset_id=dataset_id,
+        version=version,
+        name=name,
+        source=f"csv:{path}",
+    )
+    bundle = DatasetBundle(manifest=manifest, documents=documents, queries=queries, judgments=judgments)
+    _verify_export_checksum(bundle)
+    return bundle
+
+
+def _parse_parquet_allowed_principals(value: Any) -> list[str] | None:
+    """Preserve native empty lists (deny-all) without widening them to None."""
+
+    if value is None:
+        return None
+    if isinstance(value, str) and not value.strip():
+        return None
+    parsed = _parse_json_field(value, None)
+    if parsed is None:
+        return None
+    if not isinstance(parsed, list) or not all(isinstance(item, str) for item in parsed):
+        raise DatasetValidationError(
+            "Parquet allowed_principals_json must be null or a JSON array of principal strings."
+        )
+    return parsed
 
 
 def _load_parquet(path: Path, *, dataset_id: str, version: str, name: str | None) -> DatasetBundle:
+    manifest_data = _read_export_manifest(path)
     try:
         import pyarrow.parquet as pq
     except ImportError as exc:  # pragma: no cover - dependency is declared
@@ -545,10 +683,8 @@ def _load_parquet(path: Path, *, dataset_id: str, version: str, name: str | None
                     uri=row.get("uri") or None,
                     metadata=_parse_json_field(row.get("metadata_json"), {}),
                     identifiers=_parse_json_field(row.get("identifiers_json"), {}),
-                    allowed_principals=(
-                        _parse_json_field(row.get("allowed_principals_json"), None)
-                        if row.get("allowed_principals_json")
-                        else None
+                    allowed_principals=_parse_parquet_allowed_principals(
+                        row.get("allowed_principals_json")
                     ),
                 )
             )
@@ -562,6 +698,10 @@ def _load_parquet(path: Path, *, dataset_id: str, version: str, name: str | None
     for row in query_table_rows:
         try:
             evidence = _parse_json_field(row.get("supporting_evidence_json"), [])
+            if not isinstance(evidence, list):
+                raise DatasetValidationError(
+                    "Parquet query supporting_evidence_json must decode to a JSON array."
+                )
             difficulty = row.get("difficulty") or "unspecified"
             if difficulty not in {"easy", "medium", "hard", "unspecified"}:
                 difficulty = "unspecified"
@@ -594,8 +734,16 @@ def _load_parquet(path: Path, *, dataset_id: str, version: str, name: str | None
             raise DatasetValidationError(f"Invalid Parquet qrels row: {exc}") from exc
         except Exception as exc:
             raise DatasetValidationError(f"Invalid Parquet qrels file: {exc}") from exc
-    manifest = _choose_manifest(data=None, dataset_id=dataset_id, version=version, name=name, source=f"parquet:{path}")
-    return DatasetBundle(manifest=manifest, documents=documents, queries=queries, judgments=judgments)
+    manifest = _choose_manifest(
+        data=manifest_data,
+        dataset_id=dataset_id,
+        version=version,
+        name=name,
+        source=f"parquet:{path}",
+    )
+    bundle = DatasetBundle(manifest=manifest, documents=documents, queries=queries, judgments=judgments)
+    _verify_export_checksum(bundle)
+    return bundle
 
 
 def _load_json_file(path: Path, *, dataset_id: str, version: str, name: str | None) -> DatasetBundle:
@@ -803,7 +951,18 @@ def write_export(target: Path, bundle: DatasetBundle, format_name: DatasetFormat
             writer.writerow(["query-id", "corpus-id", "score"])
             for judgment in bundle.judgments:
                 writer.writerow([judgment.query_id, judgment.document_id, judgment.grade])
-        files.extend(["corpus.jsonl", "queries.jsonl", "qrels/test.tsv"])
+        extended = bundle.model_copy(
+            update={
+                "manifest": bundle.manifest.model_copy(
+                    update={"content_sha256": content_sha256(bundle)}
+                )
+            }
+        )
+        (target / _BEIR_EXTENSION_FILE).write_text(
+            json.dumps(extended.model_dump(mode="json"), indent=2, ensure_ascii=False) + "\n",
+            encoding="utf-8",
+        )
+        files.extend(["corpus.jsonl", "queries.jsonl", "qrels/test.tsv", _BEIR_EXTENSION_FILE])
     elif format_name == "csv":
         doc_fields = ["id", "title", "text", "language", "uri", "metadata_json", "identifiers_json", "allowed_principals_json"]
         with (target / "documents.csv").open("w", encoding="utf-8", newline="") as handle:
@@ -860,7 +1019,11 @@ def write_export(target: Path, bundle: DatasetBundle, format_name: DatasetFormat
                         "rationale": judgment.rationale or "",
                     }
                 )
-        files.extend(["documents.csv", "queries.csv", "qrels.csv"])
+        (target / _EXPORT_MANIFEST_FILE).write_text(
+            json.dumps(_export_manifest(bundle), indent=2, ensure_ascii=False) + "\n",
+            encoding="utf-8",
+        )
+        files.extend(["documents.csv", "queries.csv", "qrels.csv", _EXPORT_MANIFEST_FILE])
     elif format_name == "parquet":
         try:
             import pyarrow as pa
@@ -890,7 +1053,13 @@ def write_export(target: Path, bundle: DatasetBundle, format_name: DatasetFormat
         pq.write_table(pa.Table.from_pylist(document_rows), target / "documents.parquet")
         pq.write_table(pa.Table.from_pylist(query_rows), target / "queries.parquet")
         pq.write_table(pa.Table.from_pylist(judgment_rows), target / "qrels.parquet")
-        files.extend(["documents.parquet", "queries.parquet", "qrels.parquet"])
+        (target / _EXPORT_MANIFEST_FILE).write_text(
+            json.dumps(_export_manifest(bundle), indent=2, ensure_ascii=False) + "\n",
+            encoding="utf-8",
+        )
+        files.extend(
+            ["documents.parquet", "queries.parquet", "qrels.parquet", _EXPORT_MANIFEST_FILE]
+        )
     else:
         raise DatasetValidationError(f"Unsupported export format: {format_name}")
     return files
@@ -934,15 +1103,20 @@ class DatasetStore:
         return target, manifest
 
     def load(self, dataset_id: str, version: str | None = None) -> DatasetBundle:
-        directory, _ = self._resolve_dir(dataset_id, version)
-        bundle = load_canonical_dir(directory)
-        computed = content_sha256(bundle)
-        if bundle.manifest.content_sha256 and bundle.manifest.content_sha256 != computed:
-            raise DatasetValidationError("Dataset checksum mismatch")
-        return bundle
+        with _dataset_lock(self._lock_path(dataset_id), exclusive=False):
+            directory, _ = self._resolve_dir(dataset_id, version)
+            bundle = load_canonical_dir(directory)
+            computed = content_sha256(bundle)
+            if bundle.manifest.content_sha256 and bundle.manifest.content_sha256 != computed:
+                raise DatasetValidationError("Dataset checksum mismatch")
+            return bundle
 
     def resolve_manifest(self, dataset_id: str, version: str | None = None) -> DatasetManifest:
-        return self._resolve_dir(dataset_id, version)[1]
+        with _dataset_lock(self._lock_path(dataset_id), exclusive=False):
+            return self._resolve_dir(dataset_id, version)[1]
+
+    def _lock_path(self, dataset_id: str) -> Path:
+        return self.workspace.datasets_dir / f".{dataset_id}.lock"
 
     def save(self, bundle: DatasetBundle, *, replace: bool = False) -> DatasetManifest:
         validation = validate_bundle(bundle)
@@ -957,6 +1131,12 @@ class DatasetStore:
             }
         )
         stored_bundle = bundle.model_copy(update={"manifest": manifest})
+        with _dataset_lock(self._lock_path(manifest.id), exclusive=True):
+            return self._save_locked(stored_bundle, manifest, replace=replace)
+
+    def _save_locked(
+        self, stored_bundle: DatasetBundle, manifest: DatasetManifest, *, replace: bool
+    ) -> DatasetManifest:
         target = self.workspace.dataset_version_dir(manifest.id, manifest.version)
         target.parent.mkdir(parents=True, exist_ok=True)
         if target.exists() and not replace:
@@ -966,9 +1146,7 @@ class DatasetStore:
         try:
             _write_canonical_dir(temporary, stored_bundle, exist_ok=True)
             if target.exists():
-                backup = target.with_name(f".backup-{target.name}-{os.getpid()}")
-                if backup.exists():
-                    shutil.rmtree(backup)
+                backup = target.with_name(f".backup-{target.name}-{uuid.uuid4().hex}")
                 target.rename(backup)
             temporary.rename(target)
             if backup and backup.exists():

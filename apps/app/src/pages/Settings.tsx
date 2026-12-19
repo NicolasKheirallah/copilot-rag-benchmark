@@ -226,8 +226,8 @@ export function SettingsPage() {
                     <dt>External uploads</dt>
                     <dd>
                       {overview.privacy.allow_external_content_upload
-                        ? "Explicitly permitted in workspace config — an external evaluator adapter is still not enabled in v0.1."
-                        : "Disabled. This version exposes no external-content upload path."}
+                        ? "Permitted for non-loopback HTTPS model endpoints by workspace config. Evaluation Lab still requires explicit consent for each generation or judge call; retrieval and loopback models stay local."
+                        : "Disabled for non-loopback model endpoints by workspace config. Loopback models stay local without this flag; remote generation and judging calls are refused."}
                     </dd>
                   </div>
                   <div>
@@ -269,9 +269,10 @@ export function SettingsPage() {
             <p className="small" style={{ color: "var(--colorNeutralForeground2)", marginBottom: 0 }}>
               This foundation implements reproducible retrieval metrics, local BM25/vector/hybrid baselines,
               fixture-tested Microsoft adapters, checkpointed execution, paired bootstrap comparisons, safe report
-              exports, and a Fluent 2 interface. The Evaluation Lab experimentally evaluates imported answer artifacts
-              with deterministic citation and lexical reference checks; semantic groundedness and LLM judges are not
-              enabled.
+              exports, and a Fluent 2 interface. The Evaluation Lab evaluates imported answer artifacts with
+              deterministic citation and lexical checks, and separately offers consent-gated external LLM answer
+              generation and uncalibrated LLM-judge estimates for non-loopback endpoints when workspace privacy
+              permits. Those model estimates are not ground truth and are never merged into retrieval metrics.
             </p>
           </section>
         </div>

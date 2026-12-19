@@ -15,7 +15,7 @@ import {
   SettingsRegular,
 } from "@fluentui/react-icons";
 import { useQuery } from "@tanstack/react-query";
-import { Suspense, useEffect, useRef, type ReactNode } from "react";
+import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { api } from "../api/client";
 import { isActiveStatus } from "../lib/format";
@@ -52,7 +52,7 @@ function SidebarLink({ item, collapsed }: { item: NavItem; collapsed: boolean })
       to={item.to}
       end={item.end}
       className="nav-link"
-      aria-label={collapsed ? item.label : undefined}
+      aria-label={item.label}
     >
       <span className="nav-icon" aria-hidden>
         {item.icon}
@@ -76,6 +76,8 @@ export function AppShell() {
   const reduceMotion = useUiStore((state) => state.reduceMotion);
   const location = useLocation();
   const scrollRef = useRef<HTMLDivElement>(null);
+  const previousPath = useRef(location.pathname);
+  const [routeAnnouncement, setRouteAnnouncement] = useState("");
   const overview = useQuery({
     queryKey: ["overview"],
     queryFn: ({ signal }) => api.overview(signal),
@@ -83,6 +85,17 @@ export function AppShell() {
   });
 
   useEffect(() => {
+    const allNav = [...primaryNav, ...secondaryNav];
+    const active =
+      allNav.find((item) =>
+        item.end ? location.pathname === item.to : location.pathname.startsWith(item.to),
+      ) ?? allNav[0];
+    document.title = `${active.label} · Copilot RAG Benchmark`;
+    if (previousPath.current !== location.pathname) {
+      previousPath.current = location.pathname;
+      setRouteAnnouncement(`${active.label} page loaded`);
+      scrollRef.current?.focus({ preventScroll: true });
+    }
     scrollRef.current?.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
   }, [location.pathname, reduceMotion]);
 
@@ -167,6 +180,9 @@ export function AppShell() {
       <div className="main-shell">
         <main className="page-scroll" ref={scrollRef} id="main-content" tabIndex={-1}>
           <div className="page-inner">
+            <span className="sr-only" role="status" aria-live="polite">
+              {routeAnnouncement}
+            </span>
             <Suspense fallback={<LoadingBlock label="Loading this view…" />}>
               <Outlet />
             </Suspense>

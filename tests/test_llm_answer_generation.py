@@ -144,7 +144,9 @@ def test_generation_keeps_untrusted_text_in_fixed_json_boundary_and_maps_citatio
     call = transport.calls[0]
     assert call["method"] == "POST"
     assert call["url"] == "http://127.0.0.1:11434/v1/chat/completions"
-    assert call["headers"]["Authorization"] == f"Bearer {secret}"
+    # Loopback endpoints never receive a server API key, even when one is
+    # present in the environment.
+    assert "Authorization" not in call["headers"]
     assert call["timeout"] == 60.0
     body = call["json_body"]
     assert set(body) == {"model", "messages", "temperature", "max_tokens", "seed"}
@@ -529,7 +531,7 @@ def test_real_urllib_transport_does_not_follow_302_or_replay_authorization(
             )
         assert caught.value.code == "LLM_GENERATION_HTTP_ERROR"
         assert caught.value.http_status == 302
-        assert seen == [("POST", "/start", "Bearer SECRET_REDIRECT_TEST_ONLY")]
+        assert seen == [("POST", "/start", None)]
     finally:
         server.shutdown()
         server.server_close()

@@ -208,6 +208,11 @@ export interface MetricSummary {
   definition: string;
   higher_is_better: boolean;
   micro?: boolean;
+  failure_penalized_mean?: number | null;
+  failure_penalized_n?: number;
+  failure_penalized_failed_queries?: number;
+  failure_penalized_ineligible_failed_queries?: number;
+  failure_penalty_value?: number | null;
 }
 
 export interface LatencySummary {
@@ -342,6 +347,8 @@ export interface ComparabilityReport {
   provider_ids: string[];
   k: number;
   limit_interpretation?: string;
+  ranking_metrics_available?: boolean;
+  ranking_policies?: Record<string, "provider_order" | "score_desc_derived" | "unranked">;
 }
 
 export interface PreflightResponse {
@@ -539,8 +546,12 @@ export interface TrendQualityPoint {
   execution_mode: ExecutionMode;
   k: number;
   synthetic: boolean | null;
+  dataset_id?: string;
+  dataset_version?: string;
+  dataset_sha256?: string;
   queries_completed: number;
   queries_attempted: number;
+  queries_failed?: number;
   ndcg: number | null;
   recall: number | null;
   mrr: number | null;
@@ -552,10 +563,17 @@ export interface TrendPerformancePoint {
   run_name: string;
   created_at: string;
   provider_id: string;
+  provider_key?: string;
   provider_name: string;
   execution_mode: ExecutionMode;
   k: number;
   synthetic: boolean | null;
+  dataset_id?: string;
+  dataset_version?: string;
+  dataset_sha256?: string;
+  queries_completed?: number;
+  queries_attempted?: number;
+  queries_failed?: number;
   p95_ms: number | null;
   p50_ms: number | null;
   mean_ms: number | null;
@@ -622,6 +640,16 @@ export interface PairedMetricResult {
   direction: string;
   left_summary?: MetricSummary;
   right_summary?: MetricSummary;
+  failure_penalized?: boolean;
+  failed_calls_penalized_left?: number;
+  failed_calls_penalized_right?: number;
+  p_value?: number | null;
+  p_value_method?: string | null;
+  p_value_holm?: number | null;
+  effect_size_cohens_dz?: number | null;
+  small_sample_warning?: string | null;
+  probability_improved_definition?: string;
+  multiple_comparison_correction?: string;
 }
 
 export interface CompareSide {
@@ -641,6 +669,7 @@ export interface CompareSide {
 export type RegressionGateDecisionName =
   | "regression_detected"
   | "no_regression_detected"
+  | "inconclusive"
   | "insufficient_evidence"
   | "not_evaluated";
 
@@ -659,6 +688,9 @@ export interface RegressionGateDecision {
   reason?: string;
   rule?: string;
   caveat?: string;
+  worse_side_ci_bound?: number | null;
+  non_inferiority_tolerance?: number;
+  non_inferior?: boolean;
 }
 
 export interface CompareResponse {

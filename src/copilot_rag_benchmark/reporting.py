@@ -1029,6 +1029,15 @@ footer {{ border-top: 1px solid var(--border); margin-top: 36px; padding-top: 16
 """
 
 
+def _csv_safe_cell(value: Any) -> Any:
+    if not isinstance(value, str):
+        return value
+    stripped = value.lstrip(" \t\r\n")
+    if value[:1] in {"\t", "\r", "\n"} or (stripped and stripped[0] in {"=", "+", "-", "@"}):
+        return "'" + value
+    return value
+
+
 def render_csv(detail: dict[str, Any]) -> str:
     buffer = io.StringIO(newline="")
     metric_keys = sorted(
@@ -1090,12 +1099,7 @@ def render_csv(detail: dict[str, Any]) -> str:
             # Treat dataset/provider text as untrusted spreadsheet input:
             # prefix formula-leading cells so Excel/Sheets do not evaluate
             # query ids, names, or error messages as formulas.
-            writer.writerow(
-                {
-                    key: ("'" + value if isinstance(value, str) and value.startswith(("=", "+", "-", "@", "\t", "\r")) else value)
-                    for key, value in record.items()
-                }
-            )
+            writer.writerow({key: _csv_safe_cell(value) for key, value in record.items()})
     return buffer.getvalue()
 
 

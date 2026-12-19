@@ -82,6 +82,7 @@ function failureLabel(value: number | null, status: string | undefined): string 
 const GATE_DECISION_LABEL: Record<RegressionGateDecisionName, string> = {
   regression_detected: "Regression detected",
   no_regression_detected: "No regression detected",
+  inconclusive: "Inconclusive",
   insufficient_evidence: "Insufficient evidence",
   not_evaluated: "Gate not evaluated",
 };
@@ -89,6 +90,7 @@ const GATE_DECISION_LABEL: Record<RegressionGateDecisionName, string> = {
 const GATE_DECISION_TONE: Record<RegressionGateDecisionName, StatusTone> = {
   regression_detected: "danger",
   no_regression_detected: "success",
+  inconclusive: "warning",
   insufficient_evidence: "warning",
   not_evaluated: "subtle",
 };
@@ -615,8 +617,9 @@ export function ComparePage() {
         </div>
       </div>
       <p className="small muted" style={{ margin: "10px 0 0" }}>
-        Paired comparisons use only query ids with a defined metric on both sides; the table reports n for each metric.
-        Different dataset snapshots are refused, not silently aligned.
+        Paired comparisons use intent-to-treat failure penalties for the same attempted query set; completed metrics
+        that are structurally undefined stay missing. The table reports valid n for each metric. Different dataset
+        snapshots are refused, not silently aligned.
       </p>
     </section>
   );
@@ -625,6 +628,14 @@ export function ComparePage() {
     <>
       {header}
       <div className="stack">
+        {compareQuery.isError && compareQuery.data ? (
+          <InlineNotice intent="warning" title="Live comparison refresh interrupted">
+            Showing the last loaded comparison; a background refresh failed.{" "}
+            <Button size="small" appearance="subtle" onClick={() => void compareQuery.refetch()}>
+              Retry
+            </Button>
+          </InlineNotice>
+        ) : null}
         {selectionPanel}
         {!ready ? (
           <div className="panel">
@@ -633,11 +644,11 @@ export function ComparePage() {
               call.
             </EmptyBlock>
           </div>
-        ) : compareQuery.isLoading ? (
+        ) : compareQuery.isLoading && !compareQuery.data ? (
           <div className="panel">
             <LoadingBlock label="Computing paired differences and bootstrap intervals…" />
           </div>
-        ) : compareQuery.isError ? (
+        ) : compareQuery.isError && !compareQuery.data ? (
           <div className="panel">
             <ErrorBlock
               message={formatApiError(compareQuery.error)}
@@ -683,8 +694,8 @@ export function ComparePage() {
                     {data.right.summary.queries_completed} completed calls
                   </p>
                   <div className="row" style={{ marginTop: 8 }}>
-                    <ToneBadge tone={data.dataset.synthetic ? "warning" : "success"}>
-                      {data.dataset.synthetic ? "Synthetic dataset · not enterprise evidence" : "Imported / real dataset"}
+                    <ToneBadge tone={data.dataset.synthetic ? "warning" : "neutral"}>
+                      {data.dataset.synthetic ? "Synthetic dataset · not enterprise evidence" : "User-supplied dataset · provenance not independently verified"}
                     </ToneBadge>
                     <span className="small muted">
                       {data.dataset.id}@{data.dataset.version} · {data.samples} bootstrap resamples
@@ -827,6 +838,13 @@ export function ComparePage() {
                       {gate.caveat}
                     </p>
                   ) : null}
+                  {typeof gate.non_inferiority_tolerance === "number" ? (
+                    <p className="small muted" style={{ margin: "6px 0 0" }}>
+                      Non-inferiority tolerance: {formatMetric(gate.non_inferiority_tolerance)} · worse-side CI bound{" "}
+                      {formatMetric(gate.worse_side_ci_bound ?? null)} ·{" "}
+                      {gate.non_inferior ? "within tolerance" : "not within tolerance"}
+                    </p>
+                  ) : null}
                   <p className="small muted" style={{ margin: "6px 0 0" }}>
                     Comparability status: {gate.comparison_status ?? "unknown"} · rankings{" "}
                     {gate.rankings_allowed ? "allowed" : "withheld"}
@@ -843,7 +861,7 @@ export function ComparePage() {
             <section className="panel" aria-labelledby="difference-table-heading">
               <SectionHeader
                 title="Metric differences"
-                note="Paired means use only queries with a defined metric on both sides; CI is a seeded percentile bootstrap interval"
+                note="Intent-to-treat paired means: failed calls are penalized as worst bounded scores; CI is a seeded paired percentile bootstrap interval"
               />
               <span className="sr-only" id="difference-table-heading">
                 Metric differences
@@ -866,6 +884,8 @@ export function ComparePage() {
                           <th scope="col" className="num">Right mean</th>
                           <th scope="col" className="num">Δ right − left</th>
                           <th scope="col" className="num">95% bootstrap CI</th>
+                          <th scope="col" className="num">p (Holm)</th>
+                          <th scope="col" className="num">Cohen d_z</th>
                           <th scope="col" className="num">Paired n</th>
                         </tr>
                       </thead>
@@ -886,6 +906,18 @@ export function ComparePage() {
                               {item.ci_low === null || item.ci_high === null
                                 ? "not estimated"
                                 : `[${formatMetric(item.ci_low)}, ${formatMetric(item.ci_high)}]`}
+                            </td>
+                            <td className="num" title={item.p_value_method ?? undefined}>
+                              {item.p_value_holm === null || item.p_value_holm === undefined
+                                ? "—"
+                                : item.p_value_holm < 0.001
+                                  ? "<0.001"
+                                  : formatMetric(item.p_value_holm)}
+                            </td>
+                            <td className="num">
+                              {item.effect_size_cohens_dz === null || item.effect_size_cohens_dz === undefined
+                                ? "—"
+                                : `${item.effect_size_cohens_dz >= 0 ? "+" : ""}${item.effect_size_cohens_dz.toFixed(2)}`}
                             </td>
                             <td className="num">{item.n}</td>
                           </tr>
@@ -920,8 +952,13 @@ export function ComparePage() {
                     Δ is right minus left. For a higher-is-better metric, a positive Δ favours the right side; for
                     duplicate and missing-source rates, a negative Δ favours the right side. Green/red tone is shown
                     only when rankings are allowed; otherwise values are neutral diagnostics. Intervals cover
-                    query-sampling variability only and are not adjusted for multiple comparisons. “n” counts queries
-                    with a defined metric on both sides.
+                    query-sampling variability only and are not adjusted for multiple comparisons. Holm-adjusted two-sided
+                    paired sign-flip p-values are descriptive and do not establish practical significance. A failed call scores
+                    0 for higher-is-better metrics and 1 for lower-is-better rates; completed-but-structurally-undefined
+                    observations stay excluded. “n” counts paired observations after that eligibility rule.
+                    {metricEntries.some(([, item]) => item.small_sample_warning) ? (
+                      <> {metricEntries.find(([, item]) => item.small_sample_warning)?.[1].small_sample_warning}</>
+                    ) : null}
                   </p>
                 </>
               )}
@@ -1034,14 +1071,15 @@ export function ComparePage() {
                                 <span className="small muted">agreement</span>
                               ) : (
                                 <span className="small">
-                                  {(row.diff ?? 0) > 0
-                                    ? lowerIsBetter(activeDisagreementMetric)
-                                      ? "right is worse"
-                                      : "right is better"
-                                    : lowerIsBetter(activeDisagreementMetric)
-                                      ? "left is worse"
-                                      : "left is better"}
-                                  {!data.rankings_allowed ? " (diagnostic)" : ""}
+                                  {!data.rankings_allowed
+                                    ? `${(row.diff ?? 0) > 0 ? "right" : "left"} scored higher on this metric; rankings withheld`
+                                    : (row.diff ?? 0) > 0
+                                      ? lowerIsBetter(activeDisagreementMetric)
+                                        ? "right is worse"
+                                        : "right is better"
+                                      : lowerIsBetter(activeDisagreementMetric)
+                                        ? "left is worse"
+                                        : "left is better"}
                                 </span>
                               )}
                             </td>

@@ -38,8 +38,9 @@ export function SessionGate({
           Open that URL directly. If the session token was removed from the address bar, paste it below.
         </p>
         <div className="inline-notice">
-          <strong>Nothing is sent to a cloud service.</strong> The token authenticates this page to the local
-          engine on your machine and is kept only for this browser tab.
+          <strong>The local engine and default retrieval path stay on this machine.</strong> External LLM
+          generation or judging runs only when workspace privacy configuration and per-request consent both
+          allow it. This session token authenticates the tab to the local engine and is kept only for this tab.
         </div>
         {notice ? (
           <div className="session-notice" role="alert">

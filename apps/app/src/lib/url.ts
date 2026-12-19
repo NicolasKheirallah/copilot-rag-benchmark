@@ -10,3 +10,14 @@ export function searchParamsWithQuery(current: URLSearchParams, queryId: string 
   else next.delete("query");
   return next;
 }
+
+/** Allow only absolute HTTP(S) links from untrusted provider payloads. */
+export function safeHttpUrl(value: string | null | undefined): string | null {
+  if (!value) return null;
+  try {
+    const parsed = new URL(value.trim());
+    return parsed.protocol === "http:" || parsed.protocol === "https:" ? parsed.toString() : null;
+  } catch {
+    return null;
+  }
+}

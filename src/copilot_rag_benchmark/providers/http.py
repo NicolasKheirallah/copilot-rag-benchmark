@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -11,6 +12,8 @@ from dataclasses import dataclass, field
 from typing import Any, Protocol
 
 from ..errors import ProviderError
+
+MAX_HTTP_RESPONSE_BYTES = 16 * 1024 * 1024
 
 _BEARER_PATTERN = re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._~+/=-]{8,}")
 _LABELED_SECRET_PATTERN = re.compile(
@@ -72,6 +75,37 @@ class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
         return None
 
 
+def _read_bounded_response(
+    stream: Any,
+    *,
+    deadline: float,
+    max_bytes: int = MAX_HTTP_RESPONSE_BYTES,
+) -> bytes:
+    """Read a response body with a total deadline and hard byte ceiling."""
+
+    chunks: list[bytes] = []
+    total = 0
+    while True:
+        if time.monotonic() > deadline:
+            raise ProviderError(
+                "Provider response exceeded the total request timeout while streaming its body.",
+                code="NETWORK_ERROR",
+                retryable=True,
+            )
+        chunk = stream.read(min(65_536, max_bytes - total + 1))
+        if not chunk:
+            break
+        total += len(chunk)
+        if total > max_bytes:
+            raise ProviderError(
+                f"Provider response body exceeds the {max_bytes}-byte safety limit.",
+                code="RESPONSE_TOO_LARGE",
+                retryable=False,
+            )
+        chunks.append(chunk)
+    return b"".join(chunks)
+
+
 class UrllibTransport:
     """Standard-library HTTPS transport with no retry logic (runner owns retries)."""
 
@@ -97,20 +131,30 @@ class UrllibTransport:
             data = urllib.parse.urlencode(form_body).encode("utf-8")
             request_headers.setdefault("Content-Type", "application/x-www-form-urlencoded")
         request = urllib.request.Request(url, data=data, headers=request_headers, method=method)
+        deadline = time.monotonic() + timeout
         try:
             # Never follow redirects: urllib may forward Authorization to the new URL, outside the validated endpoint.
             opener = urllib.request.build_opener(_NoRedirectHandler())
             with opener.open(request, timeout=timeout) as response:  # noqa: S310 - fixed HTTPS endpoints
+                length_header = response.headers.get("Content-Length")
+                if length_header and length_header.isdigit() and int(length_header) > MAX_HTTP_RESPONSE_BYTES:
+                    raise ProviderError(
+                        f"Provider response declares {length_header} bytes, exceeding the "
+                        f"{MAX_HTTP_RESPONSE_BYTES}-byte safety limit.",
+                        code="RESPONSE_TOO_LARGE",
+                        retryable=False,
+                    )
                 return HttpResponse(
                     status=int(response.status),
                     headers={key.lower(): value for key, value in response.headers.items()},
-                    body=response.read(),
+                    body=_read_bounded_response(response, deadline=deadline),
                 )
         except urllib.error.HTTPError as exc:
+            body = _read_bounded_response(exc, deadline=deadline)
             return HttpResponse(
                 status=int(exc.code),
                 headers={key.lower(): value for key, value in (exc.headers.items() if exc.headers else [])},
-                body=exc.read() if hasattr(exc, "read") else b"",
+                body=body,
             )
         except (urllib.error.URLError, TimeoutError, OSError) as exc:
             raise ProviderError(

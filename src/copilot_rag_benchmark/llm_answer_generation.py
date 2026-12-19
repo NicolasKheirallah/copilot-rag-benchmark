@@ -15,6 +15,8 @@ from typing import Any, Literal
 
 from pydantic import Field, ValidationError, field_validator, model_validator
 
+from .config import require_external_content_upload
+from .content_policy import ensure_outbound_evidence_allowed
 from .errors import ConfigError, ProviderError
 from .llm_judge import _extract_message_content, _validate_endpoint, is_loopback_endpoint
 from .models import (
@@ -213,7 +215,7 @@ def _call_generation(
     api_key: str | None,
 ) -> tuple[str, str | None, dict[str, Any] | None]:
     headers = {"Content-Type": "application/json", "Accept": "application/json"}
-    if api_key:
+    if api_key and not is_loopback_endpoint(config.endpoint):
         headers["Authorization"] = f"Bearer {api_key}"
     try:
         response = transport.request(
@@ -297,6 +299,7 @@ def generate_answer_for_query(
         raise ConfigError(
             "An API key is required for a non-loopback generator endpoint. Set the configured API-key environment variable."
         )
+    ensure_outbound_evidence_allowed(hits)
     active_transport: HttpTransport = transport if transport is not None else UrllibTransport()
     evidence_payload, evidence_metadata = _bounded_evidence(hits, config)
     messages = _generation_messages(query, evidence_payload)
@@ -370,6 +373,8 @@ def generate_llm_answers_for_run(
         raise ConfigError(
             "An API key is required for a non-loopback generator endpoint. Set the configured API-key environment variable."
         )
+    if not is_loopback_endpoint(config.endpoint):
+        require_external_content_upload(workspace.root)
     from .analysis import get_run_context
     from .runner import selected_queries
 

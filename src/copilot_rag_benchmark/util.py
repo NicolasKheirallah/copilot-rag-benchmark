@@ -6,6 +6,7 @@ import contextlib
 import hashlib
 import json
 import os
+import re
 import secrets
 from collections.abc import Iterable
 from datetime import UTC, datetime
@@ -89,31 +90,49 @@ def chunks(items: list[Any], size: int) -> Iterable[list[Any]]:
 def redact_mapping(data: dict[str, Any], extra_keys: Iterable[str] = ()) -> dict[str, Any]:
     """Redact obvious credential-bearing keys recursively for logs and reports."""
 
-    sensitive = {
+    def _normalize(key: str) -> str:
+        return re.sub(r"[^a-z0-9]", "", key.lower())
+
+    extra = {_normalize(key) for key in extra_keys}
+    credential_markers = (
         "authorization",
-        "access_token",
-        "refresh_token",
-        "id_token",
-        "client_secret",
-        "token",
+        "accesstoken",
+        "refreshtoken",
+        "idtoken",
+        "clientsecret",
         "password",
-        "api_key",
         "apikey",
         "cookie",
-        "set-cookie",
-        "x-api-key",
-        *[key.lower() for key in extra_keys],
-    }
+        "credential",
+        "bearer",
+        "secret",
+    )
+    safe_keys = {"tokenenv", "apikeyenv", "keyenv", "secretenv"}
+
+    def _is_sensitive(key: str) -> bool:
+        normalized = _normalize(key)
+        if normalized in safe_keys:
+            return False
+        return (
+            normalized in extra
+            or normalized == "token"
+            or normalized.endswith(("token", "secret", "password", "apikey"))
+            or any(marker in normalized for marker in credential_markers)
+        )
+
+    def _redact_value(value: Any) -> Any:
+        if isinstance(value, dict):
+            return redact_mapping(value, extra)
+        if isinstance(value, list):
+            return [_redact_value(item) for item in value]
+        if isinstance(value, tuple):
+            return [_redact_value(item) for item in value]
+        return value
+
     result: dict[str, Any] = {}
     for key, value in data.items():
-        if str(key).lower() in sensitive:
+        if _is_sensitive(str(key)):
             result[key] = "[REDACTED]"
-        elif isinstance(value, dict):
-            result[key] = redact_mapping(value, sensitive)
-        elif isinstance(value, list):
-            result[key] = [
-                redact_mapping(item, sensitive) if isinstance(item, dict) else item for item in value
-            ]
         else:
-            result[key] = value
+            result[key] = _redact_value(value)
     return result

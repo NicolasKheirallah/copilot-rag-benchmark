@@ -155,6 +155,35 @@ def evaluate_cross_run_checks(
             remediation="Re-run the remote providers against the same declared index snapshot/freshness window before comparing rankings.",
         )
     )
+    left_policy = left_capabilities.ranking_policy
+    right_policy = right_capabilities.ranking_policy
+    policies_match = left_policy == right_policy and left_policy != "unranked"
+    checks.append(
+        _check(
+            "ranking_semantics",
+            "Selected providers use equivalent ranking semantics",
+            passed=policies_match,
+            severity="warning",
+            impact="blocks_ranking",
+            detail=(
+                f"Selected ranking policies: {left_provider.id}={left_policy}; "
+                f"{right_provider.id}={right_policy}. "
+                + (
+                    "Rank-sensitive metrics are undefined for an unranked side."
+                    if "unranked" in {left_policy, right_policy}
+                    else (
+                        "Mixed native-order and derived-score-order semantics limit cross-provider rank interpretation."
+                        if not policies_match
+                        else "Both sides declare the same ranking semantics."
+                    )
+                )
+            ),
+            remediation=(
+                "Keep the comparison status limited when ranking policies differ, and never compute "
+                "rank-sensitive metrics for unranked responses."
+            ),
+        )
+    )
     return checks
 
 
@@ -239,6 +268,46 @@ def evaluate_comparability(
         )
     )
 
+    # 3b. Ranking semantics are part of the measurement contract, not metadata.
+    # Native provider order and a benchmark-derived score order answer related
+    # but non-identical questions; unordered results cannot support rank metrics.
+    ranking_policies = {provider_id: caps.ranking_policy for provider_id, caps in caps_by_id.items()}
+    distinct_policies = sorted(set(ranking_policies.values()))
+    any_unranked = "unranked" in ranking_policies.values()
+    mixed_ranking_policies = len(distinct_policies) > 1
+    policy_text = "; ".join(
+        f"{provider_id}={ranking_policies[provider_id]}" for provider_id in sorted(ranking_policies)
+    )
+    if any_unranked:
+        ranking_detail = (
+            f"Declared ranking policies: {policy_text}. Rank-sensitive metrics (MRR, MAP, nDCG) "
+            "are undefined for unranked responses; set metrics remain available."
+        )
+    elif mixed_ranking_policies:
+        ranking_detail = (
+            f"Declared ranking policies differ: {policy_text}. Cross-provider rank metrics use "
+            "non-identical ordering semantics and are comparable only with this limitation."
+        )
+    else:
+        ranking_detail = (
+            f"All selected providers declare {distinct_policies[0]} ranking semantics. "
+            "This is a declaration; raw provider score magnitudes are never compared."
+        )
+    checks.append(
+        _check(
+            "ranking_semantics",
+            "Providers expose equivalent ranking semantics",
+            passed=not mixed_ranking_policies and not any_unranked,
+            severity="warning",
+            impact="blocks_ranking",
+            detail=ranking_detail,
+            remediation=(
+                "Use the same ranking policy on both sides, or report mixed-policy comparisons "
+                "as limited and never interpret an unranked provider's rank metrics as measured."
+            ),
+        )
+    )
+
     # 4. Filters: fail closed on any provider that cannot express any used filter.
     queries_with_filters = [query for query in selected_queries if query.filters]
     if not queries_with_filters:
@@ -264,6 +333,45 @@ def evaluate_comparability(
             remediation="Use only filters every provider can translate, or run filtered queries in a separate single-provider benchmark.",
         )
     )
+    filter_engines = {
+        provider_id: (
+            "local-engine"
+            if caps.family == "custom-rag"
+            and provider_configs.get(provider_id) is not None
+            and provider_configs[provider_id].execution_mode == "local"
+            else str(provider_configs[provider_id].provider)
+            if provider_id in provider_configs
+            else provider_id
+        )
+        for provider_id, caps in caps_by_id.items()
+    }
+    mixed_filter_engines = bool(queries_with_filters) and len(set(filter_engines.values())) > 1
+    checks.append(
+        _check(
+            "filter_semantic_equivalence",
+            "Cross-engine filter semantics are conformance-tested",
+            passed=not mixed_filter_engines,
+            severity="warning",
+            impact="blocks_ranking",
+            detail=(
+                "Selected filtered queries span multiple filter engines ("
+                + "; ".join(f"{pid}={engine}" for pid, engine in sorted(filter_engines.items()))
+                + "). Syntax validators accepted the filters, but case folding, missing fields, types, and "
+                "indexed-property behavior are not conformance-tested across these engines; filtered "
+                "rankings are withheld until an equivalence corpus verifies them."
+                if mixed_filter_engines
+                else (
+                    "No selected query uses filters."
+                    if not queries_with_filters
+                    else "Filtered queries use one filter engine; syntax and local semantics are shared."
+                )
+            ),
+            remediation=(
+                "Run filtered comparisons only within one provider engine, or publish and pass a "
+                "cross-provider filter-conformance corpus before allowing filtered rankings."
+            ),
+        )
+    )
 
     # 5. Access context and security trimming.
     has_selected_context = any(query.access_context is not None for query in selected_queries)
@@ -273,6 +381,17 @@ def evaluate_comparability(
     if has_acl_scope:
         for provider_id, caps in caps_by_id.items():
             if caps.permission_trimming == "local":
+                if has_document_acls:
+                    missing_context = [
+                        query.id for query in selected_queries if query.access_context is None
+                    ]
+                    if missing_context:
+                        access_failures.append(
+                            f"{provider_id}: corpus declares document ACLs but {len(missing_context)} "
+                            "selected query(ies) have no access_context; the local provider would "
+                            "evaluate an unrestricted view and cannot establish ACL-equivalent retrieval "
+                            f"(examples: {', '.join(missing_context[:5])})."
+                        )
                 continue
             if caps.permission_trimming == "provider":
                 if has_selected_context:
@@ -475,8 +594,11 @@ def evaluate_comparability(
         "warnings": warnings,
         "provider_ids": provider_ids,
         "k": k,
+        "ranking_policies": ranking_policies,
+        "ranking_metrics_available": not any_unranked,
         "limit_interpretation": (
             "Provider-returned results are limited to top-K client-side unless the provider supports a server-side limit; "
-            "metric rank conventions are described per model. Unmapped hits occupy rank slots."
+            "metric rank conventions are described per model. Duplicate and unmapped hits occupy zero-gain rank slots; "
+            "rank-sensitive metrics are undefined for unranked responses."
         ),
     }

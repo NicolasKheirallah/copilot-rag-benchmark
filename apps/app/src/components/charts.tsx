@@ -27,6 +27,12 @@ interface ProviderValue {
   value: number | null;
   ciLow?: number | null;
   ciHigh?: number | null;
+  validN?: number;
+  missing?: number;
+  ittMean?: number | null;
+  ittN?: number;
+  failedPenalized?: number;
+  ineligibleFailed?: number;
 }
 
 function ChartDataTable({
@@ -90,6 +96,11 @@ export function ProviderMetricChart({
     item.ciLow === null || item.ciLow === undefined || item.ciHigh === null || item.ciHigh === undefined
       ? "—"
       : `${formatMetric(item.ciLow)}–${formatMetric(item.ciHigh)}`,
+    item.validN === undefined ? "—" : String(item.validN),
+    item.missing === undefined ? "—" : String(item.missing),
+    item.failedPenalized
+      ? `${formatMetric(item.ittMean)} (n=${item.ittN ?? "—"}${item.ineligibleFailed ? `, ${item.ineligibleFailed} ineligible` : ""})`
+      : "—",
   ]);
   return (
     <figure className="chart-frame">
@@ -142,12 +153,12 @@ export function ProviderMetricChart({
       )}
       <div className="chart-meta">
         <span>Unit: {unit}</span>
-        <span>{n === undefined ? "Sample size varies; see table" : `Queries: n=${n}`}</span>
-        <span>Macro mean over completed queries; intervals are 95% bootstrap CIs.</span>
+        <span>{n === undefined ? "Valid n and missing counts are in the data table" : `Queries: n=${n}`}</span>
+        <span>Headline macro mean over completed queries; ITT mean is failure-penalized and separately labelled.</span>
       </div>
       <ChartDataTable
         caption={`${title}. Values and confidence intervals.`}
-        columns={["Provider", "Value", "95% CI"]}
+        columns={["Provider", "Value", "95% CI", "Valid n", "Missing", "ITT mean"]}
         rows={rows}
       />
     </figure>
@@ -217,6 +228,13 @@ export interface TrendPoint {
   provider_key?: string;
   execution_mode?: string;
   k?: number;
+  dataset_id?: string;
+  dataset_version?: string;
+  dataset_sha256?: string;
+  synthetic?: boolean | null;
+  queries_completed?: number;
+  queries_attempted?: number;
+  queries_failed?: number;
   provider_name: string;
   value: number | null;
 }
@@ -241,6 +259,12 @@ function trendSeriesIdentity(point: TrendPoint): string {
     point.provider_key ?? "",
     point.execution_mode ?? "",
     point.k ?? "",
+    point.dataset_id ?? "",
+    point.dataset_version ?? "",
+    point.dataset_sha256 ?? "",
+    point.synthetic === null || point.synthetic === undefined ? "" : String(point.synthetic),
+    point.queries_completed ?? "",
+    point.queries_attempted ?? "",
   ].join("|");
 }
 
@@ -257,6 +281,15 @@ export function buildTrendChart(points: TrendPoint[]): TrendChartModel {
     (a, b) => a.created_at.localeCompare(b.created_at) || a.run_id.localeCompare(b.run_id),
   );
 
+  const contextLabels = new Set(
+    points.map(
+      (point) =>
+        `${point.dataset_id ?? ""}@${point.dataset_version ?? ""}|${point.dataset_sha256 ?? ""}|${String(point.synthetic ?? "")}`,
+    ),
+  );
+  const sampleLabels = new Set(
+    points.map((point) => `${point.queries_completed ?? ""}/${point.queries_attempted ?? ""}`),
+  );
   const entries = new Map<
     string,
     { id: string; baseLabel: string; provider_id?: string; provider_name: string }
@@ -266,9 +299,20 @@ export function buildTrendChart(points: TrendPoint[]): TrendChartModel {
     if (entries.has(id)) continue;
     const mode = point.execution_mode && point.execution_mode !== "live" ? ` (${point.execution_mode})` : "";
     const topK = point.k !== undefined && point.k !== null ? ` · k=${point.k}` : "";
+    const context =
+      contextLabels.size > 1 && point.dataset_id
+        ? ` · ${point.dataset_id}@${point.dataset_version ?? "?"}`
+        : "";
+    const synthetic = point.synthetic === true ? " · synthetic" : "";
+    const sample =
+      sampleLabels.size > 1 &&
+      point.queries_completed !== undefined &&
+      point.queries_attempted !== undefined
+        ? ` · n=${point.queries_completed}/${point.queries_attempted}`
+        : "";
     entries.set(id, {
       id,
-      baseLabel: `${point.provider_name}${mode}${topK}`,
+      baseLabel: `${point.provider_name}${mode}${topK}${synthetic}${context}${sample}`,
       provider_id: point.provider_id,
       provider_name: point.provider_name,
     });
@@ -290,8 +334,15 @@ export function buildTrendChart(points: TrendPoint[]): TrendChartModel {
   const seriesById = new Map(orderedEntries.map((entry, index) => [entry.id, series[index]]));
 
   const rows = runs.map((run) => {
+    const runPoint = points.find((point) => point.run_id === run.run_id);
+    const sampleNote =
+      runPoint?.queries_attempted !== undefined && runPoint.queries_completed !== undefined
+        ? ` · ${runPoint.queries_completed}/${runPoint.queries_attempted} completed${
+            runPoint.queries_failed ? `, ${runPoint.queries_failed} failed` : ""
+          }`
+        : "";
     const row: Record<string, string | number | null> = {
-      label: `${formatDateShort(run.created_at)} · ${run.run_name.length > 20 ? `${run.run_name.slice(0, 19)}…` : run.run_name}`,
+      label: `${formatDateShort(run.created_at)} · ${run.run_name.length > 20 ? `${run.run_name.slice(0, 19)}…` : run.run_name}${sampleNote}`,
       run_id: run.run_id,
     };
     for (const item of series) row[item.key] = null;

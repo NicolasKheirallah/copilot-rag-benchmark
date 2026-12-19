@@ -184,7 +184,7 @@ export function RunsPage() {
                               {run.synthetic ? (
                                 <ToneBadge tone="warning">Synthetic</ToneBadge>
                               ) : run.synthetic === false ? (
-                                <ToneBadge tone="success">Imported / real</ToneBadge>
+                                <ToneBadge tone="neutral">User-supplied · not synthetic</ToneBadge>
                               ) : null}
                               {selectedQueryCount ? (
                                 <ToneBadge tone="warning">

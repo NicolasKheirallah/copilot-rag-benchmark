@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { searchParamsWithQuery } from "./url";
+import { safeHttpUrl, searchParamsWithQuery } from "./url";
 
 describe("searchParamsWithQuery", () => {
   it("adds and removes the inspected query while preserving unrelated params", () => {
@@ -19,5 +19,16 @@ describe("searchParamsWithQuery", () => {
     );
     expect(next.has("token")).toBe(false);
     expect(next.toString()).toBe("query=q2");
+  });
+});
+
+describe("safeHttpUrl", () => {
+  it("accepts absolute http(s) URLs and rejects script or relative values", () => {
+    expect(safeHttpUrl("https://contoso.example/doc")).toBe("https://contoso.example/doc");
+    expect(safeHttpUrl("http://127.0.0.1:8080/doc")).toBe("http://127.0.0.1:8080/doc");
+    expect(safeHttpUrl("javascript:alert(1)")).toBeNull();
+    expect(safeHttpUrl("data:text/html,<script>alert(1)</script>")).toBeNull();
+    expect(safeHttpUrl("/relative")).toBeNull();
+    expect(safeHttpUrl(null)).toBeNull();
   });
 });

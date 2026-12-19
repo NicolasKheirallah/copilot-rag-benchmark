@@ -103,7 +103,15 @@ def _kql_expressions(
     return " AND ".join(expressions)
 
 
-def build_copilot_filter(filters: dict[str, Any]) -> str:
+def build_copilot_filter(filters: dict[str, Any], *, data_source: str = "sharePoint") -> str:
+    if data_source == "externalItem":
+        raise InvalidFilterError(
+            "Copilot Retrieval filters for dataSource='externalItem' are not implemented: connector "
+            "queryable fields are deployment-specific and invalid KQL can run unfiltered. Refusing the "
+            "request instead of compiling an unverified SharePoint schema against connector data."
+        )
+    if data_source not in {"sharePoint", "oneDriveBusiness"}:
+        raise InvalidFilterError(f"Unsupported Copilot Retrieval dataSource for filters: {data_source!r}")
     fields = {key: value[0] for key, value in _COPILOT_FIELDS.items()}
     return _kql_expressions(filters, fields=fields)
 

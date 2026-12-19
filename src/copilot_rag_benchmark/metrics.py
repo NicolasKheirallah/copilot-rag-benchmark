@@ -4,14 +4,17 @@ Conventions (also recorded in docs/research/EVALUATION_METHODOLOGY.md):
 
 * A judgment grade >= the run's relevance threshold defines a binary relevant
   document. Unjudged documents are never assumed relevant.
-* Mapped duplicate document ids are removed after their first occurrence before
-  computing ranking metrics; duplicates are still counted in the duplicate-rate
-  diagnostic. Unmapped hits keep their rank slots.
+* Mapped duplicate document ids occupy a zero-gain, non-relevant rank slot after
+  their first occurrence. They are counted in the duplicate-rate diagnostic and
+  never promote later hits. Unmapped hits likewise keep their rank slots.
 * Precision@K divides by K, not by the number of returned hits.
 * Recall@K and Hit Rate@K are undefined when a query has no relevant documents.
 * AP@K divides by min(number of relevant documents, K).
 * nDCG@K uses exponential gain (2**grade - 1), discount 1/log2(rank + 1), and
   an ideal ranking built from all judged grade>0 documents for the query.
+* Rank-sensitive metrics (MRR, MAP, nDCG) are undefined for responses whose
+  provider-declared ranking policy is ``unranked``. Set metrics (Precision,
+  Recall, Hit Rate) and coverage remain defined over the returned top-K set.
 * Document coverage is micro: the union of relevant documents retrieved across
   completed queries divided by the union of relevant documents for those
   queries.
@@ -24,6 +27,8 @@ from collections import Counter
 from collections.abc import Iterable, Mapping
 
 from .models import ErrorRecord, QueryEvaluation, RelevanceJudgment, RetrievalResponse
+
+METRIC_IMPLEMENTATION_VERSION = "2.0"
 
 RETRIEVAL_METRIC_NAMES = (
     "precision",
@@ -41,17 +46,24 @@ METRIC_DEFINITIONS: dict[str, str] = {
     "precision": "Relevant retrieved documents in the top K divided by K.",
     "recall": "Relevant documents retrieved in the top K divided by all judged relevant documents for the query.",
     "hit_rate": "1 when at least one judged relevant document appears in the top K, otherwise 0.",
-    "mrr": "1 / rank of the first judged relevant document in the top K, or 0 when none is retrieved.",
-    "map": "Mean average precision: sum of precision@i at relevant ranks, divided by min(R, K).",
-    "ndcg": "Exponential-gain nDCG@K: DCG = sum((2**grade - 1) / log2(rank + 1)); unjudged gains are 0.",
+    "mrr": "1 / rank of the first judged relevant document in the top K, or 0 when none is retrieved; undefined for unranked responses.",
+    "map": "Mean average precision: sum of precision@i at relevant ranks, divided by min(R, K); undefined for unranked responses.",
+    "ndcg": "Exponential-gain nDCG@K: DCG = sum((2**grade - 1) / log2(rank + 1)); unjudged gains are 0; undefined for unranked responses.",
     "coverage": "Micro document coverage: unique judged relevant documents retrieved / unique judged relevant documents across completed queries.",
     "duplicate_rate": "Duplicate mapped hits divided by all returned hits, per query; undefined when no hits were returned.",
     "missing_source_rate": "Hits with neither a resolved corpus document nor a source URL, divided by all returned hits; undefined when no hits were returned.",
 }
 
+LOWER_IS_BETTER_METRIC_BASES = frozenset({"duplicate_rate", "missing_source_rate"})
+RANK_SENSITIVE_METRIC_BASES = frozenset({"mrr", "map", "ndcg"})
+
 
 def dedupe_retrieved_ids(retrieved_ids: Iterable[str | None], k: int) -> list[str | None]:
-    """Keep the first occurrence of each mapped id; unmapped hits keep their slots."""
+    """Collapse repeated mapped ids for coverage/storage; unmapped hits keep their slots.
+
+    The result is deliberately *not* used for rank-sensitive metric computation:
+    collapsing a duplicate would promote every later hit.
+    """
 
     seen: set[str] = set()
     result: list[str | None] = []
@@ -64,6 +76,26 @@ def dedupe_retrieved_ids(retrieved_ids: Iterable[str | None], k: int) -> list[st
             seen.add(document_id)
         result.append(document_id)
     return result
+
+
+def ranking_slot_ids(retrieved_ids: Iterable[str | None], k: int) -> list[str | None]:
+    """Return top-K rank slots, with duplicates and unmapped hits represented as ``None``.
+
+    ``None`` is not a judged document id, so a repeated or unmapped hit occupies
+    a slot with zero gain and does not shift a later document to a better rank.
+    """
+
+    seen: set[str] = set()
+    slots: list[str | None] = []
+    for document_id in retrieved_ids:
+        if len(slots) >= k:
+            break
+        if document_id is None or document_id in seen:
+            slots.append(None)
+            continue
+        seen.add(document_id)
+        slots.append(document_id)
+    return slots
 
 
 def _validate_k(k: int) -> None:
@@ -178,8 +210,9 @@ def evaluate_retrieval(
     # document into the ranking after deduplication or change diagnostic rates.
     evaluated_hits = response.hits[:k]
     raw_ids = [hit.document_id for hit in evaluated_hits]
+    ranking_slots = ranking_slot_ids(raw_ids, k)
     top_ids = dedupe_retrieved_ids(raw_ids, k)
-    mapped_top_ids = [doc_id for doc_id in top_ids if doc_id is not None]
+    mapped_top_ids = [doc_id for doc_id in ranking_slots if doc_id is not None]
     found_relevant = sum(1 for doc_id in mapped_top_ids if doc_id in relevant_set)
     retrieved_count = len(evaluated_hits)
     mapped_raw_ids = [doc_id for doc_id in raw_ids if doc_id is not None]
@@ -191,16 +224,23 @@ def evaluate_retrieval(
     )
     unjudged_count = sum(1 for doc_id in mapped_top_ids if doc_id not in grades_by_id)
 
+    rank_sensitive_allowed = response.ranking_policy != "unranked"
     metrics: dict[str, float | None] = {
         f"precision@{k}": found_relevant / k,
         f"recall@{k}": (found_relevant / len(relevant_set)) if relevant_set else None,
         f"hit_rate@{k}": (1.0 if found_relevant > 0 else 0.0) if relevant_set else None,
-        # Ranking helpers receive the mapped-plus-unmapped slot sequence. This
-        # preserves the slot occupied by an unmapped hit instead of silently
-        # promoting later mapped documents by one rank.
-        f"mrr@{k}": reciprocal_rank_at_k(top_ids, relevant_set, k),
-        f"map@{k}": average_precision_at_k(top_ids, relevant_set, k),
-        f"ndcg@{k}": ndcg_at_k(top_ids, grades_by_id, k),
+        # Duplicates and unmapped hits keep zero-gain slots. Rank-sensitive
+        # metrics are withheld entirely when the provider declared its result
+        # order unranked.
+        f"mrr@{k}": (
+            reciprocal_rank_at_k(ranking_slots, relevant_set, k) if rank_sensitive_allowed else None
+        ),
+        f"map@{k}": (
+            average_precision_at_k(ranking_slots, relevant_set, k) if rank_sensitive_allowed else None
+        ),
+        f"ndcg@{k}": (
+            ndcg_at_k(ranking_slots, grades_by_id, k) if rank_sensitive_allowed else None
+        ),
         f"duplicate_rate@{k}": (duplicate_count / retrieved_count) if retrieved_count else None,
         f"missing_source_rate@{k}": (missing_source_count / retrieved_count) if retrieved_count else None,
     }
@@ -210,6 +250,7 @@ def evaluate_retrieval(
         status="completed",
         metrics=metrics,
         relevant_count=len(relevant_set),
+        graded_count=sum(1 for grade in grades_by_id.values() if grade > 0),
         retrieved_count=retrieved_count,
         unique_count=unique_mapped_count,
         mapped_count=mapped_count,
@@ -252,11 +293,13 @@ def failed_query_evaluation(
     relevant_ids = sorted(
         judgment.document_id for judgment in query_judgments if judgment.grade >= relevance_threshold
     )
+    graded_count = sum(1 for judgment in query_judgments if judgment.grade > 0)
     return QueryEvaluation(
         query_id=query_id,
         provider_id=provider_id,
         status="failed",
         relevant_count=len(relevant_ids),
+        graded_count=graded_count,
         relevant_ids=relevant_ids,
         error=record,
     )

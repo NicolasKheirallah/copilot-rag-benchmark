@@ -243,7 +243,7 @@ test("builder → run → evidence inspection → compare → reports works with
   await page.getByRole("button", { name: "Continue", exact: true }).click();
 
   await expect(page.getByRole("heading", { name: "6. Review comparability and run", exact: true })).toBeVisible();
-  await expect(page.getByText("10 passed checks")).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText("12 passed checks")).toBeVisible({ timeout: 20_000 });
   const start = page.getByRole("button", { name: "Start benchmark", exact: true });
   await expect(start).toBeEnabled({ timeout: 20_000 });
   await start.click();

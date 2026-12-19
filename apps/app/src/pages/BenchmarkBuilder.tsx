@@ -537,8 +537,9 @@ export function BenchmarkBuilderPage() {
               <div style={{ marginTop: 14 }}>
                 <InlineNotice intent="info" title="Grounded-answer metrics are not part of this run">
                   This retrieval run does not measure generated-answer quality. The Evaluation Lab separately accepts
-                  imported answer artifacts for deterministic citation and reference checks. Semantic groundedness,
-                  faithfulness, answer completeness, and LLM-judge agreement remain not enabled.
+                  imported answer artifacts for deterministic citation and reference checks, and—when workspace
+                  privacy permits—offers separately consented external LLM generation and uncalibrated LLM-judge
+                  estimates. Those estimates do not change this run's retrieval metrics.
                 </InlineNotice>
               </div>
               <div style={{ marginTop: 12 }}>

@@ -227,6 +227,7 @@ def test_full_run_show_compare_report_and_control_commands(tmp_path: Path) -> No
     assert comparison["regression_gate"]["decision"] in {
         "no_regression_detected",
         "regression_detected",
+        "inconclusive",
         "not_evaluated",
         "insufficient_evidence",
     }

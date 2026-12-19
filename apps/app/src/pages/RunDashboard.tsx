@@ -20,6 +20,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api, formatApiError } from "../api/client";
 import type {
+  MetricSummary,
   ProviderSummary,
   QueryMatrixRow,
   RunDetail,
@@ -87,9 +88,33 @@ function formatWindowSeconds(value: number | null | undefined): string {
   return value === null || value === undefined ? "—" : `${value.toFixed(3)} s`;
 }
 
-function providerMetricText(provider: ProviderSummary, base: string, k: number): string {
+function metricEvidence(metric: MetricSummary | undefined): string {
+  if (!metric) return "—";
+  const missing = metric.missing ? ` · ${metric.missing} missing` : "";
+  return `n=${metric.n}${missing}`;
+}
+
+function ProviderMetricCell({ metric }: { metric: MetricSummary | undefined }) {
+  if (!metric) return <>—</>;
+  return (
+    <>
+      <span>{formatMetric(metric.value)}</span>
+      <span className="metric-ci">{metricEvidence(metric)}</span>
+      {(metric.failure_penalized_failed_queries ?? 0) > 0 ? (
+        <span className="metric-ci">
+          ITT {formatMetric(metric.failure_penalized_mean)} · n={metric.failure_penalized_n}
+          {metric.failure_penalized_ineligible_failed_queries
+            ? ` · ${metric.failure_penalized_ineligible_failed_queries} ineligible`
+            : ""}
+        </span>
+      ) : null}
+    </>
+  );
+}
+
+function providerMetric(provider: ProviderSummary, base: string, k: number): MetricSummary | undefined {
   const metric = metricValue(provider.metrics, base, k);
-  return metric ? formatMetric(metric.value) : "—";
+  return metric;
 }
 
 function MetricsTable({ detail }: { detail: RunDetail }) {
@@ -148,6 +173,15 @@ function MetricsTable({ detail }: { detail: RunDetail }) {
                       ? `95% CI ${formatMetric(ndcg.ci_low)}–${formatMetric(ndcg.ci_high)}`
                       : "CI unavailable"}
                   </span>
+                  <span className="metric-ci">{metricEvidence(ndcg)}</span>
+                  {ndcg && (ndcg.failure_penalized_failed_queries ?? 0) > 0 ? (
+                    <span className="metric-ci">
+                      ITT {formatMetric(ndcg.failure_penalized_mean)} · n={ndcg.failure_penalized_n}
+                      {ndcg.failure_penalized_ineligible_failed_queries
+                        ? ` · ${ndcg.failure_penalized_ineligible_failed_queries} ineligible`
+                        : ""}
+                    </span>
+                  ) : null}
                 </td>
                 <td className="num">
                   <span className="metric-strong">{formatMetric(recall?.value)}</span>
@@ -156,12 +190,21 @@ function MetricsTable({ detail }: { detail: RunDetail }) {
                       ? `95% CI ${formatMetric(recall.ci_low)}–${formatMetric(recall.ci_high)}`
                       : "CI unavailable"}
                   </span>
+                  <span className="metric-ci">{metricEvidence(recall)}</span>
+                  {recall && (recall.failure_penalized_failed_queries ?? 0) > 0 ? (
+                    <span className="metric-ci">
+                      ITT {formatMetric(recall.failure_penalized_mean)} · n={recall.failure_penalized_n}
+                      {recall.failure_penalized_ineligible_failed_queries
+                        ? ` · ${recall.failure_penalized_ineligible_failed_queries} ineligible`
+                        : ""}
+                    </span>
+                  ) : null}
                 </td>
-                <td className="num">{providerMetricText(provider, "mrr", k)}</td>
-                <td className="num">{providerMetricText(provider, "map", k)}</td>
-                <td className="num">{providerMetricText(provider, "precision", k)}</td>
-                <td className="num">{providerMetricText(provider, "duplicate_rate", k)}</td>
-                <td className="num">{providerMetricText(provider, "missing_source_rate", k)}</td>
+                <td className="num"><ProviderMetricCell metric={providerMetric(provider, "mrr", k)} /></td>
+                <td className="num"><ProviderMetricCell metric={providerMetric(provider, "map", k)} /></td>
+                <td className="num"><ProviderMetricCell metric={providerMetric(provider, "precision", k)} /></td>
+                <td className="num"><ProviderMetricCell metric={providerMetric(provider, "duplicate_rate", k)} /></td>
+                <td className="num"><ProviderMetricCell metric={providerMetric(provider, "missing_source_rate", k)} /></td>
                 <td className="num">{formatMs(provider.latency.p95_ms)}</td>
                 <td className="num">
                   {provider.queries_failed === 0 ? (
@@ -411,6 +454,12 @@ function ResultsTab({
       value: metric?.value ?? null,
       ciLow: metric?.ci_low ?? null,
       ciHigh: metric?.ci_high ?? null,
+      validN: metric?.n,
+      missing: metric?.missing,
+      ittMean: metric?.failure_penalized_mean,
+      ittN: metric?.failure_penalized_n,
+      failedPenalized: metric?.failure_penalized_failed_queries,
+      ineligibleFailed: metric?.failure_penalized_ineligible_failed_queries,
     };
   });
   return (
@@ -418,14 +467,16 @@ function ResultsTab({
       <ComparabilityPanel report={detail.comparability} />
       {detail.run.status === "completed_with_errors" ? (
         <InlineNotice intent="warning" title="Some provider calls failed">
-          Metric means use only completed queries and report valid n. The failed calls remain visible in the query
-          explorer and count toward error rate. A failure is not a zero-quality result.
+          Headline means use only completed queries with a defined metric and report valid n. A separate intent-to-treat
+          (ITT) mean is shown for nDCG and recall, penalizing failed calls as 0 for higher-is-better metrics and 1 for
+          lower-is-better rates when the metric is structurally eligible. Failed calls stay visible in the query explorer
+          and count toward error rate.
         </InlineNotice>
       ) : null}
       <section className="panel" aria-labelledby="summary-table-heading">
         <SectionHeader
           title="Provider metrics"
-          note="Macro means over completed queries unless labelled otherwise; intervals are seeded 95% bootstrap CIs"
+          note="Macro means over completed queries unless labelled ITT; intervals are seeded 95% bootstrap CIs"
         />
         <span className="sr-only" id="summary-table-heading">
           Provider metrics
@@ -433,8 +484,8 @@ function ResultsTab({
         <MetricsTable detail={detail} />
         <p className="small muted" style={{ marginTop: 10, marginBottom: 0 }}>
           Values use qrels and returned order, not native score magnitudes. Duplicate and missing-source rates are lower-is-better.
-          Coverage is micro document coverage and appears in JSON/HTML reports. Review the comparability panel before
-          treating any difference as a ranking.
+          Coverage is micro document coverage and appears in JSON/HTML reports. Rank-sensitive metrics are undefined for
+          unranked responses. Review the comparability panel before treating any difference as a ranking.
         </p>
       </section>
       <section className="panel" aria-labelledby="quality-chart-heading">
@@ -503,10 +554,11 @@ function MethodsTab({ detail }: { detail: RunDetail }) {
           ))}
         </dl>
         <p className="small muted" style={{ marginTop: 12, marginBottom: 0 }}>
-          Ranking metrics use mapped duplicates only once after their first occurrence; unmapped hits keep rank slots.
+          Duplicate mapped hits and unmapped hits keep zero-gain rank slots; later results are never promoted.
           Precision divides by K. Recall-type metrics are undefined when a query has no positive relevant judgment.
           nDCG uses exponential gain (2^grade − 1) and discount 1/log2(rank + 1); unjudged documents have zero gain.
-          A failure is excluded from metric means, never silently replaced by zero.
+          MRR, MAP and nDCG are undefined for responses declared unranked. Ordinary means exclude failures and report valid n;
+          the separately labelled intent-to-treat mean penalizes eligible failed calls, never silently dropping them.
         </p>
       </section>
       <div className="grid-2">
@@ -909,7 +961,7 @@ export function RunDashboardPage() {
     },
   });
 
-  if (runQuery.isLoading) {
+  if (runQuery.isLoading && !runQuery.data) {
     return (
       <>
         <PageHeader eyebrow="Run dashboard" title="Loading benchmark run…" subtitle={runId} />
@@ -917,7 +969,7 @@ export function RunDashboardPage() {
       </>
     );
   }
-  if (runQuery.isError || !runQuery.data) {
+  if ((runQuery.isError && !runQuery.data) || !runQuery.data) {
     return (
       <>
         <PageHeader eyebrow="Run dashboard" title="Benchmark run unavailable" subtitle={runId} />
@@ -1062,6 +1114,14 @@ export function RunDashboardPage() {
       />
 
       <div className="stack">
+        {runQuery.isError ? (
+          <InlineNotice intent="warning" title="Live updates interrupted">
+            The last loaded snapshot remains visible below; a background refresh failed.{" "}
+            <Button size="small" appearance="subtle" onClick={() => void runQuery.refetch()}>
+              Retry
+            </Button>
+          </InlineNotice>
+        ) : null}
         {runQuery.isFetching && active ? (
           <p className="small muted" style={{ margin: 0 }} role="status">
             <ArrowClockwiseRegular aria-hidden style={{ verticalAlign: "middle", marginRight: 5 }} />
@@ -1246,6 +1306,7 @@ export function RunDashboardPage() {
         runId={run.id}
         queryId={inspectedQueryId}
         k={k}
+        relevanceThreshold={run.config.relevance_threshold}
         refreshToken={inspectorRevision}
         onClose={() => setInspection(null)}
       />

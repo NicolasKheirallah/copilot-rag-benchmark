@@ -21,6 +21,7 @@ import {
   humanizeKey,
   humanizeToken,
 } from "../lib/format";
+import { safeHttpUrl } from "../lib/url";
 import {
   CopyButton,
   EmptyBlock,
@@ -36,13 +37,20 @@ function snippetIsLong(text: string): boolean {
   return text.length > 380 || text.split("\n").length > 3;
 }
 
-function gradeBadge(hit: HitRecord) {
+function gradeBadge(hit: HitRecord, relevanceThreshold: number) {
   if (hit.document_id === null) return <ToneBadge tone="danger">Unmapped hit</ToneBadge>;
   if (hit.judged_grade === null || hit.judged_grade === undefined) {
     return <ToneBadge tone="neutral">Unjudged · non-relevant</ToneBadge>;
   }
-  if (hit.judged_grade > 0) {
+  if (hit.judged_grade >= relevanceThreshold) {
     return <ToneBadge tone={hit.judged_grade >= 2 ? "success" : "brand"}>Judged relevant · grade {hit.judged_grade}</ToneBadge>;
+  }
+  if (hit.judged_grade > 0) {
+    return (
+      <ToneBadge tone="neutral">
+        Judged grade {hit.judged_grade} · below threshold {relevanceThreshold}
+      </ToneBadge>
+    );
   }
   return <ToneBadge tone="warning">Judged non-relevant · grade 0</ToneBadge>;
 }
@@ -52,8 +60,9 @@ function hitScore(hit: HitRecord): string {
   return `${formatMetric(hit.score, 4)} · ${hit.score_kind}`;
 }
 
-function HitCard({ hit }: { hit: HitRecord }) {
+function HitCard({ hit, relevanceThreshold }: { hit: HitRecord; relevanceThreshold: number }) {
   const long = snippetIsLong(hit.text);
+  const sourceUrl = safeHttpUrl(hit.source_url);
   const metadata = {
     native_ids: hit.native_ids,
     metadata: hit.metadata,
@@ -72,13 +81,15 @@ function HitCard({ hit }: { hit: HitRecord }) {
             {hitScore(hit)}
           </span>
         </div>
-        <div>{gradeBadge(hit)}</div>
+        <div>{gradeBadge(hit, relevanceThreshold)}</div>
       </div>
       <div className="hit-meta-row">
-        {hit.source_url ? (
-          <a href={hit.source_url} target="_blank" rel="noreferrer" className="break">
+        {sourceUrl ? (
+          <a href={sourceUrl} target="_blank" rel="noopener noreferrer" className="break">
             Open source
           </a>
+        ) : hit.source_url ? (
+          <span className="tone-warning">Source URL withheld (not HTTP/HTTPS)</span>
         ) : (
           <span>No source URL</span>
         )}
@@ -136,12 +147,14 @@ export function QueryInspector({
   queryId,
   k,
   refreshToken,
+  relevanceThreshold = 1,
   onClose,
 }: {
   runId: string;
   queryId: string | null;
   k: number;
   refreshToken?: string;
+  relevanceThreshold?: number;
   onClose: () => void;
 }) {
   const [tab, setTab] = useState<InspectorTab>("evidence");
@@ -329,7 +342,11 @@ export function QueryInspector({
                       </div>
                       <ol className="hit-list">
                         {activeProvider.hits.map((hit, index) => (
-                          <HitCard key={`${hit.rank}-${hit.document_id ?? "unmapped"}-${index}`} hit={hit} />
+                          <HitCard
+                            key={`${hit.rank}-${hit.document_id ?? "unmapped"}-${index}`}
+                            hit={hit}
+                            relevanceThreshold={relevanceThreshold}
+                          />
                         ))}
                       </ol>
                     </>
@@ -392,9 +409,10 @@ export function QueryInspector({
                     </table>
                   </div>
                   <p className="small muted" style={{ marginTop: 10 }}>
-                    These values are computed against this query's qrels at K={k}. Duplicate mapped hits are removed for
-                    ranking metrics but remain countable in the duplicate-rate diagnostic. A failed call has no metric
-                    value and is excluded from the macro mean; it still contributes to error rate.
+                    These values are computed against this query's qrels at K={k} using the run's relevance threshold
+                    ({relevanceThreshold}). Duplicate mapped and unmapped hits occupy zero-gain rank slots without
+                    promoting later results. A failed call has no ordinary metric value and is penalized in the
+                    intent-to-treat gate series; it also contributes to error rate.
                   </p>
                 </div>
                 <div className="detail-section">

@@ -7,6 +7,7 @@ import sqlite3
 import threading
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager, suppress
+from datetime import timedelta
 from typing import Any
 
 from .errors import ConfigError, NotFoundError, RunStateError
@@ -63,6 +64,13 @@ CREATE TABLE IF NOT EXISTS run_events (
     payload_json TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_run_events_run ON run_events(run_id, seq);
+CREATE TABLE IF NOT EXISTS run_leases (
+    run_id TEXT PRIMARY KEY REFERENCES runs(id) ON DELETE CASCADE,
+    owner_id TEXT NOT NULL,
+    acquired_at TEXT NOT NULL,
+    heartbeat_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS answer_evaluations (
     id TEXT PRIMARY KEY,
     run_id TEXT NOT NULL REFERENCES runs(id) ON DELETE CASCADE,
@@ -142,14 +150,36 @@ def _prepare_store_schema(connection: sqlite3.Connection) -> None:
             )
         _execute_schema_script(connection, stamp_version=True)
         return
+    if version == 1:
+        # Explicit v1 -> v2 migration: add cross-process execution leases.
+        # Runs and checkpointed evidence are untouched; the version stamp is
+        # updated in the same transaction as the additive table.
+        script = (
+            "BEGIN IMMEDIATE;\n"
+            "CREATE TABLE IF NOT EXISTS run_leases (\n"
+            "    run_id TEXT PRIMARY KEY REFERENCES runs(id) ON DELETE CASCADE,\n"
+            "    owner_id TEXT NOT NULL,\n"
+            "    acquired_at TEXT NOT NULL,\n"
+            "    heartbeat_at TEXT NOT NULL,\n"
+            "    expires_at TEXT NOT NULL\n"
+            ");\n"
+            f"PRAGMA user_version = {SQLITE_SCHEMA_VERSION};\n"
+            "COMMIT;\n"
+        )
+        try:
+            connection.executescript(script)
+        except Exception:
+            if connection.in_transaction:
+                connection.rollback()
+            raise
+        return
     if version != SQLITE_SCHEMA_VERSION:
         raise ConfigError(
-            f"Workspace database schema version {version} is older than this build's "
+            f"Workspace database schema version {version} is not supported by this build's "
             f"{SQLITE_SCHEMA_VERSION}, and no migration is registered for it; refusing to open it."
         )
-    # This project is still on the first schema generation: no migration path
-    # exists yet. Re-running the idempotent CREATE statements adds any missing
-    # table/index from this same generation without changing the version stamp.
+    # Current generation: re-run idempotent CREATE statements without changing
+    # the version stamp.
     _execute_schema_script(connection, stamp_version=False)
 
 
@@ -210,6 +240,21 @@ class RunStore:
     @contextmanager
     def transaction(self) -> Iterator[sqlite3.Connection]:
         with self._lock:
+            try:
+                yield self._connection
+                self._connection.commit()
+            except BaseException:
+                self._connection.rollback()
+                raise
+
+    @contextmanager
+    def immediate_transaction(self) -> Iterator[sqlite3.Connection]:
+        """Cross-process write lock for state-machine transitions and leases."""
+
+        with self._lock:
+            if self._connection.in_transaction:
+                raise RunStateError("Nested immediate transaction is not supported.")
+            self._connection.execute("BEGIN IMMEDIATE")
             try:
                 yield self._connection
                 self._connection.commit()
@@ -282,6 +327,7 @@ class RunStore:
                        COUNT(i.query_id) AS total_items,
                        SUM(CASE WHEN i.status = 'completed' THEN 1 ELSE 0 END) AS completed_items,
                        SUM(CASE WHEN i.status = 'failed' THEN 1 ELSE 0 END) AS failed_items,
+                       SUM(CASE WHEN i.status = 'cancelled' THEN 1 ELSE 0 END) AS cancelled_items,
                        COALESCE(AVG(CASE WHEN i.status = 'completed' THEN i.latency_ms END), NULL) AS mean_latency_ms
                 FROM runs r
                 LEFT JOIN run_items i ON i.run_id = r.id
@@ -295,6 +341,7 @@ class RunStore:
             total = int(row["total_items"] or 0)
             completed = int(row["completed_items"] or 0)
             failed = int(row["failed_items"] or 0)
+            cancelled = int(row["cancelled_items"] or 0)
             result.append(
                 {
                     "id": row["id"],
@@ -307,6 +354,7 @@ class RunStore:
                     "total_items": total,
                     "completed_items": completed,
                     "failed_items": failed,
+                    "cancelled_items": cancelled,
                     "progress": round((completed + failed) / total, 4) if total else 0.0,
                     "mean_latency_ms": round(row["mean_latency_ms"], 3) if row["mean_latency_ms"] is not None else None,
                     "dataset_id": config.dataset_id,
@@ -354,6 +402,172 @@ class RunStore:
             if cursor.rowcount != 1:
                 raise RunStateError(f"Run {run_id} changed while moving to {status}")
             self._event(connection, run_id, event or f"status:{status}", payload)
+
+    # -- Cross-process run ownership and atomic finalization -----------------
+    def acquire_run_lease(
+        self, run_id: str, owner_id: str, *, ttl_seconds: float = 60.0
+    ) -> bool:
+        """Acquire or take over an expired execution lease atomically."""
+
+        now = utcnow()
+        expires = now + timedelta(seconds=ttl_seconds)
+        with self.immediate_transaction() as connection:
+            if connection.execute("SELECT 1 FROM runs WHERE id = ?", (run_id,)).fetchone() is None:
+                raise NotFoundError(f"Benchmark run not found: {run_id}")
+            row = connection.execute(
+                "SELECT owner_id, expires_at FROM run_leases WHERE run_id = ?", (run_id,)
+            ).fetchone()
+            if (
+                row is not None
+                and row["owner_id"] != owner_id
+                and parse_utc(row["expires_at"]) > now
+            ):
+                return False
+            connection.execute(
+                """
+                INSERT INTO run_leases(run_id, owner_id, acquired_at, heartbeat_at, expires_at)
+                VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT(run_id) DO UPDATE SET
+                    owner_id = excluded.owner_id,
+                    acquired_at = excluded.acquired_at,
+                    heartbeat_at = excluded.heartbeat_at,
+                    expires_at = excluded.expires_at
+                """,
+                (run_id, owner_id, now.isoformat(), now.isoformat(), expires.isoformat()),
+            )
+            return True
+
+    def renew_run_lease(
+        self, run_id: str, owner_id: str, *, ttl_seconds: float = 60.0
+    ) -> bool:
+        now = utcnow()
+        expires = now + timedelta(seconds=ttl_seconds)
+        with self.immediate_transaction() as connection:
+            row = connection.execute(
+                "SELECT owner_id, expires_at FROM run_leases WHERE run_id = ?", (run_id,)
+            ).fetchone()
+            if (
+                row is None
+                or row["owner_id"] != owner_id
+                or parse_utc(row["expires_at"]) <= now
+            ):
+                return False
+            cursor = connection.execute(
+                "UPDATE run_leases SET heartbeat_at = ?, expires_at = ? WHERE run_id = ? AND owner_id = ?",
+                (now.isoformat(), expires.isoformat(), run_id, owner_id),
+            )
+            return cursor.rowcount == 1
+
+    def release_run_lease(self, run_id: str, owner_id: str) -> None:
+        with self.immediate_transaction() as connection:
+            connection.execute(
+                "DELETE FROM run_leases WHERE run_id = ? AND owner_id = ?", (run_id, owner_id)
+            )
+
+    def lease_owner(self, run_id: str) -> str | None:
+        with self._lock:
+            row = self._connection.execute(
+                "SELECT owner_id, expires_at FROM run_leases WHERE run_id = ?", (run_id,)
+            ).fetchone()
+        if row is None or parse_utc(row["expires_at"]) <= utcnow():
+            return None
+        return str(row["owner_id"])
+
+    def finalize_run(
+        self,
+        run_id: str,
+        *,
+        owner_id: str | None = None,
+        request_pause: bool = False,
+        pause_event: str = "paused",
+        worker_errors: list[str] | None = None,
+    ) -> str:
+        """Atomically settle a run from its persisted status and item counts.
+
+        This closes the race where pause/cancel arrives after the worker loop
+        observes no active futures but before the run status is written.
+        """
+
+        now = utc_now_iso()
+        errors = list(worker_errors or [])
+        with self.immediate_transaction() as connection:
+            run_row = connection.execute(
+                "SELECT status, started_at FROM runs WHERE id = ?", (run_id,)
+            ).fetchone()
+            if run_row is None:
+                raise NotFoundError(f"Benchmark run not found: {run_id}")
+            status = str(run_row["status"])
+            if status in TERMINAL_STATUSES:
+                return status
+            if owner_id is not None:
+                lease = connection.execute(
+                    "SELECT owner_id, expires_at FROM run_leases WHERE run_id = ?", (run_id,)
+                ).fetchone()
+                if (
+                    lease is None
+                    or lease["owner_id"] != owner_id
+                    or parse_utc(lease["expires_at"]) <= utcnow()
+                ):
+                    raise RunStateError(
+                        f"Run {run_id} lost its execution lease; refusing to finalize stale ownership."
+                    )
+            count_rows = connection.execute(
+                "SELECT status, COUNT(*) AS count FROM run_items WHERE run_id = ? GROUP BY status",
+                (run_id,),
+            ).fetchall()
+            counts = {"pending": 0, "running": 0, "completed": 0, "failed": 0, "cancelled": 0}
+            counts.update({row["status"]: int(row["count"]) for row in count_rows})
+            counts["total"] = sum(counts.values())
+            if status == "paused":
+                return "paused"
+            if status == "cancelling":
+                connection.execute(
+                    "UPDATE run_items SET status = 'cancelled', finished_at = COALESCE(finished_at, ?) "
+                    "WHERE run_id = ? AND status IN ('pending','running')",
+                    (now, run_id),
+                )
+                connection.execute(
+                    "UPDATE runs SET status = 'cancelled', updated_at = ?, finished_at = COALESCE(finished_at, ?) WHERE id = ?",
+                    (now, now, run_id),
+                )
+                self._event(connection, run_id, "cancelled", {"counts": counts})
+                return "cancelled"
+            if request_pause:
+                connection.execute(
+                    "UPDATE runs SET status = 'paused', updated_at = ?, started_at = COALESCE(started_at, ?) WHERE id = ?",
+                    (now, now, run_id),
+                )
+                self._event(
+                    connection,
+                    run_id,
+                    pause_event,
+                    {"counts": counts, "worker_errors": errors},
+                )
+                return "paused"
+            if counts["pending"] > 0 or counts["running"] > 0:
+                connection.execute(
+                    "UPDATE runs SET status = 'paused', updated_at = ?, started_at = COALESCE(started_at, ?) WHERE id = ?",
+                    (now, now, run_id),
+                )
+                self._event(connection, run_id, "paused_with_pending", {"counts": counts})
+                return "paused"
+            if counts["total"] > 0 and counts["failed"] == counts["total"]:
+                final_status = "failed"
+            elif counts["failed"] > 0:
+                final_status = "completed_with_errors"
+            else:
+                final_status = "completed"
+            connection.execute(
+                "UPDATE runs SET status = ?, updated_at = ?, started_at = COALESCE(started_at, ?), finished_at = ? WHERE id = ?",
+                (final_status, now, now, now, run_id),
+            )
+            self._event(
+                connection,
+                run_id,
+                "finished",
+                {"counts": counts, "worker_errors": errors},
+            )
+            return final_status
 
     def update_run_fields(self, run_id: str, **fields: Any) -> None:
         allowed = {"started_at", "finished_at", "notes", "updated_at"}
@@ -862,11 +1076,20 @@ class RunStore:
         started = run.started_at
         elapsed_seconds = None
         if started:
-            end = run.finished_at or utcnow()
+            end = run.finished_at or (
+                run.updated_at if run.status in {"paused", "cancelling"} else utcnow()
+            )
             elapsed_seconds = max(0.0, (end - started).total_seconds())
         eta_seconds = None
-        if completed >= 5 and counts["pending"] + counts["running"] > 0 and elapsed_seconds is not None:
-            eta_seconds = round(elapsed_seconds / completed * (counts["pending"] + counts["running"]), 2)
+        if (
+            run.status == "running"
+            and completed >= 5
+            and counts["pending"] + counts["running"] > 0
+            and elapsed_seconds is not None
+        ):
+            eta_seconds = round(
+                max(0.0, elapsed_seconds / completed * (counts["pending"] + counts["running"])), 2
+            )
         return {
             "run_id": run_id,
             "status": run.status,

@@ -62,6 +62,13 @@ function toTrendPoints(points: TrendQualityPoint[], metric: QualityMetric): Tren
     provider_key: point.provider_key,
     execution_mode: point.execution_mode,
     k: point.k,
+    dataset_id: point.dataset_id,
+    dataset_version: point.dataset_version,
+    dataset_sha256: point.dataset_sha256,
+    synthetic: point.synthetic,
+    queries_completed: point.queries_completed,
+    queries_attempted: point.queries_attempted,
+    queries_failed: point.queries_failed,
     provider_name: point.provider_name,
     value: point[metric],
   }));
@@ -392,8 +399,16 @@ export function OverviewPage() {
     run_name: point.run_name,
     created_at: point.created_at,
     provider_id: point.provider_id,
+    provider_key: point.provider_key,
     execution_mode: point.execution_mode,
     k: point.k,
+    dataset_id: point.dataset_id,
+    dataset_version: point.dataset_version,
+    dataset_sha256: point.dataset_sha256,
+    synthetic: point.synthetic,
+    queries_completed: point.queries_completed,
+    queries_attempted: point.queries_attempted,
+    queries_failed: point.queries_failed,
     provider_name: point.provider_name,
     value: point.p95_ms,
   }));
@@ -407,8 +422,16 @@ export function OverviewPage() {
     run_name: point.run_name,
     created_at: point.created_at,
     provider_id: point.provider_id,
+    provider_key: point.provider_key,
     execution_mode: point.execution_mode,
     k: point.k,
+    dataset_id: point.dataset_id,
+    dataset_version: point.dataset_version,
+    dataset_sha256: point.dataset_sha256,
+    synthetic: point.synthetic,
+    queries_completed: point.queries_completed,
+    queries_attempted: point.queries_attempted,
+    queries_failed: point.queries_failed,
     provider_name: point.provider_name,
     value: point.completed_calls_per_second ?? null,
   }));
@@ -417,7 +440,7 @@ export function OverviewPage() {
     <>
       {header}
       <div className="stack">
-        {latestRun?.synthetic ? (
+        {latestRun?.synthetic || overview.quality_trend.some((point) => point.synthetic) ? (
           <InlineNotice intent="warning" title="You are looking at synthetic sample evidence">
             The seeded enterprise corpus is intentionally artificial. Its trends validate benchmark machinery and
             regression behavior; they are not evidence of real Microsoft 365, Copilot, Work IQ, Graph Search, or

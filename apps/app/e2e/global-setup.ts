@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from "node:child_process";
-import { rmSync } from "node:fs";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -53,6 +53,18 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
       `Could not initialize the E2E workspace.\n${redactDiagnostic(initialized.stdout ?? "")}\n${redactDiagnostic(initialized.stderr ?? "")}`,
     );
   }
+  // The browser suite exercises the explicit outbound paths with fake
+  // loopback endpoints. Opt the disposable E2E workspace in; production
+  // defaults remain disabled.
+  const configPath = path.join(workspace, "config.toml");
+  const configText = readFileSync(configPath, "utf8");
+  writeFileSync(
+    configPath,
+    configText.replace(
+      "allow_external_content_upload = false",
+      "allow_external_content_upload = true",
+    ),
+  );
 
   let output = "";
   const child = spawn(

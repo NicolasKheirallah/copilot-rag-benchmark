@@ -8,6 +8,7 @@ from typing import Any
 
 import pytest
 
+from copilot_rag_benchmark.config import DEFAULT_CONFIG_TOML
 from copilot_rag_benchmark.datasets import DatasetStore, content_sha256
 from copilot_rag_benchmark.models import DatasetBundle, RunConfig
 from copilot_rag_benchmark.providers import default_provider_config
@@ -21,6 +22,15 @@ from copilot_rag_benchmark.workspace import Workspace
 def workspace(tmp_path: Path) -> Workspace:
     ws = Workspace(tmp_path / "workspace")
     ws.initialize()
+    # Test workspaces opt in to the consent-gated outbound paths; production
+    # defaults remain allow_external_content_upload=false.
+    ws.config_path.write_text(
+        DEFAULT_CONFIG_TOML.replace(
+            "allow_external_content_upload = false",
+            "allow_external_content_upload = true",
+        ),
+        encoding="utf-8",
+    )
     DatasetStore(ws).save(generate_synthetic_dataset(seed=1234))
     return ws
 

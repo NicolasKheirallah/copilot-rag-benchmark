@@ -12,6 +12,7 @@ import asyncio
 from typing import Any
 from urllib.parse import urlsplit
 
+from ..content_policy import content_protection_allowed
 from ..errors import ProviderAuthError, ProviderError, ProviderInputError
 from ..models import (
     CostObservation,
@@ -180,12 +181,28 @@ def normalize_workiq_tool_result(
     if not isinstance(results, list):
         raise ProviderError("Malformed Work IQ retrieval payload: results must be an array.", code="MALFORMED_PROVIDER_RESPONSE")
     hits: list[RetrievedHit] = []
-    for position, result in enumerate(results[:limit]):
+    withheld_statuses: list[str] = []
+    for position, result in enumerate(results):
+        if len(hits) >= limit:
+            break
         if not isinstance(result, dict):
             raise ProviderError("Malformed Work IQ retrieval payload: each result must be an object.", code="MALFORMED_PROVIDER_RESPONSE")
         markdown = result.get("markdown")
         if markdown is not None and not isinstance(markdown, str):
             raise ProviderError("Malformed Work IQ retrieval payload: result markdown must be a string.", code="MALFORMED_PROVIDER_RESPONSE")
+        content_protection = result.get("contentProtection")
+        if not content_protection_allowed(content_protection):
+            if isinstance(content_protection, dict):
+                status = content_protection.get("status")
+                label = str(status) if isinstance(status, str) and status else "unrecognized"
+                if label.strip().casefold() == "allowed":
+                    label = "unrecognized"
+                withheld_statuses.append(label)
+            elif content_protection is None:
+                withheld_statuses.append("missing")
+            else:
+                withheld_statuses.append("unrecognized")
+            continue
         web_url = result.get("webUrl") if isinstance(result.get("webUrl"), str) else None
         resource_id = result.get("resourceId") if isinstance(result.get("resourceId"), str) else None
         item_id = result.get("itemId") if isinstance(result.get("itemId"), str) else None
@@ -200,7 +217,7 @@ def normalize_workiq_tool_result(
         result_id = result.get("id") if isinstance(result.get("id"), str) else None
         hits.append(
             RetrievedHit(
-                rank=position + 1,
+                rank=len(hits) + 1,
                 document_id=resolution.document_id if resolution else None,
                 passage_id=f"{query_id}:{result_id or position}",
                 title=title,
@@ -212,7 +229,7 @@ def normalize_workiq_tool_result(
                     "result_id": result_id,
                     "entity_type": result.get("entityType"),
                     "entity_url": entity_url,
-                    "content_protection": result.get("contentProtection"),
+                    "content_protection": content_protection,
                     "sensitivity_label": result.get("sensitivityLabel"),
                     "resource_metadata": metadata,
                     "resolution_method": resolution.method if resolution else None,
@@ -233,6 +250,8 @@ def normalize_workiq_tool_result(
     diagnostics = {
         "result_count_reported": payload.get("resultCount"),
         "stopped_reason": stopped_reason,
+        "withheld_content_protection_count": len(withheld_statuses),
+        "withheld_content_protection_statuses": withheld_statuses,
         "conversation_id": payload.get("conversationId"),
         "search_metadata": payload.get("searchMetadata") if isinstance(payload.get("searchMetadata"), dict) else None,
         "returned_hits": len(hits),
@@ -368,8 +387,8 @@ class WorkIQRetrievalProvider(Provider):
             provider_id=self.config.id,
             query_id=query.id,
             hits=hits,
-            ranking_policy="provider_order",
-            score_semantics="Work IQ returns grounding results in provider order. relevanceScore is preserved where present; its scale semantics are not documented and it is not compared numerically across providers.",
+            ranking_policy="unranked",
+            score_semantics="Work IQ result order is not documented as a relevance ranking. relevanceScore is preserved where present; its scale semantics are not documented and it is not compared numerically across providers.",
             source_unit="passage",
             raw_response=tool_result,
             usage=UsageObservation(api_calls=1 if mode == "live" else None),
@@ -406,14 +425,14 @@ def workiq_capabilities(*, provider_id: str, execution_mode: str = "live") -> Pr
         filter_description="Source allow-list via request-level capabilities; canonical per-query metadata filters are not implemented and fail closed.",
         pagination=False,
         relevance_scores=True,
-        score_semantics="Optional relevanceScore is preserved where returned; scale semantics are not documented. Provider result order is preserved.",
+        score_semantics="Provider result order is not documented as a relevance ranking and is treated as unranked. Optional relevanceScore is preserved where returned; scale semantics are not documented.",
         citations=True,
         permission_trimming="provider",
         cost_metadata=False,
         freshness_metadata=False,
         max_top_k=None,
         result_unit="passage",
-        ranking_policy="provider_order",
+        ranking_policy="unranked",
         auth_requirements="Delegated Microsoft Entra token for Work IQ (WorkIQAgent.Ask documented for retrieve). Admin consent and tenant enablement required. App-only unsupported.",
         licensing="Usage-based via Copilot Credits under Microsoft Work IQ API terms; per-call consumption unknown in reviewed docs. Retrieve tool is public preview.",
         maturity="fixture" if fixture else "preview",
@@ -422,7 +441,8 @@ def workiq_capabilities(*, provider_id: str, execution_mode: str = "live") -> Pr
             "Use tools/list at runtime as schema source of truth; this adapter validates its arguments against the live schema and fails on unknown configured arguments.",
             "The authoritative payload is structuredContent['application/vnd.ms-workiq.retrieval']; MCP content[] can be empty even when results exist.",
             "Results are grounding passages with source metadata; this is not strictly document-granularity retrieval. Cross-provider comparisons are flagged accordingly.",
-            "Content-protection values are preserved; a missing, blocked, or unrecognized contentProtection is never treated as allow.",
+            "Result array order is not documented as a relevance ranking; rank-sensitive metrics are withheld (ranking_policy=unranked).",
+            "Only an explicit contentProtection status of 'allowed' is returned as a hit. Missing, blocked, failed, or unrecognized outcomes are withheld before model use and counted in diagnostics.",
             "Policy/consent/billing denials are not retried. `retrieve` is preview at the documentation date.",
         ],
     )

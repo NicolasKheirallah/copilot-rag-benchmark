@@ -11,7 +11,14 @@ from copilot_rag_benchmark.errors import ConfigError
 from copilot_rag_benchmark.store import RunStore
 from copilot_rag_benchmark.workspace import SQLITE_SCHEMA_VERSION, Workspace
 
-EXPECTED_TABLES = {"runs", "run_items", "run_events", "answer_evaluations", "judge_evaluations"}
+EXPECTED_TABLES = {
+    "runs",
+    "run_items",
+    "run_events",
+    "run_leases",
+    "answer_evaluations",
+    "judge_evaluations",
+}
 
 
 def _connect(path: Path) -> sqlite3.Connection:
@@ -62,7 +69,14 @@ def test_zero_version_database_with_existing_objects_is_refused_without_adoption
     assert _objects(workspace.database_path) == {"runs"}
 
 
-@pytest.mark.parametrize("version, message", [(2, "newer than this build"), (99, "newer than this build"), (-1, "invalid schema version")])
+@pytest.mark.parametrize(
+    "version, message",
+    [
+        (SQLITE_SCHEMA_VERSION + 1, "newer than this build"),
+        (99, "newer than this build"),
+        (-1, "invalid schema version"),
+    ],
+)
 def test_unsupported_schema_versions_fail_closed_and_are_not_restamped(
     tmp_path: Path, version: int, message: str
 ) -> None:
@@ -86,7 +100,7 @@ def test_initialize_refuses_future_database_before_writing_config_or_marker(tmp_
     marker = workspace.root / ".workspace.json"
     assert not workspace.config_path.exists() and not marker.exists()
     with _connect(workspace.database_path) as connection:
-        connection.execute("PRAGMA user_version = 2")
+        connection.execute(f"PRAGMA user_version = {SQLITE_SCHEMA_VERSION + 1}")
     with pytest.raises(ConfigError, match="newer than this build"):
         workspace.initialize()
     assert not workspace.config_path.exists()
@@ -130,7 +144,22 @@ def test_failed_current_version_ddl_rolls_back_partial_table_and_keeps_version(
         RunStore(workspace)
     assert _objects(workspace.database_path) == EXPECTED_TABLES
     with _connect(workspace.database_path) as connection:
-        assert connection.execute("PRAGMA user_version").fetchone()[0] == 1
+        assert connection.execute("PRAGMA user_version").fetchone()[0] == SQLITE_SCHEMA_VERSION
     monkeypatch.setattr(store_module, "SCHEMA", good_schema)
     with RunStore(workspace):
         pass
+
+
+def test_v1_database_migrates_additively_to_v2_without_losing_runs(tmp_path: Path) -> None:
+    workspace = Workspace(tmp_path / "v1-migration")
+    with RunStore(workspace):
+        pass
+    # Recreate the v1 shape by dropping the v2-only lease table and stamping 1.
+    with _connect(workspace.database_path) as connection:
+        connection.execute("DROP TABLE run_leases")
+        connection.execute("PRAGMA user_version = 1")
+    with RunStore(workspace):
+        pass
+    with _connect(workspace.database_path) as connection:
+        assert connection.execute("PRAGMA user_version").fetchone()[0] == 2
+    assert _objects(workspace.database_path) == EXPECTED_TABLES

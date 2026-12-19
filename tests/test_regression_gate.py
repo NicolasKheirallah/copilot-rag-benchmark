@@ -40,14 +40,23 @@ def test_higher_is_better_gate_requires_threshold_and_ci_below_zero() -> None:
     small_drop = regression_gate(
         _comparison({"ndcg@5": _metric(-0.01, -0.03, -0.005)}), "ndcg@5", 0.02
     )
-    assert small_drop["decision"] == "no_regression_detected"
+    assert small_drop["decision"] == "inconclusive"
     assert small_drop["regressed"] is False
+    assert small_drop["non_inferior"] is False
+
+    tolerant = regression_gate(
+        _comparison({"ndcg@5": _metric(-0.01, -0.015, -0.005)}), "ndcg@5", 0.02
+    )
+    assert tolerant["decision"] == "no_regression_detected"
+    assert tolerant["regressed"] is False
+    assert tolerant["non_inferior"] is True
 
     uncertain = regression_gate(
         _comparison({"ndcg@5": _metric(-0.05, -0.12, 0.0)}), "ndcg@5", 0.02
     )
-    assert uncertain["decision"] == "no_regression_detected"
+    assert uncertain["decision"] == "inconclusive"
     assert uncertain["regressed"] is False
+    assert uncertain["non_inferior"] is False
 
 
 def test_lower_is_better_gate_treats_an_increase_as_regression() -> None:
@@ -64,12 +73,20 @@ def test_lower_is_better_gate_treats_an_increase_as_regression() -> None:
     )
     assert decreased["decision"] == "no_regression_detected"
     assert decreased["regressed"] is False
+    assert decreased["non_inferior"] is True
 
     uncertain = regression_gate(
         _comparison({"missing_source_rate@5": _metric(0.04, 0.0, 0.07)}), "missing_source_rate@5", 0.02
     )
-    assert uncertain["decision"] == "no_regression_detected"
+    assert uncertain["decision"] == "inconclusive"
     assert uncertain["regressed"] is False
+    assert uncertain["non_inferior"] is False
+
+    tolerant = regression_gate(
+        _comparison({"duplicate_rate@5": _metric(0.01, 0.0, 0.015)}), "duplicate_rate@5", 0.02
+    )
+    assert tolerant["decision"] == "no_regression_detected"
+    assert tolerant["non_inferior"] is True
 
 
 def test_gate_refuses_withheld_comparisons_missing_metrics_and_insufficient_evidence() -> None:

@@ -375,8 +375,9 @@ def test_comparison_pairs_queries_rejects_other_snapshots_and_handles_different_
         assert comparison["rankings_allowed"] is True
         assert comparison["same_k"] is True
         assert comparison["samples"] == 50
-        assert len(comparison["checks"]) == 8
+        assert len(comparison["checks"]) == 10
         assert all(check["passed"] for check in comparison["checks"])
+        assert all(check["severity"] == "pass" for check in comparison["checks"])
         assert comparison["dataset"]["synthetic"] is True
         assert "ndcg@5" in comparison["metrics"]
         ndcg = comparison["metrics"]["ndcg@5"]
@@ -385,6 +386,16 @@ def test_comparison_pairs_queries_rejects_other_snapshots_and_handles_different_
         assert ndcg["direction"] == "right_minus_left"
         assert ndcg["definition"].startswith("Exponential-gain")
         assert ndcg["ci_low"] <= ndcg["difference"] <= ndcg["ci_high"]
+        assert ndcg["failure_penalized"] is True
+        assert ndcg["p_value"] is not None and 0.0 <= ndcg["p_value"] <= 1.0
+        assert ndcg["p_value_holm"] is not None and ndcg["p_value"] <= ndcg["p_value_holm"] <= 1.0
+        assert "coverage@5" not in comparison["metrics"]
+        assert comparison["seed_used"] == min(
+            comparison["left_seed"], comparison["right_seed"]
+        )
+        assert comparison["samples"] == min(
+            comparison["left_bootstrap_samples"], comparison["right_bootstrap_samples"]
+        )
         assert set(comparison["query_meta"]) == {query.id for query in bundle.queries}
         assert all("text" in meta for meta in comparison["query_meta"].values())
         qid = bundle.queries[0].id
@@ -580,8 +591,10 @@ def test_cross_run_comparison_withholds_mismatched_units_and_freshness(
             right_run_id=snapshot_a["run_id"],
             right_provider_id="workiq-retrieval",
         )
-        assert baseline["status"] == "comparable"
-        assert baseline["rankings_allowed"] is True
+        assert baseline["status"] == "not_comparable"
+        assert baseline["rankings_allowed"] is False
+        baseline_checks = {check["id"]: check for check in baseline["checks"]}
+        assert baseline_checks["ranking_semantics"]["passed"] is False
 
         unit_mismatch = compare_runs(
             store,

@@ -52,7 +52,7 @@ from .llm_answer_generation import (
     LLMGenerationOutputError,
     generate_llm_answers_for_run,
 )
-from .llm_judge import JudgeModelConfig, judge_answers_for_run
+from .llm_judge import JudgeModelConfig, is_loopback_endpoint, judge_answers_for_run
 from .models import DatasetBundle, ProviderConfig, RunConfig
 from .providers import BUILTIN_PROVIDER_KEYS, provider_definitions
 from .reporting import SUPPORTED_REPORT_FORMATS, attach_evaluation_supplement, render_report
@@ -283,8 +283,12 @@ def _overview(workspace: Workspace, store: RunStore) -> dict[str, Any]:
                 "execution_mode": provider["execution_mode"],
                 "k": k,
                 "synthetic": run.get("synthetic"),
+                "dataset_id": run["dataset_id"],
+                "dataset_version": run["dataset_version"],
+                "dataset_sha256": run["dataset_sha256"],
                 "queries_completed": provider["queries_completed"],
                 "queries_attempted": provider["queries_attempted"],
+                "queries_failed": provider["queries_failed"],
             }
             for metric_name in ("ndcg", "recall", "mrr", "precision"):
                 point[metric_name] = metrics.get(f"{metric_name}@{k}", {}).get("value")
@@ -296,9 +300,16 @@ def _overview(workspace: Workspace, store: RunStore) -> dict[str, Any]:
                     "created_at": run["created_at"],
                     "provider_id": provider["provider_id"],
                     "provider_name": provider["name"],
+                    "provider_key": provider["provider_key"],
                     "execution_mode": provider["execution_mode"],
                     "k": k,
                     "synthetic": run.get("synthetic"),
+                    "dataset_id": run["dataset_id"],
+                    "dataset_version": run["dataset_version"],
+                    "dataset_sha256": run["dataset_sha256"],
+                    "queries_completed": provider["queries_completed"],
+                    "queries_attempted": provider["queries_attempted"],
+                    "queries_failed": provider["queries_failed"],
                     "p95_ms": provider["latency"].get("p95_ms"),
                     "p50_ms": provider["latency"].get("p50_ms"),
                     "mean_ms": provider["latency"].get("mean_ms"),
@@ -515,6 +526,17 @@ class JobManager:
                         # the job began. The terminal run is the authoritative
                         # result; do not overwrite it with a job failure.
                         error_text = None
+                    elif current is not None and current.status == "cancelling":
+                        # The cancelling request won the finalization race.
+                        # Complete cancellation instead of overwriting it with
+                        # a paused/job-failed state.
+                        try:
+                            if store.lease_owner(run_id) is None or isinstance(exc, RunStateError):
+                                store.finalize_run(run_id)
+                            finalized = store.require_run(run_id)
+                            error_text = None if finalized.status in TERMINAL_RUN_STATUSES else candidate_error
+                        except Exception:
+                            error_text = candidate_error
                     else:
                         error_text = candidate_error
                         traceback.print_exc(file=sys.stderr)
@@ -522,11 +544,10 @@ class JobManager:
                             store.set_run_status(
                                 run_id,
                                 "paused",
-                                allowed_from={"pending", "running", "paused", "cancelling"},
+                                allowed_from={"pending", "running", "paused"},
                                 event="job_failed",
                                 payload={"message": error_text},
                             )
-                        store.add_event(run_id, "job_failed", {"message": error_text})
             except Exception:
                 error_text = candidate_error
                 traceback.print_exc(file=sys.stderr)
@@ -1367,7 +1388,14 @@ class LocalAPIHandler(BaseHTTPRequestHandler):
         except (LLMGenerationCallError, LLMGenerationOutputError) as exc:
             raise Abort(502, exc.code, exc.message) from exc
         # Generation is stateless: no generation record or evaluation is stored.
-        self._json(200, {"ok": True, "api_key_used": bool(api_key), **generated})
+        self._json(
+            200,
+            {
+                "ok": True,
+                "api_key_used": bool(api_key and not is_loopback_endpoint(config.endpoint)),
+                **generated,
+            },
+        )
 
     def _create_judge_evaluation(self, run_id: str, payload: dict[str, Any]) -> None:
         allowed = {

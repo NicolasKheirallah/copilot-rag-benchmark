@@ -457,7 +457,7 @@ export function DatasetsPage() {
                             {summary.manifest.synthetic ? (
                               <ToneBadge tone="warning">Synthetic</ToneBadge>
                             ) : (
-                              <ToneBadge tone="success">Real / imported</ToneBadge>
+                              <ToneBadge tone="neutral">User-supplied · provenance declared</ToneBadge>
                             )}
                             {summary.stats.has_acl ? <ToneBadge tone="brand">ACL scenarios</ToneBadge> : null}
                             {summary.stats.has_filters > 0 ? (

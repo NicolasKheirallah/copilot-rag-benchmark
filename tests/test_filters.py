@@ -112,3 +112,8 @@ def test_local_filters_fail_closed_on_type_mismatch_and_unknown_operator() -> No
     ):
         with pytest.raises(InvalidFilterError):
             validate_local_filters(bad)  # type: ignore[arg-type]
+
+
+def test_copilot_external_item_filters_fail_closed() -> None:
+    with pytest.raises(InvalidFilterError, match="externalItem"):
+        build_copilot_filter({"title": "Policy"}, data_source="externalItem")

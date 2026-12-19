@@ -6,15 +6,20 @@ from collections import defaultdict
 from typing import Any
 
 from .comparability import evaluate_cross_run_checks
-from .datasets import DatasetStore, content_sha256, dataset_stats
+from .datasets import DatasetStore, content_sha256, dataset_manifest_sha256, dataset_stats
 from .errors import ConfigError, NotFoundError, RunStateError
-from .metrics import METRIC_DEFINITIONS
+from .metrics import LOWER_IS_BETTER_METRIC_BASES, METRIC_DEFINITIONS
 from .models import BenchmarkRunRecord
 from .providers import create_provider
 from .runner import preflight_config
-from .statistics import paired_bootstrap_difference, summarize_provider
+from .statistics import (
+    failure_penalized_metric_series,
+    holm_adjust_p_values,
+    paired_bootstrap_difference,
+    summarize_provider,
+)
 from .store import RunStore
-from .util import parse_utc
+from .util import parse_utc, redact_mapping
 from .workspace import Workspace
 
 
@@ -25,7 +30,7 @@ def _public_provider_config(provider: Any) -> dict[str, Any]:
     # specific fixture paths in reports and comparison payloads.
     if "fixture_path" in settings and isinstance(settings["fixture_path"], str):
         settings["fixture_path"] = settings["fixture_path"].replace("\\", "/").rsplit("/", 1)[-1]
-    data["settings"] = settings
+    data["settings"] = redact_mapping(settings)
     return data
 
 
@@ -36,12 +41,120 @@ def get_run_context(store: RunStore, workspace: Workspace, run_id: str) -> tuple
         raise ConfigError(
             "The dataset changed after this run was created; refusing to present results against different judgments."
         )
+    if (
+        record.config.dataset_manifest_sha256 is not None
+        and dataset_manifest_sha256(bundle) != record.config.dataset_manifest_sha256
+    ):
+        raise ConfigError(
+            "The dataset manifest/provenance changed after this run was created; refusing to present "
+            "results under rewritten provenance."
+        )
     return record, bundle
 
 
-def _run_comparability(record: BenchmarkRunRecord, workspace: Workspace, bundle: Any) -> dict[str, Any]:
+def _observed_ranking_check(record: BenchmarkRunRecord, items: list[dict[str, Any]] | None) -> dict[str, Any] | None:
+    if not items:
+        return None
+    provider_ids = {provider.id for provider in record.config.providers}
+    observed: dict[str, set[str]] = {}
+    for item in items:
+        if item["provider_id"] not in provider_ids or item["status"] != "completed":
+            continue
+        response = item.get("response")
+        if response is None:
+            continue
+        observed.setdefault(item["provider_id"], set()).add(response.ranking_policy)
+    if not observed:
+        return None
+    all_policies = set().union(*observed.values())
+    stable_single_policy = all(len(policies) == 1 for policies in observed.values())
+    passed = stable_single_policy and all_policies != {"unranked"}
+    text = "; ".join(
+        f"{provider_id}={','.join(sorted(policies))}" for provider_id, policies in sorted(observed.items())
+    )
+    return {
+        "id": "observed_ranking_semantics",
+        "title": "Persisted responses support their declared ranking semantics",
+        "passed": passed,
+        "severity": "pass" if passed else "warning",
+        "impact": "blocks_ranking",
+        "detail": (
+            f"Observed response ranking policies: {text}."
+            + (
+                " All completed responses use one rank-bearing policy."
+                if passed
+                else " Unranked or policy-changing responses make cross-query ranking interpretation unsafe."
+            )
+        ),
+        "remediation": (
+            "Keep one rank-bearing ordering policy across completed responses, or analyze the affected "
+            "queries as separate limited diagnostics without gating on rank metrics."
+        ),
+    }
+
+
+def _run_comparability(
+    record: BenchmarkRunRecord,
+    workspace: Workspace,
+    bundle: Any,
+    *,
+    items: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
     try:
-        return preflight_config(record.config, workspace=workspace, bundle=bundle)["comparability"]
+        report = preflight_config(record.config, workspace=workspace, bundle=bundle)["comparability"]
+        terminal_complete = record.status in {"completed", "completed_with_errors"}
+        extra_checks: list[dict[str, Any]] = [
+            {
+                "id": "run_completeness",
+                "title": "Run is terminal before ranking interpretation",
+                "passed": terminal_complete,
+                "severity": "pass" if terminal_complete else "warning",
+                "impact": "blocks_ranking",
+                "detail": (
+                    f"Run status is {record.status}. "
+                    + (
+                        "Terminal results may be interpreted under the other comparability checks; "
+                        "completed-with-errors runs use explicit failure penalties."
+                        if terminal_complete
+                        else "Interim, paused, cancelled, or failed runs are diagnostic snapshots only; "
+                        "rankings and regression gates are withheld until a terminal run is available."
+                    )
+                ),
+                "remediation": (
+                    None
+                    if terminal_complete
+                    else "Wait for the run to finish or resume it, then re-open the completed snapshot."
+                ),
+            }
+        ]
+        observed = _observed_ranking_check(record, items)
+        if observed is not None:
+            extra_checks.append(observed)
+        if extra_checks:
+            report = {**report, "checks": [*report["checks"], *extra_checks]}
+            failed = [check for check in report["checks"] if not check["passed"]]
+            blockers = [check for check in failed if check["severity"] == "blocker"]
+            warnings = [check for check in failed if check["severity"] == "warning"]
+            rankings_allowed = not any(
+                (not check["passed"]) and check.get("impact") == "blocks_ranking"
+                for check in report["checks"]
+            )
+            status = "not_comparable" if blockers else "limited" if warnings else "comparable"
+            report.update(
+                {
+                    "blockers": blockers,
+                    "warnings": warnings,
+                    "rankings_allowed": rankings_allowed,
+                    "status": status,
+                    "summary": (
+                        report["summary"]
+                        if rankings_allowed
+                        else "Ranking interpretation is withheld by a run-level comparability check; "
+                        "side-by-side values remain diagnostic only."
+                    ),
+                }
+            )
+        return report
     except Exception as exc:  # analysis must stay available even if a provider config can no longer construct
         return {
             "status": "not_comparable",
@@ -415,7 +528,7 @@ def build_run_detail(
 ) -> dict[str, Any]:
     record, bundle = get_run_context(store, workspace, run_id)
     items = store.items(run_id)
-    comparability = _run_comparability(record, workspace, bundle)
+    comparability = _run_comparability(record, workspace, bundle, items=items)
     provider_summaries = build_provider_summaries(record, items)
     totals = {
         "queries": len({item["query_id"] for item in items}),
@@ -495,8 +608,16 @@ def compare_runs(
         raise RunStateError("Both sides need at least one completed query before they can be compared.")
     left_evals = [item["evaluation"] for item in left_items if item.get("evaluation") is not None]
     right_evals = [item["evaluation"] for item in right_items if item.get("evaluation") is not None]
-    samples = bootstrap_samples if bootstrap_samples is not None else right_record.config.bootstrap_samples
-    seed = right_record.config.seed
+    left_seed = left_record.config.seed
+    right_seed = right_record.config.seed
+    # Argument-order invariance: select draw count and seed symmetrically from
+    # both runs and record every component in the comparison payload.
+    samples = (
+        bootstrap_samples
+        if bootstrap_samples is not None
+        else min(left_record.config.bootstrap_samples, right_record.config.bootstrap_samples)
+    )
+    seed = min(left_seed, right_seed)
     # Build provider summaries with the requested comparison sample count.
     left_summary = summarize_provider(
         left_evals,
@@ -518,11 +639,23 @@ def compare_runs(
     )
     left_metric_keys = _metric_names(left_summary["metrics"])
     right_metric_keys = _metric_names(right_summary["metrics"])
-    common_metric_keys = sorted(left_metric_keys & right_metric_keys) if same_k else []
+    common_metric_keys = (
+        sorted(
+            key
+            for key in (left_metric_keys & right_metric_keys)
+            if key.split("@", 1)[0] != "coverage"
+        )
+        if same_k
+        else []
+    )
     left_provider = next(p for p in left_record.config.providers if p.id == left_provider_id)
     right_provider = next(p for p in right_record.config.providers if p.id == right_provider_id)
-    left_comparability = _run_comparability(left_record, workspace, left_bundle)
-    right_comparability = _run_comparability(right_record, workspace, right_bundle)
+    left_comparability = _run_comparability(
+        left_record, workspace, left_bundle, items=left_items
+    )
+    right_comparability = _run_comparability(
+        right_record, workspace, right_bundle, items=right_items
+    )
     cross_check_errors: list[str] = []
 
     def selected_capabilities(record: BenchmarkRunRecord, bundle: Any, provider_id: str) -> Any:
@@ -560,13 +693,23 @@ def compare_runs(
             )
         ]
     cross_ok = all(check["passed"] for check in cross_checks)
-    left_completed_ids = {e.query_id for e in left_evals if e.status == "completed"}
-    right_completed_ids = {e.query_id for e in right_evals if e.status == "completed"}
-    paired_query_ids = sorted(left_completed_ids & right_completed_ids)
-    overlap_passed = len(paired_query_ids) >= 2
+    left_attempted_ids = {e.query_id for e in left_evals}
+    right_attempted_ids = {e.query_id for e in right_evals}
+    attempted_sets_match = left_attempted_ids == right_attempted_ids
+    paired_query_ids = sorted(
+        left_attempted_ids | right_attempted_ids
+        if attempted_sets_match
+        else left_attempted_ids & right_attempted_ids
+    )
+    overlap_passed = attempted_sets_match and len(paired_query_ids) >= 2
+    left_failed_ids = {e.query_id for e in left_evals if e.status == "failed"}
+    right_failed_ids = {e.query_id for e in right_evals if e.status == "failed"}
+    failure_counts_match = len(left_failed_ids) == len(right_failed_ids)
     overlap_detail = (
-        f"{len(paired_query_ids)} query id(s) completed on both sides; "
-        "paired bootstrap comparison requires at least 2 shared completed queries."
+        f"Attempted query ids: left={len(left_attempted_ids)}, right={len(right_attempted_ids)}; "
+        f"paired ids={len(paired_query_ids)}; failed calls: "
+        f"left={len(left_failed_ids)}, right={len(right_failed_ids)}. "
+        "Paired intent-to-treat comparison requires identical attempted query sets with at least 2 ids."
     )
     rankings_allowed = bool(
         left_comparability.get("rankings_allowed")
@@ -590,7 +733,7 @@ def compare_runs(
             "id": "same_top_k",
             "title": "Both runs evaluate the same top-K",
             "passed": same_k,
-            "severity": "warning",
+            "severity": "pass" if same_k else "warning",
             "impact": "blocks_ranking",
             "detail": f"Left k={left_record.config.k}; right k={right_record.config.k}.",
             "remediation": "Re-run both sides with the same K before comparing metrics.",
@@ -611,22 +754,37 @@ def compare_runs(
         },
         {
             "id": "same_query_set",
-            "title": "Both sides have defined paired observations",
+            "title": "Both sides attempted the same query set",
             "passed": overlap_passed,
             "severity": "pass" if overlap_passed else "warning",
             "impact": "blocks_ranking",
             "detail": overlap_detail
-            + f" Left completed queries={left_summary['queries_completed']}, right completed queries={right_summary['queries_completed']}.",
+            + f" Left completed={left_summary['queries_completed']}, right completed={right_summary['queries_completed']}.",
             "remediation": None
             if overlap_passed
-            else "Run both providers on at least two shared queries before comparing rankings.",
+            else "Run both providers on the same query ids before comparing; partial or subset runs are not a paired benchmark.",
+        },
+        {
+            "id": "paired_failure_parity",
+            "title": "Failures are balanced or explicitly penalized",
+            "passed": failure_counts_match,
+            "severity": "pass" if failure_counts_match else "warning",
+            "impact": "discloses_paired_failures",
+            "detail": (
+                f"Failed calls: left={len(left_failed_ids)}, right={len(right_failed_ids)}. "
+                "Failed calls remain in the intent-to-treat paired series: 0.0 for higher-is-better "
+                "metrics and 1.0 for lower-is-better rates. They are never silently dropped."
+            ),
+            "remediation": None
+            if failure_counts_match
+            else "Inspect failure causes; the comparison is limited, and failed calls are penalized in the gate series.",
         },
         *cross_checks,
         {
             "id": "left_run_comparability",
             "title": "Left run passed comparability checks",
             "passed": bool(left_comparability.get("rankings_allowed")),
-            "severity": "warning",
+            "severity": "pass" if left_comparability.get("rankings_allowed") else "warning",
             "impact": "blocks_ranking",
             "detail": left_comparability.get("summary", ""),
             "remediation": "Open the left run to inspect its comparability findings.",
@@ -635,24 +793,39 @@ def compare_runs(
             "id": "right_run_comparability",
             "title": "Right run passed comparability checks",
             "passed": bool(right_comparability.get("rankings_allowed")),
-            "severity": "warning",
+            "severity": "pass" if right_comparability.get("rankings_allowed") else "warning",
             "impact": "blocks_ranking",
             "detail": right_comparability.get("summary", ""),
             "remediation": "Open the right run to inspect its comparability findings.",
         },
     ]
+    paired_id_set = set(paired_query_ids)
+    left_series_all = {
+        key: failure_penalized_metric_series(
+            left_evals, provider_id=left_provider_id, metric_key=key
+        )
+        for key in common_metric_keys
+    }
+    right_series_all = {
+        key: failure_penalized_metric_series(
+            right_evals, provider_id=right_provider_id, metric_key=key
+        )
+        for key in common_metric_keys
+    }
     metric_results: dict[str, Any] = {}
     for key in common_metric_keys:
-        # Align paired observations by query id using each side's own evaluations.
+        # Intent-to-treat alignment: every attempted query in the shared paired
+        # set contributes a penalty when that side failed. Only absent ids from
+        # a mismatched/partial run are excluded (and rankings are already blocked).
         left_series = {
-            evaluation.query_id: evaluation.metrics.get(key)
-            for evaluation in left_evals
-            if evaluation.status == "completed"
+            query_id: left_series_all[key][query_id]
+            for query_id in paired_query_ids
+            if query_id in left_series_all[key]
         }
         right_series = {
-            evaluation.query_id: evaluation.metrics.get(key)
-            for evaluation in right_evals
-            if evaluation.status == "completed"
+            query_id: right_series_all[key][query_id]
+            for query_id in paired_query_ids
+            if query_id in right_series_all[key]
         }
         paired = paired_bootstrap_difference(
             left_series,
@@ -666,11 +839,22 @@ def compare_runs(
                 "definition": METRIC_DEFINITIONS.get(key.split("@", 1)[0], ""),
                 "unit": "0–1",
                 "direction": "right_minus_left",
+                "failure_penalized": True,
+                "failed_calls_penalized_left": len(left_failed_ids & paired_id_set),
+                "failed_calls_penalized_right": len(right_failed_ids & paired_id_set),
                 "left_summary": left_summary["metrics"].get(key, {}),
                 "right_summary": right_summary["metrics"].get(key, {}),
             }
         )
         metric_results[key] = paired
+    adjusted_p_values = holm_adjust_p_values(
+        {key: value.get("p_value") for key, value in metric_results.items()}
+    )
+    for key, adjusted in adjusted_p_values.items():
+        metric_results[key]["p_value_holm"] = adjusted
+        metric_results[key]["multiple_comparison_correction"] = (
+            "Holm-Bonferroni across all paired metric keys in this comparison"
+        )
     query_metrics: dict[str, dict[str, dict[str, Any]]] = {"left": {}, "right": {}}
     for side, evaluations in (("left", left_evals), ("right", right_evals)):
         for evaluation in evaluations:
@@ -736,6 +920,11 @@ def compare_runs(
             for query in left_bundle.queries
         },
         "samples": samples,
+        "seed_used": seed,
+        "left_seed": left_seed,
+        "right_seed": right_seed,
+        "left_bootstrap_samples": left_record.config.bootstrap_samples,
+        "right_bootstrap_samples": right_record.config.bootstrap_samples,
         "limitations": limitations_for_run(
             right_record,
             right_bundle,
@@ -744,12 +933,14 @@ def compare_runs(
             },
         ),
         "comparison_summary": (
-            "Paired comparison uses only queries with a defined metric on both sides; confidence intervals are seeded percentile bootstrap intervals over right minus left."
+            "Intent-to-treat paired comparison over the shared attempted query set: failed calls are "
+            "penalized as 0.0 for higher-is-better metrics and 1.0 for lower-is-better rates, while "
+            "structurally undefined completed metrics stay missing. Confidence intervals are seeded "
+            "percentile bootstrap intervals over right minus left; two-sided paired sign-flip p-values "
+            "are Holm-adjusted across the displayed metrics. These are not equivalence tests or proof "
+            "of practical significance."
         ),
     }
-
-
-_LOWER_IS_BETTER_METRIC_BASES = frozenset({"duplicate_rate", "missing_source_rate"})
 
 
 def regression_gate(comparison: dict[str, Any], metric_key: str, max_drop: float) -> dict[str, Any]:
@@ -780,7 +971,7 @@ def regression_gate(comparison: dict[str, Any], metric_key: str, max_drop: float
     if metric is None:
         result["reason"] = "Metric is not present on both sides (check top-K and metric key)."
         return result
-    lower_is_better = metric_key.split("@", 1)[0] in _LOWER_IS_BETTER_METRIC_BASES
+    lower_is_better = metric_key.split("@", 1)[0] in LOWER_IS_BETTER_METRIC_BASES
     result["direction"] = "lower_is_better" if lower_is_better else "higher_is_better"
     difference = metric.get("difference")
     ci_low = metric.get("ci_low")
@@ -796,28 +987,45 @@ def regression_gate(comparison: dict[str, Any], metric_key: str, max_drop: float
         return result
     if lower_is_better:
         regressed = difference >= abs(max_drop) and ci_low > 0
+        non_inferior = ci_high <= abs(max_drop)
+        worse_side_bound = ci_high
         rule = (
-            "Regress only when the paired difference >= max_drop AND the 95% percentile bootstrap CI lower "
-            "bound > 0 (a higher duplicate/missing-source rate is worse)."
+            "Regression is detected when the paired difference >= max_drop AND the 95% percentile "
+            "bootstrap CI lower bound > 0. No-regression evidence requires the worse-side CI upper "
+            "bound <= max_drop (non-inferiority within tolerance); otherwise the decision is inconclusive. "
+            "A higher duplicate/missing-source rate is worse."
         )
     else:
         regressed = difference <= -abs(max_drop) and ci_high < 0
+        non_inferior = ci_low >= -abs(max_drop)
+        worse_side_bound = ci_low
         rule = (
-            "Regress only when the paired difference <= -max_drop AND the 95% percentile bootstrap CI upper "
-            "bound < 0."
+            "Regression is detected when the paired difference <= -max_drop AND the 95% percentile "
+            "bootstrap CI upper bound < 0. No-regression evidence requires the worse-side CI lower "
+            "bound >= -max_drop (non-inferiority within tolerance); otherwise the decision is inconclusive."
         )
+    if regressed:
+        decision = "regression_detected"
+    elif non_inferior:
+        decision = "no_regression_detected"
+    else:
+        decision = "inconclusive"
     result.update(
         {
-            "decision": "regression_detected" if regressed else "no_regression_detected",
+            "decision": decision,
             "regressed": regressed,
             "difference": difference,
             "ci_low": ci_low,
             "ci_high": ci_high,
+            "worse_side_ci_bound": worse_side_bound,
+            "non_inferiority_tolerance": abs(max_drop),
+            "non_inferior": bool(non_inferior),
             "n": n,
             "rule": rule,
             "caveat": (
                 "Gate uses paired query-level CI for one metric only; it does not model annotation error, "
-                "non-stationarity, or multiple comparisons."
+                "non-stationarity, or multiplicity. Inconclusive is not a pass; non-inferiority is bounded "
+                "by the declared tolerance, not proof of equivalence or superiority."
             ),
         }
     )

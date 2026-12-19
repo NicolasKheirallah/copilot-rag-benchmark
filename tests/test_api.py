@@ -356,7 +356,11 @@ def test_completed_run_reads_query_detail_compare_and_reports(api, completed_run
     assert gate["metric"] == "ndcg@5" and gate["max_drop"] == 0.02
     assert gate["comparison_status"] == "comparable" and gate["rankings_allowed"] is True
     assert gate["direction"] == "higher_is_better"
-    assert gate["decision"] in {"regression_detected", "no_regression_detected"}
+    assert gate["decision"] in {
+        "regression_detected",
+        "no_regression_detected",
+        "inconclusive",
+    }
     assert gate["n"] == 27
     for key in ("difference", "ci_low", "ci_high"):
         assert isinstance(gate[key], (int, float))
@@ -773,7 +777,9 @@ def test_dataset_overview_provider_and_job_listing_routes(api, completed_run: st
     assert overview["providers"]["built_in"] == 7
     assert overview["providers"]["live_verified"] == 0
     assert overview["defaults"]["k"] == 10
-    assert overview["privacy"]["allow_external_content_upload"] is False
+    # The shared test workspace opts in for consent-gated outbound tests; the
+    # production default is verified in the dedicated workspace-policy test.
+    assert overview["privacy"]["allow_external_content_upload"] is True
     assert overview["quality_trend"]
     assert overview["performance_trend"]
     trend = overview["performance_trend"][0]

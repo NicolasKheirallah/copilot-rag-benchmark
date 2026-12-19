@@ -12,6 +12,7 @@ from typing import Any
 
 from ..errors import ConfigError
 from ..models import DatasetBundle, ProviderCapabilities, ProviderConfig
+from ..util import ensure_within
 from ..workspace import Workspace
 from .base import Provider
 from .copilot_retrieval import (
@@ -312,7 +313,9 @@ def provider_definitions() -> list[dict[str, Any]]:
             "live_verified": local and not is_plugin,
             "runnable_now": local if not is_plugin else bool(definition.get("runnable_now", execution_mode == "local")),
             "credential_env": credential_env,
-            "credential_present": bool(os.environ.get(credential_env)) if credential_env else None,
+            "credential_present": bool((os.environ.get(credential_env) or "").strip())
+            if credential_env
+            else None,
             "capabilities": caps.model_dump(mode="json"),
         }
         result.append(item)
@@ -323,6 +326,12 @@ def _load_fixture_responses(path_value: str, *, workspace: Workspace) -> dict[st
     path = Path(path_value).expanduser()
     if not path.is_absolute():
         path = workspace.root / path
+    try:
+        path = ensure_within(workspace.root, path)
+    except ValueError as exc:
+        raise ConfigError(
+            "Provider fixture_path must resolve inside the workspace; absolute or '..' paths are refused."
+        ) from exc
     try:
         payload = json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError as exc:

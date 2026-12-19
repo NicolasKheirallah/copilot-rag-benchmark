@@ -8,12 +8,59 @@ annotation error, provider drift, or other non-sampling uncertainty.
 
 from __future__ import annotations
 
+import math
 import random
 from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
-from .metrics import METRIC_DEFINITIONS, micro_coverage
+from .metrics import (
+    LOWER_IS_BETTER_METRIC_BASES,
+    METRIC_DEFINITIONS,
+    micro_coverage,
+)
 from .models import QueryEvaluation
+
+
+def _finite_float(value: float) -> float:
+    cleaned = float(value)
+    if not math.isfinite(cleaned):
+        raise ValueError("statistical inputs must be finite numbers")
+    return cleaned
+
+
+def _small_sample_warning(n: int) -> str | None:
+    if n < 30:
+        return (
+            f"Small sample (n={n}): percentile bootstrap intervals and randomization "
+            "tests are low-resolution and may be unstable; do not treat a non-significant "
+            "result as evidence of equivalence."
+        )
+    return None
+
+
+_RELEVANCE_ELIGIBLE_BASES = frozenset({"recall", "hit_rate", "mrr", "map", "coverage"})
+
+
+def _failure_is_eligible(evaluation: QueryEvaluation, base: str) -> bool:
+    """Whether a failed call belongs in a metric's failure-penalized denominator.
+
+    Structurally undefined metrics are excluded for completed calls; failed
+    calls must follow the same eligibility rule instead of turning an
+    unanswerable/no-positive-qrel query into an artificial zero.
+    """
+
+    relevant_count = max(evaluation.relevant_count, len(evaluation.relevant_ids))
+    if base in LOWER_IS_BETTER_METRIC_BASES or base == "precision":
+        return True
+    if base in _RELEVANCE_ELIGIBLE_BASES:
+        return relevant_count > 0
+    if base == "ndcg":
+        if evaluation.graded_count is not None:
+            return evaluation.graded_count > 0
+        # Older checkpoint compatibility: thresholded relevance is the best
+        # available eligibility signal when graded_count was not recorded.
+        return relevant_count > 0
+    return True
 
 
 def _quantile(values: Sequence[float], probability: float) -> float:
@@ -35,7 +82,9 @@ def bootstrap_mean_ci(
     seed: int = 20260717,
     confidence: float = 0.95,
 ) -> dict[str, float | int | None]:
-    cleaned = [float(value) for value in values]
+    if not 0.0 < confidence < 1.0:
+        raise ValueError("confidence must be between 0 and 1")
+    cleaned = [_finite_float(value) for value in values]
     n = len(cleaned)
     if n == 0:
         return {"mean": None, "ci_low": None, "ci_high": None, "n": 0}
@@ -58,6 +107,102 @@ def bootstrap_mean_ci(
     }
 
 
+def paired_sign_flip_test(
+    differences: Sequence[float],
+    *,
+    samples: int = 2000,
+    seed: int = 20260717,
+) -> dict[str, float | int | str | None]:
+    """Two-sided paired sign-flip randomization test of a zero mean difference.
+
+    The exact permutation distribution is enumerated for at most 14 non-zero
+    paired differences. Larger samples use a seeded Monte Carlo approximation
+    with the plus-one correction. This tests a symmetric-null mean shift; it
+    assumes exchangeable paired differences under the null and is not a test of
+    practical significance or provider superiority.
+    """
+
+    cleaned = [_finite_float(value) for value in differences]
+    nonzero = [value for value in cleaned if value != 0.0]
+    n_effective = len(nonzero)
+    if n_effective == 0:
+        return {
+            "p_value": 1.0,
+            "method": "paired sign-flip (all differences are zero)",
+            "effective_n": 0,
+        }
+    observed = abs(sum(nonzero) / n_effective)
+    tolerance = 1e-12
+    if n_effective <= 14:
+        permutations = 1 << n_effective
+        exceed = 0
+        for mask in range(permutations):
+            total = 0.0
+            for index, value in enumerate(nonzero):
+                total += value if (mask >> index) & 1 else -value
+            if abs(total / n_effective) >= observed - tolerance:
+                exceed += 1
+        return {
+            "p_value": exceed / permutations,
+            "method": f"exact two-sided paired sign-flip ({permutations} sign patterns)",
+            "effective_n": n_effective,
+        }
+    draws = max(2000, int(samples))
+    rng = random.Random(seed)
+    exceed = 0
+    for _ in range(draws):
+        total = 0.0
+        for value in nonzero:
+            total += value if rng.getrandbits(1) else -value
+        if abs(total / n_effective) >= observed - tolerance:
+            exceed += 1
+    return {
+        "p_value": (exceed + 1) / (draws + 1),
+        "method": f"two-sided paired sign-flip Monte Carlo ({draws} draws, plus-one correction)",
+        "effective_n": n_effective,
+    }
+
+
+def paired_effect_size_cohens_dz(differences: Sequence[float]) -> float | None:
+    """Signed Cohen's d_z for paired differences: mean(diff) / sd(diff).
+
+    Returns ``None`` for fewer than two differences or a zero standard
+    deviation; a standardized effect size is undefined in those cases.
+    """
+
+    cleaned = [_finite_float(value) for value in differences]
+    n = len(cleaned)
+    if n < 2:
+        return None
+    mean = sum(cleaned) / n
+    variance = sum((value - mean) ** 2 for value in cleaned) / (n - 1)
+    if variance <= 1e-24:
+        return None
+    return mean / math.sqrt(variance)
+
+
+def holm_adjust_p_values(p_values: Mapping[str, float | None]) -> dict[str, float | None]:
+    """Holm-Bonferroni adjusted p-values for the family of defined tests."""
+
+    defined: list[tuple[str, float]] = []
+    for key, raw in p_values.items():
+        if raw is None:
+            continue
+        value = _finite_float(raw)
+        if not 0.0 <= value <= 1.0:
+            raise ValueError("p-values must be between 0 and 1")
+        defined.append((key, value))
+    defined.sort(key=lambda pair: (pair[1], pair[0]))
+    family_size = len(defined)
+    adjusted: dict[str, float | None] = {key: None for key in p_values}
+    running_max = 0.0
+    for rank, (key, value) in enumerate(defined, start=1):
+        candidate = min(1.0, (family_size - rank + 1) * value)
+        running_max = max(running_max, candidate)
+        adjusted[key] = running_max
+    return adjusted
+
+
 def paired_bootstrap_difference(
     left: Mapping[str, float],
     right: Mapping[str, float],
@@ -66,11 +211,16 @@ def paired_bootstrap_difference(
     seed: int = 20260717,
     confidence: float = 0.95,
 ) -> dict[str, float | int | None]:
-    """Bootstrap right - left over queries present with a defined metric on both sides."""
+    """Paired right-minus-left bootstrap, randomization test, and effect size.
+
+    ``probability_improved`` is retained for API compatibility. It is the
+    fraction of bootstrap resamples whose mean difference is positive, not a
+    posterior probability or a significance test.
+    """
 
     shared = sorted(key for key in left.keys() & right.keys() if left[key] is not None and right[key] is not None)
-    left_values = [float(left[key]) for key in shared]
-    right_values = [float(right[key]) for key in shared]
+    left_values = [_finite_float(left[key]) for key in shared]
+    right_values = [_finite_float(right[key]) for key in shared]
     n = len(shared)
     if n == 0:
         return {
@@ -81,6 +231,15 @@ def paired_bootstrap_difference(
             "ci_high": None,
             "probability_improved": None,
             "n": 0,
+            "p_value": None,
+            "p_value_method": None,
+            "effect_size_cohens_dz": None,
+            "small_sample_warning": "No paired observations with a defined metric on both sides.",
+            "ci_method": "paired percentile bootstrap (not computed: n=0)",
+            "probability_improved_definition": (
+                "Fraction of paired bootstrap resamples with a positive mean difference; "
+                "descriptive only, not a posterior probability or significance test."
+            ),
         }
     differences = [b - a for a, b in zip(left_values, right_values, strict=True)]
     left_mean = sum(left_values) / n
@@ -95,6 +254,15 @@ def paired_bootstrap_difference(
             "ci_high": None,
             "probability_improved": None,
             "n": n,
+            "p_value": None,
+            "p_value_method": None,
+            "effect_size_cohens_dz": None,
+            "small_sample_warning": _small_sample_warning(n),
+            "ci_method": "paired percentile bootstrap (not computed: n<2 or samples<=0)",
+            "probability_improved_definition": (
+                "Fraction of paired bootstrap resamples with a positive mean difference; "
+                "descriptive only, not a posterior probability or significance test."
+            ),
         }
     rng = random.Random(seed)
     resampled_differences: list[float] = []
@@ -106,6 +274,7 @@ def paired_bootstrap_difference(
     sorted_differences = sorted(resampled_differences)
     alpha = (1.0 - confidence) / 2.0
     improved = sum(1 for value in sorted_differences if value > 0.0) / samples
+    sign_flip = paired_sign_flip_test(differences, samples=samples, seed=seed + 104729)
     return {
         "left_mean": left_mean,
         "right_mean": right_mean,
@@ -114,6 +283,15 @@ def paired_bootstrap_difference(
         "ci_high": _quantile(sorted_differences, 1.0 - alpha),
         "probability_improved": improved,
         "n": n,
+        "p_value": sign_flip["p_value"],
+        "p_value_method": sign_flip["method"],
+        "effect_size_cohens_dz": paired_effect_size_cohens_dz(differences),
+        "small_sample_warning": _small_sample_warning(n),
+        "ci_method": "paired percentile bootstrap over query-level differences",
+        "probability_improved_definition": (
+            "Fraction of paired bootstrap resamples with a positive mean difference; "
+            "descriptive only, not a posterior probability or significance test."
+        ),
     }
 
 
@@ -163,12 +341,19 @@ def summarize_provider(
     metric_summaries: dict[str, dict[str, Any]] = {}
     for key in metric_keys:
         base = key.split("@", 1)[0]
+        lower_is_better = base in LOWER_IS_BETTER_METRIC_BASES
         values = [evaluation.metrics.get(key) for evaluation in completed]
         numeric = [float(value) for value in values if value is not None]
         summary = bootstrap_mean_ci(
             numeric,
             samples=bootstrap_samples,
             seed=seed + sum(ord(char) for char in f"{provider_id}:{key}"),
+        )
+        penalty = 1.0 if lower_is_better else 0.0
+        penalized_failed = sum(1 for evaluation in failed if _failure_is_eligible(evaluation, base))
+        penalized_n = len(numeric) + penalized_failed
+        penalized_mean = (
+            (sum(numeric) + penalty * penalized_failed) / penalized_n if penalized_n else None
         )
         summary.update(
             {
@@ -178,13 +363,30 @@ def summarize_provider(
                 "unit": "0–1",
                 "definition": METRIC_DEFINITIONS.get(base, ""),
                 "missing": len(completed) - len(numeric),
-                "higher_is_better": base
-                not in {"duplicate_rate", "missing_source_rate"},
+                "higher_is_better": not lower_is_better,
+                "failure_penalized_mean": penalized_mean,
+                "failure_penalized_n": penalized_n,
+                "failure_penalized_failed_queries": penalized_failed,
+                "failure_penalized_ineligible_failed_queries": len(failed) - penalized_failed,
+                "failure_penalty_value": penalty if penalized_failed else None,
             }
         )
         metric_summaries[key] = summary
 
     coverage = micro_coverage(completed)
+    all_relevant_union: set[str] = set()
+    completed_retrieved_union: set[str] = set()
+    for evaluation in mine:
+        all_relevant_union.update(evaluation.relevant_ids)
+        if evaluation.status == "completed":
+            completed_retrieved_union.update(
+                document_id for document_id in evaluation.retrieved_ids if document_id is not None
+            )
+    penalized_coverage = (
+        len(all_relevant_union & completed_retrieved_union) / len(all_relevant_union)
+        if all_relevant_union
+        else None
+    )
     metric_summaries[f"coverage@{k}"] = {
         "key": f"coverage@{k}",
         "name": "coverage",
@@ -198,6 +400,19 @@ def summarize_provider(
         "definition": METRIC_DEFINITIONS["coverage"],
         "higher_is_better": True,
         "micro": True,
+        "failure_penalized_mean": penalized_coverage,
+        "failure_penalized_n": len(mine),
+        "failure_penalized_failed_queries": sum(
+            1
+            for evaluation in failed
+            if max(evaluation.relevant_count, len(evaluation.relevant_ids)) > 0
+        ),
+        "failure_penalized_ineligible_failed_queries": sum(
+            1
+            for evaluation in failed
+            if max(evaluation.relevant_count, len(evaluation.relevant_ids)) == 0
+        ),
+        "failure_penalty_value": 0.0 if failed else None,
     }
 
     attempts = len(mine)
@@ -218,6 +433,35 @@ def summarize_provider(
             "failed_queries": len(failed),
         },
     }
+
+
+def failure_penalized_metric_series(
+    evaluations: Sequence[QueryEvaluation],
+    *,
+    provider_id: str,
+    metric_key: str,
+) -> dict[str, float | None]:
+    """Intent-to-treat per-query series: failed calls receive the worst bounded score.
+
+    Higher-is-better metrics use 0.0 for failed calls; lower-is-better rates
+    use 1.0. Completed but structurally undefined metrics remain ``None`` and
+    are excluded from that metric's denominator rather than coerced to zero.
+    """
+
+    base = metric_key.split("@", 1)[0]
+    penalty = 1.0 if base in LOWER_IS_BETTER_METRIC_BASES else 0.0
+    series: dict[str, float | None] = {}
+    for evaluation in evaluations:
+        if evaluation.provider_id != provider_id:
+            continue
+        if evaluation.status == "failed":
+            series[evaluation.query_id] = (
+                penalty if _failure_is_eligible(evaluation, base) else None
+            )
+        elif evaluation.status == "completed":
+            value = evaluation.metrics.get(metric_key)
+            series[evaluation.query_id] = None if value is None else float(value)
+    return series
 
 
 def query_metric_series(
@@ -241,9 +485,18 @@ def compare_query_metric_series(
     metric_key: str,
     bootstrap_samples: int,
     seed: int,
+    failure_penalized: bool = False,
 ) -> dict[str, Any]:
-    left = query_metric_series(evaluations, provider_id=left_provider, metric_key=metric_key)
-    right = query_metric_series(evaluations, provider_id=right_provider, metric_key=metric_key)
+    if failure_penalized:
+        left = failure_penalized_metric_series(
+            evaluations, provider_id=left_provider, metric_key=metric_key
+        )
+        right = failure_penalized_metric_series(
+            evaluations, provider_id=right_provider, metric_key=metric_key
+        )
+    else:
+        left = query_metric_series(evaluations, provider_id=left_provider, metric_key=metric_key)
+        right = query_metric_series(evaluations, provider_id=right_provider, metric_key=metric_key)
     result = paired_bootstrap_difference(
         left,
         right,
@@ -257,6 +510,7 @@ def compare_query_metric_series(
             "right_provider": right_provider,
             "unit": "0–1",
             "direction": "right_minus_left",
+            "failure_penalized": failure_penalized,
         }
     )
     return result

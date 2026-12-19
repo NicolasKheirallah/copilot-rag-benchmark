@@ -58,9 +58,10 @@ export function formatDateShort(value: string | null | undefined): string {
 
 export function formatDuration(seconds: number | null | undefined): string {
   if (seconds === null || seconds === undefined || !Number.isFinite(seconds)) return NUMBER_DASH;
-  if (seconds < 60) return `${seconds.toFixed(seconds < 10 ? 1 : 0)} s`;
-  const minutes = Math.floor(seconds / 60);
-  const remainder = Math.round(seconds % 60);
+  const clamped = Math.max(0, seconds);
+  if (clamped < 60) return `${clamped.toFixed(clamped < 10 ? 1 : 0)} s`;
+  const minutes = Math.floor(clamped / 60);
+  const remainder = Math.round(clamped % 60);
   if (minutes < 60) return `${minutes}m ${remainder}s`;
   const hours = Math.floor(minutes / 60);
   return `${hours}h ${minutes % 60}m`;
